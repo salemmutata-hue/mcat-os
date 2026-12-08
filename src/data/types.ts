@@ -21,6 +21,7 @@ export interface StudyTask {
   title: string
   subject: SubjectId | null
   topic: string | null
+  topic_id: string | null
   task_type: TaskType
   priority: Priority
   status: TaskStatus
@@ -35,7 +36,7 @@ export interface StudyTask {
 }
 
 export type NewStudyTask = Pick<StudyTask, 'title'> &
-  Partial<Pick<StudyTask, 'subject' | 'topic' | 'task_type' | 'priority' | 'scheduled_date' | 'estimated_minutes' | 'resource_note' | 'notes'>>
+  Partial<Pick<StudyTask, 'subject' | 'topic' | 'topic_id' | 'task_type' | 'priority' | 'scheduled_date' | 'estimated_minutes' | 'resource_note' | 'notes'>>
 
 export type StudyTaskUpdate = Partial<Omit<StudyTask, 'id' | 'user_id' | 'created_at' | 'updated_at'>>
 
@@ -46,6 +47,7 @@ export interface StudySession {
   task_id: string | null
   subject: SubjectId | null
   topic: string | null
+  topic_id: string | null
   activity_type: ActivityType
   started_at: string // ISO timestamp
   ended_at: string | null
@@ -68,6 +70,7 @@ export type NewStudySession = Pick<StudySession, 'activity_type' | 'started_at' 
       | 'task_id'
       | 'subject'
       | 'topic'
+      | 'topic_id'
       | 'ended_at'
       | 'planned_minutes'
       | 'questions_completed'
@@ -80,3 +83,38 @@ export type NewStudySession = Pick<StudySession, 'activity_type' | 'started_at' 
   >
 
 export type StudySessionUpdate = Partial<Omit<StudySession, 'id' | 'user_id' | 'created_at' | 'updated_at'>>
+
+export type TopicKind = 'topic' | 'subtopic' | 'concept'
+
+/** Mirrors `topics`, plus its category codes from `topic_categories`. */
+export interface Topic {
+  id: string
+  user_id: string
+  parent_id: string | null
+  kind: TopicKind
+  name: string
+  subject: SubjectId | null
+  summary: string | null
+  objectives: string | null
+  sort: number
+  category_codes: string[]
+  created_at: string
+  updated_at: string
+}
+
+export type NewTopic = Pick<Topic, 'name'> & Partial<Pick<Topic, 'parent_id' | 'kind' | 'subject' | 'summary' | 'objectives' | 'category_codes'>>
+export type TopicUpdate = Partial<Pick<Topic, 'parent_id' | 'kind' | 'name' | 'subject' | 'summary' | 'objectives' | 'sort' | 'category_codes'>>
+
+/** Mirrors `notes`. */
+export interface Note {
+  id: string
+  user_id: string
+  topic_id: string | null
+  title: string
+  body: string
+  created_at: string
+  updated_at: string
+}
+
+export type NewNote = Partial<Pick<Note, 'topic_id' | 'title' | 'body'>>
+export type NoteUpdate = Partial<Pick<Note, 'topic_id' | 'title' | 'body'>>

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Alert, Button, Field, Input, Select, Textarea } from '@/components/ui'
 import { ACTIVITY_TYPES, SUBJECTS, type ActivityType, type SubjectId } from '@/data/catalog'
-import type { NewStudySession, StudyTask } from '@/data/types'
+import type { NewStudySession, StudyTask, Topic } from '@/data/types'
 import { validateSession } from '@/data/validation'
 
 function localDateTimeValue(d: Date) {
@@ -21,6 +21,7 @@ export interface SessionPrefill {
 export function SessionForm({
   prefill,
   tasks,
+  topics = [],
   onSubmit,
   onCancel,
   pending,
@@ -28,6 +29,7 @@ export function SessionForm({
 }: {
   prefill?: SessionPrefill
   tasks: StudyTask[]
+  topics?: Topic[]
   onSubmit(s: NewStudySession): Promise<boolean>
   onCancel?(): void
   pending?: boolean
@@ -36,6 +38,7 @@ export function SessionForm({
   const [activity, setActivity] = useState<ActivityType>(prefill?.activity ?? 'practice_questions')
   const [subject, setSubject] = useState<SubjectId | ''>(prefill?.subject ?? '')
   const [topic, setTopic] = useState(prefill?.topic ?? '')
+  const [topicId, setTopicId] = useState('')
   const [taskId, setTaskId] = useState(prefill?.taskId ?? '')
   const [startedAt, setStartedAt] = useState(localDateTimeValue(prefill?.startedAt ?? new Date(Date.now() - 60 * 60_000)))
   const [minutes, setMinutes] = useState(prefill?.minutes ? String(prefill.minutes) : '60')
@@ -61,7 +64,8 @@ export function SessionForm({
     const s: NewStudySession = {
       activity_type: activity,
       subject: subject || null,
-      topic: topic || null,
+      topic_id: topicId || null,
+      topic: topicId ? (topics.find((t) => t.id === topicId)?.name ?? null) : topic || null,
       task_id: taskId || null,
       started_at: start.toISOString(),
       ended_at: Number.isFinite(mins) ? new Date(start.getTime() + mins * 60_000).toISOString() : null,
@@ -110,10 +114,35 @@ export function SessionForm({
             </Select>
           )}
         </Field>
-        <Field label="Topic">{(id) => <Input id={id} value={topic} onChange={(e) => setTopic(e.target.value)} />}</Field>
+        <Field label="Topic">
+          {(id) =>
+            topics.length > 0 ? (
+              <div className="space-y-2">
+                <Select id={id} value={topicId} onChange={(e) => setTopicId(e.target.value)}>
+                  <option value="">Other / none</option>
+                  {topics.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </Select>
+                {!topicId && <Input aria-label="Topic (free text)" placeholder="Type a topic" value={topic} onChange={(e) => setTopic(e.target.value)} />}
+              </div>
+            ) : (
+              <Input id={id} value={topic} onChange={(e) => setTopic(e.target.value)} />
+            )
+          }
+        </Field>
         <Field label="Linked task" hint="Optional">
           {(id) => (
-            <Select id={id} value={taskId} onChange={(e) => setTaskId(e.target.value)}>
+            <Select
+              id={id}
+              value={taskId}
+              onChange={(e) => {
+                setTaskId(e.target.value)
+                const t = tasks.find((x) => x.id === e.target.value)
+                if (t) {
+                  if (t.subject && !subject) setSubject(t.subject)
+                  if (t.topic_id && !topicId) setTopicId(t.topic_id)
+                }
+              }}
+            >
               <option value="">None</option>
               {openTasks.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
             </Select>

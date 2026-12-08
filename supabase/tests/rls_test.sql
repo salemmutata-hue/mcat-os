@@ -80,6 +80,54 @@ do $$ declare a_task uuid; begin
   end;
 end $$;
 
+-- ---- Phase 2: topics, categories, notes ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+insert into public.topics (name, subject) values ('Buffers', 'gen_chem');
+insert into public.topic_categories (topic_id, category_code) select id, '5A' from public.topics where name = 'Buffers';
+insert into public.topic_categories (topic_id, category_code) select id, '1A' from public.topics where name = 'Buffers';
+insert into public.notes (topic_id, title, body) select id, 'HH equation', 'pH = pKa + log(A-/HA)' from public.topics where name = 'Buffers';
+update public.study_tasks set topic_id = (select id from public.topics where name = 'Buffers');
+do $$ begin
+  assert (select count(*) from public.content_categories) = 34, 'reference categories readable';
+  assert (select count(*) from public.topic_categories) = 2, 'a topic can have several categories';
+  begin
+    insert into public.topic_categories (topic_id, category_code) select id, 'ZZ' from public.topics limit 1;
+    raise exception 'expected FK violation';
+  exception when foreign_key_violation then null;
+  end;
+  begin
+    insert into public.content_categories (code, section_id, title, sort) values ('XX', 'cp', 'x', 1);
+    raise exception 'expected users to be unable to edit reference data';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare a_topic uuid; n int; begin
+  assert (select count(*) from public.topics) = 0, 'B cannot see A''s topics';
+  assert (select count(*) from public.notes) = 0, 'B cannot see A''s notes';
+  assert (select count(*) from public.topic_categories) = 0, 'B cannot see A''s topic categories';
+  assert (select count(*) from public.content_categories) = 34, 'B can read reference data';
+  reset role;
+  select id into a_topic from public.topics where name = 'Buffers';
+  set role authenticated;
+  begin
+    insert into public.notes (topic_id, title) values (a_topic, 'sneaky');
+    raise exception 'expected ownership error';
+  exception when raise_exception then
+    if sqlerrm not like '%does not belong%' then raise; end if;
+  end;
+  begin
+    insert into public.topic_categories (topic_id, category_code) values (a_topic, '5B');
+    raise exception 'expected ownership error';
+  exception when raise_exception then
+    if sqlerrm not like '%does not belong%' then raise; end if;
+  end;
+  update public.notes set body = 'hacked';
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot update A''s notes';
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -98,6 +146,8 @@ delete from auth.users where id = '11111111-1111-1111-1111-111111111111';
 do $$ begin
   assert (select count(*) from public.study_tasks) = 0, 'tasks cascade on user delete';
   assert (select count(*) from public.study_sessions) = 0, 'sessions cascade on user delete';
+  assert (select count(*) from public.topics) = 0, 'topics cascade on user delete';
+  assert (select count(*) from public.notes) = 0, 'notes cascade on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

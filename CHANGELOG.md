@@ -4,6 +4,18 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- Subjects & Topics: the official AAMC outline (4 sections, 10 foundational
+  concepts, 31 content categories, 3 CARS skills) with your own topics placed
+  in one or more categories; browse by section or by subject; search.
+- Topic workspaces: overview, categories, notes, subtopics, linked tasks, and
+  time/accuracy from linked study sessions; honest placeholders for later features.
+- Personal Notes page with search and topic filter.
+- Planner: week view, editing tasks, linking tasks to topics, "move to
+  tomorrow" for overdue tasks, minutes logged against each task.
+- Study Log: link sessions to topics.
+- Installable app (web app manifest and icons for phone home screens).
+- Migration `20261208000300_curriculum_topics_notes.sql` with RLS tests.
 ### Fixed
 - Live Supabase rejected every request with "permission denied" because new
   projects don't grant table access automatically. Added migration

@@ -1,4 +1,4 @@
-import { Check, Trash2 } from 'lucide-react'
+import { Check, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Badge } from '@/components/ui'
 import { labelOf, PRIORITIES, SUBJECTS, TASK_TYPES } from '@/data/catalog'
@@ -10,12 +10,20 @@ export function TaskRow({
   task,
   onUpdate,
   onDelete,
+  onEdit,
   showDate,
+  loggedMinutes,
+  compact,
 }: {
   task: StudyTask
   onUpdate(id: string, update: StudyTaskUpdate): void
   onDelete?(id: string): void
+  onEdit?(task: StudyTask): void
   showDate?: boolean
+  /** Minutes from study sessions linked to this task. */
+  loggedMinutes?: number
+  /** Hide the detail line (used in the week view). */
+  compact?: boolean
 }) {
   const done = task.status === 'done'
   const [confirming, setConfirming] = useState(false)
@@ -40,18 +48,28 @@ export function TaskRow({
       </button>
       <div className="min-w-0 flex-1">
         <p className={cn('text-sm text-ink', done && 'text-muted line-through')}>{task.title}</p>
-        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+        <div className={cn('mt-1 flex-wrap items-center gap-1.5 text-xs text-muted', compact ? 'hidden' : 'flex')}>
           {task.priority === 'high' && <Badge tone="danger">High</Badge>}
           {task.priority === 'low' && <Badge>{labelOf(PRIORITIES, task.priority)}</Badge>}
           {task.subject && <Badge tone="primary">{labelOf(SUBJECTS, task.subject)}</Badge>}
           <span>{labelOf(TASK_TYPES, task.task_type)}</span>
           {task.topic && <span>· {task.topic}</span>}
-          {task.estimated_minutes != null && <span>· {formatMinutes(task.estimated_minutes)}</span>}
+          {task.estimated_minutes != null && <span>· {formatMinutes(task.estimated_minutes)} planned</span>}
+          {loggedMinutes ? <span>· {formatMinutes(loggedMinutes)} logged</span> : null}
           {showDate && task.scheduled_date && <span>· {task.scheduled_date}</span>}
           {task.status === 'skipped' && <Badge>Skipped</Badge>}
         </div>
-        {task.resource_note && <p className="mt-1 truncate text-xs text-muted">Resource: {task.resource_note}</p>}
+        {!compact && task.resource_note && <p className="mt-1 truncate text-xs text-muted">Resource: {task.resource_note}</p>}
       </div>
+      {onEdit && !confirming && (
+        <button
+          onClick={() => onEdit(task)}
+          className="shrink-0 rounded p-1 text-muted opacity-60 hover:bg-surface-2 hover:text-ink group-hover:opacity-100"
+          aria-label={`Edit "${task.title}"`}
+        >
+          <Pencil className="size-4" />
+        </button>
+      )}
       {onDelete &&
         (confirming ? (
           <div className="flex shrink-0 items-center gap-1 text-xs">

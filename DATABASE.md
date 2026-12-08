@@ -69,15 +69,43 @@ Index: `(user_id, scheduled_date)`.
 
 Index: `(user_id, started_at desc)`, `(task_id)`.
 
+### `exam_sections`, `content_categories` (shared reference data)
+Read-only for users. Seeded from the official AAMC outline; mirrored in
+`src/data/curriculum.ts` (a test keeps them identical). `exam` column allows
+other exams later. Categories: `1A`…`10A` with `section_id` and
+`foundational_concept`; CARS skills `CARS-1`…`CARS-3`.
+
+### `topics` (user's own topics / subtopics / concepts)
+| Column | Type | Notes |
+| --- | --- | --- |
+| id, user_id | uuid | RLS per user |
+| parent_id | uuid | optional parent topic (same user, enforced by trigger); set null on delete |
+| kind | text | topic, subtopic, concept |
+| name | text | 1–120 chars |
+| subject | text | discipline id |
+| summary, objectives | text | user-written |
+| sort | integer | display order |
+
+### `topic_categories` (many-to-many topic ↔ content category)
+`(topic_id, category_code)` primary key, `user_id` for RLS. Lets one topic
+belong to several categories and sections.
+
+### `notes`
+`id, user_id, topic_id (optional, set null on topic delete), title (≤200), body (≤100k), created_at, updated_at`.
+
+### Topic links on tasks and sessions
+`study_tasks.topic_id` and `study_sessions.topic_id` (optional, set null on
+delete). The free-text `topic` column remains for quick entries.
+
 ## Migration history
 | File | Summary |
 | --- | --- |
 | `20261208000100_foundation.sql` | profiles, study_tasks, study_sessions, RLS, triggers |
+| `20261208000300_curriculum_topics_notes.sql` | AAMC reference tables, topics, topic_categories, notes, topic links on tasks/sessions |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 
 ## Planned tables (not created yet)
-`exam_sections`, `subjects`, `topics`, `concepts`, `concept_links`
-(Phase 2) · `resources`, `resource_topics` + Storage bucket (Phase 3) ·
+`concept_links` / prerequisites (Phase 9) · `resources`, `resource_topics` + Storage bucket (Phase 3) ·
 `questions`, `question_attempts`, `mistakes` (Phases 5–6) · `flashcards`,
 `card_reviews` (Phase 5) · `exams`, `exam_attempts` (Phase 8) ·
 `document_chunks` with pgvector (Phase 7) · `ai_usage` (Phase 7).
