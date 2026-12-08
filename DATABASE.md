@@ -7,7 +7,10 @@ PostgreSQL on Supabase. The schema is defined **only** by files in
 - Row Level Security (RLS) is enabled on every table.
 - Policies allow the `authenticated` role to read/insert/update/delete only
   rows where `user_id = auth.uid()` (`id = auth.uid()` for profiles).
-- Anonymous visitors can read nothing.
+- Table privileges are granted explicitly to `authenticated` only (new Supabase
+  projects do not auto-expose SQL-created tables). Anonymous visitors cannot
+  reach the tables at all. **Every new table's migration must include its
+  own `grant` statements.**
 - `user_id` defaults to `auth.uid()`; deleting an auth user cascades to all
   of their rows.
 - Tested by `supabase/tests/rls_test.sql` (run `scripts/test-db.sh`).
@@ -70,6 +73,7 @@ Index: `(user_id, started_at desc)`, `(task_id)`.
 | File | Summary |
 | --- | --- |
 | `20261208000100_foundation.sql` | profiles, study_tasks, study_sessions, RLS, triggers |
+| `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 
 ## Planned tables (not created yet)
 `exam_sections`, `subjects`, `topics`, `concepts`, `concept_links`

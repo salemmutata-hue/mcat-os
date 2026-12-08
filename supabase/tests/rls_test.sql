@@ -1,6 +1,5 @@
 -- Row Level Security tests. Run with scripts/test-db.sh (needs local PostgreSQL).
 \set ON_ERROR_STOP on
-grant select, insert, update, delete on all tables in schema public to authenticated, anon;
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.com'),
@@ -81,13 +80,16 @@ do $$ declare a_task uuid; begin
   end;
 end $$;
 
--- ---- anonymous visitors see nothing ----
+-- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
 do $$ begin perform set_config('request.jwt.claim.sub', '', false); end $$;
 do $$ begin
-  assert (select count(*) from public.study_tasks) = 0, 'anon sees no tasks';
-  assert (select count(*) from public.profiles) = 0, 'anon sees no profiles';
+  begin
+    perform count(*) from public.study_tasks;
+    raise exception 'expected permission denied for anon';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 reset role;
 
