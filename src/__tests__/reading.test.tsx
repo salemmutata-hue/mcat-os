@@ -8,7 +8,7 @@ import { CONTENT_CATEGORIES, ALL_CATEGORY_CODES } from '@/data/curriculum'
 import { LocalRepository } from '@/data/localRepository'
 import { AiLimitError, cleanSections, RepositoryError, type Repository } from '@/data/repository'
 import type { Resource, SectionText, TagResult } from '@/data/types'
-import { canRead, readAndTag } from '@/features/reading/readResource'
+import { BUSY_FAILED, canRead, readAndTag } from '@/features/reading/readResource'
 import { ReadPanel } from '@/features/reading/ReadPanel'
 import { batches, estimateTokens, sampleText, splitIntoSections, MAX_SECTION_PAGES } from '@/features/reading/sections'
 import { WhereToRead } from '@/features/reading/WhereToRead'
@@ -149,6 +149,17 @@ describe('read and tag', () => {
     expect(out.status).toBe('tagged')
     expect(waits).toEqual([12_000, 40_000])
     expect(steps).toContain('AI limit for this minute reached; waiting 12 s…')
+  })
+
+  it('retries when Gemini is busy, then fails only that file', async () => {
+    const repo = new FakeRepo()
+    const r = await drivePdf(repo)
+    const deps = { repo, getDriveToken: async () => 't', download: async () => new ArrayBuffer(1), extract: async () => ({ pages: ['a'], textPages: 1 }), sleep: async () => {} }
+    repo.limits = [new AiLimitError('busy', 'busy', 20)]
+    expect((await readAndTag(r, deps)).status).toBe('tagged')
+    repo.limits = Array.from({ length: 5 }, () => new AiLimitError('busy', 'busy', 20))
+    const again = (await repo.listResources())[0]
+    expect(await readAndTag(again, deps)).toEqual({ status: 'failed', error: BUSY_FAILED })
   })
 
   it('pauses on the daily limit and resumes later without downloading again', async () => {
