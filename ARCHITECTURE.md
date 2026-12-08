@@ -1,0 +1,86 @@
+# Architecture
+
+## In plain language
+MCAT OS is a website that runs in your browser (the **frontend**). It stores
+your data in **Supabase**, a hosted PostgreSQL database with built-in logins.
+Database rules (Row Level Security) guarantee that only you can read or change
+your rows, even though the browser talks to the database directly. Anything
+that needs a secret key (AI, Google) will run in **Supabase Edge Functions**
+on the server so the key never reaches the browser.
+
+If Supabase is not configured, the app runs in **local mode**: no login, data
+kept in this browser only, and a banner says so.
+
+## Stack
+| Layer | Choice | Why |
+| --- | --- | --- |
+| UI | React 19 + TypeScript | Widely known; both Claude Code and Codex work well with it |
+| Build | Vite | Fast, simple, produces a static site any host can serve |
+| Styling | Tailwind CSS v4 with design tokens | Consistent design, easy dark mode |
+| Routing | React Router 7 | Standard |
+| Icons | lucide-react | Consistent, tree-shaken |
+| Backend | Supabase (Auth, Postgres, Storage, Edge Functions) | Free tier, RLS, open source, self-hostable |
+| Tests | Vitest + Testing Library; plain PostgreSQL for RLS tests | Fast, no extra services |
+
+No server of our own is required. The built site (`dist/`) can be hosted on
+any static host (Cloudflare Pages, Netlify, Vercel, GitHub Pages…).
+
+## Folder layout
+```
+src/
+  App.tsx                 providers + routes
+  index.css               Tailwind + design tokens (light/dark)
+  auth/                   AuthProvider (Supabase or local), RequireAuth
+  theme/                  ThemeProvider (light/dark/system)
+  data/
+    repository.ts         Repository interface (the only persistence API)
+    supabaseRepository.ts Supabase implementation
+    localRepository.ts    Browser-storage implementation (local mode)
+    DataProvider.tsx      picks the implementation; useRepoQuery / useMutation hooks
+    types.ts              row types mirroring the database
+    catalog.ts            fixed lists: sections, subjects, task/activity types
+    validation.ts         shared validation rules
+  components/
+    ui/                   Button, Card, Field/Input/Select, Badge, Alert, Stat, EmptyState…
+    layout/               AppShell, Sidebar, Topbar, nav.ts (module list + roadmap phase)
+  features/
+    dashboard/            DashboardPage, widgets, stats (pure functions)
+    planner/              Study tasks
+    sessions/             Study log + timer
+    settings/             Profile, exam goals, appearance, account, integrations, export
+    auth/                 Login / sign up / reset
+    modules/              Honest placeholders for planned modules
+  lib/                    env, supabase client, dates, ids
+supabase/
+  migrations/             SQL migrations (source of truth for the schema)
+  tests/                  RLS tests + auth shim for plain PostgreSQL
+scripts/test-db.sh        applies migrations to a temp DB and runs RLS tests
+```
+
+## Key decisions
+1. **Repository pattern.** All reads/writes go through one interface with two
+   implementations. This lets the app work before Supabase is set up, keeps
+   UI code independent of Supabase, and makes moving to another backend a
+   contained change.
+2. **Direct-to-database with RLS** instead of a custom API server. Fewer
+   moving parts and free. Security lives in the database policies, which are
+   tested in `supabase/tests/rls_test.sql`.
+3. **Secrets only server-side.** Future AI and Google integrations run as
+   Supabase Edge Functions with keys stored as function secrets.
+4. **Simple data hooks** (`useRepoQuery`, `useMutation`) instead of a data-
+   fetching library. Every mutation invalidates queries. Replace with
+   TanStack Query if caching needs grow.
+5. **Fixed catalogs for now.** Subjects and task types are code constants in
+   the foundation. Phase 2 moves the curriculum (topics, concepts, many-to-many
+   relationships) into tables so it can be edited and extended to other exams.
+6. **Dashboard layout stored in the browser** for now (localStorage). It can
+   move to a `user_settings` table when syncing across devices matters.
+7. **Times:** timestamps are stored as `timestamptz` (UTC); planned dates are
+   plain `date` values in the user's local calendar. The profile stores the
+   user's time zone for future calendar features.
+
+## Auth flow
+- Email + password via Supabase Auth; sign-up may require email confirmation.
+- A database trigger creates the `profiles` row on sign-up.
+- `RequireAuth` guards all app routes; `/login` handles sign in, sign up and
+  password reset.

@@ -1,0 +1,65 @@
+# Roadmap
+
+Phases follow dependency order. Phase numbers match the "Planned for phase N"
+labels inside the app. Target: a **usable first release around 2026-12-15**,
+then improvements based on real daily use.
+
+## Phase 1 — Foundation ✅ (v0.1.0, 2026-12-08)
+- [x] Vite + React + TypeScript + Tailwind project, GitHub repo
+- [x] Design system (forest/sage/cream/gold, light + dark), reusable components
+- [x] Responsive layout, grouped collapsible sidebar, routing, empty states
+- [x] Auth architecture (Supabase email/password) + local mode fallback
+- [x] Profile and settings: name, exam date, target score, weekly goal, time zone, theme
+- [x] Dashboard with real widgets + honest placeholders, show/hide/reorder
+- [x] Study tasks (planner, day view, overdue handling) and study sessions (log + timer)
+- [x] Database migration with RLS, tested on PostgreSQL
+- [x] Data export (JSON)
+- [x] Documentation set
+
+## First release (target ~2026-12-15)
+- [ ] Run the foundation migration on Supabase; verify sign-up, RLS and sync in the live app
+- [ ] Free hosting with automatic deploys from `main`
+- [ ] Phase 2 core: curriculum tables seeded from the AAMC outline; topic pages
+- [ ] Planner: week view, editing tasks, actual minutes from logged sessions
+- [ ] Simple question-attempt and mistake logging (manual entry), feeding the dashboard
+- [ ] PWA install (manifest + icons)
+
+## Phase 2 — Curriculum and topic workspaces
+Sections, disciplines, topics, subtopics, concepts (many-to-many); edit, merge,
+reorder; topic workspace pages; personal notes linked to topics.
+
+## Phase 3 — Resource library
+Supabase Storage (private bucket), uploads with metadata (title, edition,
+chapter, pages), tags and topic links, search/filter/favorites/recents,
+previews, duplicate detection, video library with preferred creators.
+No AI processing yet.
+
+## Phase 4 — Planning and calendar
+Availability inputs (work, church, personal, rest days, preferred times),
+schedule generation, weekly/monthly views, redistributing missed tasks, goals
+and milestones, `.ics` export, then Google Calendar (read availability →
+propose → user approves → write to a dedicated MCAT calendar).
+
+## Phase 5 — Questions and flashcards
+Question bank (manual + import), attempts with confidence/guessing/time, tutor
+and timed quizzes, full attempt review. Flashcards with FSRS, Anki import and
+export (preserving progress), cards from mistakes.
+
+## Phase 6 — Mistakes and analytics
+Mistake notebook with categories and recurring patterns; performance
+analytics with filters and observation counts; strongest/weakest topics;
+"Why am I stuck?" rule-based diagnostics.
+
+## Phase 7 — AI (requires Salem's approval for paid API usage)
+Edge Functions holding keys, usage limits and cost dashboard, document
+extraction + chunking + pgvector retrieval with citations, AI tutor (modes,
+Socratic), AI coach and daily reflection, voice input and reasoning review.
+
+## Phase 8 — Exam simulator and review
+Verify current AAMC structure and timing; import with manual verification;
+simulator (timers, breaks, highlight, strikeout, flag, autosave); post-exam
+review workspace and remediation plan; scores only from validated conversions.
+
+## Phase 9 — Knowledge map, CARS training, polish
+Concept graph and prerequisite gaps, CARS-specific tracking and practice,
+adaptive learning engine refinements, account deletion flow, scheduled backups.

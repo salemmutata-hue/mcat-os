@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+/* Dark mode is class-based so users can override the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * MCAT OS design tokens.
+ * Raw palette lives in @theme; semantic tokens (bg, surface, text...) are CSS
+ * variables that flip in dark mode. Components should use the semantic names
+ * (bg-surface, text-muted, border-line, bg-primary...) rather than raw colors.
+ */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, ui-serif, serif;
+
+  --color-forest-50: #eef5f1;
+  --color-forest-100: #d5e8dd;
+  --color-forest-200: #aed1bd;
+  --color-forest-300: #7fb398;
+  --color-forest-400: #529373;
+  --color-forest-500: #357858;
+  --color-forest-600: #275f45;
+  --color-forest-700: #1f4d3a;
+  --color-forest-800: #183d2e;
+  --color-forest-900: #112b21;
+  --color-forest-950: #0b1d16;
+
+  --color-sage-50: #f4f6f1;
+  --color-sage-100: #e6ebe0;
+  --color-sage-200: #cfd8c4;
+  --color-sage-300: #b0bfa0;
+  --color-sage-400: #91a57e;
+  --color-sage-500: #768b63;
+  --color-sage-600: #5c6e4d;
+
+  --color-cream-50: #fdfbf6;
+  --color-cream-100: #f8f4ea;
+  --color-cream-200: #f0e9d8;
+
+  --color-gold-300: #e3cb94;
+  --color-gold-400: #d4b26a;
+  --color-gold-500: #c09a4a;
+  --color-gold-600: #9c7a34;
+
+  --color-bg: var(--app-bg);
+  --color-surface: var(--app-surface);
+  --color-surface-2: var(--app-surface-2);
+  --color-line: var(--app-line);
+  --color-ink: var(--app-ink);
+  --color-muted: var(--app-muted);
+  --color-primary: var(--app-primary);
+  --color-primary-ink: var(--app-primary-ink);
+  --color-primary-soft: var(--app-primary-soft);
+  --color-accent: var(--app-accent);
+  --color-accent-soft: var(--app-accent-soft);
+  --color-danger: var(--app-danger);
+  --color-danger-soft: var(--app-danger-soft);
+
+  --radius-card: 0.875rem;
+}
+
+:root {
+  --app-bg: var(--color-cream-50);
+  --app-surface: #ffffff;
+  --app-surface-2: var(--color-cream-100);
+  --app-line: #e7e2d4;
+  --app-ink: #1c2420;
+  --app-muted: #5f6b64;
+  --app-primary: var(--color-forest-700);
+  --app-primary-ink: #ffffff;
+  --app-primary-soft: var(--color-forest-50);
+  --app-accent: var(--color-gold-600);
+  --app-accent-soft: #f7efdb;
+  --app-danger: #a33a2c;
+  --app-danger-soft: #fbeae6;
+  color-scheme: light;
+}
+
+.dark {
+  --app-bg: #0f1613;
+  --app-surface: #151e1a;
+  --app-surface-2: #1b2621;
+  --app-line: #26332d;
+  --app-ink: #e9eee9;
+  --app-muted: #9aa8a0;
+  --app-primary: var(--color-forest-300);
+  --app-primary-ink: #0b1d16;
+  --app-primary-soft: #1a2c24;
+  --app-accent: var(--color-gold-400);
+  --app-accent-soft: #2a2516;
+  --app-danger: #f0907f;
+  --app-danger-soft: #3a1d18;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--app-bg);
+  color: var(--app-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}

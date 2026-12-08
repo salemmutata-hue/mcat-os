@@ -1,0 +1,51 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from '@/auth/AuthProvider'
+import { RequireAuth } from '@/auth/RequireAuth'
+import { AppShell } from '@/components/layout/AppShell'
+import { ALL_NAV_ITEMS } from '@/components/layout/nav'
+import { DataProvider } from '@/data/DataProvider'
+import { LoginPage } from '@/features/auth/LoginPage'
+import { DashboardPage } from '@/features/dashboard/DashboardPage'
+import { ModulePlaceholder } from '@/features/modules/ModulePlaceholder'
+import { NotFound } from '@/features/modules/NotFound'
+import { PlannerPage } from '@/features/planner/PlannerPage'
+import { StudyLogPage } from '@/features/sessions/StudyLogPage'
+import { SettingsPage } from '@/features/settings/SettingsPage'
+import { ThemeProvider } from '@/theme/ThemeProvider'
+
+const BUILT: Record<string, React.ReactNode> = {
+  '/planner': <PlannerPage />,
+  '/study-log': <StudyLogPage />,
+  '/settings': <SettingsPage />,
+}
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<RequireAuth />}>
+        <Route element={<AppShell />}>
+          <Route index element={<DashboardPage />} />
+          {ALL_NAV_ITEMS.filter((i) => i.path !== '/').map((item) => (
+            <Route key={item.path} path={item.path.slice(1)} element={BUILT[item.path] ?? <ModulePlaceholder item={item} />} />
+          ))}
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Route>
+    </Routes>
+  )
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AuthProvider>
+        <DataProvider>
+          <BrowserRouter>
+            <AppRoutes />
+          </BrowserRouter>
+        </DataProvider>
+      </AuthProvider>
+    </ThemeProvider>
+  )
+}
