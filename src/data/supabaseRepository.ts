@@ -2,7 +2,7 @@ import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareTasks } from './localRepository'
-import { attemptDefaults, compareTopics, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, cleanSections, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
+import { attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, cleanSections, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
 import type { AiUsage, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
 import { validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
@@ -368,6 +368,17 @@ export class SupabaseRepository implements Repository {
     }
   }
 
+  async listPages(resourceId: string) {
+    const out: string[] = []
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await this.sb.from('resource_pages').select('page, text').eq('resource_id', resourceId).order('page').range(from, from + 999)
+      if (error) throw wrap(error, 'load the saved text')
+      for (const row of data as { page: number; text: string }[]) out[row.page - 1] = row.text
+      if (data.length < 1000) break
+    }
+    return Array.from(out, (t) => t ?? '')
+  }
+
   async saveSections(resourceId: string, sections: Parameters<Repository['saveSections']>[1]) {
     const { error: delError } = await this.sb.from('resource_sections').delete().eq('resource_id', resourceId)
     if (delError) throw wrap(delError, 'replace the sections')
@@ -391,12 +402,15 @@ export class SupabaseRepository implements Repository {
     const { data, error } = await this.sb.functions.invoke('ai', { body: { action: 'tag_sections', sections } })
     if (error) {
       let message = error.message
+      let body: { error?: string; code?: string; retry_after_s?: number } | undefined
       try {
-        const body = await (error as { context?: Response }).context?.json()
+        body = await (error as { context?: Response }).context?.json()
         if (body?.error) message = body.error
       } catch {
         /* keep the generic message */
       }
+      if (body?.code === 'daily_limit') throw new AiLimitError(message, 'day')
+      if (body?.code === 'rate_limit') throw new AiLimitError(message, 'minute', typeof body.retry_after_s === 'number' ? body.retry_after_s : null)
       if (/not found|404|Failed to send/i.test(message)) message = 'The AI function is not deployed yet (Supabase → Edge Functions → "ai"). ' + message
       throw new RepositoryError(message, { cause: error })
     }

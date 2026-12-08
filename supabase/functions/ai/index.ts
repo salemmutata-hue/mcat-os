@@ -141,7 +141,15 @@ Deno.serve(async (req) => {
   if (!res.ok) {
     const msg = json?.error?.message ?? `HTTP ${res.status}`
     if (res.status === 402 || /billing|prepay|credit|balance/i.test(msg)) return reply(402, { error: 'Your Gemini prepaid balance is used up or billing is not set up. Add credit in Google AI Studio to continue.' })
-    if (res.status === 429) return reply(429, { error: 'Gemini is busy or the spend cap was reached. Try again in a minute.' })
+    if (res.status === 429) {
+      // Free tier: per-minute and per-day request limits. Tell the app which one so it can wait or resume tomorrow.
+      const details: { retryDelay?: string; violations?: { quotaId?: string }[] }[] = json?.error?.details ?? []
+      const daily = details.some((d) => (d?.violations ?? []).some((v) => /PerDay/i.test(v?.quotaId ?? '')))
+      if (daily) return reply(429, { code: 'daily_limit', error: "Today's free Gemini limit is used up. Run Read & tag again tomorrow; it continues where it stopped." })
+      const delay = details.find((d) => typeof d?.retryDelay === 'string')?.retryDelay
+      const retryAfter = delay ? Math.ceil(parseFloat(delay)) : null
+      return reply(429, { code: 'rate_limit', retry_after_s: Number.isFinite(retryAfter) ? retryAfter : null, error: 'Gemini limit for this minute reached (free tier, or the spend cap). Waiting and trying again.' })
+    }
     if (res.status === 400 && /api key/i.test(msg)) return reply(503, { error: 'The Gemini key was rejected. Check the GEMINI_API_KEY secret in Supabase.' })
     return reply(502, { error: `Gemini error: ${msg}` })
   }

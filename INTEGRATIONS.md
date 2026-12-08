@@ -79,8 +79,12 @@ Setup (once, free, done by Salem in the Google account that owns the files):
    public, like the Supabase anon key) or set `VITE_GOOGLE_CLIENT_ID`.
 
 ## Gemini (AI tagging)
-Decided 2026-12-08: Gemini API, paid tier, $5/month budget (prepaid credit,
-plus the optional AI Studio spend cap). Model `gemini-2.5-flash-lite`
+Decided 2026-12-08: Gemini API with a $5/month budget. Google's prepay turned
+out to need a $30 minimum, so the free tier (no billing) is the starting
+point. Free-tier limits are per minute and per day; the app waits on the
+minute limit and pauses until the next run on the daily one. Note: on the
+free tier Google may use the text sent to it to improve its products (only
+short chapter samples are sent). Paid tier can be turned on later. Model `gemini-2.5-flash-lite`
 ($0.10 / 1M input tokens, $0.40 / 1M output, checked 2026-12-08).
 
 How it works: the browser extracts PDF text itself (pdf.js), then sends short

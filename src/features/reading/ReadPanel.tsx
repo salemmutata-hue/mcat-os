@@ -49,6 +49,8 @@ export function ReadPanel({ resources, onDone, onClose, deps }: { resources: Res
       set({ label: 'Starting…' })
       const outcome = await readAndTag(r, fullDeps, (label) => set({ label }))
       set({ label: '', outcome })
+      // The AI limit was reached: later files would hit it too. Their text is kept for the next run.
+      if (outcome.status === 'paused') break
       // A billing or setup problem will fail every file; stop early.
       if (outcome.status === 'failed' && /balance|billing|not set up|not deployed|rejected|sign in/i.test(outcome.error ?? '')) break
     }
@@ -59,6 +61,7 @@ export function ReadPanel({ resources, onDone, onClose, deps }: { resources: Res
   const outcomes = Object.values(rows).map((r) => r.outcome).filter(Boolean) as ReadOutcome[]
   const tagged = outcomes.filter((o) => o.status === 'tagged').length
   const failed = outcomes.filter((o) => o.status === 'failed').length
+  const paused = outcomes.find((o) => o.status === 'paused')
 
   return (
     <div className="space-y-4">
@@ -71,7 +74,7 @@ export function ReadPanel({ resources, onDone, onClose, deps }: { resources: Res
         <li className="rounded-lg border border-line p-3"><span className="block text-lg font-semibold text-ink">{notReadable}</span><span className="text-muted">other files (Docs, zips, links) skipped for now</span></li>
       </ul>
       <p className="text-xs text-muted">
-        Estimated cost: well under 1 cent per textbook at Gemini Flash-Lite prices (about 40 short samples per 500 pages). Real usage is shown in Settings → AI usage. Drive files need a Google sign-in once per hour.
+        Cost: free on Gemini's free tier (it has daily limits; if one is reached, reading pauses and the next run continues where it stopped), or well under 1 cent per textbook on the paid tier. Real usage is shown in Settings → AI usage. Drive files need a Google sign-in once per hour.
       </p>
       {done.length > 0 && (
         <label className="flex items-center gap-2 text-sm text-ink">
@@ -88,20 +91,21 @@ export function ReadPanel({ resources, onDone, onClose, deps }: { resources: Res
                 <span className="min-w-0 flex-1 truncate text-ink">{r.title}</span>
                 {o ? (
                   <Badge tone={o.status === 'tagged' ? 'primary' : o.status === 'failed' ? 'danger' : 'accent'}>
-                    {o.status === 'tagged' ? `${o.pages} pages · ${o.sections} sections` : o.status === 'no_text' ? 'No text (scanned)' : o.status === 'unsupported' ? 'Not a PDF' : 'Failed'}
+                    {o.status === 'tagged' ? `${o.pages} pages · ${o.sections} sections` : o.status === 'no_text' ? 'No text (scanned)' : o.status === 'unsupported' ? 'Not a PDF' : o.status === 'paused' ? 'Text saved · tagging paused' : 'Failed'}
                   </Badge>
                 ) : (
                   <span className="text-xs text-muted">{s.label}</span>
                 )}
-                {o?.error && <span className="w-full text-xs text-danger">{o.error}</span>}
+                {o?.error && <span className={o.status === 'paused' ? 'w-full text-xs text-muted' : 'w-full text-xs text-danger'}>{o.error}</span>}
               </li>
             )
           })}
         </ul>
       )}
       {!running && outcomes.length > 0 && (
-        <Alert tone={failed ? 'error' : 'success'}>
+        <Alert tone={failed ? 'error' : paused ? 'warning' : 'success'}>
           Read and tagged {tagged} file{tagged === 1 ? '' : 's'}{failed ? `; ${failed} failed (reasons above)` : ''}.
+          {paused && ` Paused: ${paused.error} Files not finished yet stay in the list for next time.`}
         </Alert>
       )}
       <div className="flex justify-end gap-2">

@@ -409,6 +409,10 @@ export class LocalRepository implements Repository {
     throw new RepositoryError(NEEDS_SYNC)
   }
 
+  async listPages(_resourceId: string): Promise<string[]> {
+    return []
+  }
+
   async saveSections(resourceId: string, sections: Parameters<Repository['saveSections']>[1]) {
     const db = this.read()
     if (!db.resources.some((r) => r.id === resourceId)) throw new RepositoryError('Resource not found.')

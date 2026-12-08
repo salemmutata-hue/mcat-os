@@ -91,6 +91,8 @@ export interface Repository {
 
   /** Replaces the stored page text of a resource (page 1 = pages[0]). */
   savePages(resourceId: string, pages: string[]): Promise<void>
+  /** Loads the saved page text of a resource (page 1 = result[0]); empty if none saved. */
+  listPages(resourceId: string): Promise<string[]>
   /** Replaces a resource's sections. */
   saveSections(resourceId: string, sections: NewResourceSection[]): Promise<void>
   listSections(filter?: { resourceId?: string; codes?: string[] }): Promise<ResourceSection[]>
@@ -117,6 +119,18 @@ export class RepositoryError extends Error {
   constructor(message: string, options?: { cause?: unknown }) {
     super(message, options)
     this.name = 'RepositoryError'
+  }
+}
+
+/** The AI provider's rate limit was hit: per minute (wait and retry) or per day (resume tomorrow). */
+export class AiLimitError extends RepositoryError {
+  readonly limit: 'minute' | 'day'
+  readonly retryAfterSec: number | null
+  constructor(message: string, limit: 'minute' | 'day', retryAfterSec: number | null = null) {
+    super(message)
+    this.name = 'AiLimitError'
+    this.limit = limit
+    this.retryAfterSec = retryAfterSec
   }
 }
 

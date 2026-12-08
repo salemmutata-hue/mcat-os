@@ -6,7 +6,7 @@ import { AuthProvider } from '@/auth/AuthProvider'
 import { DataProvider } from '@/data/DataProvider'
 import { CONTENT_CATEGORIES, ALL_CATEGORY_CODES } from '@/data/curriculum'
 import { LocalRepository } from '@/data/localRepository'
-import { cleanSections, RepositoryError, type Repository } from '@/data/repository'
+import { AiLimitError, cleanSections, RepositoryError, type Repository } from '@/data/repository'
 import type { Resource, SectionText, TagResult } from '@/data/types'
 import { canRead, readAndTag } from '@/features/reading/readResource'
 import { ReadPanel } from '@/features/reading/ReadPanel'
@@ -80,8 +80,14 @@ class FakeRepo extends LocalRepository {
   override async savePages(id: string, pages: string[]) {
     this.pages[id] = pages
   }
+  limits: AiLimitError[] = []
+  override async listPages(id: string) {
+    return this.pages[id] ?? []
+  }
   override async tagSections(sections: SectionText[]): Promise<TagResult> {
     if (this.failTag) throw new RepositoryError(this.failTag)
+    const limit = this.limits.shift()
+    if (limit) throw limit
     this.calls.push(sections)
     return { model: 'gemini-2.5-flash-lite', sections: sections.map((_, i) => ({ index: i, heading: `Part ${i + 1}`, codes: i === 0 ? ['1A', 'BAD'] : ['5E'] })) }
   }
@@ -131,6 +137,31 @@ describe('read and tag', () => {
     const saved = await repo.listResources()
     expect(saved.find((x) => x.title === 'Scan.pdf')!.text_status).toBe('no_text')
     expect(saved.find((x) => x.title === 'Book.pdf')).toMatchObject({ text_status: 'failed', text_error: 'Your Gemini prepaid balance is used up.' })
+  })
+
+  it('waits and retries when the per-minute AI limit is hit', async () => {
+    const repo = new FakeRepo()
+    const r = await drivePdf(repo)
+    repo.limits = [new AiLimitError('busy', 'minute', 12), new AiLimitError('busy', 'minute', null)]
+    const waits: number[] = []
+    const steps: string[] = []
+    const out = await readAndTag(r, { repo, getDriveToken: async () => 't', download: async () => new ArrayBuffer(1), extract: async () => ({ pages: ['a'], textPages: 1 }), sleep: async (ms) => void waits.push(ms) }, (l) => steps.push(l))
+    expect(out.status).toBe('tagged')
+    expect(waits).toEqual([12_000, 40_000])
+    expect(steps).toContain('AI limit for this minute reached; waiting 12 s…')
+  })
+
+  it('pauses on the daily limit and resumes later without downloading again', async () => {
+    const repo = new FakeRepo()
+    const r = await drivePdf(repo)
+    repo.limits = [new AiLimitError("Today's free Gemini limit is used up.", 'day')]
+    let downloads = 0
+    const deps = { repo, getDriveToken: async () => 't', download: async () => (downloads++, new ArrayBuffer(1)), extract: async () => ({ pages: ['Chapter 1 Cells', 'x'], textPages: 2 }) }
+    expect(await readAndTag(r, deps)).toEqual({ status: 'paused', pages: 2, error: "Today's free Gemini limit is used up." })
+    const saved = (await repo.listResources())[0]
+    expect(saved).toMatchObject({ text_status: 'read', page_count: 2 })
+    expect(await readAndTag(saved, deps)).toEqual({ status: 'tagged', pages: 2, sections: 1 })
+    expect(downloads).toBe(1)
   })
 
   it('explains that reading needs the synced version in local mode', async () => {
