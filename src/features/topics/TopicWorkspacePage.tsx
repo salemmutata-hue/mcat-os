@@ -12,6 +12,7 @@ import { attemptSummary, MIN_ATTEMPTS_FOR_INSIGHT } from '@/features/practice/st
 import { NoteCard } from '@/features/notes/NoteCard'
 import { NoteEditor } from '@/features/notes/NoteEditor'
 import { NotFound } from '@/features/modules/NotFound'
+import { WhereToRead } from '@/features/reading/WhereToRead'
 import { BulkAddForm } from '@/features/resources/BulkAddForm'
 import { ResourceForm } from '@/features/resources/ResourceForm'
 import { ResourceRow } from '@/features/resources/ResourceRow'
@@ -170,6 +171,8 @@ export function TopicWorkspacePage() {
             </CardBody>
           </Card>
 
+          <WhereToRead codes={topic.category_codes} />
+
           <Card>
             <CardHeader title="Planned study" icon={<Clock className="size-4" />} description="Tasks linked to this topic" action={<Link to="/planner" className="text-xs font-medium text-primary hover:underline">Planner</Link>} />
             <CardBody className="pt-0">
@@ -245,7 +248,7 @@ export function TopicWorkspacePage() {
             <CardBody className="pt-0">
               <EmptyState compact title="Not built yet">
                 <ul className="space-y-1 text-left">
-                  <li className="flex gap-2"><BookOpen className="size-3.5 shrink-0" /> Uploaded textbooks with page-level references (phase 3)</li>
+                  <li className="flex gap-2"><BookOpen className="size-3.5 shrink-0" /> Practice questions written from your materials (next)</li>
                   <li className="flex gap-2"><Layers className="size-3.5 shrink-0" /> Flashcards and stored questions (phase 5)</li>
                   <li className="flex gap-2"><Sparkles className="size-3.5 shrink-0" /> AI tutor grounded in your sources (phase 7)</li>
                 </ul>

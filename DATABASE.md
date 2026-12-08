@@ -122,6 +122,21 @@ Since 000700: `url` may be null for uploads; `storage_path` (in the private
 (`md5:` from Drive or `sha256:` computed in the browser for uploads);
 source may be `upload`. Storage policies let each user reach only their own
 folder.
+Since 000800: `text_status` (none, read, tagged, no_text, unsupported,
+failed), `text_error`, `page_count`, `text_read_at`.
+
+### `resource_pages` (extracted text, one row per PDF page)
+`resource_id, user_id, page, text (≤30k)`; primary key (resource_id, page).
+Text is the user's own material and only visible to them.
+
+### `resource_sections` (chapter-sized page ranges tagged to AAMC categories)
+`id, resource_id, user_id, start_page, end_page, heading, category_codes
+text[] (≤10), tagged_by (ai, user), model, created_at`. Resource ownership
+enforced by `check_resource_owner`.
+
+### `ai_usage` (one row per AI call, for the cost card)
+`id, user_id, action, model, input_tokens, output_tokens, ok, created_at`.
+Users may read and insert their own rows only (no update/delete).
 
 ## Migration history
 | File | Summary |
@@ -132,10 +147,11 @@ folder.
 | `20261208000500_resources.sql` | resources (links library); first migration written to be re-runnable |
 | `20261208000600_resource_drive_import.sql` | resources: source, external_id, folder_path, mime_type, subject |
 | `20261208000700_resource_uploads_duplicates.sql` | uploads (storage bucket + policies), size and checksum for duplicates |
+| `20261208000800_resource_text_and_tags.sql` | resource text status, resource_pages, resource_sections, ai_usage |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 
 ## Planned tables (not created yet)
 `concept_links` / prerequisites (Phase 9) · `resource_topics` (many topics per resource) (Phase 3) ·
 `questions` with stored content, linked to attempts (Phase 5) · `flashcards`,
 `card_reviews` (Phase 5) · `exams`, `exam_attempts` (Phase 8) ·
-`document_chunks` with pgvector (Phase 7) · `ai_usage` (Phase 7).
+`document_chunks` with pgvector (Phase 7).

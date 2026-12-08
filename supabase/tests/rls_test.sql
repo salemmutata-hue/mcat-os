@@ -242,6 +242,47 @@ do $$ declare n int; begin
   assert n = 0, 'B cannot delete A''s files';
 end $$;
 
+-- ---- Extracted text, sections, AI usage ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+insert into public.resource_pages (resource_id, page, text) select id, 1, 'Enzymes lower activation energy.' from public.resources where title = 'Kaplan Bio';
+insert into public.resource_sections (resource_id, start_page, end_page, heading, category_codes, model)
+  select id, 1, 12, 'Ch. 1 Enzymes', '{1A,5E}', 'gemini-2.5-flash-lite' from public.resources where title = 'Kaplan Bio';
+insert into public.ai_usage (action, model, input_tokens, output_tokens) values ('tag_sections', 'gemini-2.5-flash-lite', 1200, 80);
+update public.resources set text_status = 'tagged', page_count = 1 where title = 'Kaplan Bio';
+do $$ begin
+  assert (select count(*) from public.resource_sections where '1A' = any(category_codes)) = 1, 'A finds sections by category';
+  begin
+    insert into public.resource_sections (resource_id, start_page, end_page) select id, 5, 2 from public.resources where title = 'Kaplan Bio';
+    raise exception 'expected page order check';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.resources set text_status = 'magic' where title = 'Kaplan Bio';
+    raise exception 'expected text status check';
+  exception when check_violation then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare a_res uuid; n int; begin
+  assert (select count(*) from public.resource_pages) = 0, 'B cannot read A''s pages';
+  assert (select count(*) from public.resource_sections) = 0, 'B cannot read A''s sections';
+  assert (select count(*) from public.ai_usage) = 0, 'B cannot read A''s AI usage';
+  reset role;
+  select id into a_res from public.resources where title = 'Kaplan Bio';
+  set role authenticated;
+  begin
+    insert into public.resource_pages (resource_id, page, text) values (a_res, 2, 'sneaky');
+    raise exception 'expected ownership error';
+  exception when raise_exception then
+    if sqlerrm not like '%does not belong%' then raise; end if;
+  end;
+  begin
+    update public.ai_usage set input_tokens = 0;
+    raise exception 'expected no update permission on ai_usage';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -265,6 +306,8 @@ do $$ begin
   assert (select count(*) from public.question_attempts) = 0, 'attempts cascade on user delete';
   assert (select count(*) from public.mistakes) = 0, 'mistakes cascade on user delete';
   assert (select count(*) from public.resources) = 0, 'resources cascade on user delete';
+  assert (select count(*) from public.resource_pages) = 0, 'pages cascade on user delete';
+  assert (select count(*) from public.resource_sections) = 0, 'sections cascade on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

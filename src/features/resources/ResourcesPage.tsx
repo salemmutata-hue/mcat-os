@@ -1,4 +1,4 @@
-import { CopyCheck, HardDrive, Library, ListPlus, Plus, Search, Upload } from 'lucide-react'
+import { BookOpenCheck, CopyCheck, HardDrive, Library, ListPlus, Plus, Search, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { Alert, Button, Card, CardBody, CardHeader, EmptyState, Input, PageHeader, Select, Spinner } from '@/components/ui'
 import { RESOURCE_KINDS, SUBJECTS } from '@/data/catalog'
@@ -6,6 +6,7 @@ import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { NewResource, ResourceUpdate } from '@/data/types'
 import { BulkAddForm } from './BulkAddForm'
 import { DriveImport } from './DriveImport'
+import { ReadPanel } from '@/features/reading/ReadPanel'
 import { DuplicatesPanel } from './DuplicatesPanel'
 import { UploadForm } from './UploadForm'
 import { ResourceForm } from './ResourceForm'
@@ -23,7 +24,7 @@ export function ResourcesPage() {
     return true
   })
   const { repo } = useData()
-  const [mode, setMode] = useState<'none' | 'one' | 'many' | 'drive' | 'upload' | 'duplicates'>('none')
+  const [mode, setMode] = useState<'none' | 'one' | 'many' | 'drive' | 'upload' | 'duplicates' | 'read'>('none')
   const [query, setQuery] = useState('')
   const [topicFilter, setTopicFilter] = useState('')
   const [kindFilter, setKindFilter] = useState('')
@@ -49,6 +50,7 @@ export function ResourcesPage() {
           <>
             <Button variant="secondary" onClick={() => setMode('drive')}><HardDrive className="size-4" /> Import from Drive</Button>
             <Button variant="secondary" onClick={() => setMode('upload')}><Upload className="size-4" /> Upload</Button>
+            {all.length > 0 && <Button variant="secondary" onClick={() => setMode('read')}><BookOpenCheck className="size-4" /> Read &amp; tag</Button>}
             {all.length > 1 && <Button variant="secondary" onClick={() => setMode('duplicates')}><CopyCheck className="size-4" /> Find duplicates</Button>}
             <Button variant="secondary" onClick={() => setMode('many')}><ListPlus className="size-4" /> Add several</Button>
             <Button onClick={() => setMode('one')}><Plus className="size-4" /> Add link</Button>
@@ -57,9 +59,11 @@ export function ResourcesPage() {
       />
       {mode !== 'none' && (
         <Card className="mb-6">
-          <CardHeader title={{ one: 'Add a resource', many: 'Add several links', drive: 'Import from Google Drive', upload: 'Upload from this computer', duplicates: 'Possible duplicates' }[mode]} />
+          <CardHeader title={{ one: 'Add a resource', many: 'Add several links', drive: 'Import from Google Drive', upload: 'Upload from this computer', duplicates: 'Possible duplicates', read: 'Read & tag your PDFs' }[mode]} />
           <CardBody>
-            {mode === 'duplicates' ? (
+            {mode === 'read' ? (
+              <ReadPanel resources={all} onClose={() => setMode('none')} onDone={() => resourcesQ.reload()} />
+            ) : mode === 'duplicates' ? (
               <>
                 <DuplicatesPanel resources={all} onClose={() => setMode('none')} onRemove={async (ids) => Boolean(await removeMany.run(ids))} />
                 {removeMany.error && <Alert tone="error" className="mt-3">{removeMany.error}</Alert>}

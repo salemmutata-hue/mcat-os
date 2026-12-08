@@ -78,8 +78,27 @@ Setup (once, free, done by Salem in the Google account that owns the files):
 5. The Client ID is in `GOOGLE_CLIENT_ID_DEFAULT` in `src/lib/env.ts` (it is
    public, like the Supabase anon key) or set `VITE_GOOGLE_CLIENT_ID`.
 
-**AI (decided 2026-12-08):** Gemini API, paid tier, with a $5/month budget
-cap. The key will live only in Supabase Edge Function secrets.
+## Gemini (AI tagging)
+Decided 2026-12-08: Gemini API, paid tier, $5/month budget (prepaid credit,
+plus the optional AI Studio spend cap). Model `gemini-2.5-flash-lite`
+($0.10 / 1M input tokens, $0.40 / 1M output, checked 2026-12-08).
+
+How it works: the browser extracts PDF text itself (pdf.js), then sends short
+section samples (≤3000 characters each, ≤40 per call) to the Supabase Edge
+Function `ai` (`supabase/functions/ai/index.ts`). The function checks the
+user's login, calls Gemini with the server-side key and logs tokens in
+`ai_usage`. The key never reaches the browser or git.
+
+Setup (once, done by Salem):
+1. aistudio.google.com → Get API key → create key in the "MCAT OS" project;
+   set up billing with a $5 prepay.
+2. Supabase → Edge Functions → Secrets → add `GEMINI_API_KEY`.
+3. Supabase → Edge Functions → Deploy a new function → Via editor → name
+   `ai` → paste `supabase/functions/ai/index.ts` → Deploy.
+4. Run migration 000800 in the SQL editor.
+
+Disconnect: delete the `ai` function or the secret; Read & tag then shows a
+"not set up" error and nothing else changes.
 
 ## Future integrations
 Each will be documented here when built, with: what it does, what access it

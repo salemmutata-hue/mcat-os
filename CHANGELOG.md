@@ -5,6 +5,20 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Read & tag (Gemini): the app downloads each PDF (from Drive or your
+  uploads), pulls the text out in the browser page by page (pdf.js), splits it
+  into chapter-sized sections and asks Gemini (`gemini-2.5-flash-lite`, via the
+  Supabase Edge Function `ai`) which AAMC content categories each section
+  covers. Real page numbers are kept. Scanned PDFs without a text layer are
+  marked "No text" instead of guessed. Library rows show "Show contents";
+  topic workspaces get a "Where to read" card listing matching page ranges.
+- Settings → AI usage: this month's Gemini calls, tokens and estimated cost
+  from the `ai_usage` log (real counts only).
+- Migration `20261208000800_resource_text_and_tags.sql` (safe to re-run):
+  resource text status, `resource_pages`, `resource_sections`, `ai_usage`.
+- New dependency `pdfjs-dist` (Mozilla's PDF reader; loaded only when reading
+  PDFs) so text extraction runs in the browser for free instead of a paid
+  server.
 - Upload a whole folder from the computer (subfolders included): folder names
   are kept as the resource's folder path and used to guess type and subject;
   hidden system files are skipped.

@@ -1,6 +1,11 @@
 import type {
+  AiUsage,
   NewResource,
+  NewResourceSection,
   Resource,
+  ResourceSection,
+  SectionText,
+  TagResult,
   UploadMeta,
   ResourceUpdate,
   Mistake,
@@ -81,6 +86,17 @@ export interface Repository {
   uploadResource(file: File, meta: UploadMeta & { checksum?: string | null }): Promise<Resource>
   /** A link that opens the resource: its URL, or a short-lived private link for uploads. */
   openResourceUrl(resource: Resource): Promise<string>
+  /** Downloads an uploaded file's bytes (uploads only). */
+  downloadUpload(resource: Resource): Promise<ArrayBuffer>
+
+  /** Replaces the stored page text of a resource (page 1 = pages[0]). */
+  savePages(resourceId: string, pages: string[]): Promise<void>
+  /** Replaces a resource's sections. */
+  saveSections(resourceId: string, sections: NewResourceSection[]): Promise<void>
+  listSections(filter?: { resourceId?: string; codes?: string[] }): Promise<ResourceSection[]>
+  /** Sends section text to the AI (server side) and returns AAMC category tags. */
+  tagSections(sections: SectionText[]): Promise<TagResult>
+  listAiUsage(filter?: { since?: string }): Promise<AiUsage[]>
 
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
@@ -208,6 +224,10 @@ export function resourceDefaults(r: NewResource) {
     storage_path: r.storage_path ?? null,
     size_bytes: r.size_bytes ?? null,
     checksum: r.checksum ?? null,
+    text_status: 'none' as const,
+    text_error: null,
+    page_count: null,
+    text_read_at: null,
   }
 }
 
@@ -238,6 +258,14 @@ export function driveBackfill(existing: Resource, item: NewResource): Partial<Re
 export function uploadPath(userId: string, id: string, fileName: string): string {
   const safe = fileName.normalize('NFKD').replace(/[^\w.\- ]+/g, '').replace(/\s+/g, ' ').replace(/^[.\s]+/, '').trim().slice(-150) || 'file'
   return `${userId}/${id}/${safe}`
+}
+
+/** Cleans AI/user section tags: known codes only, at most 10, pages in order. */
+export function cleanSections(sections: NewResourceSection[], knownCodes: readonly string[]): NewResourceSection[] {
+  const known = new Set(knownCodes)
+  return sections
+    .filter((s) => Number.isInteger(s.start_page) && Number.isInteger(s.end_page) && s.start_page >= 1 && s.end_page >= s.start_page)
+    .map((s) => ({ ...s, heading: s.heading?.trim().slice(0, 300) || null, category_codes: [...new Set(s.category_codes.filter((c) => known.has(c)))].slice(0, 10) }))
 }
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024
