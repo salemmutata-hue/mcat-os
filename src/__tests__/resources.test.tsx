@@ -101,3 +101,93 @@ describe('Resource Library', () => {
     expect((await repo.exportAll()).resources).toHaveLength(1)
   })
 })
+
+describe('Google Drive import', () => {
+  it('parses folder links', async () => {
+    const { parseFolderId } = await import('@/lib/googleDrive')
+    expect(parseFolderId('https://drive.google.com/drive/folders/1rKPVLE40LJZjQ2dUHztUEuteidXr6xZG?usp=drive_link')).toBe('1rKPVLE40LJZjQ2dUHztUEuteidXr6xZG')
+    expect(parseFolderId('https://drive.google.com/drive/u/0/folders/abcdefghijkl')).toBe('abcdefghijkl')
+    expect(parseFolderId('not a link')).toBeNull()
+  })
+
+  it('guesses type and subject from names', async () => {
+    const { guessKind, guessSubject, titleFromName } = await import('@/features/resources/driveClassify')
+    expect(guessKind('Kaplan Biochemistry Review.pdf', [], 'application/pdf')).toBe('textbook')
+    expect(guessKind('Block 3.pdf', ['UWorld'], 'application/pdf')).toBe('question_bank')
+    expect(guessKind('AAMC FL 1.pdf', [], 'application/pdf')).toBe('practice_exam')
+    expect(guessKind('random.pdf', [], 'application/pdf')).toBe('pdf')
+    expect(guessSubject('Chapter 2.pdf', 'Organic Chemistry')).toBe('orgo')
+    expect(guessSubject('Kaplan Biochemistry.pdf')).toBe('biochem')
+    expect(guessSubject('Kaplan Biology.pdf')).toBe('biology')
+    expect(guessSubject('Psych Soc notes')).toBe('psychology')
+    expect(guessSubject('misc')).toBeNull()
+    expect(titleFromName('Kaplan Physics.pdf')).toBe('Kaplan Physics')
+  })
+
+  it('walks subfolders and shortcuts without repeating files', async () => {
+    const { listFolderTree } = await import('@/lib/googleDrive')
+    const pages: Record<string, unknown[]> = {
+      root: [
+        { id: 'bio', name: 'Biology', mimeType: 'application/vnd.google-apps.folder' },
+        { id: 'sc', name: 'Physics link', mimeType: 'application/vnd.google-apps.shortcut', shortcutDetails: { targetId: 'phys', targetMimeType: 'application/vnd.google-apps.folder' } },
+        { id: 'f1', name: 'Overview.pdf', mimeType: 'application/pdf', webViewLink: 'https://drive.google.com/file/d/f1/view' },
+      ],
+      bio: [
+        { id: 'f2', name: 'Kaplan Bio.pdf', mimeType: 'application/pdf', webViewLink: 'https://drive.google.com/file/d/f2/view' },
+        { id: 'loop', name: 'Back to root', mimeType: 'application/vnd.google-apps.shortcut', shortcutDetails: { targetId: 'root', targetMimeType: 'application/vnd.google-apps.folder' } },
+      ],
+      phys: [{ id: 'f1', name: 'Overview.pdf', mimeType: 'application/pdf' }],
+    }
+    const fetchFn = (async (url: string) => {
+      const q = new URL(url).searchParams.get('q') ?? ''
+      const id = q.match(/'([^']+)' in parents/)?.[1] ?? ''
+      return new Response(JSON.stringify({ files: pages[id] ?? [] }), { status: 200 })
+    }) as typeof fetch
+    const tree = await listFolderTree('token', 'root', { fetchFn })
+    expect(tree.files.map((f) => [f.name, f.path.join('/')])).toEqual([['Overview.pdf', ''], ['Kaplan Bio.pdf', 'Biology']])
+    expect(tree.folders).toBe(2)
+  })
+
+  it('explains Drive errors in plain language', async () => {
+    const { getFolderName } = await import('@/lib/googleDrive')
+    const fetchFn = (async () => new Response('{}', { status: 404 })) as unknown as typeof fetch
+    await expect(getFolderName('t', 'abcdefghijkl', fetchFn)).rejects.toThrow(/not found/)
+  })
+
+  it('imports a scanned folder once, skipping files already imported', async () => {
+    const repo = new LocalRepository()
+    const user = userEvent.setup()
+    const { DriveImport } = await import('@/features/resources/DriveImport')
+    const deps = {
+      requestDriveToken: async () => 'token',
+      getFolderName: async () => 'MCAT',
+      listFolderTree: async () => ({
+        files: [
+          { id: 'a', name: 'Kaplan Biology.pdf', mimeType: 'application/pdf', webViewLink: 'https://drive.google.com/file/d/a/view', path: ['Biology'] },
+          { id: 'b', name: 'Block 1.pdf', mimeType: 'application/pdf', webViewLink: 'https://drive.google.com/file/d/b/view', path: ['UWorld'] },
+        ],
+        folders: 2,
+        truncated: false,
+      }),
+    }
+    const existing = await repo.listResources()
+    render(<DriveImport clientId="test-client" deps={deps} existing={existing} onClose={() => {}} onImport={(items) => repo.importResources(items)} />)
+    await user.type(screen.getByLabelText('Google Drive folder link'), 'https://drive.google.com/drive/folders/1rKPVLE40LJZjQ2dUHztUEuteidXr6xZG')
+    await user.click(screen.getByRole('button', { name: /connect & scan/i }))
+    const list = await screen.findByRole('list', { name: 'Files to import' })
+    expect(within(list).getByText('Kaplan Biology')).toBeInTheDocument()
+    expect(within(list).getByText('Question bank')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Import 2 files' }))
+    expect(await screen.findByText(/Imported 2 resources/)).toBeInTheDocument()
+
+    const saved = await repo.listResources()
+    expect(saved.find((r) => r.external_id === 'a')).toMatchObject({ kind: 'textbook', subject: 'biology', source: 'google_drive', folder_path: 'MCAT / Biology' })
+    expect(await repo.importResources([{ title: 'x', url: 'https://drive.google.com/file/d/a/view', source: 'google_drive', external_id: 'a' }])).toEqual({ added: 0, skipped: 1 })
+  })
+
+  it('says honestly when Google sign-in is not set up', async () => {
+    const { DriveImport } = await import('@/features/resources/DriveImport')
+    render(<DriveImport clientId="" existing={[]} onClose={() => {}} onImport={async () => undefined} />)
+    expect(screen.getByText(/isn't connected yet/)).toBeInTheDocument()
+  })
+})

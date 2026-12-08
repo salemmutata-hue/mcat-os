@@ -275,6 +275,28 @@ export class SupabaseRepository implements Repository {
     return data as Resource
   }
 
+  async importResources(items: Parameters<Repository['importResources']>[0]) {
+    for (const r of items) {
+      const err = validateResource(r)
+      if (err) throw new RepositoryError(`${r.title}: ${err}`)
+    }
+    const { data: existing, error: loadError } = await this.sb.from('resources').select('source, external_id').not('external_id', 'is', null)
+    if (loadError) throw wrap(loadError, 'check existing resources')
+    const seen = new Set((existing ?? []).map((r: { source: string; external_id: string }) => `${r.source}:${r.external_id}`))
+    const fresh = items.filter((r) => {
+      const key = r.external_id ? `${r.source ?? 'manual'}:${r.external_id}` : null
+      if (key && seen.has(key)) return false
+      if (key) seen.add(key)
+      return true
+    })
+    for (let i = 0; i < fresh.length; i += 500) {
+      const rows = fresh.slice(i, i + 500).map((r) => ({ ...resourceDefaults(r), user_id: this.userId }))
+      const { error } = await this.sb.from('resources').insert(rows)
+      if (error) throw wrap(error, `import resources (${i} of ${fresh.length} were saved)`)
+    }
+    return { added: fresh.length, skipped: items.length - fresh.length }
+  }
+
   async deleteResource(id: string) {
     const { error } = await this.sb.from('resources').delete().eq('id', id)
     if (error) throw wrap(error, 'delete the resource')

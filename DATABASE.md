@@ -115,6 +115,8 @@ url (http/https only, ≤2000), kind (textbook, pdf, slides, video, notes,
 question_bank, practice_exam, flashcards, folder, other), description (≤10k),
 favorite, last_opened_at, created_at, updated_at`. Only the link is stored,
 never file contents. Topic ownership enforced by `check_topic_owner`.
+Since 000600 also: `source` (manual, google_drive), `external_id` (Drive file
+id; unique per user and source), `folder_path`, `mime_type`, `subject`.
 
 ## Migration history
 | File | Summary |
@@ -123,6 +125,7 @@ never file contents. Topic ownership enforced by `check_topic_owner`.
 | `20261208000300_curriculum_topics_notes.sql` | AAMC reference tables, topics, topic_categories, notes, topic links on tasks/sessions |
 | `20261208000400_question_attempts_mistakes.sql` | question_attempts, mistakes |
 | `20261208000500_resources.sql` | resources (links library); first migration written to be re-runnable |
+| `20261208000600_resource_drive_import.sql` | resources: source, external_id, folder_path, mime_type, subject |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 
 ## Planned tables (not created yet)

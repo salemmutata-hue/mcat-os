@@ -5,6 +5,7 @@ import { Alert, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Sp
 import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { ProfileUpdate } from '@/data/types'
 import { cn } from '@/lib/cn'
+import { env } from '@/lib/env'
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider'
 import { IntegrationsList, type IntegrationInfo } from './IntegrationsList'
 import { ProfileForm } from './ProfileForm'
@@ -28,7 +29,7 @@ export function SettingsPage() {
     supabaseState,
     { name: 'GitHub', purpose: 'Source code shared by Claude Code and Codex.', state: 'planned', detail: 'Managed outside the app; nothing to connect here.' },
     { name: 'Google Calendar', purpose: 'Read availability and create study events (with your approval).', state: 'planned' },
-    { name: 'Google Drive', purpose: 'Import study materials.', state: 'planned', detail: 'For now, paste Drive links in the Resource Library. Signing in with Google to browse Drive comes later.' },
+    { name: 'Google Drive', purpose: 'Import study materials (read-only).', state: env.googleClientId ? 'available' : 'not_configured', detail: env.googleClientId ? 'Ready: use Resource Library → Import from Drive. You sign in with Google each time you scan.' : 'Needs a Google sign-in setup. Until then, paste Drive links in the Resource Library.' },
     { name: 'YouTube', purpose: 'Video library and recommendations.', state: 'planned' },
     { name: 'Anki / AnkiConnect', purpose: 'Import and export flashcard decks.', state: 'planned' },
     { name: 'OpenAI API', purpose: 'AI tutor and coach. Keys stay on the server, never in the browser.', state: 'planned' },

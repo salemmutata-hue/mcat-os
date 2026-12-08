@@ -2,7 +2,7 @@ import { ExternalLink, FileText, Folder, Pencil, PlaySquare, Star, Trash2 } from
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui'
-import { labelOf, RESOURCE_KINDS } from '@/data/catalog'
+import { labelOf, RESOURCE_KINDS, SUBJECTS } from '@/data/catalog'
 import type { NewResource, Resource, ResourceUpdate, Topic } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { describeLink } from '@/lib/links'
@@ -63,10 +63,12 @@ export function ResourceRow({
         </a>
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
           <Badge>{labelOf(RESOURCE_KINDS, resource.kind)}</Badge>
+          {resource.subject && <Badge tone="primary">{labelOf(SUBJECTS, resource.subject)}</Badge>}
           <span>{PROVIDER_LABEL[provider]}</span>
           {showTopic && topic && <>· <Link to={`/subjects/${topic.id}`} className="text-primary hover:underline">{topic.name}</Link></>}
           {resource.last_opened_at && <span>· opened {new Date(resource.last_opened_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}
         </div>
+        {resource.folder_path && <p className="mt-1 truncate text-xs text-muted" title={resource.folder_path}>{resource.folder_path}</p>}
         {resource.description && <p className="mt-1.5 whitespace-pre-wrap text-sm text-ink">{resource.description}</p>}
       </div>
       <div className="flex shrink-0 items-center gap-1">

@@ -169,9 +169,22 @@ insert into public.resources (title, url, kind, topic_id)
   select 'Kaplan Biochem ch. 1', 'https://drive.google.com/file/d/abc/view', 'textbook', id from public.topics where name = 'Buffers';
 do $$ begin
   assert (select count(*) from public.resources) = 1, 'A sees own resource';
+  -- (a Drive-imported row is added below)
   begin
     insert into public.resources (title, url) values ('bad', 'javascript:alert(1)');
     raise exception 'expected url check';
+  exception when check_violation then null;
+  end;
+  insert into public.resources (title, url, source, external_id, folder_path, mime_type, subject)
+    values ('Kaplan Bio.pdf', 'https://drive.google.com/file/d/f1/view', 'google_drive', 'f1', 'MCAT/Biology', 'application/pdf', 'biology');
+  begin
+    insert into public.resources (title, url, source, external_id) values ('dup', 'https://drive.google.com/file/d/f1/view', 'google_drive', 'f1');
+    raise exception 'expected unique drive file';
+  exception when unique_violation then null;
+  end;
+  begin
+    insert into public.resources (title, url, subject) values ('bad', 'https://x.org', 'astrology');
+    raise exception 'expected subject check';
   exception when check_violation then null;
   end;
   begin

@@ -179,9 +179,20 @@ export interface Resource {
   description: string | null
   favorite: boolean
   last_opened_at: string | null
+  /** Where it came from: added by hand, or imported from Google Drive. */
+  source: ResourceSource
+  /** Google Drive file id for imported resources (prevents duplicates on re-sync). */
+  external_id: string | null
+  /** Folder path inside the imported Drive folder, e.g. "MCAT/Biology". */
+  folder_path: string | null
+  mime_type: string | null
+  subject: SubjectId | null
   created_at: string
   updated_at: string
 }
 
-export type NewResource = Pick<Resource, 'title' | 'url'> & Partial<Pick<Resource, 'topic_id' | 'kind' | 'description' | 'favorite'>>
-export type ResourceUpdate = Partial<Pick<Resource, 'title' | 'url' | 'topic_id' | 'kind' | 'description' | 'favorite' | 'last_opened_at'>>
+export type ResourceSource = 'manual' | 'google_drive'
+
+export type NewResource = Pick<Resource, 'title' | 'url'> &
+  Partial<Pick<Resource, 'topic_id' | 'kind' | 'description' | 'favorite' | 'source' | 'external_id' | 'folder_path' | 'mime_type' | 'subject'>>
+export type ResourceUpdate = Partial<Pick<Resource, 'title' | 'url' | 'topic_id' | 'kind' | 'description' | 'favorite' | 'last_opened_at' | 'subject'>>
