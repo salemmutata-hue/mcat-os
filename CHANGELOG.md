@@ -5,6 +5,10 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Read & tag works on Gemini's free tier: when the per-minute limit is hit it
+  waits and retries; when the daily limit is hit it pauses, keeps the text it
+  already read ("Text saved · tagging pending") and the next run continues
+  without downloading the file again. Requires redeploying the `ai` function.
 - Read & tag (Gemini): the app downloads each PDF (from Drive or your
   uploads), pulls the text out in the browser page by page (pdf.js), splits it
   into chapter-sized sections and asks Gemini (`gemini-2.5-flash-lite`, via the

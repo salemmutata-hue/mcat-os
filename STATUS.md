@@ -31,6 +31,8 @@ _Last updated: 2026-12-08 (v0.1.0 + unreleased Phase 2)_
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
 - Migrations 000100–000400 have been run on Supabase (confirmed 2026-12-08).
 - Migrations 000500 and 000600 have been run (2026-12-08).
+- Migration 000800 run and `ai` function deployed by Salem (2026-12-08); PR 8 merged.
+- After PR 9 merges, redeploy the `ai` function (free-tier limit handling).
 - Migration 000700 has been run; Salem uploaded all files (2026-12-08).
 - **Migration 000800 (reading + tags)** must be run in the Supabase SQL editor,
   and the Edge Function `ai` deployed with secret `GEMINI_API_KEY`

@@ -1,4 +1,5 @@
-import type { Repository } from '@/data/repository'
+import { AiLimitError, type Repository } from '@/data/repository'
+import type { SectionText, TagResult } from '@/data/types'
 import type { NewResourceSection, Resource } from '@/data/types'
 import { DriveError, downloadDriveFile } from '@/lib/googleDrive'
 import { extractPdfPages, type PdfTextResult } from '@/lib/pdfText'
@@ -19,10 +20,16 @@ export interface ReadDeps {
   getDriveToken(fresh?: boolean): Promise<string>
   extract?: (data: ArrayBuffer, onProgress?: (done: number, total: number) => void) => Promise<PdfTextResult>
   download?: (token: string, fileId: string) => Promise<ArrayBuffer>
+  /** Waits between retries (replaced in tests). */
+  sleep?: (ms: number) => Promise<void>
 }
 
+/** How many times to wait and retry when the per-minute AI limit is hit. */
+export const MINUTE_LIMIT_RETRIES = 4
+
 export interface ReadOutcome {
-  status: 'tagged' | 'no_text' | 'failed' | 'unsupported'
+  /** paused = text saved, tagging stopped by the AI limit; the next run continues without downloading again. */
+  status: 'tagged' | 'no_text' | 'failed' | 'unsupported' | 'paused'
   pages?: number
   sections?: number
   error?: string
@@ -39,6 +46,23 @@ async function fetchBytes(r: Resource, deps: ReadDeps): Promise<ArrayBuffer> {
   }
 }
 
+const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/** Tags one batch, waiting and retrying when the per-minute limit is hit. Daily limits are rethrown. */
+async function tagWithRetry(batch: SectionText[], deps: ReadDeps, onStep: (label: string) => void): Promise<TagResult> {
+  const sleep = deps.sleep ?? defaultSleep
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await deps.repo.tagSections(batch)
+    } catch (e) {
+      if (!(e instanceof AiLimitError) || e.limit === 'day' || attempt >= MINUTE_LIMIT_RETRIES) throw e
+      const wait = Math.min(Math.max(e.retryAfterSec ?? 30, 5), 90) + attempt * 10
+      onStep(`AI limit for this minute reached; waiting ${wait} s…`)
+      await sleep(wait * 1000)
+    }
+  }
+}
+
 /**
  * Downloads one PDF, extracts its text, saves it page by page, splits it into
  * sections, asks the AI which AAMC categories each section covers, and saves
@@ -52,22 +76,35 @@ export async function readAndTag(r: Resource, deps: ReadDeps, onStep: (label: st
   }
   try {
     if (r.size_bytes != null && r.size_bytes > MAX_READ_BYTES) throw new Error('This file is larger than 250 MB, too big to read in the browser.')
-    onStep('Downloading…')
-    const bytes = await fetchBytes(r, deps)
-    onStep('Reading text…')
-    const { pages, textPages } = await (deps.extract ?? extractPdfPages)(bytes, (done, total) => onStep(`Reading page ${done} of ${total}…`))
-    if (textPages === 0) {
-      await repo.updateResource(r.id, { text_status: 'no_text', page_count: pages.length, text_error: 'No text layer (scanned pages). Text recognition (OCR) is not available yet.', text_read_at: new Date().toISOString() })
-      return { status: 'no_text', pages: pages.length }
+    // Text saved by an earlier run (stopped by the AI limit): continue without downloading again.
+    let pages = r.text_status === 'read' || r.text_status === 'failed' ? await repo.listPages(r.id) : []
+    if (pages.length === 0) {
+      onStep('Downloading…')
+      const bytes = await fetchBytes(r, deps)
+      onStep('Reading text…')
+      const result = await (deps.extract ?? extractPdfPages)(bytes, (done, total) => onStep(`Reading page ${done} of ${total}…`))
+      if (result.textPages === 0) {
+        await repo.updateResource(r.id, { text_status: 'no_text', page_count: result.pages.length, text_error: 'No text layer (scanned pages). Text recognition (OCR) is not available yet.', text_read_at: new Date().toISOString() })
+        return { status: 'no_text', pages: result.pages.length }
+      }
+      pages = result.pages
+      onStep('Saving text…')
+      await repo.savePages(r.id, pages)
+      await repo.updateResource(r.id, { text_status: 'read', page_count: pages.length, text_error: null, text_read_at: new Date().toISOString() })
     }
-    onStep('Saving text…')
-    await repo.savePages(r.id, pages)
     const sections = splitIntoSections(pages)
     const tagged: NewResourceSection[] = []
     const groups = batches(sections)
     for (let b = 0; b < groups.length; b++) {
       onStep(`Tagging with AI (${b + 1} of ${groups.length})…`)
-      const result = await repo.tagSections(groups[b])
+      let result: TagResult
+      try {
+        result = await tagWithRetry(groups[b], deps, onStep)
+      } catch (e) {
+        if (!(e instanceof AiLimitError)) throw e
+        await repo.updateResource(r.id, { text_status: 'read', page_count: pages.length, text_error: e.message.slice(0, 500) })
+        return { status: 'paused', pages: pages.length, error: e.message }
+      }
       groups[b].forEach((s, i) => {
         const t = result.sections.find((x) => x.index === i)
         tagged.push({ start_page: s.start_page, end_page: s.end_page, heading: t?.heading ?? null, category_codes: t?.codes ?? [], tagged_by: 'ai', model: result.model })

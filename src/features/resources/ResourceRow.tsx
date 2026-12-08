@@ -139,6 +139,8 @@ function TextStatusBadge({ resource }: { resource: Resource }) {
       return <Badge tone="primary">Read · {resource.page_count} pages</Badge>
     case 'no_text':
       return <span title={resource.text_error ?? undefined}><Badge tone="accent">No text (scanned)</Badge></span>
+    case 'read':
+      return <span title={resource.text_error ?? undefined}><Badge tone="accent">Text saved · tagging pending</Badge></span>
     case 'failed':
       return <span title={resource.text_error ?? undefined}><Badge tone="danger">Reading failed</Badge></span>
     default:
