@@ -1,31 +1,38 @@
 import { useState, type FormEvent } from 'react'
 import { Alert, Button, Field, Input, Select, Textarea } from '@/components/ui'
 import { PRIORITIES, SUBJECTS, TASK_TYPES, type Priority, type SubjectId, type TaskType } from '@/data/catalog'
-import type { NewStudyTask } from '@/data/types'
+import type { NewStudyTask, StudyTask, Topic } from '@/data/types'
 import { validateTask } from '@/data/validation'
 
 export function TaskForm({
   defaultDate,
+  initial,
+  topics = [],
+  submitLabel = 'Add task',
   onSubmit,
   onCancel,
   pending,
   serverError,
 }: {
   defaultDate: string
+  initial?: StudyTask
+  topics?: Topic[]
+  submitLabel?: string
   onSubmit(task: NewStudyTask): Promise<boolean>
   onCancel?(): void
   pending?: boolean
   serverError?: string | null
 }) {
-  const [title, setTitle] = useState('')
-  const [subject, setSubject] = useState<SubjectId | ''>('')
-  const [topic, setTopic] = useState('')
-  const [taskType, setTaskType] = useState<TaskType>('content_review')
-  const [priority, setPriority] = useState<Priority>('medium')
-  const [date, setDate] = useState(defaultDate)
-  const [minutes, setMinutes] = useState('')
-  const [resource, setResource] = useState('')
-  const [notes, setNotes] = useState('')
+  const [title, setTitle] = useState(initial?.title ?? '')
+  const [subject, setSubject] = useState<SubjectId | ''>(initial?.subject ?? '')
+  const [topicId, setTopicId] = useState(initial?.topic_id ?? '')
+  const [topic, setTopic] = useState(initial?.topic_id ? '' : (initial?.topic ?? ''))
+  const [taskType, setTaskType] = useState<TaskType>(initial?.task_type ?? 'content_review')
+  const [priority, setPriority] = useState<Priority>(initial?.priority ?? 'medium')
+  const [date, setDate] = useState(initial ? (initial.scheduled_date ?? '') : defaultDate)
+  const [minutes, setMinutes] = useState(initial?.estimated_minutes?.toString() ?? '')
+  const [resource, setResource] = useState(initial?.resource_note ?? '')
+  const [notes, setNotes] = useState(initial?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
 
   async function submit(e: FormEvent) {
@@ -33,7 +40,8 @@ export function TaskForm({
     const task: NewStudyTask = {
       title,
       subject: subject || null,
-      topic: topic || null,
+      topic_id: topicId || null,
+      topic: topicId ? (topics.find((t) => t.id === topicId)?.name ?? null) : topic || null,
       task_type: taskType,
       priority,
       scheduled_date: date || null,
@@ -45,7 +53,7 @@ export function TaskForm({
     setError(err)
     if (err) return
     const ok = await onSubmit(task)
-    if (ok) {
+    if (ok && !initial) {
       setTitle('')
       setTopic('')
       setMinutes('')
@@ -72,7 +80,29 @@ export function TaskForm({
             </Select>
           )}
         </Field>
-        <Field label="Topic">{(id) => <Input id={id} placeholder="e.g. Buffers" value={topic} onChange={(e) => setTopic(e.target.value)} />}</Field>
+        {topics.length > 0 ? (
+          <Field label="Topic">
+            {(id) => (
+              <div className="space-y-2">
+                <Select
+                  id={id}
+                  value={topicId}
+                  onChange={(e) => {
+                    setTopicId(e.target.value)
+                    const t = topics.find((x) => x.id === e.target.value)
+                    if (t?.subject && !subject) setSubject(t.subject)
+                  }}
+                >
+                  <option value="">Other / none</option>
+                  {topics.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </Select>
+                {!topicId && <Input aria-label="Topic (free text)" placeholder="Type a topic" value={topic} onChange={(e) => setTopic(e.target.value)} />}
+              </div>
+            )}
+          </Field>
+        ) : (
+          <Field label="Topic">{(id) => <Input id={id} placeholder="e.g. Buffers" value={topic} onChange={(e) => setTopic(e.target.value)} />}</Field>
+        )}
         <Field label="Type">
           {(id) => (
             <Select id={id} value={taskType} onChange={(e) => setTaskType(e.target.value as TaskType)}>
@@ -112,7 +142,7 @@ export function TaskForm({
           </Button>
         )}
         <Button type="submit" loading={pending}>
-          Add task
+          {submitLabel}
         </Button>
       </div>
     </form>

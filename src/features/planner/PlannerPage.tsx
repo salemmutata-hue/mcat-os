@@ -1,29 +1,62 @@
 import { ChevronLeft, ChevronRight, ListChecks, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Alert, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner } from '@/components/ui'
 import { useMutation, useRepoQuery } from '@/data/DataProvider'
-import type { NewStudyTask, StudyTaskUpdate } from '@/data/types'
-import { addDays, formatLongDate, formatMinutes, parseDateKey, toDateKey, todayKey } from '@/lib/dates'
+import type { NewStudyTask, StudyTask, StudyTaskUpdate } from '@/data/types'
+import { addDays, formatLongDate, formatMinutes, parseDateKey, startOfWeek, toDateKey, todayKey } from '@/lib/dates'
+import { cn } from '@/lib/cn'
 import { TaskForm } from './TaskForm'
 import { TaskRow } from './TaskRow'
 
+type View = 'day' | 'week'
+
 export function PlannerPage() {
-  const [day, setDay] = useState(todayKey())
-  const [adding, setAdding] = useState(false)
   const today = todayKey()
+  const [view, setView] = useState<View>('day')
+  const [day, setDay] = useState(today)
+  const [adding, setAdding] = useState<string | null>(null) // date to add for
+  const [editing, setEditing] = useState<StudyTask | null>(null)
 
   const tasksQ = useRepoQuery('tasks:all', (r) => r.listTasks())
+  const topicsQ = useRepoQuery('topics', (r) => r.listTopics())
+  const sessionsQ = useRepoQuery('sessions:all', (r) => r.listSessions())
   const create = useMutation((r, t: NewStudyTask) => r.createTask(t))
   const update = useMutation((r, id: string, u: StudyTaskUpdate) => r.updateTask(id, u))
   const remove = useMutation((r, id: string) => r.deleteTask(id))
 
   const all = tasksQ.data ?? []
-  const dayTasks = all.filter((t) => t.scheduled_date === day)
+  const topics = topicsQ.data ?? []
+  const logged = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const s of sessionsQ.data ?? []) if (s.task_id) m.set(s.task_id, (m.get(s.task_id) ?? 0) + s.actual_minutes)
+    return m
+  }, [sessionsQ.data])
+
   const overdue = all.filter((t) => t.scheduled_date && t.scheduled_date < today && (t.status === 'todo' || t.status === 'in_progress'))
-  const unscheduled = all.filter((t) => !t.scheduled_date && t.status !== 'done')
-  const planned = dayTasks.reduce((a, t) => a + (t.estimated_minutes ?? 0), 0)
-  const shift = (n: number) => setDay(toDateKey(addDays(parseDateKey(day), n)))
+  const unscheduled = all.filter((t) => !t.scheduled_date && t.status !== 'done' && t.status !== 'skipped')
+  const weekStart = startOfWeek(parseDateKey(day))
+  const weekDays = Array.from({ length: 7 }, (_, i) => toDateKey(addDays(weekStart, i)))
+  const shift = (n: number) => setDay(toDateKey(addDays(parseDateKey(day), view === 'week' ? n * 7 : n)))
   const mutationError = update.error || remove.error
+
+  const rowProps = (t: StudyTask) => ({
+    task: t,
+    loggedMinutes: logged.get(t.id),
+    onUpdate: (id: string, u: StudyTaskUpdate) => void update.run(id, u),
+    onDelete: (id: string) => void remove.run(id),
+    onEdit: (task: StudyTask) => {
+      setAdding(null)
+      setEditing(task)
+    },
+  })
+
+  const periodLabel =
+    view === 'day'
+      ? day === today ? 'Today' : formatLongDate(day)
+      : `${parseDateKey(weekDays[0]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${parseDateKey(weekDays[6]).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`
+
+  const dayTasks = all.filter((t) => t.scheduled_date === day)
+  const planned = dayTasks.reduce((a, t) => a + (t.estimated_minutes ?? 0), 0)
 
   return (
     <>
@@ -31,102 +64,132 @@ export function PlannerPage() {
         title="Study Planner"
         description="Plan what you will study each day. Automatic schedule generation comes in a later phase."
         actions={
-          <Button onClick={() => setAdding((a) => !a)}>
+          <Button onClick={() => { setEditing(null); setAdding(day) }}>
             <Plus className="size-4" /> New task
           </Button>
         }
       />
 
-      {adding && (
+      {(adding || editing) && (
         <Card className="mb-6">
-          <CardHeader title="New study task" />
+          <CardHeader title={editing ? 'Edit task' : 'New study task'} />
           <CardBody>
             <TaskForm
-              defaultDate={day}
-              pending={create.pending}
-              serverError={create.error}
-              onCancel={() => setAdding(false)}
-              onSubmit={async (t) => Boolean(await create.run(t))}
+              key={editing?.id ?? `new-${adding}`}
+              defaultDate={adding ?? day}
+              initial={editing ?? undefined}
+              topics={topics}
+              submitLabel={editing ? 'Save changes' : 'Add task'}
+              pending={create.pending || update.pending}
+              serverError={editing ? update.error : create.error}
+              onCancel={() => { setAdding(null); setEditing(null) }}
+              onSubmit={async (t) => {
+                if (editing) {
+                  const ok = Boolean(await update.run(editing.id, t))
+                  if (ok) setEditing(null)
+                  return ok
+                }
+                return Boolean(await create.run(t))
+              }}
             />
           </CardBody>
         </Card>
       )}
 
       {tasksQ.error && <Alert tone="error" title="Could not load tasks" className="mb-4">{tasksQ.error.message}</Alert>}
-      {mutationError && <Alert tone="error" className="mb-4">{mutationError}</Alert>}
+      {mutationError && !editing && <Alert tone="error" className="mb-4">{mutationError}</Alert>}
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-3">
-            <button onClick={() => shift(-1)} className="rounded-md p-1.5 text-muted hover:bg-surface-2" aria-label="Previous day">
-              <ChevronLeft className="size-4" />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-lg border border-line bg-surface p-0.5 text-sm" role="tablist" aria-label="Planner view">
+          {(['day', 'week'] as View[]).map((v) => (
+            <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={cn('rounded-md px-3 py-1.5 capitalize', view === v ? 'bg-primary-soft font-medium text-primary' : 'text-muted hover:text-ink')}>
+              {v}
             </button>
-            <div className="text-center">
-              <p className="text-sm font-semibold text-ink">{day === today ? 'Today' : formatLongDate(day)}</p>
-              <p className="text-xs text-muted">
-                {dayTasks.length} task{dayTasks.length === 1 ? '' : 's'}
-                {planned > 0 && ` · ${formatMinutes(planned)} planned`}
-                {day !== today && (
-                  <button className="ml-2 text-primary hover:underline" onClick={() => setDay(today)}>
-                    Go to today
-                  </button>
-                )}
-              </p>
-            </div>
-            <button onClick={() => shift(1)} className="rounded-md p-1.5 text-muted hover:bg-surface-2" aria-label="Next day">
-              <ChevronRight className="size-4" />
-            </button>
-          </div>
-          <CardBody className="pt-2">
-            {tasksQ.loading && !tasksQ.data ? (
-              <div className="py-6"><Spinner label="Loading tasks" /></div>
-            ) : dayTasks.length === 0 ? (
+          ))}
+        </div>
+        <div className="flex items-center gap-1">
+          <button onClick={() => shift(-1)} className="rounded-md p-1.5 text-muted hover:bg-surface-2" aria-label={`Previous ${view}`}><ChevronLeft className="size-4" /></button>
+          <span className="min-w-40 text-center text-sm font-semibold text-ink">{periodLabel}</span>
+          <button onClick={() => shift(1)} className="rounded-md p-1.5 text-muted hover:bg-surface-2" aria-label={`Next ${view}`}><ChevronRight className="size-4" /></button>
+          {day !== today && <Button variant="ghost" size="sm" onClick={() => setDay(today)}>Today</Button>}
+        </div>
+      </div>
+
+      {tasksQ.loading && !tasksQ.data ? (
+        <Spinner label="Loading tasks" />
+      ) : view === 'week' ? (
+        <div className="mb-6 grid gap-3 md:grid-cols-7">
+          {weekDays.map((d) => {
+            const list = all.filter((t) => t.scheduled_date === d)
+            const mins = list.reduce((a, t) => a + (t.estimated_minutes ?? 0), 0)
+            const done = list.filter((t) => t.status === 'done').length
+            return (
+              <Card key={d} className={cn('flex flex-col', d === today && 'border-primary/50')}>
+                <button onClick={() => { setDay(d); setView('day') }} className="border-b border-line px-3 py-2 text-left hover:bg-surface-2">
+                  <p className={cn('text-xs font-semibold', d === today ? 'text-primary' : 'text-ink')}>
+                    {parseDateKey(d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })}
+                  </p>
+                  <p className="text-[11px] text-muted">{list.length ? `${done}/${list.length} done${mins ? ` · ${formatMinutes(mins)}` : ''}` : 'Nothing planned'}</p>
+                </button>
+                <div className="flex-1 divide-y divide-line px-2">
+                  {list.map((t) => <TaskRow key={t.id} {...rowProps(t)} onDelete={undefined} onEdit={undefined} compact />)}
+                </div>
+                <button onClick={() => { setEditing(null); setAdding(d) }} className="flex items-center gap-1 px-3 py-2 text-xs text-muted hover:text-primary" aria-label={`Add task on ${d}`}>
+                  <Plus className="size-3.5" /> Add
+                </button>
+              </Card>
+            )
+          })}
+        </div>
+      ) : (
+        <Card className="mb-6">
+          <CardHeader
+            title={day === today ? 'Today' : formatLongDate(day)}
+            description={`${dayTasks.length} task${dayTasks.length === 1 ? '' : 's'}${planned > 0 ? ` · ${formatMinutes(planned)} planned` : ''}`}
+          />
+          <CardBody className="pt-0">
+            {dayTasks.length === 0 ? (
               <EmptyState icon={<ListChecks className="size-5" />} title="Nothing planned for this day" compact
-                action={<Button size="sm" variant="secondary" onClick={() => setAdding(true)}><Plus className="size-4" /> Add a task</Button>} />
+                action={<Button size="sm" variant="secondary" onClick={() => { setEditing(null); setAdding(day) }}><Plus className="size-4" /> Add a task</Button>} />
+            ) : (
+              <div className="divide-y divide-line">{dayTasks.map((t) => <TaskRow key={t.id} {...rowProps(t)} />)}</div>
+            )}
+          </CardBody>
+        </Card>
+      )}
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader title="Overdue" description="Unfinished tasks from earlier days." />
+          <CardBody className="pt-0">
+            {overdue.length === 0 ? (
+              <p className="text-sm text-muted">Nothing overdue.</p>
             ) : (
               <div className="divide-y divide-line">
-                {dayTasks.map((t) => (
-                  <TaskRow key={t.id} task={t} onUpdate={(id, u) => update.run(id, u)} onDelete={(id) => remove.run(id)} />
+                {overdue.map((t) => (
+                  <div key={t.id}>
+                    <TaskRow {...rowProps(t)} showDate />
+                    <div className="-mt-1 flex gap-3 pb-2 pl-8 text-xs">
+                      <button className="text-primary hover:underline" onClick={() => update.run(t.id, { scheduled_date: today })}>Move to today</button>
+                      <button className="text-primary hover:underline" onClick={() => update.run(t.id, { scheduled_date: toDateKey(addDays(parseDateKey(today), 1)) })}>Tomorrow</button>
+                      <button className="text-muted hover:underline" onClick={() => update.run(t.id, { status: 'skipped' })}>Skip</button>
+                    </div>
+                  </div>
                 ))}
               </div>
             )}
           </CardBody>
         </Card>
-
-        <div className="space-y-6">
-          <Card>
-            <CardHeader title="Overdue" description="Unfinished tasks from earlier days." />
-            <CardBody className="pt-0">
-              {overdue.length === 0 ? (
-                <p className="text-sm text-muted">Nothing overdue.</p>
-              ) : (
-                <div className="divide-y divide-line">
-                  {overdue.map((t) => (
-                    <div key={t.id}>
-                      <TaskRow task={t} showDate onUpdate={(id, u) => update.run(id, u)} />
-                      <div className="-mt-1 flex gap-2 pb-2 pl-8 text-xs">
-                        <button className="text-primary hover:underline" onClick={() => update.run(t.id, { scheduled_date: today })}>Move to today</button>
-                        <button className="text-muted hover:underline" onClick={() => update.run(t.id, { status: 'skipped' })}>Skip</button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardBody>
-          </Card>
-          {unscheduled.length > 0 && (
-            <Card>
-              <CardHeader title="Unscheduled" />
-              <CardBody className="pt-0">
-                <div className="divide-y divide-line">
-                  {unscheduled.map((t) => (
-                    <TaskRow key={t.id} task={t} onUpdate={(id, u) => update.run(id, u)} onDelete={(id) => remove.run(id)} />
-                  ))}
-                </div>
-              </CardBody>
-            </Card>
-          )}
-        </div>
+        <Card>
+          <CardHeader title="Unscheduled" description="Tasks without a date." />
+          <CardBody className="pt-0">
+            {unscheduled.length === 0 ? (
+              <p className="text-sm text-muted">None.</p>
+            ) : (
+              <div className="divide-y divide-line">{unscheduled.map((t) => <TaskRow key={t.id} {...rowProps(t)} />)}</div>
+            )}
+          </CardBody>
+        </Card>
       </div>
     </>
   )

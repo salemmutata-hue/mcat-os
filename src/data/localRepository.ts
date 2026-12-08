@@ -1,7 +1,7 @@
 import { newId } from '@/lib/id'
-import { RepositoryError, sessionDefaults, taskDefaults, type Repository } from './repository'
-import type { Profile, StudySession, StudyTask } from './types'
-import { validateProfile, validateSession, validateTask } from './validation'
+import { compareTopics, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
+import type { Note, Profile, StudySession, StudyTask, Topic } from './types'
+import { validateNote, validateProfile, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -15,6 +15,8 @@ interface LocalDb {
   profile: Profile
   tasks: StudyTask[]
   sessions: StudySession[]
+  topics: Topic[]
+  notes: Note[]
 }
 
 function now() {
@@ -36,6 +38,8 @@ function emptyDb(): LocalDb {
     },
     tasks: [],
     sessions: [],
+    topics: [],
+    notes: [],
   }
 }
 
@@ -51,7 +55,11 @@ export class LocalRepository implements Repository {
     if (!raw) return emptyDb()
     try {
       const parsed = JSON.parse(raw) as LocalDb
-      return { ...emptyDb(), ...parsed }
+      const db = { ...emptyDb(), ...parsed }
+      // Rows saved before topic links existed have no topic_id.
+      db.tasks = db.tasks.map((t) => ({ ...t, topic_id: t.topic_id ?? null }))
+      db.sessions = db.sessions.map((s) => ({ ...s, topic_id: s.topic_id ?? null }))
+      return db
     } catch (cause) {
       throw new RepositoryError('Local data is unreadable. Export may be needed before resetting.', { cause })
     }
@@ -154,9 +162,93 @@ export class LocalRepository implements Repository {
     this.write(db)
   }
 
+  async listTopics() {
+    return [...this.read().topics].sort(compareTopics)
+  }
+
+  async createTopic(topic: Parameters<Repository['createTopic']>[0]) {
+    const err = validateTopic(topic)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    if (topic.parent_id && !db.topics.some((t) => t.id === topic.parent_id)) throw new RepositoryError('Parent topic not found.')
+    const t = now()
+    const row: Topic = {
+      id: newId(),
+      user_id: LOCAL_USER_ID,
+      ...topicDefaults(topic),
+      sort: 0,
+      category_codes: [...new Set(topic.category_codes ?? [])],
+      created_at: t,
+      updated_at: t,
+    }
+    db.topics.push(row)
+    this.write(db)
+    return row
+  }
+
+  async updateTopic(id: string, update: Parameters<Repository['updateTopic']>[1]) {
+    const err = validateTopic(update)
+    if (err) throw new RepositoryError(err)
+    if (update.parent_id === id) throw new RepositoryError('A topic cannot be its own parent.')
+    const db = this.read()
+    const idx = db.topics.findIndex((t) => t.id === id)
+    if (idx < 0) throw new RepositoryError('Topic not found.')
+    const clean = { ...update }
+    if (clean.name !== undefined) clean.name = clean.name.trim()
+    if (clean.category_codes) clean.category_codes = [...new Set(clean.category_codes)]
+    db.topics[idx] = { ...db.topics[idx], ...clean, updated_at: now() }
+    this.write(db)
+    return db.topics[idx]
+  }
+
+  async deleteTopic(id: string) {
+    const db = this.read()
+    db.topics = db.topics.filter((t) => t.id !== id).map((t) => (t.parent_id === id ? { ...t, parent_id: null } : t))
+    db.notes = db.notes.map((n) => (n.topic_id === id ? { ...n, topic_id: null } : n))
+    db.tasks = db.tasks.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
+    db.sessions = db.sessions.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
+    this.write(db)
+  }
+
+  async listNotes(filter?: { topicId?: string }) {
+    return this.read()
+      .notes.filter((n) => !filter?.topicId || n.topic_id === filter.topicId)
+      .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+  }
+
+  async createNote(note: Parameters<Repository['createNote']>[0]) {
+    const full = { title: note.title ?? '', body: note.body ?? '', topic_id: note.topic_id ?? null }
+    const err = validateNote(full)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const t = now()
+    const row: Note = { id: newId(), user_id: LOCAL_USER_ID, ...full, title: full.title.trim(), created_at: t, updated_at: t }
+    db.notes.push(row)
+    this.write(db)
+    return row
+  }
+
+  async updateNote(id: string, update: Parameters<Repository['updateNote']>[1]) {
+    const db = this.read()
+    const idx = db.notes.findIndex((n) => n.id === id)
+    if (idx < 0) throw new RepositoryError('Note not found.')
+    const merged = { ...db.notes[idx], ...update }
+    const err = validateNote(merged)
+    if (err) throw new RepositoryError(err)
+    db.notes[idx] = { ...merged, updated_at: now() }
+    this.write(db)
+    return db.notes[idx]
+  }
+
+  async deleteNote(id: string) {
+    const db = this.read()
+    db.notes = db.notes.filter((n) => n.id !== id)
+    this.write(db)
+  }
+
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes }
   }
 }
 

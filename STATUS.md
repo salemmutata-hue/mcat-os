@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-08 (v0.1.0)_
+_Last updated: 2026-12-08 (v0.1.0 + unreleased Phase 2)_
 
 ## Working now
 - App shell, navigation, light/dark/system theme, mobile layout.
@@ -11,16 +11,18 @@ _Last updated: 2026-12-08 (v0.1.0)_
   question totals/accuracy (from logged sessions), upcoming tasks, recent
   activity; widgets can be hidden and reordered. Modules not built yet show
   honest placeholders.
-- Study Planner: add/complete/delete tasks by day, overdue handling.
+- Study Planner: day and week views, add/edit/complete/delete tasks, topic links,
+  overdue handling, minutes logged per task.
+- Subjects & Topics: AAMC outline with your topics; topic workspaces with notes.
+- Personal Notes page. Installable to a phone home screen.
 - Study Log: timer (survives reloads) and manual session logging.
-- Tests: 23 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Tests: 30 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
-- Migration `20261208000100` has been run on Supabase. **Migration
-  `20261208000200_grant_table_access.sql` must also be run** in the SQL editor;
-  without it every data request fails with "permission denied".
-- Set Supabase Auth Site URL / redirect URLs once hosting is chosen.
+- Migrations 000100 and 000200 have been run on Supabase; sign-up works.
+- **Migration `20261208000300_curriculum_topics_notes.sql` must be run** in the
+  SQL editor before the Topics/Notes features work on the live site.
 
 ## Not verified yet
 - Live Supabase end-to-end (cloud development sandbox cannot reach

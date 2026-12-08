@@ -13,6 +13,7 @@ function session(started: Date, minutes: number, extra: Partial<StudySession> = 
     task_id: null,
     subject: null,
     topic: null,
+    topic_id: null,
     activity_type: 'practice_questions',
     started_at: started.toISOString(),
     ended_at: null,
@@ -97,7 +98,7 @@ describe('dashboard stats', () => {
 
 describe('todaysTasks', () => {
   it('splits today, overdue and planned minutes', () => {
-    const base = { user_id: 'u', subject: null, topic: null, task_type: 'other', priority: 'medium', actual_minutes: null, resource_note: null, notes: null, completed_at: null, created_at: '', updated_at: '' } as const
+    const base = { user_id: 'u', subject: null, topic: null, topic_id: null, task_type: 'other', priority: 'medium', actual_minutes: null, resource_note: null, notes: null, completed_at: null, created_at: '', updated_at: '' } as const
     const t = todaysTasks(
       [
         { ...base, id: '1', title: 'a', status: 'done', scheduled_date: '2026-12-08', estimated_minutes: 30 },

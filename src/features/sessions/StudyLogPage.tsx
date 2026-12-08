@@ -11,6 +11,7 @@ import { formatElapsed, useStudyTimer } from './useTimer'
 export function StudyLogPage() {
   const sessionsQ = useRepoQuery('sessions:all', (r) => r.listSessions())
   const tasksQ = useRepoQuery('tasks:all', (r) => r.listTasks())
+  const topicsQ = useRepoQuery('topics', (r) => r.listTopics())
   const create = useMutation((r, s: NewStudySession) => r.createSession(s))
   const remove = useMutation((r, id: string) => r.deleteSession(id))
   const timer = useStudyTimer()
@@ -62,6 +63,7 @@ export function StudyLogPage() {
             <SessionForm
               prefill={form.prefill}
               tasks={tasksQ.data ?? []}
+              topics={topicsQ.data ?? []}
               pending={create.pending}
               serverError={create.error}
               onCancel={() => setForm(null)}

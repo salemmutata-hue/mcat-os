@@ -8,15 +8,20 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { ModulePlaceholder } from '@/features/modules/ModulePlaceholder'
 import { NotFound } from '@/features/modules/NotFound'
+import { NotesPage } from '@/features/notes/NotesPage'
 import { PlannerPage } from '@/features/planner/PlannerPage'
 import { StudyLogPage } from '@/features/sessions/StudyLogPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
+import { TopicsPage } from '@/features/topics/TopicsPage'
+import { TopicWorkspacePage } from '@/features/topics/TopicWorkspacePage'
 
 const BUILT: Record<string, React.ReactNode> = {
   '/planner': <PlannerPage />,
   '/study-log': <StudyLogPage />,
   '/settings': <SettingsPage />,
+  '/subjects': <TopicsPage />,
+  '/notes': <NotesPage />,
 }
 
 export function AppRoutes() {
@@ -29,6 +34,7 @@ export function AppRoutes() {
           {ALL_NAV_ITEMS.filter((i) => i.path !== '/').map((item) => (
             <Route key={item.path} path={item.path.slice(1)} element={BUILT[item.path] ?? <ModulePlaceholder item={item} />} />
           ))}
+          <Route path="subjects/:topicId" element={<TopicWorkspacePage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Route>

@@ -17,14 +17,16 @@ then improvements based on real daily use.
 - [x] Documentation set
 
 ## First release (target ~2026-12-15)
-- [ ] Run the foundation migration on Supabase; verify sign-up, RLS and sync in the live app
-- [ ] Free hosting with automatic deploys from `main`
-- [ ] Phase 2 core: curriculum tables seeded from the AAMC outline; topic pages
-- [ ] Planner: week view, editing tasks, actual minutes from logged sessions
+- [x] Run the foundation migrations on Supabase; sign-up works on the live app
+- [x] Free hosting with automatic deploys from `main` (Vercel)
+- [x] Phase 2 core: AAMC curriculum tables, topics, topic workspaces, notes
+- [x] Planner: week view, editing tasks, topic links, minutes logged per task
+- [x] PWA install (manifest + icons)
 - [ ] Simple question-attempt and mistake logging (manual entry), feeding the dashboard
-- [ ] PWA install (manifest + icons)
+- [ ] Settings: account deletion; scheduled data export reminder
 
-## Phase 2 — Curriculum and topic workspaces
+## Phase 2 — Curriculum and topic workspaces (core done)
+Remaining: merge and reorder topics, learning objectives editor, prerequisites.
 Sections, disciplines, topics, subtopics, concepts (many-to-many); edit, merge,
 reorder; topic workspace pages; personal notes linked to topics.
 

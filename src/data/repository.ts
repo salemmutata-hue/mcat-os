@@ -1,4 +1,10 @@
 import type {
+  NewNote,
+  NewTopic,
+  Note,
+  NoteUpdate,
+  Topic,
+  TopicUpdate,
   NewStudySession,
   NewStudyTask,
   Profile,
@@ -31,8 +37,27 @@ export interface Repository {
   updateSession(id: string, update: StudySessionUpdate): Promise<StudySession>
   deleteSession(id: string): Promise<void>
 
+  listTopics(): Promise<Topic[]>
+  createTopic(topic: NewTopic): Promise<Topic>
+  updateTopic(id: string, update: TopicUpdate): Promise<Topic>
+  /** Deletes the topic. Its notes, tasks, sessions and subtopics are kept but unlinked. */
+  deleteTopic(id: string): Promise<void>
+
+  listNotes(filter?: { topicId?: string }): Promise<Note[]>
+  createNote(note: NewNote): Promise<Note>
+  updateNote(id: string, update: NoteUpdate): Promise<Note>
+  deleteNote(id: string): Promise<void>
+
   /** Every row the user owns, for data export. */
-  exportAll(): Promise<{ profile: Profile; tasks: StudyTask[]; sessions: StudySession[] }>
+  exportAll(): Promise<ExportData>
+}
+
+export interface ExportData {
+  profile: Profile
+  tasks: StudyTask[]
+  sessions: StudySession[]
+  topics: Topic[]
+  notes: Note[]
 }
 
 export class RepositoryError extends Error {
@@ -47,6 +72,7 @@ export function taskDefaults(task: NewStudyTask) {
     title: task.title.trim(),
     subject: task.subject ?? null,
     topic: task.topic?.trim() || null,
+    topic_id: task.topic_id ?? null,
     task_type: task.task_type ?? 'content_review',
     priority: task.priority ?? 'medium',
     status: 'todo' as const,
@@ -64,6 +90,7 @@ export function sessionDefaults(s: NewStudySession) {
     task_id: s.task_id ?? null,
     subject: s.subject ?? null,
     topic: s.topic?.trim() || null,
+    topic_id: s.topic_id ?? null,
     activity_type: s.activity_type,
     started_at: s.started_at,
     ended_at: s.ended_at ?? null,
@@ -76,4 +103,19 @@ export function sessionDefaults(s: NewStudySession) {
     notes: s.notes?.trim() || null,
     learning_outcome: s.learning_outcome?.trim() || null,
   }
+}
+
+export function topicDefaults(t: NewTopic) {
+  return {
+    parent_id: t.parent_id ?? null,
+    kind: t.kind ?? 'topic',
+    name: t.name.trim(),
+    subject: t.subject ?? null,
+    summary: t.summary?.trim() || null,
+    objectives: t.objectives?.trim() || null,
+  }
+}
+
+export function compareTopics(a: Topic, b: Topic): number {
+  return a.sort - b.sort || a.name.localeCompare(b.name)
 }

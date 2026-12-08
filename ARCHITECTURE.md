@@ -39,6 +39,7 @@ src/
     DataProvider.tsx      picks the implementation; useRepoQuery / useMutation hooks
     types.ts              row types mirroring the database
     catalog.ts            fixed lists: sections, subjects, task/activity types
+    curriculum.ts         AAMC foundational concepts, content categories, CARS skills
     validation.ts         shared validation rules
   components/
     ui/                   Button, Card, Field/Input/Select, Badge, Alert, Stat, EmptyState…
@@ -48,6 +49,8 @@ src/
     planner/              Study tasks
     sessions/             Study log + timer
     settings/             Profile, exam goals, appearance, account, integrations, export
+    topics/               Subjects & Topics outline, topic workspace, category picker
+    notes/                Personal notes
     auth/                 Login / sign up / reset
     modules/              Honest placeholders for planned modules
   lib/                    env, supabase client, dates, ids
@@ -70,9 +73,10 @@ scripts/test-db.sh        applies migrations to a temp DB and runs RLS tests
 4. **Simple data hooks** (`useRepoQuery`, `useMutation`) instead of a data-
    fetching library. Every mutation invalidates queries. Replace with
    TanStack Query if caching needs grow.
-5. **Fixed catalogs for now.** Subjects and task types are code constants in
-   the foundation. Phase 2 moves the curriculum (topics, concepts, many-to-many
-   relationships) into tables so it can be edited and extended to other exams.
+5. **Reference data vs. user data.** The official AAMC outline is shared,
+   read-only reference data (tables + an identical TS constant). Topics are the
+   user's own rows, linked to categories many-to-many, so one concept can sit
+   in several sections. Disciplines and task types remain code constants.
 6. **Dashboard layout stored in the browser** for now (localStorage). It can
    move to a `user_settings` table when syncing across devices matters.
 7. **Times:** timestamps are stored as `timestamptz` (UTC); planned dates are
