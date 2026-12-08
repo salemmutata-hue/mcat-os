@@ -2,12 +2,13 @@ import { ArrowLeft, BookOpen, Clock, Layers, NotebookPen, Pencil, Plus, Sparkles
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner, Stat } from '@/components/ui'
-import { labelOf, SUBJECTS, TASK_STATUSES } from '@/data/catalog'
+import { labelOf, MISTAKE_TYPES, SUBJECTS, TASK_STATUSES } from '@/data/catalog'
 import { categoryTitle } from '@/data/curriculum'
 import { useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { NewNote, NewTopic } from '@/data/types'
 import { formatMinutes } from '@/lib/dates'
 import { questionTotals } from '@/features/dashboard/stats'
+import { attemptSummary, MIN_ATTEMPTS_FOR_INSIGHT } from '@/features/practice/stats'
 import { NoteCard } from '@/features/notes/NoteCard'
 import { NoteEditor } from '@/features/notes/NoteEditor'
 import { NotFound } from '@/features/modules/NotFound'
@@ -20,6 +21,8 @@ export function TopicWorkspacePage() {
   const notesQ = useRepoQuery(`notes:${topicId}`, (r) => r.listNotes({ topicId }))
   const tasksQ = useRepoQuery('tasks:all', (r) => r.listTasks())
   const sessionsQ = useRepoQuery('sessions:all', (r) => r.listSessions())
+  const attemptsQ = useRepoQuery('attempts', (r) => r.listAttempts())
+  const mistakesQ = useRepoQuery('mistakes', (r) => r.listMistakes())
   const updateTopic = useMutation((r, t: NewTopic) => r.updateTopic(topicId, t))
   const deleteTopic = useMutation((r) => r.deleteTopic(topicId))
   const createNote = useMutation((r, n: NewNote) => r.createNote(n))
@@ -43,6 +46,9 @@ export function TopicWorkspacePage() {
   const sessions = (sessionsQ.data ?? []).filter((s) => s.topic_id === topic.id)
   const minutes = sessions.reduce((a, s) => a + s.actual_minutes, 0)
   const q = questionTotals(sessions)
+  const topicAttempts = (attemptsQ.data ?? []).filter((a) => a.topic_id === topic.id)
+  const as = attemptSummary(topicAttempts)
+  const topicMistakes = (mistakesQ.data ?? []).filter((m) => m.topic_id === topic.id)
   const notes = notesQ.data ?? []
   const anyError = updateTopic.error || deleteTopic.error || updateNote.error || deleteNote.error
 
@@ -143,8 +149,27 @@ export function TopicWorkspacePage() {
             <CardHeader title="Your study here" icon={<Target className="size-4" />} description="From sessions linked to this topic" />
             <CardBody className="grid grid-cols-2 gap-4 pt-0">
               <Stat label="Time" value={minutes ? formatMinutes(minutes) : null} sub={`${sessions.length} session${sessions.length === 1 ? '' : 's'}`} emptyHint="None logged" />
-              <Stat label="Accuracy" value={q.accuracy == null ? null : `${Math.round(q.accuracy * 100)}%`} sub={`${q.correct}/${q.graded} questions`} emptyHint="No graded questions" />
-              <p className="col-span-2 text-xs text-muted">Mastery is not estimated yet. It will need many question attempts over time, not one session.</p>
+              <Stat label="Session accuracy" value={q.accuracy == null ? null : `${Math.round(q.accuracy * 100)}%`} sub={`${q.correct}/${q.graded} questions`} emptyHint="No graded questions" />
+              <Stat label="Logged questions" value={as.total || null} sub={as.total ? `${as.correct} correct` : undefined} emptyHint="None logged" />
+              <Stat label="Correct + confident" value={as.solidRate == null ? null : `${Math.round(as.solidRate * 100)}%`} sub={as.total ? `n=${as.total}` : undefined} emptyHint="—" />
+              <p className="col-span-2 text-xs text-muted">
+                {as.total < MIN_ATTEMPTS_FOR_INSIGHT
+                  ? `Mastery isn't judged until there are at least ${MIN_ATTEMPTS_FOR_INSIGHT} logged questions here.`
+                  : 'Mastery estimates over time arrive with the adaptive engine.'}
+              </p>
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader title="Mistakes" icon={<TriangleAlert className="size-4" />} action={<Link to="/mistakes" className="text-xs font-medium text-primary hover:underline">Notebook</Link>} />
+            <CardBody className="pt-0">
+              {topicMistakes.length === 0 ? <p className="text-sm text-muted">None recorded for this topic.</p> : (
+                <ul className="space-y-2 text-sm">
+                  {topicMistakes.slice(0, 5).map((m) => (
+                    <li key={m.id}><span className="text-ink">{m.description}</span> <span className="text-xs text-muted">· {labelOf(MISTAKE_TYPES, m.mistake_type)}</span></li>
+                  ))}
+                </ul>
+              )}
             </CardBody>
           </Card>
 
@@ -176,8 +201,7 @@ export function TopicWorkspacePage() {
               <EmptyState compact title="Not built yet">
                 <ul className="space-y-1 text-left">
                   <li className="flex gap-2"><BookOpen className="size-3.5 shrink-0" /> Textbook references and resources (phase 3)</li>
-                  <li className="flex gap-2"><Layers className="size-3.5 shrink-0" /> Flashcards and practice questions (phase 5)</li>
-                  <li className="flex gap-2"><TriangleAlert className="size-3.5 shrink-0" /> Previous mistakes and traps (phase 6)</li>
+                  <li className="flex gap-2"><Layers className="size-3.5 shrink-0" /> Flashcards and stored questions (phase 5)</li>
                   <li className="flex gap-2"><Sparkles className="size-3.5 shrink-0" /> AI tutor grounded in your sources (phase 7)</li>
                 </ul>
               </EmptyState>

@@ -11,12 +11,15 @@ import {
   Target,
   TrendingUp,
   Trophy,
+  TriangleAlert,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, Stat } from '@/components/ui'
-import { ACTIVITY_TYPES, labelOf, SUBJECTS } from '@/data/catalog'
-import type { Profile, StudySession, StudyTask, StudyTaskUpdate } from '@/data/types'
+import { ACTIVITY_TYPES, labelOf, MISTAKE_TYPES, SUBJECTS } from '@/data/catalog'
+import type { Mistake, Profile, QuestionAttempt, StudySession, StudyTask, StudyTaskUpdate, Topic } from '@/data/types'
+import { categoryTitle } from '@/data/curriculum'
+import { attemptSummary, mistakePatterns, mistakesDue, MIN_ATTEMPTS_FOR_INSIGHT, performanceBy } from '@/features/practice/stats'
 import { daysUntil, formatLongDate, formatMinutes, parseDateKey } from '@/lib/dates'
 import { cn } from '@/lib/cn'
 import { TaskRow } from '@/features/planner/TaskRow'
@@ -26,6 +29,9 @@ export interface DashboardData {
   profile: Profile | undefined
   tasks: StudyTask[]
   sessions: StudySession[]
+  attempts: QuestionAttempt[]
+  mistakes: Mistake[]
+  topics: Topic[]
   today: string
   updateTask(id: string, u: StudyTaskUpdate): void
 }
@@ -152,20 +158,29 @@ export const WIDGETS: WidgetDef[] = [
     id: 'practice',
     title: 'Practice questions',
     span: 1,
-    render: ({ sessions }) => {
+    render: ({ sessions, attempts }) => {
+      const a = attemptSummary(attempts)
       const q = questionTotals(sessions)
+      // Individually logged attempts are the better source; fall back to session totals.
+      const useAttempts = a.total > 0
+      const total = useAttempts ? a.total : q.completed
+      const correct = useAttempts ? a.correct : q.correct
+      const graded = useAttempts ? a.total : q.graded
+      const accuracy = useAttempts ? a.accuracy : q.accuracy
       return (
         <Card className="h-full">
-          <CardHeader title="Practice questions" icon={<Target className="size-4" />} description="From sessions you logged" />
+          <CardHeader title="Practice questions" icon={<Target className="size-4" />} description={useAttempts ? 'From questions you logged' : 'From sessions you logged'}
+            action={<Link to="/questions" className="text-xs font-medium text-primary hover:underline">Log</Link>} />
           <CardBody className="grid grid-cols-2 gap-4 pt-0">
-            <Stat label="Completed" value={q.completed || null} emptyHint="None logged" />
+            <Stat label="Completed" value={total || null} emptyHint="None logged" />
             <Stat
               label="Accuracy"
-              value={q.accuracy == null ? null : `${Math.round(q.accuracy * 100)}%`}
-              sub={`${q.correct}/${q.graded} questions`}
+              value={accuracy == null ? null : `${Math.round(accuracy * 100)}%`}
+              sub={`${correct}/${graded} questions`}
               emptyHint="Needs graded questions"
             />
-            {q.graded > 0 && q.graded < 50 && <p className="col-span-2 text-xs text-muted">Based on only {q.graded} questions, so treat it as a rough signal.</p>}
+            {useAttempts && <p className="col-span-2 text-xs text-muted">{a.solid} correct with confidence · {a.luckyCorrect} correct without it</p>}
+            {graded > 0 && graded < 50 && <p className="col-span-2 text-xs text-muted">Based on only {graded} questions, so treat it as a rough signal.</p>}
           </CardBody>
         </Card>
       )
@@ -231,7 +246,63 @@ export const WIDGETS: WidgetDef[] = [
   },
   { id: 'flashcards', title: 'Flashcards due', span: 1, render: () => <Planned phase={5} icon={<Layers className="size-4" />} title="Flashcards due">No flashcards yet. Due counts appear once the flashcard module and Anki import are built.</Planned> },
   { id: 'reviews', title: 'Pending exam reviews', span: 1, render: () => <Planned phase={8} icon={<ClipboardCheck className="size-4" />} title="Pending exam reviews">Appears once you complete practice exams in the simulator.</Planned> },
-  { id: 'topics', title: 'Strongest and weakest topics', span: 1, render: () => <Planned phase={6} icon={<Trophy className="size-4" />} title="Strongest and weakest topics">Needs question attempts tagged by topic. Shown only when there is enough data to be meaningful.</Planned> },
+  {
+    id: 'topics',
+    title: 'Strongest and weakest topics',
+    span: 1,
+    render: ({ attempts, topics }) => {
+      const name = (k: string) => (k.startsWith('t:') ? (topics.find((t) => t.id === k.slice(2))?.name ?? 'Deleted topic') : `${k.slice(2)} ${categoryTitle(k.slice(2))}`)
+      const perf = performanceBy(attempts, (a) => (a.topic_id ? `t:${a.topic_id}` : a.category_code ? `c:${a.category_code}` : null))
+      const row = (g: { key: string; n: number; solidRate: number }) => (
+        <li key={g.key} className="flex items-baseline justify-between gap-2 text-sm">
+          <span className="truncate text-ink">{name(g.key)}</span>
+          <span className="shrink-0 text-xs tabular-nums text-muted">{Math.round(g.solidRate * 100)}% · n={g.n}</span>
+        </li>
+      )
+      return (
+        <Card className="h-full">
+          <CardHeader title="Strongest and weakest" icon={<Trophy className="size-4" />} description="Correct with confidence, by topic" />
+          <CardBody className="pt-0">
+            {perf.weakest.length === 0 ? (
+              <p className="text-sm text-muted">
+                Needs at least {MIN_ATTEMPTS_FOR_INSIGHT} logged questions on a topic or category.
+                {perf.insufficient.length > 0 && ` ${perf.insufficient.length} have some data but not enough yet.`}
+              </p>
+            ) : (
+              <div className="space-y-3">
+                <div><p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Weakest</p><ul className="space-y-1">{perf.weakest.slice(0, 3).map(row)}</ul></div>
+                {perf.strongest.length > 1 && <div><p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Strongest</p><ul className="space-y-1">{perf.strongest.slice(0, 3).map(row)}</ul></div>}
+              </div>
+            )}
+          </CardBody>
+        </Card>
+      )
+    },
+  },
+  {
+    id: 'mistakes',
+    title: 'Mistakes to review',
+    span: 1,
+    render: ({ mistakes, today }) => {
+      const due = mistakesDue(mistakes, today)
+      const top = mistakePatterns(mistakes)[0]
+      return (
+        <Card className="h-full">
+          <CardHeader title="Mistakes to review" icon={<TriangleAlert className="size-4" />} action={<Link to="/mistakes" className="text-xs font-medium text-primary hover:underline">Notebook</Link>} />
+          <CardBody className="space-y-2 pt-0">
+            {mistakes.length === 0 ? (
+              <p className="text-sm text-muted">No mistakes recorded yet.</p>
+            ) : (
+              <>
+                <Stat label="Due now" value={due.length} sub={`${mistakes.filter((m) => m.status === 'open').length} open in total`} />
+                {top && mistakes.length >= 10 && <p className="text-xs text-muted">Most common: {labelOf(MISTAKE_TYPES, top.type)} ({top.n} of {mistakes.length})</p>}
+              </>
+            )}
+          </CardBody>
+        </Card>
+      )
+    },
+  },
   { id: 'calendar', title: 'Calendar preview', span: 1, render: () => <Planned phase={4} icon={<CalendarDays className="size-4" />} title="Calendar preview">Your Google Calendar commitments will show here once it is connected.</Planned> },
   { id: 'recommendations', title: 'Daily recommendations', span: 1, render: () => <Planned phase={7} icon={<Lightbulb className="size-4" />} title="Daily recommendations">AI recommendations are not enabled. They will be based only on your real study history.</Planned> },
   { id: 'links', title: 'Quick links', span: 1, render: () => <Planned phase={3} icon={<BookMarked className="size-4" />} title="Quick links">Your most-used resources will appear here once the Resource Library exists.</Planned> },

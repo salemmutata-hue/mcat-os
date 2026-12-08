@@ -16,18 +16,24 @@ export function DashboardPage() {
   const profileQ = useRepoQuery('profile', (r) => r.getProfile())
   const tasksQ = useRepoQuery('tasks:all', (r) => r.listTasks())
   const sessionsQ = useRepoQuery(`sessions:since:${since.slice(0, 10)}`, (r) => r.listSessions({ since }))
+  const attemptsQ = useRepoQuery('attempts', (r) => r.listAttempts())
+  const mistakesQ = useRepoQuery('mistakes', (r) => r.listMistakes())
+  const topicsQ = useRepoQuery('topics', (r) => r.listTopics())
   const update = useMutation((r, id: string, u: StudyTaskUpdate) => r.updateTask(id, u))
   const widgets = useWidgetLayout(WIDGETS.map((w) => w.id))
   const [customizing, setCustomizing] = useState(false)
 
   const loading = (profileQ.loading && !profileQ.data) || (tasksQ.loading && !tasksQ.data) || (sessionsQ.loading && !sessionsQ.data)
-  const error = profileQ.error || tasksQ.error || sessionsQ.error
+  const error = profileQ.error || tasksQ.error || sessionsQ.error || attemptsQ.error || mistakesQ.error || topicsQ.error
   const name = profileQ.data?.display_name?.split(' ')[0]
 
   const data = {
     profile: profileQ.data,
     tasks: tasksQ.data ?? [],
     sessions: sessionsQ.data ?? [],
+    attempts: attemptsQ.data ?? [],
+    mistakes: mistakesQ.data ?? [],
+    topics: topicsQ.data ?? [],
     today,
     updateTask: (id: string, u: StudyTaskUpdate) => void update.run(id, u),
   }

@@ -1,8 +1,8 @@
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareTasks } from './localRepository'
-import { compareTopics, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
-import type { Note, Profile, StudySession, StudyTask, Topic } from './types'
-import { validateNote, validateProfile, validateSession, validateTask, validateTopic } from './validation'
+import { attemptDefaults, compareTopics, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
+import type { Mistake, Note, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateAttempt, validateMistake, validateNote, validateProfile, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Supabase-backed storage. Every table has Row Level Security so a user can
@@ -199,15 +199,69 @@ export class SupabaseRepository implements Repository {
     if (error) throw wrap(error, 'delete the note')
   }
 
+  async listAttempts() {
+    const { data, error } = await this.sb.from('question_attempts').select('*').order('attempted_at', { ascending: false }).limit(5000)
+    if (error) throw wrap(error, 'load question attempts')
+    return data as QuestionAttempt[]
+  }
+
+  async createAttempt(attempt: Parameters<Repository['createAttempt']>[0]) {
+    const err = validateAttempt(attempt)
+    if (err) throw new RepositoryError(err)
+    const { data, error } = await this.sb.from('question_attempts').insert({ ...attemptDefaults(attempt), user_id: this.userId }).select('*').single()
+    if (error) throw wrap(error, 'save the attempt')
+    return data as QuestionAttempt
+  }
+
+  async updateAttempt(id: string, update: Parameters<Repository['updateAttempt']>[1]) {
+    const { data, error } = await this.sb.from('question_attempts').update(update).eq('id', id).select('*').single()
+    if (error) throw wrap(error, 'update the attempt')
+    return data as QuestionAttempt
+  }
+
+  async deleteAttempt(id: string) {
+    const { error } = await this.sb.from('question_attempts').delete().eq('id', id)
+    if (error) throw wrap(error, 'delete the attempt')
+  }
+
+  async listMistakes() {
+    const { data, error } = await this.sb.from('mistakes').select('*').order('created_at', { ascending: false }).limit(5000)
+    if (error) throw wrap(error, 'load mistakes')
+    return data as Mistake[]
+  }
+
+  async createMistake(mistake: Parameters<Repository['createMistake']>[0]) {
+    const err = validateMistake(mistake)
+    if (err) throw new RepositoryError(err)
+    const { data, error } = await this.sb.from('mistakes').insert({ ...mistakeDefaults(mistake), user_id: this.userId }).select('*').single()
+    if (error) throw wrap(error, 'save the mistake')
+    return data as Mistake
+  }
+
+  async updateMistake(id: string, update: Parameters<Repository['updateMistake']>[1]) {
+    const err = validateMistake(update)
+    if (err) throw new RepositoryError(err)
+    const { data, error } = await this.sb.from('mistakes').update(update).eq('id', id).select('*').single()
+    if (error) throw wrap(error, 'update the mistake')
+    return data as Mistake
+  }
+
+  async deleteMistake(id: string) {
+    const { error } = await this.sb.from('mistakes').delete().eq('id', id)
+    if (error) throw wrap(error, 'delete the mistake')
+  }
+
   async exportAll() {
-    const [profile, tasks, sessions, topics, notes] = await Promise.all([
+    const [profile, tasks, sessions, topics, notes, attempts, mistakes] = await Promise.all([
       this.getProfile(),
       this.listTasks(),
       this.listSessions(),
       this.listTopics(),
       this.listNotes(),
+      this.listAttempts(),
+      this.listMistakes(),
     ])
-    return { profile, tasks, sessions, topics, notes }
+    return { profile, tasks, sessions, topics, notes, attempts, mistakes }
   }
 }
 

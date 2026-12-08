@@ -9,6 +9,8 @@ import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { ModulePlaceholder } from '@/features/modules/ModulePlaceholder'
 import { NotFound } from '@/features/modules/NotFound'
 import { NotesPage } from '@/features/notes/NotesPage'
+import { MistakeNotebookPage } from '@/features/practice/MistakeNotebookPage'
+import { QuestionBankPage } from '@/features/practice/QuestionBankPage'
 import { PlannerPage } from '@/features/planner/PlannerPage'
 import { StudyLogPage } from '@/features/sessions/StudyLogPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
@@ -22,6 +24,8 @@ const BUILT: Record<string, React.ReactNode> = {
   '/settings': <SettingsPage />,
   '/subjects': <TopicsPage />,
   '/notes': <NotesPage />,
+  '/questions': <QuestionBankPage />,
+  '/mistakes': <MistakeNotebookPage />,
 }
 
 export function AppRoutes() {

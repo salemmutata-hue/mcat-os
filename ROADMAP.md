@@ -22,7 +22,7 @@ then improvements based on real daily use.
 - [x] Phase 2 core: AAMC curriculum tables, topics, topic workspaces, notes
 - [x] Planner: week view, editing tasks, topic links, minutes logged per task
 - [x] PWA install (manifest + icons)
-- [ ] Simple question-attempt and mistake logging (manual entry), feeding the dashboard
+- [x] Question-attempt and mistake logging (manual entry), feeding the dashboard
 - [ ] Settings: account deletion; scheduled data export reminder
 
 ## Phase 2 — Curriculum and topic workspaces (core done)
@@ -43,11 +43,13 @@ and milestones, `.ics` export, then Google Calendar (read availability →
 propose → user approves → write to a dedicated MCAT calendar).
 
 ## Phase 5 — Questions and flashcards
+Already done: manual attempt logging with confidence (first release).
 Question bank (manual + import), attempts with confidence/guessing/time, tutor
 and timed quizzes, full attempt review. Flashcards with FSRS, Anki import and
 export (preserving progress), cards from mistakes.
 
 ## Phase 6 — Mistakes and analytics
+Already done: mistake notebook basics, strongest/weakest topics with minimum data.
 Mistake notebook with categories and recurring patterns; performance
 analytics with filters and observation counts; strongest/weakest topics;
 "Why am I stuck?" rule-based diagnostics.

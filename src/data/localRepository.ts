@@ -1,7 +1,7 @@
 import { newId } from '@/lib/id'
-import { compareTopics, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
-import type { Note, Profile, StudySession, StudyTask, Topic } from './types'
-import { validateNote, validateProfile, validateSession, validateTask, validateTopic } from './validation'
+import { attemptDefaults, compareTopics, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
+import type { Mistake, Note, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateAttempt, validateMistake, validateNote, validateProfile, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -17,6 +17,8 @@ interface LocalDb {
   sessions: StudySession[]
   topics: Topic[]
   notes: Note[]
+  attempts: QuestionAttempt[]
+  mistakes: Mistake[]
 }
 
 function now() {
@@ -40,6 +42,8 @@ function emptyDb(): LocalDb {
     sessions: [],
     topics: [],
     notes: [],
+    attempts: [],
+    mistakes: [],
   }
 }
 
@@ -205,6 +209,8 @@ export class LocalRepository implements Repository {
     const db = this.read()
     db.topics = db.topics.filter((t) => t.id !== id).map((t) => (t.parent_id === id ? { ...t, parent_id: null } : t))
     db.notes = db.notes.map((n) => (n.topic_id === id ? { ...n, topic_id: null } : n))
+    db.attempts = db.attempts.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
+    db.mistakes = db.mistakes.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
     db.tasks = db.tasks.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
     db.sessions = db.sessions.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
     this.write(db)
@@ -246,9 +252,75 @@ export class LocalRepository implements Repository {
     this.write(db)
   }
 
+  async listAttempts() {
+    return [...this.read().attempts].sort((a, b) => b.attempted_at.localeCompare(a.attempted_at))
+  }
+
+  async createAttempt(attempt: Parameters<Repository['createAttempt']>[0]) {
+    const err = validateAttempt(attempt)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const t = now()
+    const row: QuestionAttempt = { id: newId(), user_id: LOCAL_USER_ID, ...attemptDefaults(attempt), created_at: t, updated_at: t }
+    db.attempts.push(row)
+    this.write(db)
+    return row
+  }
+
+  async updateAttempt(id: string, update: Parameters<Repository['updateAttempt']>[1]) {
+    const db = this.read()
+    const idx = db.attempts.findIndex((a) => a.id === id)
+    if (idx < 0) throw new RepositoryError('Attempt not found.')
+    const merged = { ...db.attempts[idx], ...update }
+    const err = validateAttempt(merged)
+    if (err) throw new RepositoryError(err)
+    db.attempts[idx] = { ...merged, updated_at: now() }
+    this.write(db)
+    return db.attempts[idx]
+  }
+
+  async deleteAttempt(id: string) {
+    const db = this.read()
+    db.attempts = db.attempts.filter((a) => a.id !== id)
+    db.mistakes = db.mistakes.map((m) => (m.attempt_id === id ? { ...m, attempt_id: null } : m))
+    this.write(db)
+  }
+
+  async listMistakes() {
+    return [...this.read().mistakes].sort((a, b) => b.created_at.localeCompare(a.created_at))
+  }
+
+  async createMistake(mistake: Parameters<Repository['createMistake']>[0]) {
+    const err = validateMistake(mistake)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const t = now()
+    const row: Mistake = { id: newId(), user_id: LOCAL_USER_ID, ...mistakeDefaults(mistake), created_at: t, updated_at: t }
+    db.mistakes.push(row)
+    this.write(db)
+    return row
+  }
+
+  async updateMistake(id: string, update: Parameters<Repository['updateMistake']>[1]) {
+    const err = validateMistake(update)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const idx = db.mistakes.findIndex((m) => m.id === id)
+    if (idx < 0) throw new RepositoryError('Mistake not found.')
+    db.mistakes[idx] = { ...db.mistakes[idx], ...update, updated_at: now() }
+    this.write(db)
+    return db.mistakes[idx]
+  }
+
+  async deleteMistake(id: string) {
+    const db = this.read()
+    db.mistakes = db.mistakes.filter((m) => m.id !== id)
+    this.write(db)
+  }
+
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes }
   }
 }
 
