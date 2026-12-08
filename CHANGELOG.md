@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Publisher on every resource (Kaplan, UWorld, Examkrackers, Princeton Review,
+  Blueprint, Berkeley Review, AAMC, Khan Academy, …), recognised from the
+  file and folder names, with a Library filter.
+- "Write practice questions from this" on each read book: a practice set
+  written only from that book's chapters.
+### Changed
+- Review books from any publisher (e.g. UWorld MCAT Biology, Examkrackers) can
+  now be used to write practice questions. Only question files (QBank exports,
+  题目/答案, answer keys, blocks, practice exams) are still excluded.
 - Practice Sets (`/practice`): choose AAMC content categories and a size
   (5–20). The app picks chapters of your read textbooks tagged with those
   categories (never question banks, practice exams or answer keys such as

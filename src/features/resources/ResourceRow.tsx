@@ -1,4 +1,4 @@
-import { ChevronDown, ExternalLink, FileText, Folder, Pencil, PlaySquare, Star, Trash2, Upload } from 'lucide-react'
+import { ChevronDown, ExternalLink, FileText, Folder, PenLine, Pencil, PlaySquare, Star, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Badge } from '@/components/ui'
@@ -9,6 +9,8 @@ import type { NewResource, Resource, ResourceUpdate, Topic } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { formatBytes } from '@/lib/hash'
 import type { LinkProvider } from '@/lib/links'
+import { isTeachingSource } from '@/features/practice-sets/generate'
+import { guessPublisher, publisherName } from './publisher'
 import { resourceProvider } from './provider'
 import { ResourceForm } from './ResourceForm'
 
@@ -42,6 +44,7 @@ export function ResourceRow({
   const [confirming, setConfirming] = useState(false)
   const topic = topics?.find((t) => t.id === resource.topic_id)
   const provider = resourceProvider(resource)
+  const publisher = guessPublisher(resource)
   const { repo } = useData()
   const [openError, setOpenError] = useState<string | null>(null)
 
@@ -95,6 +98,7 @@ export function ResourceRow({
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
           <Badge>{labelOf(RESOURCE_KINDS, resource.kind)}</Badge>
           {resource.subject && <Badge tone="primary">{labelOf(SUBJECTS, resource.subject)}</Badge>}
+          {publisher && <Badge tone="accent">{publisherName(publisher)}</Badge>}
           <span>{PROVIDER_LABEL[provider]}</span>
           {resource.size_bytes != null && <span>· {formatBytes(resource.size_bytes)}</span>}
           <TextStatusBadge resource={resource} />
@@ -103,6 +107,11 @@ export function ResourceRow({
         </div>
         {resource.folder_path && <p className="mt-1 truncate text-xs text-muted" title={resource.folder_path}>{resource.folder_path}</p>}
         {resource.text_status === 'tagged' && <SectionList resource={resource} />}
+        {resource.text_status === 'tagged' && isTeachingSource(resource) && (
+          <Link to={`/practice?resource=${resource.id}`} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+            <PenLine className="size-3.5" /> Write practice questions from this
+          </Link>
+        )}
         {openError && <Alert tone="error" className="mt-2">{openError}</Alert>}
         {resource.description && <p className="mt-1.5 whitespace-pre-wrap text-sm text-ink">{resource.description}</p>}
       </div>

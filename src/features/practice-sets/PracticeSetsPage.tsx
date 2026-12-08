@@ -6,7 +6,7 @@ import { CONTENT_CATEGORIES } from '@/data/curriculum'
 import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { PracticeSet } from '@/data/types'
 import { CategoryPicker } from '@/features/topics/CategoryPicker'
-import { buildPracticeSet, SET_SIZES, sourceCounts, type BuildDeps } from './generate'
+import { buildPracticeSet, isQuestionFile, SET_SIZES, sourceCounts, type BuildDeps } from './generate'
 
 const SCIENCE_CODES = new Set(CONTENT_CATEGORIES.map((c) => c.code))
 
@@ -16,16 +16,24 @@ export function PracticeSetsPage({ deps }: { deps?: Partial<BuildDeps> }) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const setsQ = useRepoQuery('practice-sets', (r) => r.listPracticeSets())
-  const sourcesQ = useRepoQuery('practice-sources', async (r) => sourceCounts(await r.listSections(), await r.listResources()))
+  const resourceId = params.get('resource') ?? undefined
+  const sourcesQ = useRepoQuery(`practice-sources:${resourceId ?? ''}`, async (r) => {
+    const resources = await r.listResources()
+    return { counts: sourceCounts(await r.listSections(), resources, resourceId), book: resources.find((x) => x.id === resourceId) ?? null }
+  })
   const remove = useMutation((r, id: string) => r.deletePracticeSet(id))
-  const [codes, setCodes] = useState<string[]>(() => (params.get('codes') ?? '').split(',').filter((c) => SCIENCE_CODES.has(c)))
+  const linkedCodes = (params.get('codes') ?? '').split(',').filter((c) => SCIENCE_CODES.has(c))
+  const [chosen, setCodes] = useState<string[] | null>(linkedCodes.length ? linkedCodes : null)
   const [size, setSize] = useState<number>(10)
   const [title, setTitle] = useState('')
   const [step, setStep] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
 
-  const counts = sourcesQ.data ?? new Map<string, number>()
+  const counts = sourcesQ.data?.counts ?? new Map<string, number>()
+  const book = sourcesQ.data?.book ?? null
+  // From a book's "Write practice questions" link: start with every topic that book covers.
+  const codes = chosen ?? (resourceId ? [...counts.keys()].filter((c) => SCIENCE_CODES.has(c)).sort() : [])
   const science = codes.filter((c) => SCIENCE_CODES.has(c))
   const usable = science.reduce((n, c) => n + (counts.get(c) ?? 0), 0)
   const hasCars = codes.some((c) => !SCIENCE_CODES.has(c))
@@ -34,7 +42,7 @@ export function PracticeSetsPage({ deps }: { deps?: Partial<BuildDeps> }) {
     setError(null)
     setStep('Starting…')
     try {
-      const { set, note } = await buildPracticeSet({ codes: science, size, title }, { repo, ...deps }, setStep)
+      const { set, note } = await buildPracticeSet({ codes: science, size, title, resourceId }, { repo, ...deps }, setStep)
       invalidate()
       navigate(`/practice/${set.id}`, { state: { note } })
     } catch (e) {
@@ -58,13 +66,23 @@ export function PracticeSetsPage({ deps }: { deps?: Partial<BuildDeps> }) {
         <CardHeader title="New practice set" description="Each group of 5 is one passage with 4 questions plus 1 stand-alone question, in AAMC style. Answers are raw scores only." />
         <CardBody className="space-y-4">
           <Alert tone="info">
-            These questions are written by AI from your own books. They are not official AAMC questions, and they are never copied from question banks like UWorld (those files are not used as sources). Check anything surprising against the cited pages.
+            These questions are written by AI from your own review books (Kaplan, UWorld, Examkrackers and others). They are not official AAMC questions. Question-bank files, answer keys and practice exams are never used as sources, so their questions are not copied. Check anything surprising against the cited pages.
           </Alert>
+          {resourceId && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm">
+              <span className="text-muted">Writing only from</span>
+              <span className="font-medium text-ink">{book?.title ?? 'this book'}</span>
+              <Link to="/practice" className="ml-auto text-primary hover:underline">Use all my books</Link>
+            </div>
+          )}
+          {book && isQuestionFile(book) && (
+            <Alert tone="warning">This file looks like a question bank or answer key, so it can't be used to write new questions (that would copy its questions). If it is really a review book, change its type to Textbook in the Library.</Alert>
+          )}
           <div>
             <p className="mb-1.5 text-sm font-medium text-ink">Topics (AAMC content categories)</p>
             <CategoryPicker value={codes} onChange={setCodes} />
             <p className="mt-1.5 text-xs text-muted">
-              {sourcesQ.loading ? 'Checking your books…' : science.length === 0 ? 'Pick one or more science categories.' : `${usable} chapter${usable === 1 ? '' : 's'} in your read books cover${usable === 1 ? 's' : ''} these.`}
+              {sourcesQ.loading ? 'Checking your books…' : science.length === 0 ? 'Pick one or more science categories.' : `Selected: ${science.join(', ')}. ${usable} chapter${usable === 1 ? '' : 's'} in ${resourceId ? 'this book' : 'your read books'} cover${usable === 1 ? 's' : ''} these.`}
               {hasCars && ' CARS skills are not supported yet (CARS passages need humanities texts, not textbooks).'}
             </p>
           </div>
