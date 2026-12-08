@@ -198,9 +198,16 @@ export interface Resource {
   text_error: string | null
   page_count: number | null
   text_read_at: string | null
+  /** Question Bank import of a question file (see Question Bank → Questions from your files). */
+  bank_status: BankStatus
+  bank_count: number
+  bank_error: string | null
   created_at: string
   updated_at: string
 }
+
+/** none = not imported; paired = an answers file whose answers were merged into its questions file. */
+export type BankStatus = 'none' | 'imported' | 'partial' | 'failed' | 'paired'
 
 export type TextStatus = 'none' | 'read' | 'tagged' | 'no_text' | 'unsupported' | 'failed'
 
@@ -249,7 +256,7 @@ export type NewResource = Pick<Resource, 'title'> &
   Partial<Pick<Resource, 'url' | 'topic_id' | 'kind' | 'description' | 'favorite' | 'source' | 'external_id' | 'folder_path' | 'mime_type' | 'subject' | 'storage_path' | 'size_bytes' | 'checksum'>>
 /** Details of a file chosen for upload, without the file itself. */
 export type UploadMeta = Partial<Pick<Resource, 'title' | 'kind' | 'subject' | 'topic_id' | 'description' | 'folder_path'>>
-export type ResourceUpdate = Partial<Pick<Resource, 'title' | 'url' | 'topic_id' | 'kind' | 'description' | 'favorite' | 'last_opened_at' | 'subject' | 'text_status' | 'text_error' | 'page_count' | 'text_read_at'>>
+export type ResourceUpdate = Partial<Pick<Resource, 'title' | 'url' | 'topic_id' | 'kind' | 'description' | 'favorite' | 'last_opened_at' | 'subject' | 'text_status' | 'text_error' | 'page_count' | 'text_read_at' | 'bank_status' | 'bank_count' | 'bank_error'>>
 
 /** Mirrors `practice_sets`: a batch of AI-written practice questions from the user's own books. */
 export interface PracticeSet {
@@ -259,12 +266,14 @@ export interface PracticeSet {
   category_codes: string[]
   status: 'in_progress' | 'done'
   model: string | null
+  /** ai = written by AI from the user's books; files = taken from the user's own question files. */
+  origin: 'ai' | 'files'
   created_at: string
   updated_at: string
   completed_at: string | null
 }
 
-export type NewPracticeSet = Pick<PracticeSet, 'title'> & Partial<Pick<PracticeSet, 'category_codes' | 'model'>>
+export type NewPracticeSet = Pick<PracticeSet, 'title'> & Partial<Pick<PracticeSet, 'category_codes' | 'model' | 'origin'>>
 export type PracticeSetUpdate = Partial<Pick<PracticeSet, 'title' | 'status' | 'completed_at'>>
 
 /** Mirrors `practice_questions`. Options are A–D (index 0–3). */
@@ -292,13 +301,15 @@ export interface PracticeQuestion {
   time_seconds: number | null
   attempt_id: string | null
   answered_at: string | null
+  /** The Question Bank question this was copied from (sets made from the user's files). */
+  bank_question_id?: string | null
   created_at: string
 }
 
 export type NewPracticeQuestion = Pick<
   PracticeQuestion,
   'question_type' | 'passage_title' | 'passage' | 'stem' | 'options' | 'answer' | 'explanation' | 'skill' | 'category_codes' | 'resource_id' | 'cited_pages'
->
+> & Partial<Pick<PracticeQuestion, 'bank_question_id'>>
 export type PracticeAnswer = Pick<PracticeQuestion, 'selected' | 'confidence' | 'is_correct' | 'time_seconds' | 'attempt_id' | 'answered_at'>
 
 /** Text sent to the AI to write questions from: one section of one of the user's books. */
@@ -313,4 +324,52 @@ export type GeneratedQuestion = Omit<NewPracticeQuestion, 'resource_id'>
 export interface GenerateResult {
   model: string
   questions: GeneratedQuestion[]
+}
+
+/** Mirrors `bank_questions`: a question copied from one of the user's own question files. Private to the user. */
+export interface BankQuestion {
+  id: string
+  user_id: string
+  resource_id: string
+  /** The separate answers file the answer came from (e.g. a 答案 file), if any. */
+  answer_resource_id: string | null
+  position: number
+  question_ref: string | null
+  passage: string | null
+  stem: string
+  options: string[]
+  /** Index of the correct option; null when the file does not say. */
+  answer: number | null
+  explanation: string | null
+  source_pages: number[]
+  category_codes: string[]
+  parsed_by: 'parser' | 'ai'
+  created_at: string
+}
+
+export type NewBankQuestion = Pick<BankQuestion, 'question_ref' | 'passage' | 'stem' | 'options' | 'answer' | 'explanation' | 'source_pages' | 'category_codes' | 'parsed_by' | 'answer_resource_id'>
+
+/** The light columns of a bank question, for choosing questions without loading their text. */
+export type BankQuestionSummary = Pick<BankQuestion, 'id' | 'resource_id' | 'position' | 'answer' | 'category_codes' | 'options'>
+
+/** A few pages of a question file sent to the AI to copy its questions out (used when the reader finds none). */
+export interface ExtractRequest {
+  title: string
+  pages: { page: number; text: string }[]
+}
+
+export interface ExtractedQuestion {
+  ref: string | null
+  passage: string | null
+  stem: string
+  options: string[]
+  /** -1 when the text does not give the answer. */
+  answer: number
+  explanation: string | null
+  page: number
+}
+
+export interface ExtractResult {
+  model: string
+  questions: ExtractedQuestion[]
 }

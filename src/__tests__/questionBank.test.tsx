@@ -1,0 +1,151 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { AuthProvider } from '@/auth/AuthProvider'
+import { DataProvider } from '@/data/DataProvider'
+import { LocalRepository } from '@/data/localRepository'
+import { AiLimitError } from '@/data/repository'
+import type { ExtractRequest, ExtractResult, Resource } from '@/data/types'
+import { QuestionBankPage } from '@/features/practice/QuestionBankPage'
+import { PracticeSetPage } from '@/features/practice-sets/PracticeSetPage'
+import { aiChunks, buildFileSet, estimateExtractCost, groupQuestionFiles, importWithAi, importWithReader, pickBankQuestions } from '@/features/question-bank/importFiles'
+import { ThemeProvider } from '@/theme/ThemeProvider'
+
+/** Local repository with saved page text and the server-side AI faked. */
+class FakeRepo extends LocalRepository {
+  pages = new Map<string, string[]>()
+  extractCalls: ExtractRequest[] = []
+  extractFailures: Error[] = []
+  constructor() {
+    super()
+    ;(this as { kind: string }).kind = 'supabase'
+  }
+  override async listPages(id: string) {
+    return this.pages.get(id) ?? []
+  }
+  override async extractQuestions(request: ExtractRequest): Promise<ExtractResult> {
+    const fail = this.extractFailures.shift()
+    if (fail) throw fail
+    this.extractCalls.push(request)
+    const page = request.pages[0].page
+    return { model: 'gemini-3.5-flash-lite', questions: [{ ref: `Question Id: ${900 + page}`, passage: null, stem: `Messy question on page ${page}?`, options: ['a', 'b', 'c', 'd'], answer: -1, explanation: null, page }] }
+  }
+}
+
+const PASSAGE = 'Lipopolysaccharides (LPS) found in gram-negative bacterial cells can elicit a lethal degree of adjuvanticity. '.repeat(3)
+const page = (stem: string, opts: string[], marked = -1) =>
+  `${PASSAGE}\n微信Mai_ange\n${stem}\n${opts.map((o, i) => `${i === marked ? '✔ ' : ''}${'ABCD'[i]}. ${o}${marked >= 0 ? ' [25%]' : ''}`).join('\n')}`
+
+async function addFile(repo: FakeRepo, title: string, pages: string[]): Promise<Resource> {
+  const r = await repo.createResource({ title, kind: 'question_bank', url: `https://example.org/${encodeURIComponent(title)}` })
+  repo.pages.set(r.id, pages)
+  return repo.updateResource(r.id, { text_status: 'read', page_count: pages.length })
+}
+
+async function addUWorldPair(repo: FakeRepo) {
+  const q = await addFile(repo, '2.题目Identity and Social Interaction 【题目2】', [page('Which quality is shown?', ['Codominance', 'Recessivity', 'Penetrance', 'Expressivity']), page('Which cell type responds?', ['T cells', 'B cells', 'Macrophages', 'Neutrophils'])])
+  const a = await addFile(repo, '2.答案Identity and Social Interaction 【题目2】', [page('Which quality is shown?', ['Codominance', 'Recessivity', 'Penetrance', 'Expressivity'], 0), page('Which cell type responds?', ['T cells', 'B cells', 'Macrophages', 'Neutrophils'], 2)])
+  await repo.saveSections(q.id, [{ start_page: 1, end_page: 2, heading: 'Immunity', category_codes: ['3B'], tagged_by: 'ai', model: 'm' }])
+  return { q, a }
+}
+
+beforeEach(() => localStorage.clear())
+
+describe('importing question files', () => {
+  it('pairs a 题目 file with its 答案 file and takes answers from the check marks', async () => {
+    const repo = new FakeRepo()
+    const { q, a } = await addUWorldPair(repo)
+    const groups = groupQuestionFiles(await repo.listResources())
+    expect(groups).toHaveLength(1)
+    expect(groups[0]).toMatchObject({ questions: { id: q.id }, answers: { id: a.id } })
+    const out = await importWithReader(groups[0], repo)
+    expect(out).toMatchObject({ count: 2, answered: 2, status: 'imported' })
+    const bank = await repo.getBankQuestions((await repo.listBankSummaries()).map((s) => s.id))
+    expect(bank.map((b) => b.answer)).toEqual([0, 2])
+    expect(bank[0]).toMatchObject({ resource_id: q.id, answer_resource_id: a.id, category_codes: ['3B'], source_pages: [1], parsed_by: 'parser' })
+    const files = await repo.listResources()
+    expect(files.find((r) => r.id === q.id)).toMatchObject({ bank_status: 'imported', bank_count: 2 })
+    expect(files.find((r) => r.id === a.id)?.bank_status).toBe('paired')
+  })
+
+  it('says so when the reader finds nothing, and Gemini copies questions without inventing answers', async () => {
+    const repo = new FakeRepo()
+    await addFile(repo, 'Scanned question bank', Array.from({ length: 7 }, (_, i) => `garbled page ${i + 1}`))
+    const [group] = groupQuestionFiles(await repo.listResources())
+    expect((await importWithReader(group, repo)).status).toBe('failed')
+    expect(aiChunks(await repo.listPages(group.questions.id)).map((c) => c.map((p) => p.page))).toEqual([[1, 2, 3, 4, 5, 6], [6, 7]])
+    expect(estimateExtractCost([await repo.listPages(group.questions.id)]).calls).toBe(2)
+
+    repo.extractFailures.push(new AiLimitError('busy', 'busy', 1))
+    const steps: string[] = []
+    const out = await importWithAi(group, { repo, sleep: async () => {} }, (s) => steps.push(s))
+    expect(steps.some((s) => /busy/.test(s))).toBe(true)
+    expect(out).toMatchObject({ count: 2, answered: 0, status: 'partial' })
+    const bank = await repo.getBankQuestions((await repo.listBankSummaries()).map((s) => s.id))
+    expect(bank.every((b) => b.answer === null && b.parsed_by === 'ai')).toBe(true)
+    expect(bank[0].question_ref).toBe('Question Id: 901')
+  })
+
+  it('keeps what Gemini already read when the daily limit stops it', async () => {
+    const repo = new FakeRepo()
+    await addFile(repo, 'Big qbank', Array.from({ length: 11 }, (_, i) => `p${i + 1}`))
+    const [group] = groupQuestionFiles(await repo.listResources())
+    const orig = repo.extractQuestions.bind(repo)
+    let calls = 0
+    repo.extractQuestions = async (r) => {
+      if (++calls === 2) throw new AiLimitError('day', 'day')
+      return orig(r)
+    }
+    const out = await importWithAi(group, { repo, sleep: async () => {} }, () => {})
+    expect(out.status).toBe('partial')
+    expect(out.count).toBe(1)
+    expect((await repo.listResources())[0].bank_error).toMatch(/daily|today/i)
+  })
+
+  it('only practises questions with four choices and a known answer, skipping done ones', () => {
+    const s = (id: string, answer: number | null, n = 4, codes = ['1A']) => ({ id, resource_id: 'r', position: 1, answer, category_codes: codes, options: Array(n).fill('x') })
+    const all = [s('a', 0), s('b', null), s('c', 1, 5), s('d', 2, 4, ['5E']), s('e', 3)]
+    expect(pickBankQuestions(all, new Set(), { resourceIds: [], codes: [], size: 10, unusedOnly: true }).map((q) => q.id).sort()).toEqual(['a', 'd', 'e'])
+    expect(pickBankQuestions(all, new Set(['a']), { resourceIds: [], codes: ['1A'], size: 10, unusedOnly: true }).map((q) => q.id)).toEqual(['e'])
+  })
+})
+
+describe('Question Bank page', () => {
+  it('reads files for free, then practises them labelled with the source file', async () => {
+    const repo = new FakeRepo()
+    const { q } = await addUWorldPair(repo)
+    render(
+      <ThemeProvider>
+        <AuthProvider>
+          <DataProvider repository={repo}>
+            <MemoryRouter initialEntries={['/questions']}>
+              <Routes>
+                <Route path="/questions" element={<QuestionBankPage />} />
+                <Route path="/practice/:setId" element={<PracticeSetPage />} />
+              </Routes>
+            </MemoryRouter>
+          </DataProvider>
+        </AuthProvider>
+      </ThemeProvider>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: /Read 1 new file \(free\)/ }))
+    expect(await screen.findByText('2 questions')).toBeInTheDocument()
+    expect(await screen.findByText(/2 of 2 imported questions can be practised/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Start 2 questions/ }))
+    expect(await screen.findByText('Questions from your own question files', { exact: false })).toBeInTheDocument()
+    const set = (await repo.listPracticeSets())[0]
+    expect(set.origin).toBe('files')
+    const questions = await repo.listPracticeQuestions(set.id)
+    expect(questions.every((x) => x.resource_id === q.id && x.bank_question_id)).toBe(true)
+    expect(questions[0].explanation).toBe('Your file has no explanation for this question.')
+  })
+
+  it('builds sets only from playable questions', async () => {
+    const repo = new FakeRepo()
+    await addUWorldPair(repo)
+    await importWithReader(groupQuestionFiles(await repo.listResources())[0], repo)
+    const set = await buildFileSet(repo, { resourceIds: [], codes: ['3B'], size: 1, unusedOnly: true }, 'Mine')
+    await waitFor(async () => expect(await repo.listPracticeQuestions(set.id)).toHaveLength(1))
+    await expect(buildFileSet(repo, { resourceIds: [], codes: ['9A'], size: 5, unusedOnly: true }, 'None')).rejects.toThrow(/No questions match/)
+  })
+})

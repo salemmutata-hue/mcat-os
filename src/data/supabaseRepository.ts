@@ -2,8 +2,8 @@ import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareTasks } from './localRepository'
-import { validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, cleanSections, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { AiUsage, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, cleanSections, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
+import type { AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
 import { validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
@@ -452,7 +452,7 @@ export class SupabaseRepository implements Repository {
   async listPracticeSets() {
     const { data, error } = await this.sb.from('practice_sets').select('*').order('created_at', { ascending: false })
     if (error) throw wrap(error, 'load practice sets')
-    return data as PracticeSet[]
+    return (data as PracticeSet[]).map((x) => ({ ...x, origin: x.origin ?? 'ai' }))
   }
 
   async listPracticeQuestions(setId: string) {
@@ -466,7 +466,7 @@ export class SupabaseRepository implements Repository {
     if (err) throw new RepositoryError(err)
     const { data, error } = await this.sb
       .from('practice_sets')
-      .insert({ title: set.title.trim(), category_codes: set.category_codes ?? [], model: set.model ?? null, user_id: this.userId })
+      .insert({ title: set.title.trim(), category_codes: set.category_codes ?? [], model: set.model ?? null, user_id: this.userId, ...(set.origin === 'files' ? { origin: 'files' } : {}) })
       .select()
       .single()
     if (error) throw wrap(error, 'save the practice set')
@@ -500,9 +500,61 @@ export class SupabaseRepository implements Repository {
     return (await this.invokeAi({ action: 'generate_questions', ...request })) as GenerateResult
   }
 
+  async saveBankQuestions(resourceId: string, questions: Parameters<Repository['saveBankQuestions']>[1]) {
+    const err = validateBankQuestions(questions)
+    if (err) throw new RepositoryError(err)
+    const { error: delError } = await this.sb.from('bank_questions').delete().eq('resource_id', resourceId)
+    if (delError) throw wrap(delError, 'replace the questions from this file')
+    const rows = questions.map((q, i) => ({ ...q, resource_id: resourceId, position: i + 1, user_id: this.userId }))
+    for (let i = 0; i < rows.length; i += 200) {
+      const { error } = await this.sb.from('bank_questions').insert(rows.slice(i, i + 200))
+      if (error) throw wrap(error, 'save the questions from this file')
+    }
+  }
+  async listBankSummaries() {
+    const out: BankQuestionSummary[] = []
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await this.sb.from('bank_questions').select('id, resource_id, position, answer, category_codes, options').order('resource_id').order('position').range(from, from + 999)
+      if (error) throw wrap(error, 'load your question bank')
+      out.push(...(data as BankQuestionSummary[]))
+      if (data.length < 1000) break
+    }
+    return out
+  }
+  async getBankQuestions(ids: string[]) {
+    const out: BankQuestion[] = []
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data, error } = await this.sb.from('bank_questions').select('*').in('id', ids.slice(i, i + 100))
+      if (error) throw wrap(error, 'load the questions')
+      out.push(...(data as BankQuestion[]))
+    }
+    return out
+  }
+  async listUsedBankQuestionIds() {
+    const out: string[] = []
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await this.sb.from('practice_questions').select('bank_question_id').not('bank_question_id', 'is', null).not('answered_at', 'is', null).order('id').range(from, from + 999)
+      if (error) throw wrap(error, 'load your answered questions')
+      out.push(...(data as { bank_question_id: string }[]).map((r) => r.bank_question_id))
+      if (data.length < 1000) break
+    }
+    return out
+  }
+  async extractQuestions(request: Parameters<Repository['extractQuestions']>[0]) {
+    return (await this.invokeAi({ action: 'extract_questions', ...request })) as ExtractResult
+  }
   async exportAll() {
     const { data: practiceQuestions, error: pqError } = await this.sb.from('practice_questions').select('*').order('created_at')
     if (pqError) throw wrap(pqError, 'export practice questions')
+    const bankQuestions: BankQuestion[] = []
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await this.sb.from('bank_questions').select('*').order('created_at').order('id').range(from, from + 999)
+      // Before migration 001000 the table does not exist yet: export without it.
+      if (error && /bank_questions|PGRST205|42P01/.test(`${error.code} ${error.message}`)) break
+      if (error) throw wrap(error, 'export question bank')
+      bankQuestions.push(...(data as BankQuestion[]))
+      if (data.length < 1000) break
+    }
     const [profile, tasks, sessions, topics, notes, attempts, mistakes, resources, practiceSets] = await Promise.all([
       this.getProfile(),
       this.listTasks(),
@@ -514,7 +566,7 @@ export class SupabaseRepository implements Repository {
       this.listResources(),
       this.listPracticeSets(),
     ])
-    return { profile, tasks, sessions, topics, notes, attempts, mistakes, resources, practice_sets: practiceSets, practice_questions: practiceQuestions as PracticeQuestion[] }
+    return { profile, tasks, sessions, topics, notes, attempts, mistakes, resources, practice_sets: practiceSets, practice_questions: practiceQuestions as PracticeQuestion[], bank_questions: bankQuestions }
   }
 }
 

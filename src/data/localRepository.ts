@@ -1,7 +1,7 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
-import { validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
-import type { Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
+import type { BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
 import { validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
@@ -25,6 +25,7 @@ interface LocalDb {
   sections: ResourceSection[]
   practiceSets: PracticeSet[]
   practiceQuestions: PracticeQuestion[]
+  bankQuestions: BankQuestion[]
 }
 
 function now() {
@@ -54,6 +55,7 @@ function emptyDb(): LocalDb {
     sections: [],
     practiceSets: [],
     practiceQuestions: [],
+    bankQuestions: [],
   }
 }
 
@@ -74,7 +76,8 @@ export class LocalRepository implements Repository {
       db.tasks = db.tasks.map((t) => ({ ...t, topic_id: t.topic_id ?? null }))
       db.sessions = db.sessions.map((s) => ({ ...s, topic_id: s.topic_id ?? null }))
       // Resources saved before Drive import existed lack these fields.
-      db.resources = db.resources.map((r) => ({ ...r, source: r.source ?? 'manual', external_id: r.external_id ?? null, folder_path: r.folder_path ?? null, mime_type: r.mime_type ?? null, subject: r.subject ?? null, storage_path: r.storage_path ?? null, size_bytes: r.size_bytes ?? null, checksum: r.checksum ?? null, text_status: r.text_status ?? 'none', text_error: r.text_error ?? null, page_count: r.page_count ?? null, text_read_at: r.text_read_at ?? null }))
+      db.resources = db.resources.map((r) => ({ ...r, source: r.source ?? 'manual', external_id: r.external_id ?? null, folder_path: r.folder_path ?? null, mime_type: r.mime_type ?? null, subject: r.subject ?? null, storage_path: r.storage_path ?? null, size_bytes: r.size_bytes ?? null, checksum: r.checksum ?? null, text_status: r.text_status ?? 'none', text_error: r.text_error ?? null, page_count: r.page_count ?? null, text_read_at: r.text_read_at ?? null, bank_status: r.bank_status ?? 'none', bank_count: r.bank_count ?? 0, bank_error: r.bank_error ?? null }))
+      db.practiceSets = db.practiceSets.map((x) => ({ ...x, origin: x.origin ?? 'ai' }))
       return db
     } catch (cause) {
       throw new RepositoryError('Local data is unreadable. Export may be needed before resetting.', { cause })
@@ -342,7 +345,7 @@ export class LocalRepository implements Repository {
     if (err) throw new RepositoryError(err)
     const db = this.read()
     const t = now()
-    const row: Resource = { id: newId(), user_id: LOCAL_USER_ID, ...resourceDefaults(resource), last_opened_at: null, created_at: t, updated_at: t }
+    const row: Resource = { id: newId(), user_id: LOCAL_USER_ID, ...resourceDefaults(resource), bank_status: 'none', bank_count: 0, bank_error: null, last_opened_at: null, created_at: t, updated_at: t }
     db.resources.push(row)
     this.write(db)
     return row
@@ -380,7 +383,7 @@ export class LocalRepository implements Repository {
         }
         continue
       }
-      const row: Resource = { id: newId(), user_id: LOCAL_USER_ID, ...resourceDefaults(r), last_opened_at: null, created_at: t, updated_at: t }
+      const row: Resource = { id: newId(), user_id: LOCAL_USER_ID, ...resourceDefaults(r), bank_status: 'none', bank_count: 0, bank_error: null, last_opened_at: null, created_at: t, updated_at: t }
       db.resources.push(row)
       if (key) byKey.set(key, row)
       added++
@@ -402,6 +405,9 @@ export class LocalRepository implements Repository {
     const db = this.read()
     db.resources = db.resources.filter((r) => r.id !== id)
     db.sections = db.sections.filter((s) => s.resource_id !== id)
+    const gone = new Set(db.bankQuestions.filter((q) => q.resource_id === id).map((q) => q.id))
+    db.bankQuestions = db.bankQuestions.filter((q) => q.resource_id !== id).map((q) => (q.answer_resource_id === id ? { ...q, answer_resource_id: null } : q))
+    db.practiceQuestions = db.practiceQuestions.map((q) => (q.bank_question_id && gone.has(q.bank_question_id) ? { ...q, bank_question_id: null } : q))
     this.write(db)
   }
 
@@ -462,10 +468,10 @@ export class LocalRepository implements Repository {
     if (err) throw new RepositoryError(err)
     const db = this.read()
     const t = now()
-    const row: PracticeSet = { id: newId(), user_id: LOCAL_USER_ID, title: set.title.trim(), category_codes: set.category_codes ?? [], status: 'in_progress', model: set.model ?? null, created_at: t, updated_at: t, completed_at: null }
+    const row: PracticeSet = { id: newId(), user_id: LOCAL_USER_ID, title: set.title.trim(), category_codes: set.category_codes ?? [], status: 'in_progress', model: set.model ?? null, origin: set.origin ?? 'ai', created_at: t, updated_at: t, completed_at: null }
     db.practiceSets.push(row)
     questions.forEach((q, i) =>
-      db.practiceQuestions.push({ ...q, id: newId(), user_id: LOCAL_USER_ID, set_id: row.id, position: i + 1, selected: null, confidence: null, is_correct: null, time_seconds: null, attempt_id: null, answered_at: null, created_at: t }),
+      db.practiceQuestions.push({ ...q, bank_question_id: q.bank_question_id ?? null, id: newId(), user_id: LOCAL_USER_ID, set_id: row.id, position: i + 1, selected: null, confidence: null, is_correct: null, time_seconds: null, attempt_id: null, answered_at: null, created_at: t }),
     )
     this.write(db)
     return row
@@ -500,9 +506,32 @@ export class LocalRepository implements Repository {
     throw new RepositoryError('Writing questions with AI needs the synced version of MCAT OS (signed in with Supabase).')
   }
 
+  async saveBankQuestions(resourceId: string, questions: Parameters<Repository['saveBankQuestions']>[1]) {
+    const err = validateBankQuestions(questions)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    if (!db.resources.some((r) => r.id === resourceId)) throw new RepositoryError('That file no longer exists.')
+    const t = now()
+    db.bankQuestions = db.bankQuestions.filter((q) => q.resource_id !== resourceId)
+    questions.forEach((q, i) => db.bankQuestions.push({ ...q, id: newId(), user_id: LOCAL_USER_ID, resource_id: resourceId, position: i + 1, created_at: t }))
+    this.write(db)
+  }
+  async listBankSummaries() {
+    return this.read().bankQuestions.map(({ id, resource_id, position, answer, category_codes, options }) => ({ id, resource_id, position, answer, category_codes, options }))
+  }
+  async getBankQuestions(ids: string[]) {
+    const want = new Set(ids)
+    return this.read().bankQuestions.filter((q) => want.has(q.id))
+  }
+  async listUsedBankQuestionIds() {
+    return this.read().practiceQuestions.filter((q) => q.bank_question_id && q.answered_at).map((q) => q.bank_question_id!)
+  }
+  async extractQuestions(_request: Parameters<Repository['extractQuestions']>[0]): Promise<Awaited<ReturnType<Repository['extractQuestions']>>> {
+    throw new RepositoryError(NEEDS_SYNC)
+  }
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions }
   }
 }
 

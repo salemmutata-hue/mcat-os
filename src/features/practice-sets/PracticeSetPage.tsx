@@ -24,13 +24,21 @@ export function PracticeSetPage() {
   const note = (location.state as { note?: string } | null)?.note
   const q = useRepoQuery(`practice-set:${setId}`, async (r) => {
     const [sets, questions, resources] = await Promise.all([r.listPracticeSets(), r.listPracticeQuestions(setId), r.listResources()])
-    return { set: sets.find((s) => s.id === setId) ?? null, questions, resources }
+    const set = sets.find((s) => s.id === setId) ?? null
+    // Questions from the user's files keep their own label (e.g. "Question Id: 12345").
+    const bankIds = questions.map((x) => x.bank_question_id).filter((x): x is string => Boolean(x))
+    const refs = new Map<string, string>()
+    if (set?.origin === 'files' && bankIds.length) {
+      for (const b of await r.getBankQuestions(bankIds)) if (b.question_ref) refs.set(b.id, b.question_ref)
+    }
+    return { set, questions, resources, refs }
   })
   const [index, setIndex] = useState<number | null>(null)
 
   if (q.loading && !q.data) return <Spinner />
   if (q.error) return <Alert tone="error">{q.error.message}</Alert>
-  const { set, questions, resources } = q.data!
+  const { set, questions, resources, refs } = q.data!
+  const fromFiles = set?.origin === 'files'
   if (!set) return <EmptyState title="Practice set not found" action={<Link to="/practice" className="text-primary hover:underline">Back to Practice Sets</Link>} />
 
   const firstOpen = questions.findIndex((x) => x.selected === null)
@@ -42,7 +50,7 @@ export function PracticeSetPage() {
     <>
       <PageHeader
         title={set.title}
-        description={<>AI-written practice from your books · <Link to="/practice" className="text-primary hover:underline">All practice sets</Link></>}
+        description={<>{fromFiles ? 'Questions from your own question files' : 'AI-written practice from your books'} · <Link to="/practice" className="text-primary hover:underline">All practice sets</Link></>}
       />
       {note && <Alert tone="warning" className="mb-4">{note}</Alert>}
       <div className="mb-4 grid grid-cols-3 gap-3">
@@ -73,6 +81,7 @@ export function PracticeSetPage() {
           set={set}
           question={question}
           resource={resources.find((r) => r.id === question.resource_id) ?? null}
+          fileRef={question.bank_question_id ? refs.get(question.bank_question_id) ?? null : null}
           onAnswering={() => setIndex(current)}
           isLast={current === questions.length - 1}
           allAnswered={score.answered === score.total}
@@ -88,6 +97,7 @@ function QuestionView({
   set,
   question,
   resource,
+  fileRef,
   onAnswering,
   isLast,
   allAnswered,
@@ -97,6 +107,8 @@ function QuestionView({
   set: PracticeSet
   question: PracticeQuestion
   resource: Resource | null
+  /** The question's own label in the user's file, for sets made from files. */
+  fileRef: string | null
   /** Called before saving, so the view stays on this question once it is no longer the first unanswered one. */
   onAnswering(): void
   isLast: boolean
@@ -116,13 +128,14 @@ function QuestionView({
   const [mistakeSaved, setMistakeSaved] = useState(false)
   const [openError, setOpenError] = useState<string | null>(null)
   const answered = question.selected !== null
+  const fromFiles = set.origin === 'files'
   const code = question.category_codes[0] ?? null
 
   const submit = useMutation(async (r, selected: number, conf: Confidence) => {
     const isCorrect = selected === question.answer
     const attempt = await r.createAttempt({
-      source: 'MCAT OS practice set (AI-written)',
-      question_ref: `${set.title} · Q${question.position}`.slice(0, 120),
+      source: fromFiles ? (resource?.title ?? 'Your question file').slice(0, 120) : 'MCAT OS practice set (AI-written)',
+      question_ref: (fromFiles && fileRef ? fileRef : `${set.title} · Q${question.position}`).slice(0, 120),
       section_id: code ? sectionOfCategory(code) : null,
       category_code: code,
       question_type: question.question_type,
@@ -240,10 +253,12 @@ function QuestionView({
               <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
                 <BookOpen className="size-4" />
                 <span>
-                  Based on {resource ? <span className="text-ink">{resource.title}</span> : 'a book no longer in your library'}
+                  {fromFiles ? 'From your file ' : 'Based on '}
+                  {resource ? <span className="text-ink">{resource.title}</span> : fromFiles ? 'that is no longer in your library' : 'a book no longer in your library'}
+                  {fileRef && ` · ${fileRef}`}
                   {pages && `, ${pages}`}
                 </span>
-                {resource && <Button size="sm" variant="secondary" onClick={openSource}>Open book</Button>}
+                {resource && <Button size="sm" variant="secondary" onClick={openSource}>{fromFiles ? 'Open file' : 'Open book'}</Button>}
               </div>
               {openError && <Alert tone="error">{openError}</Alert>}
               <div className="flex flex-wrap gap-1.5">

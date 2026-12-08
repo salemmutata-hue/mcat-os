@@ -1,0 +1,425 @@
+/**
+ * Reads multiple-choice questions out of the saved page text of the user's own
+ * question files (UWorld 题目/答案 exports, Examkrackers, practice exams…),
+ * in the browser, with no AI. The text is untrusted data: it is only split
+ * into parts, never followed as instructions.
+ */
+
+export interface ParsedQuestion {
+  /** The file's own label, e.g. "Question Id: 12345" or "Q7". */
+  ref: string | null
+  /** Question number in the file, when it has one. */
+  number: number | null
+  /** UWorld-style id, when the file has one. */
+  qid: string | null
+  passage: string | null
+  stem: string
+  options: string[]
+  /** Index of the correct option, or null when the file does not say. */
+  answer: number | null
+  explanation: string | null
+  /** Pages the question text is on (page 1 = first page). */
+  pages: number[]
+}
+
+export interface ParsedAnswer {
+  answer: number | null
+  explanation: string | null
+}
+
+interface Line {
+  text: string
+  page: number
+}
+
+const LETTERS = 'ABCDEFGHIJ'
+/** "A. text", "(B) text", with an optional check mark or radio button in front (answer files mark the right choice). */
+const OPTION_START = /^([^\p{L}\p{N}\s(（]{1,3}|O(?=\s+[A-J]\s*[.)]))?\s*[(（]?([A-J])\s*[.)）:、]\s*(.*)$/u
+const CHECK = /[✓✔√☑●◉⦿]/
+/** "[34%]" after a choice: how many users picked it (UWorld answer exports). Not the answer. */
+const PERCENT = /\s*[[（(]\s*\d{1,3}(?:\.\d+)?\s*%\s*[\]）)]\s*$/
+/** Watermarks such as "微信xxx" printed on shared PDFs. */
+const WATERMARK = /微信\s*[\w-]+/g
+const INLINE_SPLIT = /(?:^|\s)[(（]?([A-J])\s*[.)）]\s+/g
+const QID = /Question\s*(?:Id|ID|id)\s*[:#：]?\s*(\d{2,9})/
+const QWORD = /^(?:Question|QUESTION)\s*#?\s*(\d{1,4})\b[.):]?\s*(.*)$/
+const QNUM = /^(?:Q\s*)?(\d{1,3})\s*[.)、:]\s*(\S.*)$/
+const QCN = /^第\s*(\d{1,4})\s*题\s*[.:：、]?\s*(.*)$/
+const NOISE = /^(?:(?:page\s*)?\d{1,4}(?:\s*(?:of|\/)\s*\d{1,4})?|Item\s+\d+\s+of\s+\d+.*|Previous|Next|Mark|Full Screen|Tutorial|Lab Values|Calculator|Notes|Feedback|Suspend|End Block)$/i
+/** "1. B  2. C  3. A" or "12 D" lines in an answer key. */
+const KEY_LINE = /^(?:\s*\d{1,3}\s*[.):\-–]?\s*[A-J]\b[.,;]?\s*)+$/
+const KEY_PAIR = /(\d{1,3})\s*[.):\-–]?\s*([A-J])\b/g
+const NO_PASSAGE = /(?:not|n't)\s+(?:based on|refer to|related to)\s+(?:a|any)\s+(?:descriptive\s+)?passage|independent of any passage|discrete question/i
+const ANSWER_PATTERNS: RegExp[] = [
+  /(?:[Cc]orrect\s+[Aa]nswer|CORRECT\s+ANSWER|[Aa]nswer|ANSWER|答案|正确答案)\s*(?:is|was|[:：=\-–])?\s*(?:[Cc]hoice\s*)?[(（]?([A-J])[)）]?(?![A-Za-z])/,
+  /[Cc]hoice\s*[(（]?([A-J])[)）]?\s+is\s+(?:the\s+)?(?:correct|right|best)/,
+  /(?:^|\n)[(（]?([A-J])[)）]?\s+is\s+(?:the\s+)?(?:correct|right|best)/,
+]
+
+function clip(s: string, max: number): string {
+  return s.length > max ? s.slice(0, max - 1) + '…' : s
+}
+
+function joinLines(lines: Line[]): string {
+  return lines
+    .map((l) => l.text)
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+function toLines(pages: string[]): Line[] {
+  const out: Line[] = []
+  pages.forEach((text, i) => {
+    for (const raw of (text ?? '').split('\n')) {
+      const t = raw.replace(WATERMARK, '').trim()
+      if (t && NOISE.test(t)) continue
+      out.push({ text: t, page: i + 1 })
+    }
+    out.push({ text: '', page: i + 1 })
+  })
+  return out
+}
+
+/** Pulls "1. B 2. C" answer-key lines out of the text. */
+function takeAnswerKey(lines: Line[]): { lines: Line[]; key: Map<number, number> } {
+  const key = new Map<number, number>()
+  const rest: Line[] = []
+  for (const l of lines) {
+    if (l.text && KEY_LINE.test(l.text)) {
+      for (const m of l.text.matchAll(KEY_PAIR)) key.set(Number(m[1]), LETTERS.indexOf(m[2]))
+      continue
+    }
+    rest.push(l)
+  }
+  return { lines: rest, key }
+}
+
+interface QStart {
+  number: number | null
+  qid: string | null
+  /** Text after the marker on the same line. */
+  rest: string
+}
+
+function questionStart(text: string): QStart | null {
+  const id = QID.exec(text)
+  if (id) {
+    const after = text.slice(id.index + id[0].length).trim()
+    return { number: null, qid: id[1], rest: after }
+  }
+  const m = QWORD.exec(text) ?? QCN.exec(text) ?? QNUM.exec(text)
+  if (m) return { number: Number(m[1]), qid: null, rest: (m[2] ?? '').trim() }
+  return null
+}
+
+function hasAnswerMarker(text: string): boolean {
+  return ANSWER_PATTERNS.some((re) => re.test(text)) || /^(?:Explanation|EXPLANATION|解析)\b/.test(text)
+}
+
+/** Splits "A. x B. y C. z D. w" on one line; null if the letters are not all there in order. */
+function splitInline(text: string): string[] | null {
+  const marks = [...text.matchAll(INLINE_SPLIT)]
+  if (marks.length < 3) return null
+  const opts: string[] = []
+  for (let i = 0; i < marks.length; i++) {
+    if (marks[i][1] !== LETTERS[i]) return null
+    const start = marks[i].index! + marks[i][0].length
+    const end = i + 1 < marks.length ? marks[i + 1].index! : text.length
+    opts.push(text.slice(start, end).trim())
+  }
+  if (marks[0].index !== 0 || opts.some((o) => !o)) return null
+  return opts
+}
+
+interface Run {
+  start: number
+  /** Index just after the last option line. */
+  end: number
+  options: string[]
+  /** Option marked with a check in the file, if any. */
+  marked: number | null
+}
+
+/**
+ * The option an answer file marks as correct: one with a check mark, or the
+ * only one whose symbol in front differs from all the others (a filled radio
+ * button, or a check drawn with an icon font).
+ */
+function markedOption(prefixes: string[]): number | null {
+  const checks = prefixes.flatMap((p, i) => (CHECK.test(p) ? [i] : []))
+  if (checks.length === 1) return checks[0]
+  if (prefixes.length < 3) return null
+  for (let i = 0; i < prefixes.length; i++) {
+    const others = prefixes.filter((_, j) => j !== i)
+    if (others.every((o) => o === others[0]) && prefixes[i] !== others[0] && prefixes[i].replace(/[○◯O]/g, '') !== '') return i
+  }
+  return null
+}
+
+function stripPercent(o: string): string {
+  return o.replace(PERCENT, '').trim()
+}
+
+/** Finds the A, B, C… option lists. */
+function findRuns(lines: Line[]): Run[] {
+  const runs: Run[] = []
+  let i = 0
+  while (i < lines.length) {
+    const inline = lines[i].text ? splitInline(lines[i].text) : null
+    if (inline) {
+      runs.push({ start: i, end: i + 1, options: inline.map(stripPercent), marked: null })
+      i++
+      continue
+    }
+    const m = OPTION_START.exec(lines[i].text)
+    if (!m || m[2] !== 'A') {
+      i++
+      continue
+    }
+    const options = [m[3]]
+    const prefixes = [m[1] ?? '']
+    let j = i + 1
+    let gap = 0
+    let end = i + 1
+    while (j < lines.length) {
+      const t = lines[j].text
+      const next = OPTION_START.exec(t)
+      if (next && next[2] === LETTERS[options.length]) {
+        prefixes.push(next[1] ?? '')
+        options.push(next[3])
+        gap = 0
+        j++
+        end = j
+        continue
+      }
+      if (!t) {
+        // A blank line ends the last option; between options it is allowed once.
+        if (++gap > 1) break
+        j++
+        continue
+      }
+      if (gap > 0 || questionStart(t) || hasAnswerMarker(t)) break
+      // A wrapped option line continues mid-sentence (lower-case start, no full stop before it).
+      const cur = options[options.length - 1]
+      if (!cur || /[.?!]$/.test(cur) || !/^[a-z0-9(,;–-]/.test(t) || cur.length > 400) break
+      options[options.length - 1] = `${cur} ${t}`
+      j++
+      end = j
+    }
+    if (options.length >= 3 && options.every((o) => o.length > 0)) {
+      runs.push({ start: i, end, options: options.map(stripPercent), marked: markedOption(prefixes) })
+      i = end
+    } else {
+      i++
+    }
+  }
+  return runs
+}
+
+function findAnswer(text: string): number | null {
+  for (const re of ANSWER_PATTERNS) {
+    const m = re.exec(text)
+    if (m) return LETTERS.indexOf(m[1])
+  }
+  return null
+}
+
+function cleanExplanation(text: string): string | null {
+  const t = text.replace(/^(?:Explanation|EXPLANATION|解析)\s*[:：]?\s*/, '').trim()
+  return t ? clip(t, 20000) : null
+}
+
+/** Index in `region` where the next question's own text starts. */
+function splitPoint(region: Line[]): number {
+  for (let k = region.length - 1; k >= 0; k--) if (region[k].text && questionStart(region[k].text)) return k
+  // No marker: if the region has an answer marker, the explanation runs to the end of that paragraph.
+  for (let k = 0; k < region.length; k++) {
+    if (region[k].text && hasAnswerMarker(region[k].text)) {
+      let e = k
+      while (e < region.length && region[e].text) e++
+      return e
+    }
+  }
+  return 0
+}
+
+/** Reads every multiple-choice question in a file's saved page text. */
+export function parseQuestions(pages: string[]): ParsedQuestion[] {
+  const { lines, key } = takeAnswerKey(toLines(pages))
+  const runs = findRuns(lines)
+  const out: ParsedQuestion[] = []
+  let passage: string | null = null
+  let prevEnd = 0
+  const posts: Line[][] = []
+  const runOf: number[] = []
+
+  runs.forEach((run, k) => {
+    const region = lines.slice(prevEnd, run.start)
+    const split = k === 0 ? 0 : splitPoint(region)
+    if (k > 0) posts[k - 1] = region.slice(0, split)
+    const pre = region.slice(split)
+    prevEnd = run.end
+
+    // Question marker (number / id) and the text before it.
+    let markerAt = -1
+    let start: QStart | null = null
+    for (let m = pre.length - 1; m >= 0; m--) {
+      const s = pre[m].text ? questionStart(pre[m].text) : null
+      if (s) {
+        markerAt = m
+        start = s
+        break
+      }
+    }
+    let before: Line[]
+    let stemLines: Line[]
+    if (start) {
+      before = pre.slice(0, markerAt)
+      stemLines = [{ text: start.rest, page: pre[markerAt].page }, ...pre.slice(markerAt + 1)]
+    } else {
+      // No marker: the last paragraph is the question, anything long before it is a passage.
+      let lastBlank = -1
+      for (let m = pre.length - 1; m >= 0; m--) {
+        if (!pre[m].text && pre.slice(m + 1).some((l) => l.text)) {
+          lastBlank = m
+          break
+        }
+      }
+      before = lastBlank >= 0 ? pre.slice(0, lastBlank) : []
+      stemLines = pre.slice(lastBlank + 1)
+    }
+    // A passage sits on the question's page or the page before it, not further back (cover pages, contents…).
+    const firstPage = (stemLines.find((l) => l.text) ?? lines[run.start]).page
+    before = before.filter((l) => l.page >= firstPage - 1)
+    // Exports often put the passage right after the marker: the question is the last sentence(s).
+    const textLines = stemLines.filter((l) => l.text)
+    if (joinLines(textLines).length > 400) {
+      let cut = -1
+      for (let m = textLines.length - 2; m >= 0; m--) {
+        if (!textLines[m].text || /[.!:"”)]$/.test(textLines[m].text)) {
+          cut = m
+          break
+        }
+      }
+      if (cut >= 0 && joinLines(textLines.slice(0, cut + 1)).length >= 200) {
+        before = [...before, ...textLines.slice(0, cut + 1)]
+        stemLines = textLines.slice(cut + 1)
+      }
+    }
+    let stem = joinLines(stemLines)
+    const beforeText = joinLines(before)
+    if (NO_PASSAGE.test(joinLines(region))) passage = null
+    if (beforeText.length >= 200) {
+      passage = beforeText.replace(/^Passage\s*[IVX\d]*\s*(?:\([^)]*\))?\s*/i, '').trim()
+    } else if (!stem && beforeText) {
+      stem = beforeText
+    }
+    if (start?.qid) {
+      // Exported question banks repeat the passage with every question.
+      if (beforeText.length < 200) passage = null
+    }
+    if (!stem) return
+    const pageSet = new Set<number>([...stemLines, ...lines.slice(run.start, run.end)].map((l) => l.page))
+    runOf.push(k)
+    out.push({
+      ref: start?.qid ? `Question Id: ${start.qid}` : start?.number != null ? `Q${start.number}` : null,
+      number: start?.number ?? null,
+      qid: start?.qid ?? null,
+      passage: passage ? clip(passage, 20000) : null,
+      stem: clip(stem, 5000),
+      options: run.options.slice(0, 10).map((o) => clip(o, 2000)),
+      answer: null,
+      explanation: null,
+      pages: [...pageSet].sort((a, b) => a - b).slice(0, 30),
+    })
+  })
+  if (runs.length) posts[runs.length - 1] = lines.slice(prevEnd)
+
+  out.forEach((q, idx) => {
+    const post = joinLines(posts[runOf[idx]] ?? [])
+    const marked = runs[runOf[idx]].marked
+    const found = marked ?? findAnswer(post)
+    q.answer = found != null && found < q.options.length ? found : null
+    if (q.answer == null && q.number != null && key.has(q.number)) {
+      const a = key.get(q.number)!
+      q.answer = a < q.options.length ? a : null
+    }
+    q.explanation = post && hasAnswerMarker(post) ? cleanExplanation(post) : null
+  })
+  return out
+}
+
+function stemKey(stem: string): string {
+  return 's:' + stem.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').slice(0, 160)
+}
+
+/** How a question is matched with its answer: its id, its number, or (files without either) its wording. */
+export function answerKeyOf(q: Pick<ParsedQuestion, 'qid' | 'number' | 'stem'>): string | null {
+  return q.qid ? `id:${q.qid}` : q.number != null ? `n:${q.number}` : q.stem ? stemKey(q.stem) : null
+}
+
+/** Reads answers and explanations from an answers file (e.g. a UWorld 答案 export). */
+export function parseAnswers(pages: string[]): Map<string, ParsedAnswer> {
+  const { lines, key } = takeAnswerKey(toLines(pages))
+  const out = new Map<string, ParsedAnswer>()
+  for (const [n, a] of key) out.set(`n:${n}`, { answer: a, explanation: null })
+  // Full questions with answers count too.
+  for (const q of parseQuestions(pages)) {
+    const k = answerKeyOf(q)
+    if (k && (q.answer != null || q.explanation)) out.set(k, { answer: q.answer, explanation: q.explanation })
+  }
+  // Answer-only blocks: "Question Id: 123 … Correct answer: B … Explanation …"
+  let current: { key: string; lines: Line[] } | null = null
+  const flush = () => {
+    if (!current) return
+    const text = joinLines(current.lines)
+    const answer = findAnswer(text)
+    if (answer != null && !out.has(current.key)) out.set(current.key, { answer, explanation: cleanExplanation(text) })
+    current = null
+  }
+  for (const l of lines) {
+    const s = l.text ? questionStart(l.text) : null
+    if (s && (s.qid || s.number != null)) {
+      flush()
+      current = { key: s.qid ? `id:${s.qid}` : `n:${s.number}`, lines: s.rest ? [{ text: s.rest, page: l.page }] : [] }
+      continue
+    }
+    current?.lines.push(l)
+  }
+  flush()
+  return out
+}
+
+/** Fills in answers and explanations from a separate answers file. */
+export function mergeAnswers(questions: ParsedQuestion[], answers: Map<string, ParsedAnswer>): { merged: ParsedQuestion[]; matched: number } {
+  let matched = 0
+  const merged = questions.map((q) => {
+    const k = answerKeyOf(q)
+    const a = k ? answers.get(k) : undefined
+    if (!a) return q
+    matched++
+    return {
+      ...q,
+      answer: q.answer ?? (a.answer != null && a.answer < q.options.length ? a.answer : null),
+      explanation: q.explanation ?? a.explanation,
+    }
+  })
+  return { merged, matched }
+}
+
+const PAIR_WORDS = /题目|答案|解析|questions?|answers?|answer key|key|solutions?|explanations?/gi
+
+/** Title without its "questions"/"answers" words, for pairing 题目 and 答案 files. */
+export function pairKey(title: string): string {
+  return title
+    .replace(/\.[a-z0-9]{2,4}$/i, '')
+    .replace(PAIR_WORDS, ' ')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '')
+}
+
+/** True when a file looks like the answers half of a pair. */
+export function isAnswerFile(title: string): boolean {
+  return /答案|解析|answers?\b|answer key|solutions?\b|explanations?\b/i.test(title)
+}

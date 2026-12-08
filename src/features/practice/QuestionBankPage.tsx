@@ -7,6 +7,8 @@ import { useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { NewMistake, NewQuestionAttempt, QuestionAttempt } from '@/data/types'
 import { AttemptForm } from './AttemptForm'
 import { MistakeForm } from './MistakeForm'
+import { FilePracticeCard } from '@/features/question-bank/FilePracticeCard'
+import { QuestionFilesPanel } from '@/features/question-bank/QuestionFilesPanel'
 import { attemptSummary } from './stats'
 
 export function QuestionBankPage() {
@@ -31,7 +33,7 @@ export function QuestionBankPage() {
     <>
       <PageHeader
         title="Question Bank"
-        description="Log every practice question you do, from any source, including the ones you got right."
+        description="Practise the questions from your own files, and log every question you do anywhere, including the ones you got right."
         actions={<Button onClick={() => setLogging(true)}><Plus className="size-4" /> Log a question</Button>}
       />
 
@@ -84,6 +86,9 @@ export function QuestionBankPage() {
         </Card>
       )}
 
+      <FilePracticeCard />
+      <QuestionFilesPanel />
+
       {(attemptsQ.error || remove.error) && <Alert tone="error" className="mb-4">{attemptsQ.error?.message ?? remove.error}</Alert>}
 
       <Card className="mb-6">
@@ -111,7 +116,7 @@ export function QuestionBankPage() {
             <Spinner label="Loading attempts" />
           ) : attempts.length === 0 ? (
             <EmptyState compact icon={<FileQuestion className="size-5" />} title="No questions logged yet">
-              After each practice question, log the result and how confident you were. Storing full questions and quizzes comes in phase 5.
+              After each practice question, log the result and how confident you were. Questions you answer in practice sets are logged here automatically.
             </EmptyState>
           ) : (
             <ul className="divide-y divide-line">
