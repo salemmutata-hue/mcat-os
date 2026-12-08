@@ -202,5 +202,5 @@ export type ResourceSource = 'manual' | 'google_drive' | 'upload'
 export type NewResource = Pick<Resource, 'title'> &
   Partial<Pick<Resource, 'url' | 'topic_id' | 'kind' | 'description' | 'favorite' | 'source' | 'external_id' | 'folder_path' | 'mime_type' | 'subject' | 'storage_path' | 'size_bytes' | 'checksum'>>
 /** Details of a file chosen for upload, without the file itself. */
-export type UploadMeta = Partial<Pick<Resource, 'title' | 'kind' | 'subject' | 'topic_id' | 'description'>>
+export type UploadMeta = Partial<Pick<Resource, 'title' | 'kind' | 'subject' | 'topic_id' | 'description' | 'folder_path'>>
 export type ResourceUpdate = Partial<Pick<Resource, 'title' | 'url' | 'topic_id' | 'kind' | 'description' | 'favorite' | 'last_opened_at' | 'subject'>>

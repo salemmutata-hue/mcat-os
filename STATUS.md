@@ -18,11 +18,11 @@ _Last updated: 2026-12-08 (v0.1.0 + unreleased Phase 2)_
 - Resource Library: Google Drive / YouTube / web links per topic (link only,
   no Google sign-in), favorites, search, bulk paste.
 - Import from Google Drive (read-only folder scan; Client ID configured).
-- Find duplicates; upload files from the computer (private storage, ≤50 MB).
+- Find duplicates; upload files or whole folders from the computer (private storage, ≤50 MB each).
 - Question Bank (manual attempt logging with confidence) and Mistake Notebook;
   dashboard strongest/weakest topics and mistakes-to-review.
 - Study Log: timer (survives reloads) and manual session logging.
-- Tests: 57 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Tests: 58 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).

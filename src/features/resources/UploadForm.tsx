@@ -1,4 +1,4 @@
-import { Upload } from 'lucide-react'
+import { FolderUp, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { Alert, Badge, Button, Field, Input, Select } from '@/components/ui'
 import { labelOf, RESOURCE_KINDS, SUBJECTS } from '@/data/catalog'
@@ -7,6 +7,14 @@ import type { Resource, Topic, UploadMeta } from '@/data/types'
 import { formatBytes, sha256Hex } from '@/lib/hash'
 import { guessKind, guessSubject, titleFromName } from './driveClassify'
 import { normalizeName } from './duplicates'
+
+const ACCEPT = '.pdf,.doc,.docx,.ppt,.pptx,.txt,.epub,.png,.jpg,.jpeg,.xlsx,.csv,.apkg'
+
+/** Folder names for a file picked as part of a folder ("MCAT/Biology/x.pdf" → ["MCAT", "Biology"]). */
+function folderParts(file: File): string[] {
+  const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath ?? ''
+  return rel.split('/').slice(0, -1).filter(Boolean)
+}
 
 type Status = 'ready' | 'too_big' | 'duplicate' | 'uploading' | 'done' | 'failed'
 interface Row {
@@ -45,9 +53,11 @@ export function UploadForm({
   }
 
   function choose(files: FileList | null) {
+    // Skip hidden/system files that come along with a folder (".DS_Store", "desktop.ini").
+    const picked = [...(files ?? [])].filter((f) => !/^\.|^desktop\.ini$|^thumbs\.db$/i.test(f.name))
     const sigs = new Set(existing.filter((r) => r.size_bytes != null).map((r) => `${r.size_bytes}|${normalizeName(r.title)}`))
     setRows(
-      [...(files ?? [])].map((file) =>
+      picked.map((file) =>
         file.size > MAX_UPLOAD_BYTES
           ? { file, status: 'too_big', note: 'Over 50 MB, the free plan limit. Keep it in Drive and import from there.' }
           : sigs.has(`${file.size}|${normalizeName(file.name)}`)
@@ -76,10 +86,12 @@ export function UploadForm({
         set(i, { status: 'duplicate', note: 'Identical to a file already in your library. Skipped.' })
         continue
       }
+      const folders = folderParts(file)
       const res = await onUpload(file, {
         title: titleFromName(file.name).slice(0, 200),
-        kind: guessKind(file.name, [], file.type),
-        subject: guessSubject(file.name),
+        kind: guessKind(file.name, folders, file.type),
+        subject: guessSubject(file.name, ...[...folders].reverse()),
+        folder_path: folders.length ? folders.join(' / ').slice(0, 1000) : null,
         topic_id: topicId || null,
         checksum,
       })
@@ -95,9 +107,14 @@ export function UploadForm({
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted">Files are stored privately in your account (only you can open them) and count toward the free plan's 1 GB. Up to 50 MB per file.</p>
-      <Field label="Choose files">
-        {(id) => <Input id={id} type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.epub,.png,.jpg,.jpeg,.xlsx,.csv,.apkg" className="h-auto py-2" onChange={(e) => choose(e.target.files)} disabled={running} />}
-      </Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Choose files" hint="Select several at once with Ctrl/Cmd or Shift.">
+          {(id) => <Input id={id} type="file" multiple accept={ACCEPT} className="h-auto py-2" onChange={(e) => choose(e.target.files)} disabled={running} />}
+        </Field>
+        <Field label={<span className="inline-flex items-center gap-1"><FolderUp className="size-4" /> Or choose a whole folder</span>} hint="Includes subfolders; folder names are used to guess type and subject.">
+          {(id) => <Input id={id} type="file" multiple {...{ webkitdirectory: '', directory: '' }} className="h-auto py-2" onChange={(e) => choose(e.target.files)} disabled={running} />}
+        </Field>
+      </div>
       {!fixedTopicId && topics && (
         <Field label="Topic for these files">
           {(id) => (
@@ -111,8 +128,9 @@ export function UploadForm({
       {rows.length > 0 && (
         <ul className="divide-y divide-line rounded-lg border border-line" aria-label="Files to upload">
           {rows.map((r, i) => {
-            const kind = guessKind(r.file.name, [], r.file.type)
-            const subject = guessSubject(r.file.name)
+            const folders = folderParts(r.file)
+            const kind = guessKind(r.file.name, folders, r.file.type)
+            const subject = guessSubject(r.file.name, ...[...folders].reverse())
             return (
               <li key={`${r.file.name}-${i}`} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-sm">
                 <span className="min-w-0 flex-1 truncate text-ink">{r.file.name}</span>
@@ -122,6 +140,7 @@ export function UploadForm({
                 <Badge tone={r.status === 'done' ? 'primary' : r.status === 'failed' || r.status === 'too_big' ? 'danger' : r.status === 'duplicate' ? 'accent' : 'neutral'}>
                   {{ ready: 'Ready', too_big: 'Too large', duplicate: 'Duplicate', uploading: 'Uploading…', done: 'Uploaded', failed: 'Failed' }[r.status]}
                 </Badge>
+                {folders.length > 0 && <span className="w-full truncate text-xs text-muted">{folders.join(' / ')}</span>}
                 {r.note && <span className="w-full text-xs text-muted">{r.note}</span>}
               </li>
             )
