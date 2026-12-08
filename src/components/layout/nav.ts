@@ -15,6 +15,7 @@ import {
   MessageSquare,
   Network,
   NotebookPen,
+  PenLine,
   Settings,
   Timer,
   TriangleAlert,
@@ -131,6 +132,13 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Practice',
     items: [
+      {
+        path: '/practice',
+        label: 'Practice Sets',
+        icon: PenLine,
+        status: 'ready',
+        summary: 'Original AAMC-style questions written by AI from your own textbooks, citing the pages they come from.',
+      },
       {
         path: '/questions',
         label: 'Question Bank',

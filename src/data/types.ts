@@ -250,3 +250,67 @@ export type NewResource = Pick<Resource, 'title'> &
 /** Details of a file chosen for upload, without the file itself. */
 export type UploadMeta = Partial<Pick<Resource, 'title' | 'kind' | 'subject' | 'topic_id' | 'description' | 'folder_path'>>
 export type ResourceUpdate = Partial<Pick<Resource, 'title' | 'url' | 'topic_id' | 'kind' | 'description' | 'favorite' | 'last_opened_at' | 'subject' | 'text_status' | 'text_error' | 'page_count' | 'text_read_at'>>
+
+/** Mirrors `practice_sets`: a batch of AI-written practice questions from the user's own books. */
+export interface PracticeSet {
+  id: string
+  user_id: string
+  title: string
+  category_codes: string[]
+  status: 'in_progress' | 'done'
+  model: string | null
+  created_at: string
+  updated_at: string
+  completed_at: string | null
+}
+
+export type NewPracticeSet = Pick<PracticeSet, 'title'> & Partial<Pick<PracticeSet, 'category_codes' | 'model'>>
+export type PracticeSetUpdate = Partial<Pick<PracticeSet, 'title' | 'status' | 'completed_at'>>
+
+/** Mirrors `practice_questions`. Options are A–D (index 0–3). */
+export interface PracticeQuestion {
+  id: string
+  user_id: string
+  set_id: string
+  position: number
+  question_type: 'passage' | 'discrete'
+  passage_title: string | null
+  passage: string | null
+  stem: string
+  options: string[]
+  answer: number
+  explanation: string
+  /** AAMC scientific inquiry and reasoning skill 1–4. */
+  skill: number | null
+  category_codes: string[]
+  resource_id: string | null
+  /** Pages of the resource the question is based on. */
+  cited_pages: number[]
+  selected: number | null
+  confidence: Confidence | null
+  is_correct: boolean | null
+  time_seconds: number | null
+  attempt_id: string | null
+  answered_at: string | null
+  created_at: string
+}
+
+export type NewPracticeQuestion = Pick<
+  PracticeQuestion,
+  'question_type' | 'passage_title' | 'passage' | 'stem' | 'options' | 'answer' | 'explanation' | 'skill' | 'category_codes' | 'resource_id' | 'cited_pages'
+>
+export type PracticeAnswer = Pick<PracticeQuestion, 'selected' | 'confidence' | 'is_correct' | 'time_seconds' | 'attempt_id' | 'answered_at'>
+
+/** Text sent to the AI to write questions from: one section of one of the user's books. */
+export interface GenerateRequest {
+  /** Categories the questions should test. */
+  codes: string[]
+  source: { title: string; pages: { page: number; text: string }[] }
+}
+
+export type GeneratedQuestion = Omit<NewPracticeQuestion, 'resource_id'>
+
+export interface GenerateResult {
+  model: string
+  questions: GeneratedQuestion[]
+}

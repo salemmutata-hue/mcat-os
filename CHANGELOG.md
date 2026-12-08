@@ -4,6 +4,19 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- Practice Sets (`/practice`): choose AAMC content categories and a size
+  (5–20). The app picks chapters of your read textbooks tagged with those
+  categories (never question banks, practice exams or answer keys such as
+  UWorld files), sends their saved page text to Gemini, and saves original
+  AAMC-style questions: one passage with 4 questions plus 1 discrete per 5,
+  four choices, explanation, AAMC skill and the cited pages. Tutor mode shows
+  the answer, explanation, "Based on <book>, p. …" with Open book, and offers
+  the Mistake Notebook. Every answer is logged in the Question Bank with
+  confidence and time. Raw percent only, never a scaled score.
+- Topic workspaces link "Practice questions on this topic" from Where to read.
+- Migration `20261208000900_practice_sets.sql` (safe to re-run):
+  `practice_sets`, `practice_questions`. Requires redeploying `ai`.
 ### Changed
 - Read & tag no longer fails Drive files when the hourly Google sign-in is
   blocked as a pop-up: the run pauses with a "Sign in to Google" button and

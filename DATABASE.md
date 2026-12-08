@@ -138,6 +138,18 @@ enforced by `check_resource_owner`.
 `id, user_id, action, model, input_tokens, output_tokens, ok, created_at`.
 Users may read and insert their own rows only (no update/delete).
 
+### `practice_sets` (AI-written practice sets)
+`id, user_id, title (1–200), category_codes text[], status (in_progress,
+done), model, created_at, updated_at, completed_at`.
+
+### `practice_questions`
+`id, user_id, set_id (cascade), position (unique per set), question_type
+(passage, discrete), passage_title, passage (≤20k), stem, options text[4],
+answer 0–3, explanation, skill 1–4, category_codes (≤5), resource_id (set
+null), cited_pages int[], selected, confidence, is_correct, time_seconds,
+attempt_id (→ question_attempts, set null), answered_at, created_at`.
+Set, resource and attempt ownership enforced by `check_practice_question_refs`.
+
 ## Migration history
 | File | Summary |
 | --- | --- |
@@ -148,6 +160,7 @@ Users may read and insert their own rows only (no update/delete).
 | `20261208000600_resource_drive_import.sql` | resources: source, external_id, folder_path, mime_type, subject |
 | `20261208000700_resource_uploads_duplicates.sql` | uploads (storage bucket + policies), size and checksum for duplicates |
 | `20261208000800_resource_text_and_tags.sql` | resource text status, resource_pages, resource_sections, ai_usage |
+| `20261208000900_practice_sets.sql` | practice_sets, practice_questions |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 
 ## Planned tables (not created yet)

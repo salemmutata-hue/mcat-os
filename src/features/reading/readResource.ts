@@ -1,3 +1,4 @@
+import { withAiRetry } from '@/data/aiRetry'
 import { AiLimitError, type Repository } from '@/data/repository'
 import type { SectionText, TagResult } from '@/data/types'
 import type { NewResourceSection, Resource } from '@/data/types'
@@ -24,8 +25,6 @@ export interface ReadDeps {
   sleep?: (ms: number) => Promise<void>
 }
 
-/** How many times to wait and retry when the per-minute AI limit is hit. */
-export const MINUTE_LIMIT_RETRIES = 4
 
 /** Error kept on a file when Gemini stayed overloaded; temporary, so it doesn't stop the run. */
 export const BUSY_FAILED = 'Gemini was too busy (high demand). This file will be tried again on the next run.'
@@ -49,26 +48,9 @@ async function fetchBytes(r: Resource, deps: ReadDeps): Promise<ArrayBuffer> {
   }
 }
 
-const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
-
 /** Tags one batch, waiting and retrying when the per-minute limit is hit. Daily limits are rethrown. */
-async function tagWithRetry(batch: SectionText[], deps: ReadDeps, onStep: (label: string) => void): Promise<TagResult> {
-  const sleep = deps.sleep ?? defaultSleep
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await deps.repo.tagSections(batch)
-    } catch (e) {
-      if (!(e instanceof AiLimitError) || e.limit === 'day') throw e
-      if (attempt >= MINUTE_LIMIT_RETRIES) {
-        // Still overloaded after several tries: fail this file only; the next run retries it.
-        if (e.limit === 'busy') throw new Error(BUSY_FAILED)
-        throw e
-      }
-      const wait = Math.min(Math.max(e.retryAfterSec ?? 30, 5), 90) + attempt * 10
-      onStep(e.limit === 'busy' ? `Gemini is busy; trying again in ${wait} s…` : `AI limit for this minute reached; waiting ${wait} s…`)
-      await sleep(wait * 1000)
-    }
-  }
+function tagWithRetry(batch: SectionText[], deps: ReadDeps, onStep: (label: string) => void): Promise<TagResult> {
+  return withAiRetry(() => deps.repo.tagSections(batch), { sleep: deps.sleep, onStep, onBusyExhausted: () => new Error(BUSY_FAILED) })
 }
 
 /**

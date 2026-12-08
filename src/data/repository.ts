@@ -27,8 +27,7 @@ import type {
   StudySession,
   StudySessionUpdate,
   StudyTask,
-  StudyTaskUpdate,
-} from './types'
+  StudyTaskUpdate, GenerateRequest, GenerateResult, NewPracticeQuestion, NewPracticeSet, PracticeAnswer, PracticeQuestion, PracticeSet, PracticeSetUpdate } from './types'
 
 /**
  * The single interface the UI uses for persistence. There are two
@@ -99,6 +98,18 @@ export interface Repository {
   /** Sends section text to the AI (server side) and returns AAMC category tags. */
   tagSections(sections: SectionText[]): Promise<TagResult>
   listAiUsage(filter?: { since?: string }): Promise<AiUsage[]>
+  /** Saved text of pages start..end of a resource (pages without text are left out). */
+  getPageRange(resourceId: string, start: number, end: number): Promise<{ page: number; text: string }[]>
+
+  listPracticeSets(): Promise<PracticeSet[]>
+  listPracticeQuestions(setId: string): Promise<PracticeQuestion[]>
+  /** Creates a set with its questions (numbered in the given order). */
+  createPracticeSet(set: NewPracticeSet, questions: NewPracticeQuestion[]): Promise<PracticeSet>
+  updatePracticeSet(id: string, update: PracticeSetUpdate): Promise<PracticeSet>
+  deletePracticeSet(id: string): Promise<void>
+  answerPracticeQuestion(id: string, answer: PracticeAnswer): Promise<PracticeQuestion>
+  /** Asks the AI (server side) to write original questions from one section of the user's book. */
+  generateQuestions(request: GenerateRequest): Promise<GenerateResult>
 
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
@@ -113,6 +124,8 @@ export interface ExportData {
   attempts: QuestionAttempt[]
   mistakes: Mistake[]
   resources: Resource[]
+  practice_sets: PracticeSet[]
+  practice_questions: PracticeQuestion[]
 }
 
 export class RepositoryError extends Error {
@@ -133,6 +146,19 @@ export class AiLimitError extends RepositoryError {
     this.limit = limit
     this.retryAfterSec = retryAfterSec
   }
+}
+
+/** Checks a set and its questions before saving; returns an error message or null. */
+export function validatePracticeSet(set: NewPracticeSet, questions: NewPracticeQuestion[]): string | null {
+  if (!set.title.trim() || set.title.length > 200) return 'The set needs a title of up to 200 characters.'
+  if (questions.length === 0) return 'The set has no questions.'
+  if (questions.length > 200) return 'A set can have at most 200 questions.'
+  for (const q of questions) {
+    if (q.options.length !== 4 || q.options.some((o) => !o.trim())) return 'Every question needs four answer choices.'
+    if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer > 3) return 'Every question needs a correct answer A–D.'
+    if (!q.stem.trim() || !q.explanation.trim()) return 'Every question needs a question and an explanation.'
+  }
+  return null
 }
 
 export function taskDefaults(task: NewStudyTask) {

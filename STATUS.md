@@ -25,7 +25,10 @@ _Last updated: 2026-12-08 (v0.1.0 + unreleased Phase 2)_
 - Question Bank (manual attempt logging with confidence) and Mistake Notebook;
   dashboard strongest/weakest topics and mistakes-to-review.
 - Study Log: timer (survives reloads) and manual session logging.
-- Tests: 69 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Practice Sets (built, not yet verified live): original AAMC-style questions
+  from read textbooks with page citations; tutor mode; answers logged to the
+  Question Bank. Needs migration 000900 and the updated `ai` function.
+- Tests: 81 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).

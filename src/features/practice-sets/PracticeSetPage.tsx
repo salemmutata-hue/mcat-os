@@ -1,0 +1,292 @@
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, XCircle } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import { Alert, Badge, Button, Card, CardBody, EmptyState, Field, PageHeader, Select, Spinner, Stat } from '@/components/ui'
+import { CONFIDENCE_LEVELS, isConfident, type Confidence } from '@/data/catalog'
+import { categoryTitle, sectionOfCategory } from '@/data/curriculum'
+import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
+import type { NewMistake, PracticeQuestion, PracticeSet, Resource } from '@/data/types'
+import { MistakeForm } from '@/features/practice/MistakeForm'
+import { cn } from '@/lib/cn'
+import { LETTERS, setScore } from './generate'
+
+const SKILL_NAMES: Record<number, string> = {
+  1: 'Skill 1 · Knowledge of concepts',
+  2: 'Skill 2 · Scientific reasoning',
+  3: 'Skill 3 · Research design',
+  4: 'Skill 4 · Data and statistics',
+}
+
+/** Takes one practice set in tutor mode: answer, see the explanation and the cited pages, move on. */
+export function PracticeSetPage() {
+  const { setId = '' } = useParams()
+  const location = useLocation()
+  const note = (location.state as { note?: string } | null)?.note
+  const q = useRepoQuery(`practice-set:${setId}`, async (r) => {
+    const [sets, questions, resources] = await Promise.all([r.listPracticeSets(), r.listPracticeQuestions(setId), r.listResources()])
+    return { set: sets.find((s) => s.id === setId) ?? null, questions, resources }
+  })
+  const [index, setIndex] = useState<number | null>(null)
+
+  if (q.loading && !q.data) return <Spinner />
+  if (q.error) return <Alert tone="error">{q.error.message}</Alert>
+  const { set, questions, resources } = q.data!
+  if (!set) return <EmptyState title="Practice set not found" action={<Link to="/practice" className="text-primary hover:underline">Back to Practice Sets</Link>} />
+
+  const firstOpen = questions.findIndex((x) => x.selected === null)
+  const current = index ?? (firstOpen === -1 ? 0 : firstOpen)
+  const question = questions[current]
+  const score = setScore(questions)
+
+  return (
+    <>
+      <PageHeader
+        title={set.title}
+        description={<>AI-written practice from your books · <Link to="/practice" className="text-primary hover:underline">All practice sets</Link></>}
+      />
+      {note && <Alert tone="warning" className="mb-4">{note}</Alert>}
+      <div className="mb-4 grid grid-cols-3 gap-3">
+        <Stat label="Answered" value={`${score.answered} / ${score.total}`} />
+        <Stat label="Correct" value={score.answered ? score.correct : null} emptyHint="No answers yet" />
+        <Stat label="Raw score" value={score.percent === null ? null : `${score.percent}%`} sub="Raw percent only, not a scaled MCAT score" emptyHint="No answers yet" />
+      </div>
+      <nav aria-label="Questions" className="mb-4 flex flex-wrap gap-1.5">
+        {questions.map((x, i) => (
+          <button
+            key={x.id}
+            onClick={() => setIndex(i)}
+            aria-current={i === current ? 'step' : undefined}
+            aria-label={`Question ${x.position}${x.is_correct === null ? '' : x.is_correct ? ', correct' : ', incorrect'}`}
+            className={cn(
+              'size-8 rounded-md border text-sm font-medium',
+              x.is_correct === true ? 'border-primary/40 bg-primary-soft text-primary' : x.is_correct === false ? 'border-danger/40 bg-danger-soft text-danger' : 'border-line bg-surface text-ink',
+              i === current && 'ring-2 ring-primary',
+            )}
+          >
+            {x.position}
+          </button>
+        ))}
+      </nav>
+      {question && (
+        <QuestionView
+          key={question.id}
+          set={set}
+          question={question}
+          resource={resources.find((r) => r.id === question.resource_id) ?? null}
+          onAnswering={() => setIndex(current)}
+          isLast={current === questions.length - 1}
+          allAnswered={score.answered === score.total}
+          onPrev={current > 0 ? () => setIndex(current - 1) : undefined}
+          onNext={current < questions.length - 1 ? () => setIndex(current + 1) : undefined}
+        />
+      )}
+    </>
+  )
+}
+
+function QuestionView({
+  set,
+  question,
+  resource,
+  onAnswering,
+  isLast,
+  allAnswered,
+  onPrev,
+  onNext,
+}: {
+  set: PracticeSet
+  question: PracticeQuestion
+  resource: Resource | null
+  /** Called before saving, so the view stays on this question once it is no longer the first unanswered one. */
+  onAnswering(): void
+  isLast: boolean
+  allAnswered: boolean
+  onPrev?: () => void
+  onNext?: () => void
+}) {
+  const { repo } = useData()
+  const shownAt = useRef(0)
+  useEffect(() => {
+    shownAt.current = Date.now()
+  }, [])
+  const topicsQ = useRepoQuery('topics', (r) => r.listTopics())
+  const [choice, setChoice] = useState<number | null>(question.selected)
+  const [confidence, setConfidence] = useState<Confidence | ''>(question.confidence ?? '')
+  const [mistakeOpen, setMistakeOpen] = useState(false)
+  const [mistakeSaved, setMistakeSaved] = useState(false)
+  const [openError, setOpenError] = useState<string | null>(null)
+  const answered = question.selected !== null
+  const code = question.category_codes[0] ?? null
+
+  const submit = useMutation(async (r, selected: number, conf: Confidence) => {
+    const isCorrect = selected === question.answer
+    const attempt = await r.createAttempt({
+      source: 'MCAT OS practice set (AI-written)',
+      question_ref: `${set.title} · Q${question.position}`.slice(0, 120),
+      section_id: code ? sectionOfCategory(code) : null,
+      category_code: code,
+      question_type: question.question_type,
+      selected_answer: LETTERS[selected],
+      correct_answer: LETTERS[question.answer],
+      is_correct: isCorrect,
+      confidence: conf,
+      time_seconds: Math.min(7200, Math.round((Date.now() - shownAt.current) / 1000)),
+    })
+    return r.answerPracticeQuestion(question.id, {
+      selected,
+      confidence: conf,
+      is_correct: isCorrect,
+      time_seconds: attempt.time_seconds,
+      attempt_id: attempt.id,
+      answered_at: new Date().toISOString(),
+    })
+  })
+  const finish = useMutation((r) => r.updatePracticeSet(set.id, { status: 'done', completed_at: new Date().toISOString() }))
+  const addMistake = useMutation((r, m: NewMistake) => r.createMistake(m))
+
+  useEffect(() => {
+    if (allAnswered && set.status !== 'done' && !finish.pending) void finish.run()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allAnswered, set.status])
+
+  async function openSource() {
+    if (!resource) return
+    setOpenError(null)
+    const tab = window.open('', '_blank')
+    try {
+      let url = await repo.openResourceUrl(resource)
+      // Browser PDF viewers jump to a page with #page=N (works for uploaded PDFs).
+      if (resource.source === 'upload' && question.cited_pages[0]) url += `#page=${question.cited_pages[0]}`
+      if (tab) {
+        tab.opener = null
+        tab.location.href = url
+      } else window.location.href = url
+    } catch (e) {
+      tab?.close()
+      setOpenError(e instanceof Error ? e.message : 'Could not open the book.')
+    }
+  }
+
+  const pages = question.cited_pages.length ? `p. ${question.cited_pages.join(', ')}` : ''
+
+  return (
+    <div className={cn('grid gap-4', question.passage && 'lg:grid-cols-2')}>
+      {question.passage && (
+        <Card className="lg:max-h-[75vh] lg:overflow-y-auto">
+          <CardBody className="pt-5">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Passage</p>
+            {question.passage_title && <h2 className="mb-2 font-semibold text-ink">{question.passage_title}</h2>}
+            <div className="space-y-3 whitespace-pre-wrap text-sm leading-relaxed text-ink">{question.passage}</div>
+          </CardBody>
+        </Card>
+      )}
+      <Card>
+        <CardBody className="space-y-4 pt-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-ink">Question {question.position}</span>
+            <Badge>{question.question_type === 'passage' ? 'Passage-based' : 'Discrete'}</Badge>
+            {question.skill && <Badge>{SKILL_NAMES[question.skill]}</Badge>}
+          </div>
+          <p className="whitespace-pre-wrap text-ink">{question.stem}</p>
+          <fieldset className="space-y-2" disabled={answered}>
+            <legend className="sr-only">Answer choices</legend>
+            {question.options.map((opt, i) => {
+              const isAnswer = answered && i === question.answer
+              const isWrongPick = answered && i === question.selected && i !== question.answer
+              return (
+                <label
+                  key={i}
+                  className={cn(
+                    'flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm',
+                    isAnswer ? 'border-primary bg-primary-soft' : isWrongPick ? 'border-danger bg-danger-soft' : choice === i ? 'border-primary' : 'border-line hover:bg-surface-2',
+                    answered && 'cursor-default',
+                  )}
+                >
+                  <input type="radio" name={`q-${question.id}`} className="mt-0.5 accent-forest-700" checked={choice === i} onChange={() => setChoice(i)} />
+                  <span className="font-semibold text-ink">{LETTERS[i]}.</span>
+                  <span className="flex-1 text-ink">{opt}</span>
+                  {isAnswer && <CheckCircle2 className="size-4 shrink-0 text-primary" aria-label="Correct answer" />}
+                  {isWrongPick && <XCircle className="size-4 shrink-0 text-danger" aria-label="Your answer" />}
+                </label>
+              )
+            })}
+          </fieldset>
+
+          {!answered ? (
+            <div className="flex flex-wrap items-end gap-3">
+              <Field label="How sure are you?" className="min-w-52 flex-1">
+                {(id) => (
+                  <Select id={id} value={confidence} onChange={(e) => setConfidence(e.target.value as Confidence)}>
+                    <option value="">Choose…</option>
+                    {CONFIDENCE_LEVELS.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+              <Button onClick={() => {
+                  if (choice === null || !confidence) return
+                  onAnswering()
+                  void submit.run(choice, confidence)
+                }} disabled={choice === null || !confidence} loading={submit.pending}>
+                Submit answer
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <Alert tone={question.is_correct ? 'success' : 'error'} title={question.is_correct ? 'Correct' : `Incorrect: the answer is ${LETTERS[question.answer]}`}>
+                <p className="whitespace-pre-wrap">{question.explanation}</p>
+              </Alert>
+              <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                <BookOpen className="size-4" />
+                <span>
+                  Based on {resource ? <span className="text-ink">{resource.title}</span> : 'a book no longer in your library'}
+                  {pages && `, ${pages}`}
+                </span>
+                {resource && <Button size="sm" variant="secondary" onClick={openSource}>Open book</Button>}
+              </div>
+              {openError && <Alert tone="error">{openError}</Alert>}
+              <div className="flex flex-wrap gap-1.5">
+                {question.category_codes.map((c) => (
+                  <Badge key={c} tone="primary">{c} · {categoryTitle(c)}</Badge>
+                ))}
+              </div>
+              {(!question.is_correct || (question.confidence && !isConfident(question.confidence))) && !mistakeSaved && !mistakeOpen && (
+                <Button size="sm" variant="secondary" onClick={() => setMistakeOpen(true)}>Add to Mistake Notebook</Button>
+              )}
+              {mistakeSaved && <p className="text-sm text-primary">Added to your Mistake Notebook.</p>}
+              {mistakeOpen && (
+                <MistakeForm
+                  topics={topicsQ.data ?? []}
+                  initial={{ attempt_id: question.attempt_id, mistake_type: question.is_correct ? 'lucky_guess' : 'conceptual', description: '' }}
+                  pending={addMistake.pending}
+                  serverError={addMistake.error}
+                  onCancel={() => setMistakeOpen(false)}
+                  onSubmit={async (m) => {
+                    const ok = Boolean(await addMistake.run(m))
+                    if (ok) {
+                      setMistakeOpen(false)
+                      setMistakeSaved(true)
+                    }
+                    return ok
+                  }}
+                />
+              )}
+            </div>
+          )}
+          {submit.error && <Alert tone="error">{submit.error}</Alert>}
+          {finish.error && <Alert tone="error">{finish.error}</Alert>}
+
+          <div className="flex justify-between gap-2 border-t border-line pt-3">
+            <Button variant="ghost" onClick={onPrev} disabled={!onPrev}><ArrowLeft className="size-4" /> Previous</Button>
+            {isLast && allAnswered ? (
+              <Link to="/practice" className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-primary hover:bg-surface-2">Back to all sets</Link>
+            ) : (
+              <Button variant={answered ? 'primary' : 'ghost'} onClick={onNext} disabled={!onNext}>Next <ArrowRight className="size-4" /></Button>
+            )}
+          </div>
+        </CardBody>
+      </Card>
+    </div>
+  )
+}
