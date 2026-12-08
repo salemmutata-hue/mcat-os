@@ -8,7 +8,7 @@ Status of each external service and how to set it up. The app's
 | GitHub (private repo `salemmutata-hue/mcat-os`) | Active | Free |
 | Supabase (project `pkkcfuwcrmcmgwsejsrv`) | Project created; migration must be run (see below) | Free tier |
 | Hosting (Vercel, https://mcat-os.vercel.app) | Active, deploys from `main` | Free (Hobby) |
-| Google Drive | Folder import built; needs Salem's Google OAuth Client ID | Free |
+| Google Drive | Folder import (read-only), Client ID configured 2026-12-08 | Free |
 | Google Calendar, YouTube | Planned | Free APIs |
 | OpenAI API | Planned — needs Salem's approval (paid, usage-based) | Paid |
 | Speech-to-text / text-to-speech | Planned — needs approval if paid | TBD |
@@ -75,7 +75,7 @@ Setup (once, free, done by Salem in the Google account that owns the files):
    user** and leave the app in Testing (no Google review needed for one user).
 4. Clients → Create client → Web application. Authorized JavaScript origins:
    `https://mcat-os.vercel.app`, `http://localhost:5173`.
-5. Put the Client ID in `GOOGLE_CLIENT_ID_DEFAULT` in `src/lib/env.ts` (it is
+5. The Client ID is in `GOOGLE_CLIENT_ID_DEFAULT` in `src/lib/env.ts` (it is
    public, like the Supabase anon key) or set `VITE_GOOGLE_CLIENT_ID`.
 
 **AI (decided 2026-12-08):** Gemini API, paid tier, with a $5/month budget

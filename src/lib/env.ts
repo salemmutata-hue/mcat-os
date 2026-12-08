@@ -9,7 +9,7 @@ const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.
  * Google OAuth *client ID* (public by design, like the Supabase anon key; it
  * is not a secret). Set VITE_GOOGLE_CLIENT_ID to override.
  */
-const GOOGLE_CLIENT_ID_DEFAULT = ''
+const GOOGLE_CLIENT_ID_DEFAULT = '522627835836-7qc1jhds5ecbsc2dv8e9goreiclg7pvb.apps.googleusercontent.com'
 const googleClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim() || GOOGLE_CLIENT_ID_DEFAULT
 
 export const env = {
