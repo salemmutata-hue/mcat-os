@@ -45,8 +45,8 @@ other coding agent working in this repository. Follow it exactly.
   it in both `SupabaseRepository` and `LocalRepository`.
 - **Schema changes only via new files in `supabase/migrations/`**, named
   `YYYYMMDDHHMMSS_description.sql`. Never edit a migration that has already
-  been applied; write a new one. Every new table needs RLS enabled and
-  per-user policies, plus tests in `supabase/tests/rls_test.sql`. Update
+  been applied; write a new one. Every new table needs RLS enabled,
+  explicit `grant`s to `authenticated` (Supabase does not add them), per-user policies, plus tests in `supabase/tests/rls_test.sql`. Update
   `DATABASE.md` and `src/data/types.ts` in the same change.
 - Reuse components from `src/components/ui` and the design tokens in
   `src/index.css` (`bg-surface`, `text-muted`, `border-line`, `bg-primary`,

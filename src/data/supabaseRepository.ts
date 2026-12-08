@@ -115,6 +115,8 @@ function wrap(error: PostgrestError, action: string) {
   const hint =
     error.code === '42P01'
       ? ' The database tables are missing: run the migrations in supabase/migrations (see INTEGRATIONS.md).'
-      : ''
+      : error.code === '42501'
+        ? ' The database is missing access grants: run the newest file in supabase/migrations (see INTEGRATIONS.md).'
+        : ''
   return new RepositoryError(`Could not ${action}: ${error.message}.${hint}`, { cause: error })
 }

@@ -7,7 +7,7 @@ Status of each external service and how to set it up. The app's
 | --- | --- | --- |
 | GitHub (private repo `salemmutata-hue/mcat-os`) | Active | Free |
 | Supabase (project `pkkcfuwcrmcmgwsejsrv`) | Project created; migration must be run (see below) | Free tier |
-| Hosting | Not set up yet | Free tier planned |
+| Hosting (Vercel, https://mcat-os.vercel.app) | Active, deploys from `main` | Free (Hobby) |
 | Google Calendar, Google Drive, YouTube | Planned | Free APIs |
 | OpenAI API | Planned — needs Salem's approval (paid, usage-based) | Paid |
 | Speech-to-text / text-to-speech | Planned — needs approval if paid | TBD |

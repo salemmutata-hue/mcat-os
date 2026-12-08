@@ -16,12 +16,11 @@ _Last updated: 2026-12-08 (v0.1.0)_
 - Tests: 23 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
-- **Run the database migration** in the Supabase SQL editor
-  (see INTEGRATIONS.md §Supabase step 2). Until then, Supabase mode shows an
-  error explaining the tables are missing.
+- Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
+- Migration `20261208000100` has been run on Supabase. **Migration
+  `20261208000200_grant_table_access.sql` must also be run** in the SQL editor;
+  without it every data request fails with "permission denied".
 - Set Supabase Auth Site URL / redirect URLs once hosting is chosen.
-- Choose a free host (recommended: Cloudflare Pages or Netlify) and sign in to
-  it with GitHub so deploys can be connected.
 
 ## Not verified yet
 - Live Supabase end-to-end (cloud development sandbox cannot reach

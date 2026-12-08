@@ -4,6 +4,11 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Fixed
+- Live Supabase rejected every request with "permission denied" because new
+  projects don't grant table access automatically. Added migration
+  `20261208000200_grant_table_access.sql`, and made the database tests stop
+  granting access implicitly so this is caught in CI.
 
 ## [0.1.0] — 2026-12-08 — Foundation
 ### Added
