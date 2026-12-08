@@ -410,6 +410,7 @@ export class SupabaseRepository implements Repository {
         /* keep the generic message */
       }
       if (body?.code === 'daily_limit') throw new AiLimitError(message, 'day')
+      if (body?.code === 'busy') throw new AiLimitError(message, 'busy', typeof body.retry_after_s === 'number' ? body.retry_after_s : null)
       if (body?.code === 'rate_limit') throw new AiLimitError(message, 'minute', typeof body.retry_after_s === 'number' ? body.retry_after_s : null)
       if (/not found|404|Failed to send/i.test(message)) message = 'The AI function is not deployed yet (Supabase → Edge Functions → "ai"). ' + message
       throw new RepositoryError(message, { cause: error })

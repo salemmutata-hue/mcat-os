@@ -5,7 +5,7 @@ import { useData } from '@/data/DataProvider'
 import type { Resource } from '@/data/types'
 import { env } from '@/lib/env'
 import { requestDriveToken } from '@/lib/googleDrive'
-import { canRead, readAndTag, type ReadDeps, type ReadOutcome } from './readResource'
+import { BUSY_FAILED, canRead, readAndTag, type ReadDeps, type ReadOutcome } from './readResource'
 
 type RowState = { label: string; outcome?: ReadOutcome }
 
@@ -53,8 +53,9 @@ export function ReadPanel({ resources, onDone, onClose, deps }: { resources: Res
       // The AI limit was reached: later files would hit it too. Their text is kept for the next run.
       if (outcome.status === 'paused') break
       // The same error twice in a row is a setup problem, not a file problem: stop instead of failing every file.
-      if (outcome.status === 'failed' && outcome.error === lastError) break
-      lastError = outcome.status === 'failed' ? outcome.error : undefined
+      // (Gemini being busy is temporary and doesn't count.)
+      if (outcome.status === 'failed' && outcome.error !== BUSY_FAILED && outcome.error === lastError) break
+      lastError = outcome.status === 'failed' && outcome.error !== BUSY_FAILED ? outcome.error : undefined
       // A billing or setup problem will fail every file; stop early.
       if (outcome.status === 'failed' && /balance|billing|not set up|not deployed|rejected|sign in|no longer available|is not found for API version/i.test(outcome.error ?? '')) break
     }

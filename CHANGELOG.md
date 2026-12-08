@@ -5,6 +5,9 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Changed
+- When Gemini is overloaded ("high demand"), Read & tag waits and retries;
+  if it stays busy only that file fails (retried next run) and the run goes on.
+  Requires redeploying `ai`.
 - Gemini model is now `gemini-3.5-flash-lite` (Google retired 2.5 Flash-Lite
   for new users). If Google retires a model and names its replacement, the
   `ai` function switches to it automatically; the `GEMINI_MODEL` secret can

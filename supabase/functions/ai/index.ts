@@ -151,6 +151,9 @@ Deno.serve(async (req) => {
   if (!res.ok) {
     const msg = json?.error?.message ?? `HTTP ${res.status}`
     if (res.status === 402 || /billing|prepay|credit|balance/i.test(msg)) return reply(402, { error: 'Your Gemini prepaid balance is used up or billing is not set up. Add credit in Google AI Studio to continue.' })
+    if (res.status === 503 || res.status === 500 || /high demand|overloaded|UNAVAILABLE/i.test(msg)) {
+      return reply(503, { code: 'busy', retry_after_s: 20, error: 'Gemini is very busy right now (high demand). Waiting and trying again.' })
+    }
     if (res.status === 429) {
       // Free tier: per-minute and per-day request limits. Tell the app which one so it can wait or resume tomorrow.
       const details: { retryDelay?: string; violations?: { quotaId?: string }[] }[] = json?.error?.details ?? []

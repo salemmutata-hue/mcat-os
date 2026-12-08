@@ -124,9 +124,10 @@ export class RepositoryError extends Error {
 
 /** The AI provider's rate limit was hit: per minute (wait and retry) or per day (resume tomorrow). */
 export class AiLimitError extends RepositoryError {
-  readonly limit: 'minute' | 'day'
+  /** busy = the provider is overloaded (temporary, not our quota). */
+  readonly limit: 'minute' | 'day' | 'busy'
   readonly retryAfterSec: number | null
-  constructor(message: string, limit: 'minute' | 'day', retryAfterSec: number | null = null) {
+  constructor(message: string, limit: 'minute' | 'day' | 'busy', retryAfterSec: number | null = null) {
     super(message)
     this.name = 'AiLimitError'
     this.limit = limit

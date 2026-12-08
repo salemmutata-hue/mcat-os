@@ -27,6 +27,9 @@ export interface ReadDeps {
 /** How many times to wait and retry when the per-minute AI limit is hit. */
 export const MINUTE_LIMIT_RETRIES = 4
 
+/** Error kept on a file when Gemini stayed overloaded; temporary, so it doesn't stop the run. */
+export const BUSY_FAILED = 'Gemini was too busy (high demand). This file will be tried again on the next run.'
+
 export interface ReadOutcome {
   /** paused = text saved, tagging stopped by the AI limit; the next run continues without downloading again. */
   status: 'tagged' | 'no_text' | 'failed' | 'unsupported' | 'paused'
@@ -55,9 +58,14 @@ async function tagWithRetry(batch: SectionText[], deps: ReadDeps, onStep: (label
     try {
       return await deps.repo.tagSections(batch)
     } catch (e) {
-      if (!(e instanceof AiLimitError) || e.limit === 'day' || attempt >= MINUTE_LIMIT_RETRIES) throw e
+      if (!(e instanceof AiLimitError) || e.limit === 'day') throw e
+      if (attempt >= MINUTE_LIMIT_RETRIES) {
+        // Still overloaded after several tries: fail this file only; the next run retries it.
+        if (e.limit === 'busy') throw new Error(BUSY_FAILED)
+        throw e
+      }
       const wait = Math.min(Math.max(e.retryAfterSec ?? 30, 5), 90) + attempt * 10
-      onStep(`AI limit for this minute reached; waiting ${wait} s…`)
+      onStep(e.limit === 'busy' ? `Gemini is busy; trying again in ${wait} s…` : `AI limit for this minute reached; waiting ${wait} s…`)
       await sleep(wait * 1000)
     }
   }
