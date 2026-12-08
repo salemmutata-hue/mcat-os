@@ -10,7 +10,9 @@
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
-const DEFAULT_MODEL = 'gemini-2.5-flash-lite'
+// Change without editing code: set the GEMINI_MODEL secret. If Google retires a model and names its
+// replacement in the error, the function switches to that replacement automatically.
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
 const MAX_SECTIONS = 40
 const MAX_SECTION_CHARS = 4000
 
@@ -92,7 +94,7 @@ Deno.serve(async (req) => {
 
   const key = Deno.env.get('GEMINI_API_KEY')
   if (!key) return reply(503, { error: 'The Gemini key is not set up yet (Supabase → Edge Functions → Secrets → GEMINI_API_KEY).' })
-  const model = Deno.env.get('GEMINI_MODEL') || DEFAULT_MODEL
+  let model = Deno.env.get('GEMINI_MODEL') || DEFAULT_MODEL
 
   let payload: { action?: string; sections?: SectionIn[] }
   try {
@@ -107,27 +109,35 @@ Deno.serve(async (req) => {
   const sections = (payload.sections ?? []).filter((s) => typeof s?.text === 'string' && Number.isInteger(s.start_page) && Number.isInteger(s.end_page))
   if (sections.length === 0 || sections.length > MAX_SECTIONS) return reply(400, { error: `Send between 1 and ${MAX_SECTIONS} sections.` })
 
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: tagPrompt(sections) }] }],
-      generationConfig: {
-        temperature: 0,
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: 'ARRAY',
-          items: {
-            type: 'OBJECT',
-            properties: { index: { type: 'INTEGER' }, heading: { type: 'STRING' }, codes: { type: 'ARRAY', items: { type: 'STRING' } } },
-            required: ['index', 'heading', 'codes'],
+  const callGemini = (m: string) =>
+    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: tagPrompt(sections) }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: { index: { type: 'INTEGER' }, heading: { type: 'STRING' }, codes: { type: 'ARRAY', items: { type: 'STRING' } } },
+              required: ['index', 'heading', 'codes'],
+            },
           },
         },
-      },
-    }),
-  })
+      }),
+    })
 
-  const json = await res.json().catch(() => ({}))
+  let res = await callGemini(model)
+  let json = await res.json().catch(() => ({}))
+  // A retired model: Google's error names the replacement ("…use models/gemini-x…"). Try it once.
+  const replacement = !res.ok && res.status !== 429 ? /no longer available[\s\S]*?models\/([\w.-]+)/i.exec(json?.error?.message ?? '')?.[1] : undefined
+  if (replacement && replacement !== model) {
+    model = replacement
+    res = await callGemini(model)
+    json = await res.json().catch(() => ({}))
+  }
   const usage = json?.usageMetadata ?? {}
   await sb.from('ai_usage').insert({
     user_id: userData.user.id,

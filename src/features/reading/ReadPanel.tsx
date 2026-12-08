@@ -43,6 +43,7 @@ export function ReadPanel({ resources, onDone, onClose, deps }: { resources: Res
       },
       ...deps,
     }
+    let lastError: string | undefined
     for (const r of todo) {
       if (stop.current) break
       const set = (s: RowState) => setRows((all) => ({ ...all, [r.id]: s }))
@@ -51,8 +52,11 @@ export function ReadPanel({ resources, onDone, onClose, deps }: { resources: Res
       set({ label: '', outcome })
       // The AI limit was reached: later files would hit it too. Their text is kept for the next run.
       if (outcome.status === 'paused') break
+      // The same error twice in a row is a setup problem, not a file problem: stop instead of failing every file.
+      if (outcome.status === 'failed' && outcome.error === lastError) break
+      lastError = outcome.status === 'failed' ? outcome.error : undefined
       // A billing or setup problem will fail every file; stop early.
-      if (outcome.status === 'failed' && /balance|billing|not set up|not deployed|rejected|sign in/i.test(outcome.error ?? '')) break
+      if (outcome.status === 'failed' && /balance|billing|not set up|not deployed|rejected|sign in|no longer available|is not found for API version/i.test(outcome.error ?? '')) break
     }
     setRunning(false)
     onDone()
@@ -74,7 +78,7 @@ export function ReadPanel({ resources, onDone, onClose, deps }: { resources: Res
         <li className="rounded-lg border border-line p-3"><span className="block text-lg font-semibold text-ink">{notReadable}</span><span className="text-muted">other files (Docs, zips, links) skipped for now</span></li>
       </ul>
       <p className="text-xs text-muted">
-        Cost: free on Gemini's free tier (it has daily limits; if one is reached, reading pauses and the next run continues where it stopped), or well under 1 cent per textbook on the paid tier. Real usage is shown in Settings → AI usage. Drive files need a Google sign-in once per hour.
+        Cost: free on Gemini's free tier (it has daily limits; if one is reached, reading pauses and the next run continues where it stopped), or about 1–2 cents per textbook on the paid tier. Files that failed are tried again on the next run, without downloading them again. Real usage is shown in Settings → AI usage. Drive files need a Google sign-in once per hour.
       </p>
       {done.length > 0 && (
         <label className="flex items-center gap-2 text-sm text-ink">
