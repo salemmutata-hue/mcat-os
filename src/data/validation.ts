@@ -1,6 +1,6 @@
 import { MCAT_SCORE_MAX, MCAT_SCORE_MIN } from './catalog'
 import { ALL_CATEGORY_CODES } from './curriculum'
-import type { NewNote, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
+import type { NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
 
 /** Validation shared by the UI and both storage backends. Returns an error message or null. */
 
@@ -54,5 +54,26 @@ export function validateNote(n: Partial<NewNote>): string | null {
   if ((n.title?.length ?? 0) > 200) return 'Title is too long (200 characters max).'
   if ((n.body?.length ?? 0) > 100000) return 'Note is too long.'
   if (n.title !== undefined && n.body !== undefined && !n.title.trim() && !n.body.trim()) return 'The note is empty.'
+  return null
+}
+
+const LETTERS = ['A', 'B', 'C', 'D']
+
+export function validateAttempt(a: Partial<NewQuestionAttempt>): string | null {
+  if (a.selected_answer && !LETTERS.includes(a.selected_answer)) return 'Answers must be A, B, C or D.'
+  if (a.correct_answer && !LETTERS.includes(a.correct_answer)) return 'Answers must be A, B, C or D.'
+  if (a.selected_answer && a.correct_answer && a.is_correct !== undefined && (a.selected_answer === a.correct_answer) !== a.is_correct) {
+    return a.is_correct ? 'You marked it correct, but your answer differs from the correct answer.' : 'You marked it incorrect, but your answer matches the correct answer.'
+  }
+  if (a.time_seconds != null && (a.time_seconds < 0 || a.time_seconds > 7200)) return 'Time must be between 0 and 120 minutes.'
+  if ((a.source?.length ?? 0) > 120 || (a.question_ref?.length ?? 0) > 120) return 'Source or question ID is too long.'
+  for (const t of [a.my_reasoning, a.what_confused, a.what_learned]) if ((t?.length ?? 0) > 10000) return 'Text is too long.'
+  return null
+}
+
+export function validateMistake(m: Partial<NewMistake>): string | null {
+  if (m.description !== undefined && !m.description.trim()) return 'Describe the mistake.'
+  if ((m.description?.length ?? 0) > 10000 || (m.lesson?.length ?? 0) > 10000) return 'Text is too long.'
+  if (m.review_on && !/^\d{4}-\d{2}-\d{2}$/.test(m.review_on)) return 'Review date must be a valid date.'
   return null
 }

@@ -1,4 +1,5 @@
-import type { ActivityType, Priority, SubjectId, TaskStatus, TaskType } from './catalog'
+import type { ActivityType, Confidence, MistakeStatus, MistakeType, Priority, QuestionType, SubjectId, TaskStatus, TaskType } from './catalog'
+import type { SectionId } from './curriculum'
 
 /** Mirrors the `profiles` table. One row per user. */
 export interface Profile {
@@ -118,3 +119,51 @@ export interface Note {
 
 export type NewNote = Partial<Pick<Note, 'topic_id' | 'title' | 'body'>>
 export type NoteUpdate = Partial<Pick<Note, 'topic_id' | 'title' | 'body'>>
+
+/** Mirrors `question_attempts`. One logged attempt at a practice question. */
+export interface QuestionAttempt {
+  id: string
+  user_id: string
+  attempted_at: string
+  source: string | null
+  question_ref: string | null
+  section_id: SectionId | null
+  subject: SubjectId | null
+  topic_id: string | null
+  category_code: string | null
+  question_type: QuestionType | null
+  selected_answer: string | null
+  correct_answer: string | null
+  is_correct: boolean
+  confidence: Confidence
+  changed_answer: boolean
+  time_seconds: number | null
+  my_reasoning: string | null
+  what_confused: string | null
+  what_learned: string | null
+  needs_review: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type NewQuestionAttempt = Pick<QuestionAttempt, 'is_correct' | 'confidence'> &
+  Partial<Omit<QuestionAttempt, 'id' | 'user_id' | 'created_at' | 'updated_at' | 'is_correct' | 'confidence'>>
+export type QuestionAttemptUpdate = Partial<Omit<QuestionAttempt, 'id' | 'user_id' | 'created_at' | 'updated_at'>>
+
+/** Mirrors `mistakes`. */
+export interface Mistake {
+  id: string
+  user_id: string
+  attempt_id: string | null
+  topic_id: string | null
+  mistake_type: MistakeType
+  description: string
+  lesson: string | null
+  review_on: string | null
+  status: MistakeStatus
+  created_at: string
+  updated_at: string
+}
+
+export type NewMistake = Pick<Mistake, 'mistake_type' | 'description'> & Partial<Pick<Mistake, 'attempt_id' | 'topic_id' | 'lesson' | 'review_on' | 'status'>>
+export type MistakeUpdate = Partial<Pick<Mistake, 'mistake_type' | 'description' | 'topic_id' | 'lesson' | 'review_on' | 'status'>>

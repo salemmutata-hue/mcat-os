@@ -5,6 +5,17 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Question Bank: log any practice question with result, answers, confidence,
+  changed answer, time and reflection; summary of accuracy and of answers that
+  were correct *with confidence* (guessed correct answers don't count as mastery).
+- Mistake Notebook: 16 mistake categories, review dates, status, due list and
+  pattern counts (with a note when there is too little data).
+- Dashboard: practice widget uses logged questions; real strongest/weakest
+  topics (only with ≥10 attempts per topic); mistakes-to-review widget.
+- Topic workspace shows logged questions and mistakes for the topic.
+- Migration `20261208000400_question_attempts_mistakes.sql` with RLS tests.
+
+### Added
 - Subjects & Topics: the official AAMC outline (4 sections, 10 foundational
   concepts, 31 content categories, 3 CARS skills) with your own topics placed
   in one or more categories; browse by section or by subject; search.

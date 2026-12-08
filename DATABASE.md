@@ -97,15 +97,28 @@ belong to several categories and sections.
 `study_tasks.topic_id` and `study_sessions.topic_id` (optional, set null on
 delete). The free-text `topic` column remains for quick entries.
 
+### `question_attempts` (manually logged practice questions)
+Source, question ID, section, subject, topic, content category, question type,
+selected and correct answer (A–D), `is_correct`, `confidence` (certain,
+mostly, between_two, unsure, guessed), changed answer, time in seconds,
+reasoning / confusion / learning text, needs-review flag. A CHECK keeps
+`is_correct` consistent with the two letters when both are present.
+
+### `mistakes`
+Optional `attempt_id` and `topic_id`, `mistake_type` (16 categories from
+PROJECT.md §18), description, lesson, `review_on` date, status (open,
+reviewed, resolved). Ownership of linked attempt and topic enforced by triggers.
+
 ## Migration history
 | File | Summary |
 | --- | --- |
 | `20261208000100_foundation.sql` | profiles, study_tasks, study_sessions, RLS, triggers |
 | `20261208000300_curriculum_topics_notes.sql` | AAMC reference tables, topics, topic_categories, notes, topic links on tasks/sessions |
+| `20261208000400_question_attempts_mistakes.sql` | question_attempts, mistakes |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 
 ## Planned tables (not created yet)
 `concept_links` / prerequisites (Phase 9) · `resources`, `resource_topics` + Storage bucket (Phase 3) ·
-`questions`, `question_attempts`, `mistakes` (Phases 5–6) · `flashcards`,
+`questions` with stored content, linked to attempts (Phase 5) · `flashcards`,
 `card_reviews` (Phase 5) · `exams`, `exam_attempts` (Phase 8) ·
 `document_chunks` with pgvector (Phase 7) · `ai_usage` (Phase 7).

@@ -1,4 +1,10 @@
 import type {
+  Mistake,
+  MistakeUpdate,
+  NewMistake,
+  NewQuestionAttempt,
+  QuestionAttempt,
+  QuestionAttemptUpdate,
   NewNote,
   NewTopic,
   Note,
@@ -48,6 +54,16 @@ export interface Repository {
   updateNote(id: string, update: NoteUpdate): Promise<Note>
   deleteNote(id: string): Promise<void>
 
+  listAttempts(): Promise<QuestionAttempt[]>
+  createAttempt(attempt: NewQuestionAttempt): Promise<QuestionAttempt>
+  updateAttempt(id: string, update: QuestionAttemptUpdate): Promise<QuestionAttempt>
+  deleteAttempt(id: string): Promise<void>
+
+  listMistakes(): Promise<Mistake[]>
+  createMistake(mistake: NewMistake): Promise<Mistake>
+  updateMistake(id: string, update: MistakeUpdate): Promise<Mistake>
+  deleteMistake(id: string): Promise<void>
+
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
 }
@@ -58,6 +74,8 @@ export interface ExportData {
   sessions: StudySession[]
   topics: Topic[]
   notes: Note[]
+  attempts: QuestionAttempt[]
+  mistakes: Mistake[]
 }
 
 export class RepositoryError extends Error {
@@ -118,4 +136,39 @@ export function topicDefaults(t: NewTopic) {
 
 export function compareTopics(a: Topic, b: Topic): number {
   return a.sort - b.sort || a.name.localeCompare(b.name)
+}
+
+export function attemptDefaults(a: NewQuestionAttempt) {
+  return {
+    attempted_at: a.attempted_at ?? new Date().toISOString(),
+    source: a.source?.trim() || null,
+    question_ref: a.question_ref?.trim() || null,
+    section_id: a.section_id ?? null,
+    subject: a.subject ?? null,
+    topic_id: a.topic_id ?? null,
+    category_code: a.category_code ?? null,
+    question_type: a.question_type ?? null,
+    selected_answer: a.selected_answer ?? null,
+    correct_answer: a.correct_answer ?? null,
+    is_correct: a.is_correct,
+    confidence: a.confidence,
+    changed_answer: a.changed_answer ?? false,
+    time_seconds: a.time_seconds ?? null,
+    my_reasoning: a.my_reasoning?.trim() || null,
+    what_confused: a.what_confused?.trim() || null,
+    what_learned: a.what_learned?.trim() || null,
+    needs_review: a.needs_review ?? false,
+  }
+}
+
+export function mistakeDefaults(m: NewMistake) {
+  return {
+    attempt_id: m.attempt_id ?? null,
+    topic_id: m.topic_id ?? null,
+    mistake_type: m.mistake_type,
+    description: m.description.trim(),
+    lesson: m.lesson?.trim() || null,
+    review_on: m.review_on ?? null,
+    status: m.status ?? 'open',
+  }
 }

@@ -128,6 +128,41 @@ do $$ declare a_topic uuid; n int; begin
   assert n = 0, 'B cannot update A''s notes';
 end $$;
 
+-- ---- Question attempts and mistakes ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+insert into public.question_attempts (section_id, category_code, selected_answer, correct_answer, is_correct, confidence)
+  values ('cp', '5A', 'B', 'C', false, 'between_two');
+insert into public.mistakes (attempt_id, mistake_type, description)
+  select id, 'conceptual', 'Thought adding acid raises pH' from public.question_attempts limit 1;
+do $$ begin
+  assert (select count(*) from public.mistakes) = 1, 'A sees own mistake';
+  begin
+    insert into public.question_attempts (selected_answer, correct_answer, is_correct, confidence) values ('A', 'A', false, 'certain');
+    raise exception 'expected answer consistency check';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.mistakes (mistake_type, description) values ('not_a_type', 'x');
+    raise exception 'expected mistake type check';
+  exception when check_violation then null;
+  end;
+end $$;
+
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare a_attempt uuid; begin
+  assert (select count(*) from public.question_attempts) = 0, 'B cannot see A''s attempts';
+  assert (select count(*) from public.mistakes) = 0, 'B cannot see A''s mistakes';
+  reset role;
+  select id into a_attempt from public.question_attempts limit 1;
+  set role authenticated;
+  begin
+    insert into public.mistakes (attempt_id, mistake_type, description) values (a_attempt, 'careless', 'sneaky');
+    raise exception 'expected ownership error';
+  exception when raise_exception then
+    if sqlerrm not like '%does not belong%' then raise; end if;
+  end;
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -148,6 +183,8 @@ do $$ begin
   assert (select count(*) from public.study_sessions) = 0, 'sessions cascade on user delete';
   assert (select count(*) from public.topics) = 0, 'topics cascade on user delete';
   assert (select count(*) from public.notes) = 0, 'notes cascade on user delete';
+  assert (select count(*) from public.question_attempts) = 0, 'attempts cascade on user delete';
+  assert (select count(*) from public.mistakes) = 0, 'mistakes cascade on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

@@ -86,3 +86,55 @@ export function labelOf<T extends { id: string; name: string }>(list: readonly T
 export function isActiveActivity(id: string): boolean {
   return ACTIVITY_TYPES.find((a) => a.id === id)?.active ?? false
 }
+
+/** Confidence scale for question attempts (PROJECT.md §16). */
+export const CONFIDENCE_LEVELS = [
+  { id: 'certain', name: 'Completely confident' },
+  { id: 'mostly', name: 'Mostly confident' },
+  { id: 'between_two', name: 'Between two answers' },
+  { id: 'unsure', name: 'Unsure' },
+  { id: 'guessed', name: 'Guessed' },
+] as const
+export type Confidence = (typeof CONFIDENCE_LEVELS)[number]['id']
+
+/** A correct answer only counts as solid evidence when given with confidence. */
+export function isConfident(c: Confidence): boolean {
+  return c === 'certain' || c === 'mostly'
+}
+
+export const QUESTION_TYPES = [
+  { id: 'discrete', name: 'Discrete' },
+  { id: 'passage', name: 'Passage-based' },
+  { id: 'experimental', name: 'Experimental reasoning' },
+  { id: 'calculation', name: 'Calculation' },
+  { id: 'data', name: 'Graph / data interpretation' },
+] as const
+export type QuestionType = (typeof QUESTION_TYPES)[number]['id']
+
+/** Mistake categories (PROJECT.md §18). */
+export const MISTAKE_TYPES = [
+  { id: 'knowledge_gap', name: 'Knowledge gap' },
+  { id: 'conceptual', name: 'Conceptual misunderstanding' },
+  { id: 'calculation', name: 'Calculation error' },
+  { id: 'formula_recall', name: 'Formula recall' },
+  { id: 'vocabulary', name: 'Vocabulary misunderstanding' },
+  { id: 'misread_question', name: 'Misread the question' },
+  { id: 'passage_comprehension', name: 'Passage comprehension' },
+  { id: 'graph_interpretation', name: 'Graph interpretation' },
+  { id: 'experimental_reasoning', name: 'Experimental reasoning' },
+  { id: 'incorrect_assumption', name: 'Incorrect assumption' },
+  { id: 'timing', name: 'Timing pressure' },
+  { id: 'careless', name: 'Careless mistake' },
+  { id: 'overthinking', name: 'Overthinking' },
+  { id: 'second_guessing', name: 'Second-guessing' },
+  { id: 'overconfidence', name: 'Overconfidence' },
+  { id: 'lucky_guess', name: 'Correct by guessing' },
+] as const
+export type MistakeType = (typeof MISTAKE_TYPES)[number]['id']
+
+export const MISTAKE_STATUSES = [
+  { id: 'open', name: 'Open' },
+  { id: 'reviewed', name: 'Reviewed' },
+  { id: 'resolved', name: 'Resolved' },
+] as const
+export type MistakeStatus = (typeof MISTAKE_STATUSES)[number]['id']
