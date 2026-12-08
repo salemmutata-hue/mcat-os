@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Alert, Button, Field, Input, Select, Textarea } from '@/components/ui'
-import { RESOURCE_KINDS, type ResourceKind } from '@/data/catalog'
+import { RESOURCE_KINDS, SUBJECTS, type ResourceKind, type SubjectId } from '@/data/catalog'
 import type { NewResource, Resource, Topic } from '@/data/types'
 import { validateResource } from '@/data/validation'
 import { describeLink } from '@/lib/links'
@@ -27,6 +27,7 @@ export function ResourceForm({
   const [kind, setKind] = useState<ResourceKind>(resource?.kind ?? 'other')
   const [kindTouched, setKindTouched] = useState(Boolean(resource))
   const [topicId, setTopicId] = useState(fixedTopicId ?? resource?.topic_id ?? '')
+  const [subject, setSubject] = useState<SubjectId | ''>(resource?.subject ?? '')
   const [description, setDescription] = useState(resource?.description ?? '')
   const [error, setError] = useState<string | null>(null)
 
@@ -38,7 +39,7 @@ export function ResourceForm({
   async function submit(e: FormEvent) {
     e.preventDefault()
     const info = describeLink(url)
-    const r: NewResource = { url: url.trim(), title: title.trim() || info.label, kind, topic_id: topicId || null, description }
+    const r: NewResource = { url: url.trim(), title: title.trim() || info.label, kind, subject: subject || null, topic_id: topicId || null, description }
     const err = validateResource(r)
     setError(err)
     if (err) return
@@ -47,6 +48,7 @@ export function ResourceForm({
       setTitle('')
       setDescription('')
       setKind('other')
+      setSubject('')
       setKindTouched(false)
     }
   }
@@ -68,6 +70,14 @@ export function ResourceForm({
           )}
         </Field>
       </div>
+      <Field label="Subject">
+        {(id) => (
+          <Select id={id} value={subject} onChange={(e) => setSubject(e.target.value as SubjectId | '')}>
+            <option value="">No subject</option>
+            {SUBJECTS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </Select>
+        )}
+      </Field>
       {!fixedTopicId && topics && (
         <Field label="Topic">
           {(id) => (

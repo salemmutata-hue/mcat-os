@@ -1,4 +1,4 @@
-import { MCAT_SCORE_MAX, MCAT_SCORE_MIN, RESOURCE_KINDS } from './catalog'
+import { MCAT_SCORE_MAX, MCAT_SCORE_MIN, RESOURCE_KINDS, SUBJECTS } from './catalog'
 import { ALL_CATEGORY_CODES } from './curriculum'
 import type { NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
 
@@ -99,5 +99,7 @@ export function validateResource(r: Partial<NewResource>): string | null {
   }
   if (r.kind && !RESOURCE_KINDS.some((k) => k.id === r.kind)) return 'Unknown resource type.'
   if ((r.description?.length ?? 0) > 10000) return 'Description is too long.'
+  if ((r.folder_path?.length ?? 0) > 1000 || (r.external_id?.length ?? 0) > 200 || (r.mime_type?.length ?? 0) > 200) return 'File details are too long.'
+  if (r.subject && !SUBJECTS.some((s) => s.id === r.subject)) return 'Unknown subject.'
   return null
 }

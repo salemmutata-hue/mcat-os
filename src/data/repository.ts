@@ -71,6 +71,11 @@ export interface Repository {
   createResource(resource: NewResource): Promise<Resource>
   updateResource(id: string, update: ResourceUpdate): Promise<Resource>
   deleteResource(id: string): Promise<void>
+  /**
+   * Adds imported resources, skipping any whose (source, external_id) already
+   * exists for this user. Existing rows are left as the user edited them.
+   */
+  importResources(items: NewResource[]): Promise<{ added: number; skipped: number }>
 
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
@@ -190,6 +195,11 @@ export function resourceDefaults(r: NewResource) {
     kind: r.kind ?? 'other',
     description: r.description?.trim() || null,
     favorite: r.favorite ?? false,
+    source: r.source ?? 'manual',
+    external_id: r.external_id ?? null,
+    folder_path: r.folder_path?.trim() || null,
+    mime_type: r.mime_type ?? null,
+    subject: r.subject ?? null,
   }
 }
 

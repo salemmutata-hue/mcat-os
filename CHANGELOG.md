@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Import from Google Drive: paste a Drive folder link, sign in with Google
+  (read-only), and every file in the folder tree (subfolders and shortcuts
+  included) is listed with a suggested type and subject from its file and
+  folder names, then imported as resources. Re-scanning only adds new files.
+  Only names, types and links are read, not file contents.
+- Resources gain a subject, folder path and source; filter by subject.
+- Migration `20261208000600_resource_drive_import.sql` (safe to re-run).
 - Resource Library (`/library`): save links to your own study materials
   (Google Drive files and folders, Google Docs/Slides, YouTube, any web page),
   with type, topic, notes and favorites; search and filter by topic or type;

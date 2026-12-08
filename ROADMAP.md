@@ -32,7 +32,12 @@ reorder; topic workspace pages; personal notes linked to topics.
 
 ## Phase 3 — Resource library
 Done: links library (Drive/YouTube/web links with type, topic, notes,
-favorites, search, bulk paste) and a Resources section in topic workspaces.
+favorites, search, bulk paste) and a Resources section in topic workspaces;
+Google Drive folder import with suggested type/subject (needs Client ID).
+Next (Gemini, paid, $5/month cap): extract PDF text, tag chapters to AAMC
+categories with real page references; then original AAMC-style question sets
+from the user's resources (Phase 5) and AI practice full-lengths with raw
+percent only (Phase 8). Never copy third-party question banks such as UWorld.
 Remaining:
 Supabase Storage (private bucket), uploads with metadata (title, edition,
 chapter, pages), tags and topic links, search/filter/favorites/recents,

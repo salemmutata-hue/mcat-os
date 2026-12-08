@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui'
 
-export type IntegrationState = 'connected' | 'error' | 'not_configured' | 'planned'
+export type IntegrationState = 'connected' | 'available' | 'error' | 'not_configured' | 'planned'
 
 export interface IntegrationInfo {
   name: string
@@ -9,8 +9,8 @@ export interface IntegrationInfo {
   detail?: string
 }
 
-const tone = { connected: 'primary', error: 'danger', not_configured: 'accent', planned: 'neutral' } as const
-const label = { connected: 'Connected', error: 'Error', not_configured: 'Not configured', planned: 'Planned' } as const
+const tone = { connected: 'primary', available: 'primary', error: 'danger', not_configured: 'accent', planned: 'neutral' } as const
+const label = { connected: 'Connected', available: 'Available', error: 'Error', not_configured: 'Not configured', planned: 'Planned' } as const
 
 /** Shows the real state of each integration. Never shows "Connected" unless it was actually verified. */
 export function IntegrationsList({ items }: { items: IntegrationInfo[] }) {

@@ -65,6 +65,8 @@ export class LocalRepository implements Repository {
       // Rows saved before topic links existed have no topic_id.
       db.tasks = db.tasks.map((t) => ({ ...t, topic_id: t.topic_id ?? null }))
       db.sessions = db.sessions.map((s) => ({ ...s, topic_id: s.topic_id ?? null }))
+      // Resources saved before Drive import existed lack these fields.
+      db.resources = db.resources.map((r) => ({ ...r, source: r.source ?? 'manual', external_id: r.external_id ?? null, folder_path: r.folder_path ?? null, mime_type: r.mime_type ?? null, subject: r.subject ?? null }))
       return db
     } catch (cause) {
       throw new RepositoryError('Local data is unreadable. Export may be needed before resetting.', { cause })
@@ -347,6 +349,26 @@ export class LocalRepository implements Repository {
     db.resources[idx] = { ...db.resources[idx], ...trimResourceUpdate(update), updated_at: now() }
     this.write(db)
     return db.resources[idx]
+  }
+
+  async importResources(items: Parameters<Repository['importResources']>[0]) {
+    for (const r of items) {
+      const err = validateResource(r)
+      if (err) throw new RepositoryError(`${r.title}: ${err}`)
+    }
+    const db = this.read()
+    const seen = new Set(db.resources.filter((r) => r.external_id).map((r) => `${r.source}:${r.external_id}`))
+    const t = now()
+    let added = 0
+    for (const r of items) {
+      const key = r.external_id ? `${r.source ?? 'manual'}:${r.external_id}` : null
+      if (key && seen.has(key)) continue
+      if (key) seen.add(key)
+      db.resources.push({ id: newId(), user_id: LOCAL_USER_ID, ...resourceDefaults(r), last_opened_at: null, created_at: t, updated_at: t })
+      added++
+    }
+    this.write(db)
+    return { added, skipped: items.length - added }
   }
 
   async deleteResource(id: string) {

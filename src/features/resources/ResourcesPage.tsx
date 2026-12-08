@@ -1,10 +1,11 @@
-import { Library, ListPlus, Plus, Search } from 'lucide-react'
+import { HardDrive, Library, ListPlus, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Alert, Button, Card, CardBody, CardHeader, EmptyState, Input, PageHeader, Select, Spinner } from '@/components/ui'
-import { RESOURCE_KINDS } from '@/data/catalog'
+import { RESOURCE_KINDS, SUBJECTS } from '@/data/catalog'
 import { useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { NewResource, ResourceUpdate } from '@/data/types'
 import { BulkAddForm } from './BulkAddForm'
+import { DriveImport } from './DriveImport'
 import { ResourceForm } from './ResourceForm'
 import { ResourceRow } from './ResourceRow'
 
@@ -14,19 +15,22 @@ export function ResourcesPage() {
   const create = useMutation((r, n: NewResource) => r.createResource(n))
   const update = useMutation((r, id: string, u: ResourceUpdate) => r.updateResource(id, u))
   const remove = useMutation((r, id: string) => r.deleteResource(id))
-  const [mode, setMode] = useState<'none' | 'one' | 'many'>('none')
+  const importMany = useMutation((r, items: NewResource[]) => r.importResources(items))
+  const [mode, setMode] = useState<'none' | 'one' | 'many' | 'drive'>('none')
   const [query, setQuery] = useState('')
   const [topicFilter, setTopicFilter] = useState('')
   const [kindFilter, setKindFilter] = useState('')
+  const [subjectFilter, setSubjectFilter] = useState('')
 
   const topics = topicsQ.data ?? []
   const all = resourcesQ.data ?? []
   const q = query.trim().toLowerCase()
   const resources = all.filter(
     (r) =>
-      (!q || r.title.toLowerCase().includes(q) || (r.description ?? '').toLowerCase().includes(q) || r.url.toLowerCase().includes(q)) &&
+      (!q || r.title.toLowerCase().includes(q) || (r.description ?? '').toLowerCase().includes(q) || (r.folder_path ?? '').toLowerCase().includes(q)) &&
       (!topicFilter || (topicFilter === 'none' ? !r.topic_id : topicFilter === 'favorites' ? r.favorite : r.topic_id === topicFilter)) &&
-      (!kindFilter || r.kind === kindFilter),
+      (!kindFilter || r.kind === kindFilter) &&
+      (!subjectFilter || r.subject === subjectFilter),
   )
 
   return (
@@ -36,6 +40,7 @@ export function ResourcesPage() {
         description="Links to your own study materials in Google Drive, YouTube or anywhere on the web, organized by topic."
         actions={
           <>
+            <Button variant="secondary" onClick={() => setMode('drive')}><HardDrive className="size-4" /> Import from Drive</Button>
             <Button variant="secondary" onClick={() => setMode('many')}><ListPlus className="size-4" /> Add several</Button>
             <Button onClick={() => setMode('one')}><Plus className="size-4" /> Add link</Button>
           </>
@@ -43,9 +48,14 @@ export function ResourcesPage() {
       />
       {mode !== 'none' && (
         <Card className="mb-6">
-          <CardHeader title={mode === 'one' ? 'Add a resource' : 'Add several links'} />
+          <CardHeader title={mode === 'one' ? 'Add a resource' : mode === 'drive' ? 'Import from Google Drive' : 'Add several links'} />
           <CardBody>
-            {mode === 'one' ? (
+            {mode === 'drive' ? (
+              <>
+                <DriveImport existing={all} onClose={() => setMode('none')} onImport={(items) => importMany.run(items)} />
+                {importMany.error && <Alert tone="error" className="mt-3">{importMany.error}</Alert>}
+              </>
+            ) : mode === 'one' ? (
               <ResourceForm topics={topics} pending={create.pending} serverError={create.error} onCancel={() => setMode('none')}
                 onSave={async (r) => { const ok = Boolean(await create.run(r)); if (ok) setMode('none'); return ok }} />
             ) : (
@@ -69,6 +79,10 @@ export function ResourcesPage() {
             <option value="none">No topic</option>
             {topics.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </Select>
+          <Select aria-label="Filter by subject" className="sm:w-44" value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)}>
+            <option value="">All subjects</option>
+            {SUBJECTS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </Select>
           <Select aria-label="Filter by type" className="sm:w-44" value={kindFilter} onChange={(e) => setKindFilter(e.target.value)}>
             <option value="">All types</option>
             {RESOURCE_KINDS.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
@@ -84,7 +98,7 @@ export function ResourcesPage() {
             <EmptyState icon={<Library className="size-6" />} title={all.length ? 'No resources match' : 'No resources yet'}>
               {all.length ? 'Try a different search or filter.' : (
                 <>
-                  Paste a Google Drive link (Share → Copy link) for a file or a whole folder. A quick start: add one folder per subject with “Add several”, then link single chapters to topics as you study them.
+                  Use “Import from Drive” to bring in a whole Google Drive folder at once, or paste single links with “Add link”.
                   Only the link is saved; your Drive sharing settings don't change.
                 </>
               )}
