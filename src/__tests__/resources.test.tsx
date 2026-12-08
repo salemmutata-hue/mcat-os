@@ -7,6 +7,7 @@ import { AuthProvider } from '@/auth/AuthProvider'
 import { DataProvider } from '@/data/DataProvider'
 import { LocalRepository } from '@/data/localRepository'
 import { validateResource } from '@/data/validation'
+import { guessPublisher, publisherName } from '@/features/resources/publisher'
 import { describeLink, parseResourceLines } from '@/lib/links'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
@@ -99,6 +100,17 @@ describe('Resource Library', () => {
     const [r] = await repo.listResources()
     expect(r.topic_id).toBeNull()
     expect((await repo.exportAll()).resources).toHaveLength(1)
+  })
+})
+
+describe('publishers', () => {
+  it('recognises the publisher from the title, then the folders', () => {
+    expect(guessPublisher({ title: 'Kaplan Biochemistry Review', folder_path: null })).toBe('kaplan')
+    expect(guessPublisher({ title: 'UWorld MCAT Biology', folder_path: 'MCAT' })).toBe('uworld')
+    expect(guessPublisher({ title: '2.答案Identity and Social Interaction', folder_path: 'MCAT / 2025 uworld MCAT QBANK (2)' })).toBe('uworld')
+    expect(guessPublisher({ title: 'Examkrackers Complete MCAT Study Pkg', folder_path: null })).toBe('examkrackers')
+    expect(guessPublisher({ title: 'My notes', folder_path: 'MCAT / Notes' })).toBeNull()
+    expect(publisherName(null)).toBe('Other')
   })
 })
 

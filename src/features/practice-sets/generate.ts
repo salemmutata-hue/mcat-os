@@ -6,13 +6,21 @@ import type { NewPracticeQuestion, PracticeSet, Resource, ResourceSection } from
 export const QUESTIONS_PER_CALL = 5
 export const SET_SIZES = [5, 10, 15, 20] as const
 
-/** Question banks and practice exams are never used as sources, so their questions can't be copied. */
-const NOT_TEACHING_KINDS = new Set(['question_bank', 'practice_exam'])
-const QUESTION_SOURCE_NAME = /uworld|q-?bank|question bank|题目|答案|answer key|answers|section bank|full[- ]?length|practice (exam|test)|sample test/i
+/** Names that mark question files: question bank exports (题目 = questions, 答案 = answers), answer keys, practice exams. */
+const QUESTION_CUE = /q-?bank|question|题目|答案|answer|section bank|full[- ]?length|practice (exam|test)|sample test|\bblock\b|\bfl\s?\d/i
+/** Names that mark review books, even from a question-bank company (e.g. "UWorld MCAT Biology"). */
+const BOOK_CUE = /biology|biochem|chemistry|physics|psych|sociolog|behavioral|review|textbook|\bbook|chapter|\bch\.?\s?\d|study (pkg|package|guide)/i
 
-/** True for textbooks, notes and slides; false for question banks, practice exams and answer keys. */
-export function isTeachingSource(r: Resource): boolean {
-  return !NOT_TEACHING_KINDS.has(r.kind) && !QUESTION_SOURCE_NAME.test(`${r.title} ${r.folder_path ?? ''}`)
+/** True for question banks, practice exams and answer keys: never sent to the AI to write questions from, so they can't be copied. */
+export function isQuestionFile(r: Pick<Resource, 'kind' | 'title' | 'folder_path'>): boolean {
+  if (r.kind === 'practice_exam') return true
+  if (QUESTION_CUE.test(`${r.title} ${r.folder_path ?? ''}`)) return true
+  return r.kind === 'question_bank' && !BOOK_CUE.test(r.title)
+}
+
+/** True for textbooks and review books (Kaplan, UWorld, Examkrackers…), notes and slides. */
+export function isTeachingSource(r: Pick<Resource, 'kind' | 'title' | 'folder_path'>): boolean {
+  return !isQuestionFile(r)
 }
 
 export interface SourcePick {
@@ -24,10 +32,17 @@ export interface SourcePick {
  * Picks `count` tagged sections that teach the chosen categories, spreading
  * the picks over different books before reusing one.
  */
-export function pickSections(sections: ResourceSection[], resources: Resource[], codes: string[], count: number, rand: () => number = Math.random): SourcePick[] {
+export function pickSections(
+  sections: ResourceSection[],
+  resources: Resource[],
+  codes: string[],
+  count: number,
+  rand: () => number = Math.random,
+  resourceId?: string,
+): SourcePick[] {
   const byId = new Map(resources.map((r) => [r.id, r]))
   const candidates = sections
-    .filter((s) => s.category_codes.some((c) => codes.includes(c)))
+    .filter((s) => (!resourceId || s.resource_id === resourceId) && s.category_codes.some((c) => codes.includes(c)))
     .map((section) => ({ section, resource: byId.get(section.resource_id) }))
     .filter((p): p is SourcePick => Boolean(p.resource && isTeachingSource(p.resource)))
   // Shuffle (Fisher–Yates).
@@ -52,8 +67,8 @@ export function pickSections(sections: ResourceSection[], resources: Resource[],
 }
 
 /** How many usable source sections each category has (for the picker). */
-export function sourceCounts(sections: ResourceSection[], resources: Resource[]): Map<string, number> {
-  const teaching = new Set(resources.filter(isTeachingSource).map((r) => r.id))
+export function sourceCounts(sections: ResourceSection[], resources: Resource[], resourceId?: string): Map<string, number> {
+  const teaching = new Set(resources.filter((r) => isTeachingSource(r) && (!resourceId || r.id === resourceId)).map((r) => r.id))
   const counts = new Map<string, number>()
   for (const s of sections) {
     if (!teaching.has(s.resource_id)) continue
@@ -86,7 +101,7 @@ export interface BuildResult {
  * original questions it returns with the pages they cite.
  */
 export async function buildPracticeSet(
-  opts: { codes: string[]; size: number; title?: string },
+  opts: { codes: string[]; size: number; title?: string; resourceId?: string },
   deps: BuildDeps,
   onStep: (label: string) => void = () => {},
 ): Promise<BuildResult> {
@@ -95,7 +110,10 @@ export async function buildPracticeSet(
   onStep('Finding chapters in your books…')
   const [sections, resources] = await Promise.all([repo.listSections({ codes: opts.codes }), repo.listResources()])
   const calls = Math.max(1, Math.ceil(opts.size / QUESTIONS_PER_CALL))
-  const picks = pickSections(sections, resources, opts.codes, calls, deps.rand)
+  const picks = pickSections(sections, resources, opts.codes, calls, deps.rand, opts.resourceId)
+  if (picks.length === 0 && opts.resourceId) {
+    throw new Error('This book has no read chapters tagged with these topics. Choose other topics, or run Read & tag on it first.')
+  }
   if (picks.length === 0) {
     throw new Error('None of your read textbooks has chapters tagged with these topics yet. Run Read & tag in the Library, or choose other topics.')
   }
@@ -129,7 +147,9 @@ export async function buildPracticeSet(
   if (questions.length === 0) throw new Error('No questions could be written from those chapters. Try other topics.')
 
   onStep('Saving…')
-  const set = await repo.createPracticeSet({ title: opts.title?.trim() || defaultTitle(opts.codes), category_codes: opts.codes, model }, questions)
+  const book = opts.resourceId ? resources.find((r) => r.id === opts.resourceId)?.title : undefined
+  const title = opts.title?.trim() || (book ? `${book.slice(0, 120)} · ${defaultTitle(opts.codes)}` : defaultTitle(opts.codes))
+  const set = await repo.createPracticeSet({ title: title.slice(0, 200), category_codes: opts.codes, model }, questions)
   return { set, note }
 }
 

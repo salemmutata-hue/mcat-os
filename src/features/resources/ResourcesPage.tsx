@@ -10,6 +10,7 @@ import { ReadPanel } from '@/features/reading/ReadPanel'
 import { DuplicatesPanel } from './DuplicatesPanel'
 import { UploadForm } from './UploadForm'
 import { ResourceForm } from './ResourceForm'
+import { guessPublisher, PUBLISHERS } from './publisher'
 import { ResourceRow } from './ResourceRow'
 
 export function ResourcesPage() {
@@ -29,6 +30,7 @@ export function ResourcesPage() {
   const [topicFilter, setTopicFilter] = useState('')
   const [kindFilter, setKindFilter] = useState('')
   const [subjectFilter, setSubjectFilter] = useState('')
+  const [publisherFilter, setPublisherFilter] = useState('')
 
   const topics = topicsQ.data ?? []
   const all = resourcesQ.data ?? []
@@ -38,7 +40,8 @@ export function ResourcesPage() {
       (!q || r.title.toLowerCase().includes(q) || (r.description ?? '').toLowerCase().includes(q) || (r.folder_path ?? '').toLowerCase().includes(q)) &&
       (!topicFilter || (topicFilter === 'none' ? !r.topic_id : topicFilter === 'favorites' ? r.favorite : r.topic_id === topicFilter)) &&
       (!kindFilter || r.kind === kindFilter) &&
-      (!subjectFilter || r.subject === subjectFilter),
+      (!subjectFilter || r.subject === subjectFilter) &&
+      (!publisherFilter || (guessPublisher(r) ?? 'other') === publisherFilter),
   )
 
   return (
@@ -111,6 +114,11 @@ export function ResourcesPage() {
           <Select aria-label="Filter by subject" className="sm:w-44" value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)}>
             <option value="">All subjects</option>
             {SUBJECTS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </Select>
+          <Select aria-label="Filter by publisher" className="sm:w-44" value={publisherFilter} onChange={(e) => setPublisherFilter(e.target.value)}>
+            <option value="">All publishers</option>
+            {PUBLISHERS.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            <option value="other">Other</option>
           </Select>
           <Select aria-label="Filter by type" className="sm:w-44" value={kindFilter} onChange={(e) => setKindFilter(e.target.value)}>
             <option value="">All types</option>

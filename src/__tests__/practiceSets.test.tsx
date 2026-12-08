@@ -51,7 +51,10 @@ beforeEach(() => localStorage.clear())
 describe('choosing sources', () => {
   it('never uses question banks, practice exams or answer keys as sources', () => {
     expect(isTeachingSource(res('a', 'Kaplan Biochemistry Review'))).toBe(true)
-    expect(isTeachingSource(res('b', 'UWorld MCAT Biology'))).toBe(false)
+    expect(isTeachingSource(res('b', 'UWorld MCAT Biology', 'question_bank'))).toBe(true) // UWorld's review book
+    expect(isTeachingSource(res('b2', 'Examkrackers Complete MCAT Study Pkg_ 5 Book Package'))).toBe(true)
+    expect(isTeachingSource(res('b3', 'Block 2', 'question_bank'))).toBe(false)
+    expect(isTeachingSource(res('b4', '2.答案Identity and Social Interaction 【题目72】', 'question_bank'))).toBe(false)
     expect(isTeachingSource(res('c', '5.题目Metabolic Reactions'))).toBe(false)
     expect(isTeachingSource(res('d', 'Notes', 'question_bank'))).toBe(false)
     expect(isTeachingSource(res('e', 'AAMC FL 1', 'practice_exam'))).toBe(false)
@@ -59,7 +62,7 @@ describe('choosing sources', () => {
   })
 
   it('spreads picks over different books and counts usable chapters', () => {
-    const resources = [res('k', 'Kaplan'), res('p', 'Princeton'), res('u', 'UWorld Bio')]
+    const resources = [res('k', 'Kaplan'), res('p', 'Princeton'), res('u', 'UWorld QBank export', 'question_bank')]
     const sections = [section('1', 'k', ['1A']), section('2', 'k', ['1A']), section('3', 'p', ['1A', '5E']), section('4', 'u', ['1A']), section('5', 'p', ['9A'])]
     const picks = pickSections(sections, resources, ['1A'], 2, () => 0)
     expect(new Set(picks.map((p) => p.resource.id))).toEqual(new Set(['k', 'p']))
@@ -77,7 +80,7 @@ describe('building a practice set', () => {
   it('writes questions from saved page text and keeps the cited pages and book', async () => {
     const repo = new FakeRepo()
     const book = await addBook(repo, 'Kaplan Biochem', 'textbook', ['1A'], 10)
-    await addBook(repo, 'UWorld Biology', 'question_bank', ['1A'])
+    await addBook(repo, '4.题目Enzymes 【题目114】', 'question_bank', ['1A'])
     const { set } = await buildPracticeSet({ codes: ['1A'], size: 5 }, { repo })
     expect(repo.requests).toHaveLength(1)
     expect(repo.requests[0].source.title).toBe('Kaplan Biochem')
@@ -88,6 +91,16 @@ describe('building a practice set', () => {
       [2, book.id, [10]],
     ])
     expect(set).toMatchObject({ category_codes: ['1A'], model: 'gemini-3.5-flash-lite', status: 'in_progress' })
+  })
+
+  it('can write from one chosen book only', async () => {
+    const repo = new FakeRepo()
+    await addBook(repo, 'Kaplan Biochem', 'textbook', ['1A'], 1)
+    const uworld = await addBook(repo, 'UWorld MCAT Biology', 'question_bank', ['1A'], 50)
+    const { set } = await buildPracticeSet({ codes: ['1A'], size: 5, resourceId: uworld.id }, { repo })
+    expect(repo.requests[0].source.title).toBe('UWorld MCAT Biology')
+    expect(set.title).toMatch(/^UWorld MCAT Biology · 1A/)
+    await expect(buildPracticeSet({ codes: ['9A'], size: 5, resourceId: uworld.id }, { repo })).rejects.toThrow(/This book has no read chapters/)
   })
 
   it('explains when no read book covers the topics', async () => {
@@ -149,7 +162,7 @@ describe('practice sets page', () => {
         </AuthProvider>
       </ThemeProvider>,
     )
-    expect(await screen.findByText(/1 chapter in your read books covers these/)).toBeInTheDocument()
+    expect(await screen.findByText(/Selected: 1A\. 1 chapter in your read books covers these/)).toBeInTheDocument()
     expect(screen.getByText('No practice sets yet')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Number of questions'), { target: { value: '5' } })
     fireEvent.click(screen.getByRole('button', { name: /Write 5 questions/ }))
