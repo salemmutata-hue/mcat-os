@@ -116,4 +116,24 @@ describe('uploads', () => {
     expect(await screen.findByText('Uploaded 1 file.')).toBeInTheDocument()
     expect(uploaded).toEqual(['Orgo Lecture Slides.pptx|slides|orgo|sha256:'])
   })
+
+  it('uploads a whole folder, using folder names for type and subject', async () => {
+    const uploaded: string[] = []
+    const user = userEvent.setup()
+    render(<UploadForm existing={[]} available onClose={() => {}} onUpload={async (file, meta) => { uploaded.push(`${file.name}|${meta.kind}|${meta.subject}|${meta.folder_path}`); return { ok: true } }} />)
+    const inFolder = (name: string, path: string) => {
+      const f = new File(['x' + name], name, { type: 'application/pdf' })
+      Object.defineProperty(f, 'webkitRelativePath', { value: path })
+      return f
+    }
+    await user.upload(screen.getByLabelText(/whole folder/), [
+      inFolder('Chapter 1.pdf', 'MCAT/Organic Chemistry/Kaplan/Chapter 1.pdf'),
+      inFolder('Block 2.pdf', 'MCAT/UWorld/Block 2.pdf'),
+      inFolder('.DS_Store', 'MCAT/.DS_Store'),
+    ])
+    expect(screen.getByText('MCAT / Organic Chemistry / Kaplan')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Upload 2 files' }))
+    expect(await screen.findByText('Uploaded 2 files.')).toBeInTheDocument()
+    expect(uploaded).toEqual(['Chapter 1.pdf|textbook|orgo|MCAT / Organic Chemistry / Kaplan', 'Block 2.pdf|question_bank|null|MCAT / UWorld'])
+  })
 })

@@ -317,6 +317,7 @@ export class SupabaseRepository implements Repository {
       subject: meta.subject ?? null,
       topic_id: meta.topic_id ?? null,
       description: meta.description ?? null,
+      folder_path: meta.folder_path ?? null,
       source: 'upload',
       storage_path: uploadPath(this.userId, newId(), file.name),
       mime_type: (file.type || 'application/octet-stream').slice(0, 200),

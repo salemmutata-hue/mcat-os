@@ -5,6 +5,9 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Upload a whole folder from the computer (subfolders included): folder names
+  are kept as the resource's folder path and used to guess type and subject;
+  hidden system files are skipped.
 - Find duplicates: groups resources that are the same file (Drive
   fingerprint or upload fingerprint), the same link saved twice, the same name
   and size, or similar names; keep one and remove the extra copies from the
