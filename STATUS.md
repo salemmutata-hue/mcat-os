@@ -15,16 +15,18 @@ _Last updated: 2026-12-08 (v0.1.0 + unreleased Phase 2)_
   overdue handling, minutes logged per task.
 - Subjects & Topics: AAMC outline with your topics; topic workspaces with notes.
 - Personal Notes page. Installable to a phone home screen.
+- Resource Library: Google Drive / YouTube / web links per topic (link only,
+  no Google sign-in), favorites, search, bulk paste.
 - Question Bank (manual attempt logging with confidence) and Mistake Notebook;
   dashboard strongest/weakest topics and mistakes-to-review.
 - Study Log: timer (survives reloads) and manual session logging.
-- Tests: 36 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Tests: 42 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
-- Migrations 000100 and 000200 have been run on Supabase; sign-up works.
-- Migrations 000300 (topics/notes) and **000400 (question attempts/mistakes)**
-  must be run in the Supabase SQL editor before those features work live.
+- Migrations 000100–000400 have been run on Supabase (confirmed 2026-12-08).
+- **Migration 000500 (resources)** must be run in the Supabase SQL editor
+  before the Resource Library works live. It is safe to re-run.
 
 ## Not verified yet
 - Live Supabase end-to-end (cloud development sandbox cannot reach

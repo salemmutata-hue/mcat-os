@@ -1,4 +1,4 @@
-import type { ActivityType, Confidence, MistakeStatus, MistakeType, Priority, QuestionType, SubjectId, TaskStatus, TaskType } from './catalog'
+import type { ActivityType, Confidence, MistakeStatus, MistakeType, Priority, QuestionType, ResourceKind, SubjectId, TaskStatus, TaskType } from './catalog'
 import type { SectionId } from './curriculum'
 
 /** Mirrors the `profiles` table. One row per user. */
@@ -167,3 +167,21 @@ export interface Mistake {
 
 export type NewMistake = Pick<Mistake, 'mistake_type' | 'description'> & Partial<Pick<Mistake, 'attempt_id' | 'topic_id' | 'lesson' | 'review_on' | 'status'>>
 export type MistakeUpdate = Partial<Pick<Mistake, 'mistake_type' | 'description' | 'topic_id' | 'lesson' | 'review_on' | 'status'>>
+
+/** Mirrors `resources`. A link to one of the user's own study materials (Drive, YouTube, web). */
+export interface Resource {
+  id: string
+  user_id: string
+  topic_id: string | null
+  title: string
+  url: string
+  kind: ResourceKind
+  description: string | null
+  favorite: boolean
+  last_opened_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type NewResource = Pick<Resource, 'title' | 'url'> & Partial<Pick<Resource, 'topic_id' | 'kind' | 'description' | 'favorite'>>
+export type ResourceUpdate = Partial<Pick<Resource, 'title' | 'url' | 'topic_id' | 'kind' | 'description' | 'favorite' | 'last_opened_at'>>

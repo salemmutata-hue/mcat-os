@@ -163,6 +163,41 @@ do $$ declare a_attempt uuid; begin
   end;
 end $$;
 
+-- ---- Resources ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+insert into public.resources (title, url, kind, topic_id)
+  select 'Kaplan Biochem ch. 1', 'https://drive.google.com/file/d/abc/view', 'textbook', id from public.topics where name = 'Buffers';
+do $$ begin
+  assert (select count(*) from public.resources) = 1, 'A sees own resource';
+  begin
+    insert into public.resources (title, url) values ('bad', 'javascript:alert(1)');
+    raise exception 'expected url check';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.resources (title, url, kind) values ('bad', 'https://x.org', 'not_a_kind');
+    raise exception 'expected kind check';
+  exception when check_violation then null;
+  end;
+end $$;
+
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare a_topic uuid; n int; begin
+  assert (select count(*) from public.resources) = 0, 'B cannot see A''s resources';
+  update public.resources set title = 'hacked';
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot update A''s resources';
+  reset role;
+  select id into a_topic from public.topics where name = 'Buffers';
+  set role authenticated;
+  begin
+    insert into public.resources (title, url, topic_id) values ('sneaky', 'https://x.org', a_topic);
+    raise exception 'expected ownership error';
+  exception when raise_exception then
+    if sqlerrm not like '%does not belong%' then raise; end if;
+  end;
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -185,6 +220,7 @@ do $$ begin
   assert (select count(*) from public.notes) = 0, 'notes cascade on user delete';
   assert (select count(*) from public.question_attempts) = 0, 'attempts cascade on user delete';
   assert (select count(*) from public.mistakes) = 0, 'mistakes cascade on user delete';
+  assert (select count(*) from public.resources) = 0, 'resources cascade on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

@@ -1,4 +1,7 @@
 import type {
+  NewResource,
+  Resource,
+  ResourceUpdate,
   Mistake,
   MistakeUpdate,
   NewMistake,
@@ -64,6 +67,11 @@ export interface Repository {
   updateMistake(id: string, update: MistakeUpdate): Promise<Mistake>
   deleteMistake(id: string): Promise<void>
 
+  listResources(filter?: { topicId?: string }): Promise<Resource[]>
+  createResource(resource: NewResource): Promise<Resource>
+  updateResource(id: string, update: ResourceUpdate): Promise<Resource>
+  deleteResource(id: string): Promise<void>
+
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
 }
@@ -76,6 +84,7 @@ export interface ExportData {
   notes: Note[]
   attempts: QuestionAttempt[]
   mistakes: Mistake[]
+  resources: Resource[]
 }
 
 export class RepositoryError extends Error {
@@ -171,4 +180,28 @@ export function mistakeDefaults(m: NewMistake) {
     review_on: m.review_on ?? null,
     status: m.status ?? 'open',
   }
+}
+
+export function resourceDefaults(r: NewResource) {
+  return {
+    topic_id: r.topic_id ?? null,
+    title: r.title.trim(),
+    url: r.url.trim(),
+    kind: r.kind ?? 'other',
+    description: r.description?.trim() || null,
+    favorite: r.favorite ?? false,
+  }
+}
+
+export function trimResourceUpdate<T extends { title?: string; url?: string; description?: string | null }>(u: T): T {
+  const c = { ...u }
+  if (c.title !== undefined) c.title = c.title.trim()
+  if (c.url !== undefined) c.url = c.url.trim()
+  if (c.description !== undefined) c.description = c.description?.trim() || null
+  return c
+}
+
+/** Favorites first, then most recently added. */
+export function compareResources(a: Resource, b: Resource): number {
+  return Number(b.favorite) - Number(a.favorite) || b.created_at.localeCompare(a.created_at)
 }

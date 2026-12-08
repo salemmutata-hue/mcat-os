@@ -109,16 +109,24 @@ Optional `attempt_id` and `topic_id`, `mistake_type` (16 categories from
 PROJECT.md §18), description, lesson, `review_on` date, status (open,
 reviewed, resolved). Ownership of linked attempt and topic enforced by triggers.
 
+### `resources` (links to the user's own study materials)
+`id, user_id, topic_id (optional, set null on topic delete), title (1–200),
+url (http/https only, ≤2000), kind (textbook, pdf, slides, video, notes,
+question_bank, practice_exam, flashcards, folder, other), description (≤10k),
+favorite, last_opened_at, created_at, updated_at`. Only the link is stored,
+never file contents. Topic ownership enforced by `check_topic_owner`.
+
 ## Migration history
 | File | Summary |
 | --- | --- |
 | `20261208000100_foundation.sql` | profiles, study_tasks, study_sessions, RLS, triggers |
 | `20261208000300_curriculum_topics_notes.sql` | AAMC reference tables, topics, topic_categories, notes, topic links on tasks/sessions |
 | `20261208000400_question_attempts_mistakes.sql` | question_attempts, mistakes |
+| `20261208000500_resources.sql` | resources (links library); first migration written to be re-runnable |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 
 ## Planned tables (not created yet)
-`concept_links` / prerequisites (Phase 9) · `resources`, `resource_topics` + Storage bucket (Phase 3) ·
+`concept_links` / prerequisites (Phase 9) · `resource_topics` (many topics per resource) + Storage bucket for uploads (Phase 3) ·
 `questions` with stored content, linked to attempts (Phase 5) · `flashcards`,
 `card_reviews` (Phase 5) · `exams`, `exam_attempts` (Phase 8) ·
 `document_chunks` with pgvector (Phase 7) · `ai_usage` (Phase 7).

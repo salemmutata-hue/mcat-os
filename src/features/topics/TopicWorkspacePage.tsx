@@ -1,17 +1,20 @@
-import { ArrowLeft, BookOpen, Clock, Layers, NotebookPen, Pencil, Plus, Sparkles, Target, Trash2, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, BookOpen, Library, ListPlus, Clock, Layers, NotebookPen, Pencil, Plus, Sparkles, Target, Trash2, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner, Stat } from '@/components/ui'
 import { labelOf, MISTAKE_TYPES, SUBJECTS, TASK_STATUSES } from '@/data/catalog'
 import { categoryTitle } from '@/data/curriculum'
 import { useMutation, useRepoQuery } from '@/data/DataProvider'
-import type { NewNote, NewTopic } from '@/data/types'
+import type { NewNote, NewResource, NewTopic, ResourceUpdate } from '@/data/types'
 import { formatMinutes } from '@/lib/dates'
 import { questionTotals } from '@/features/dashboard/stats'
 import { attemptSummary, MIN_ATTEMPTS_FOR_INSIGHT } from '@/features/practice/stats'
 import { NoteCard } from '@/features/notes/NoteCard'
 import { NoteEditor } from '@/features/notes/NoteEditor'
 import { NotFound } from '@/features/modules/NotFound'
+import { BulkAddForm } from '@/features/resources/BulkAddForm'
+import { ResourceForm } from '@/features/resources/ResourceForm'
+import { ResourceRow } from '@/features/resources/ResourceRow'
 import { KIND_LABEL, TopicForm } from './TopicForm'
 
 export function TopicWorkspacePage() {
@@ -19,6 +22,7 @@ export function TopicWorkspacePage() {
   const navigate = useNavigate()
   const topicsQ = useRepoQuery('topics', (r) => r.listTopics())
   const notesQ = useRepoQuery(`notes:${topicId}`, (r) => r.listNotes({ topicId }))
+  const resourcesQ = useRepoQuery(`resources:${topicId}`, (r) => r.listResources({ topicId }))
   const tasksQ = useRepoQuery('tasks:all', (r) => r.listTasks())
   const sessionsQ = useRepoQuery('sessions:all', (r) => r.listSessions())
   const attemptsQ = useRepoQuery('attempts', (r) => r.listAttempts())
@@ -28,6 +32,10 @@ export function TopicWorkspacePage() {
   const createNote = useMutation((r, n: NewNote) => r.createNote(n))
   const updateNote = useMutation((r, id: string, n: NewNote) => r.updateNote(id, n))
   const deleteNote = useMutation((r, id: string) => r.deleteNote(id))
+  const createResource = useMutation((r, n: NewResource) => r.createResource(n))
+  const updateResource = useMutation((r, id: string, u: ResourceUpdate) => r.updateResource(id, u))
+  const deleteResource = useMutation((r, id: string) => r.deleteResource(id))
+  const [addingResource, setAddingResource] = useState<'none' | 'one' | 'many'>('none')
   const createSub = useMutation((r, t: NewTopic) => r.createTopic(t))
   const [editing, setEditing] = useState(false)
   const [addingNote, setAddingNote] = useState(false)
@@ -50,7 +58,8 @@ export function TopicWorkspacePage() {
   const as = attemptSummary(topicAttempts)
   const topicMistakes = (mistakesQ.data ?? []).filter((m) => m.topic_id === topic.id)
   const notes = notesQ.data ?? []
-  const anyError = updateTopic.error || deleteTopic.error || updateNote.error || deleteNote.error
+  const resources = resourcesQ.data ?? []
+  const anyError = updateTopic.error || deleteTopic.error || updateNote.error || deleteNote.error || updateResource.error || deleteResource.error || resourcesQ.error?.message
 
   return (
     <>
@@ -121,6 +130,42 @@ export function TopicWorkspacePage() {
                 <p className="text-sm text-muted">No notes for this topic yet.</p>
               ) : (
                 notes.map((n) => <NoteCard key={n.id} note={n} onSave={async (id, u) => Boolean(await updateNote.run(id, u))} onDelete={(id) => deleteNote.run(id)} />)
+              )}
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="Resources"
+              icon={<Library className="size-4" />}
+              description="Drive files, videos and links for this topic"
+              action={addingResource === 'none' && (
+                <span className="flex gap-1">
+                  <Button size="sm" variant="ghost" onClick={() => setAddingResource('many')} aria-label="Add several links"><ListPlus className="size-4" /></Button>
+                  <Button size="sm" variant="secondary" onClick={() => setAddingResource('one')}><Plus className="size-4" /> Add link</Button>
+                </span>
+              )}
+            />
+            <CardBody className="space-y-3 pt-0">
+              {addingResource !== 'none' && (
+                <div className="rounded-lg border border-line p-3">
+                  {addingResource === 'one' ? (
+                    <ResourceForm fixedTopicId={topic.id} pending={createResource.pending} serverError={createResource.error} onCancel={() => setAddingResource('none')}
+                      onSave={async (r) => { const ok = Boolean(await createResource.run(r)); if (ok) setAddingResource('none'); return ok }} />
+                  ) : (
+                    <>
+                      <BulkAddForm fixedTopicId={topic.id} onCancel={() => setAddingResource('none')} onSave={async (r) => Boolean(await createResource.run(r))} />
+                      {createResource.error && <Alert tone="error" className="mt-3">{createResource.error}</Alert>}
+                    </>
+                  )}
+                </div>
+              )}
+              {resources.length === 0 && addingResource === 'none' ? (
+                <p className="text-sm text-muted">No resources linked yet. Paste a Google Drive, YouTube or web link for this topic.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {resources.map((r) => <ResourceRow key={r.id} resource={r} onUpdate={async (id, u) => Boolean(await updateResource.run(id, u))} onDelete={(id) => deleteResource.run(id)} />)}
+                </ul>
               )}
             </CardBody>
           </Card>
@@ -200,7 +245,7 @@ export function TopicWorkspacePage() {
             <CardBody className="pt-0">
               <EmptyState compact title="Not built yet">
                 <ul className="space-y-1 text-left">
-                  <li className="flex gap-2"><BookOpen className="size-3.5 shrink-0" /> Textbook references and resources (phase 3)</li>
+                  <li className="flex gap-2"><BookOpen className="size-3.5 shrink-0" /> Uploaded textbooks with page-level references (phase 3)</li>
                   <li className="flex gap-2"><Layers className="size-3.5 shrink-0" /> Flashcards and stored questions (phase 5)</li>
                   <li className="flex gap-2"><Sparkles className="size-3.5 shrink-0" /> AI tutor grounded in your sources (phase 7)</li>
                 </ul>

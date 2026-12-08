@@ -138,3 +138,17 @@ export const MISTAKE_STATUSES = [
   { id: 'resolved', name: 'Resolved' },
 ] as const
 export type MistakeStatus = (typeof MISTAKE_STATUSES)[number]['id']
+
+export const RESOURCE_KINDS = [
+  { id: 'textbook', name: 'Textbook' },
+  { id: 'pdf', name: 'PDF / handout' },
+  { id: 'slides', name: 'Slides' },
+  { id: 'video', name: 'Video' },
+  { id: 'notes', name: 'Notes' },
+  { id: 'question_bank', name: 'Question bank' },
+  { id: 'practice_exam', name: 'Practice exam' },
+  { id: 'flashcards', name: 'Flashcards' },
+  { id: 'folder', name: 'Folder' },
+  { id: 'other', name: 'Other' },
+] as const
+export type ResourceKind = (typeof RESOURCE_KINDS)[number]['id']

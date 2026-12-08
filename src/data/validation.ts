@@ -1,6 +1,6 @@
-import { MCAT_SCORE_MAX, MCAT_SCORE_MIN } from './catalog'
+import { MCAT_SCORE_MAX, MCAT_SCORE_MIN, RESOURCE_KINDS } from './catalog'
 import { ALL_CATEGORY_CODES } from './curriculum'
-import type { NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
+import type { NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
 
 /** Validation shared by the UI and both storage backends. Returns an error message or null. */
 
@@ -75,5 +75,29 @@ export function validateMistake(m: Partial<NewMistake>): string | null {
   if (m.description !== undefined && !m.description.trim()) return 'Describe the mistake.'
   if ((m.description?.length ?? 0) > 10000 || (m.lesson?.length ?? 0) > 10000) return 'Text is too long.'
   if (m.review_on && !/^\d{4}-\d{2}-\d{2}$/.test(m.review_on)) return 'Review date must be a valid date.'
+  return null
+}
+
+/** True for an absolute http(s) URL without spaces (mirrors the database CHECK). */
+export function isWebUrl(url: string): boolean {
+  if (!/^https?:\/\/\S+$/i.test(url)) return false
+  try {
+    return Boolean(new URL(url).hostname)
+  } catch {
+    return false
+  }
+}
+
+export function validateResource(r: Partial<NewResource>): string | null {
+  if (r.title !== undefined && !r.title.trim()) return 'Give the resource a title.'
+  if (r.title && r.title.trim().length > 200) return 'Title is too long (200 characters max).'
+  if (r.url !== undefined) {
+    const url = r.url.trim()
+    if (!url) return 'Paste the link to the resource.'
+    if (url.length > 2000) return 'That link is too long.'
+    if (!isWebUrl(url)) return 'The link must start with https:// (copy it from the browser address bar or the Share button).'
+  }
+  if (r.kind && !RESOURCE_KINDS.some((k) => k.id === r.kind)) return 'Unknown resource type.'
+  if ((r.description?.length ?? 0) > 10000) return 'Description is too long.'
   return null
 }

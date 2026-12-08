@@ -1,8 +1,8 @@
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareTasks } from './localRepository'
-import { attemptDefaults, compareTopics, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
-import type { Mistake, Note, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateAttempt, validateMistake, validateNote, validateProfile, validateSession, validateTask, validateTopic } from './validation'
+import { attemptDefaults, compareTopics, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, resourceDefaults, trimResourceUpdate } from './repository'
+import type { Mistake, Note, Resource, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateAttempt, validateMistake, validateNote, validateProfile, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Supabase-backed storage. Every table has Row Level Security so a user can
@@ -251,8 +251,37 @@ export class SupabaseRepository implements Repository {
     if (error) throw wrap(error, 'delete the mistake')
   }
 
+  async listResources(filter?: { topicId?: string }) {
+    let q = this.sb.from('resources').select('*')
+    if (filter?.topicId) q = q.eq('topic_id', filter.topicId)
+    const { data, error } = await q.order('favorite', { ascending: false }).order('created_at', { ascending: false }).limit(5000)
+    if (error) throw wrap(error, 'load resources')
+    return data as Resource[]
+  }
+
+  async createResource(resource: Parameters<Repository['createResource']>[0]) {
+    const err = validateResource(resource)
+    if (err) throw new RepositoryError(err)
+    const { data, error } = await this.sb.from('resources').insert({ ...resourceDefaults(resource), user_id: this.userId }).select('*').single()
+    if (error) throw wrap(error, 'save the resource')
+    return data as Resource
+  }
+
+  async updateResource(id: string, update: Parameters<Repository['updateResource']>[1]) {
+    const err = validateResource(update)
+    if (err) throw new RepositoryError(err)
+    const { data, error } = await this.sb.from('resources').update(trimResourceUpdate(update)).eq('id', id).select('*').single()
+    if (error) throw wrap(error, 'update the resource')
+    return data as Resource
+  }
+
+  async deleteResource(id: string) {
+    const { error } = await this.sb.from('resources').delete().eq('id', id)
+    if (error) throw wrap(error, 'delete the resource')
+  }
+
   async exportAll() {
-    const [profile, tasks, sessions, topics, notes, attempts, mistakes] = await Promise.all([
+    const [profile, tasks, sessions, topics, notes, attempts, mistakes, resources] = await Promise.all([
       this.getProfile(),
       this.listTasks(),
       this.listSessions(),
@@ -260,8 +289,9 @@ export class SupabaseRepository implements Repository {
       this.listNotes(),
       this.listAttempts(),
       this.listMistakes(),
+      this.listResources(),
     ])
-    return { profile, tasks, sessions, topics, notes, attempts, mistakes }
+    return { profile, tasks, sessions, topics, notes, attempts, mistakes, resources }
   }
 }
 

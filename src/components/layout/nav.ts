@@ -89,9 +89,8 @@ export const NAV_GROUPS: NavGroup[] = [
         path: '/library',
         label: 'Resource Library',
         icon: Library,
-        status: 'planned',
-        phase: 3,
-        summary: 'Your textbooks, notes, slides and videos, privately stored and linked to topics.',
+        status: 'ready',
+        summary: 'Links to your textbooks, notes, slides and videos (Google Drive, YouTube, web), linked to topics.',
         upcoming: ['Private uploads with processing status', 'Search, tags, favorites, bookmarks', 'Source-grounded retrieval with page numbers'],
       },
       {
