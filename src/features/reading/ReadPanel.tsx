@@ -1,26 +1,43 @@
-import { BookOpenCheck, Square } from 'lucide-react'
+import { BookOpenCheck, LogIn, Square } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Alert, Badge, Button } from '@/components/ui'
 import { useData } from '@/data/DataProvider'
 import type { Resource } from '@/data/types'
 import { env } from '@/lib/env'
-import { requestDriveToken } from '@/lib/googleDrive'
+import { DriveError, requestDriveToken } from '@/lib/googleDrive'
 import { BUSY_FAILED, canRead, readAndTag, type ReadDeps, type ReadOutcome } from './readResource'
 
 type RowState = { label: string; outcome?: ReadOutcome }
+type PendingSignIn = { resolve(token: string): void; reject(e: Error): void; error?: string }
+
+/** Google tokens last an hour; get a new one a little before that. */
+const TOKEN_MAX_AGE_MS = 50 * 60 * 1000
 
 /**
  * Reads the user's PDFs and tags each section with AAMC categories. Runs in
  * the browser one file at a time; only short samples of each section go to
  * the AI (through the server), and every call is logged with its token count.
  */
-export function ReadPanel({ resources, onDone, onClose, deps }: { resources: Resource[]; onDone(): void; onClose(): void; deps?: Partial<ReadDeps> }) {
+export function ReadPanel({
+  resources,
+  onDone,
+  onClose,
+  deps,
+  requestToken = requestDriveToken,
+}: {
+  resources: Resource[]
+  onDone(): void
+  onClose(): void
+  deps?: Partial<ReadDeps>
+  requestToken?: (clientId: string) => Promise<string>
+}) {
   const { repo } = useData()
   const [rows, setRows] = useState<Record<string, RowState>>({})
   const [running, setRunning] = useState(false)
   const [includeDone, setIncludeDone] = useState(false)
   const stop = useRef(false)
-  const token = useRef<string | null>(null)
+  const token = useRef<{ value: string; at: number } | null>(null)
+  const [signIn, setSignIn] = useState<PendingSignIn | null>(null)
 
   const readable = resources.filter(canRead)
   const done = readable.filter((r) => r.text_status === 'tagged' || r.text_status === 'no_text')
@@ -31,15 +48,47 @@ export function ReadPanel({ resources, onDone, onClose, deps }: { resources: Res
     return <Alert tone="warning" title="Reading needs the synced version">The AI runs on the server, so this only works when you are signed in (not in local mode).</Alert>
   }
 
+  /**
+   * Opens Google sign-in. Browsers block the window when it isn't opened from a
+   * click (e.g. the hourly refresh mid-run), so then the run waits for the
+   * "Sign in to Google" button instead of failing files.
+   */
+  async function askForToken(): Promise<string> {
+    try {
+      return await requestToken(env.googleClientId)
+    } catch (e) {
+      if (!(e instanceof DriveError && e.code === 'popup_blocked')) throw e
+      return new Promise<string>((resolve, reject) => setSignIn({ resolve, reject }))
+    }
+  }
+
+  async function continueSignIn() {
+    if (!signIn) return
+    try {
+      const value = await requestToken(env.googleClientId)
+      setSignIn(null)
+      signIn.resolve(value)
+    } catch (e) {
+      setSignIn({ ...signIn, error: e instanceof Error ? e.message : String(e) })
+    }
+  }
+
+  function cancelSignIn() {
+    stop.current = true
+    signIn?.reject(new DriveError('Google sign-in was skipped, so this Drive file was not read.'))
+    setSignIn(null)
+  }
+
   async function run() {
     stop.current = false
     setRunning(true)
     const fullDeps: ReadDeps = {
       repo,
       getDriveToken: async (fresh) => {
-        if (!fresh && token.current) return token.current
-        token.current = await requestDriveToken(env.googleClientId)
-        return token.current
+        if (!fresh && token.current && Date.now() - token.current.at < TOKEN_MAX_AGE_MS) return token.current.value
+        const value = await askForToken()
+        token.current = { value, at: Date.now() }
+        return value
       },
       ...deps,
     }
@@ -111,6 +160,16 @@ export function ReadPanel({ resources, onDone, onClose, deps }: { resources: Res
         <Alert tone={failed ? 'error' : paused ? 'warning' : 'success'}>
           Read and tagged {tagged} file{tagged === 1 ? '' : 's'}{failed ? `; ${failed} failed (reasons above)` : ''}.
           {paused && ` Paused: ${paused.error} Files not finished yet stay in the list for next time.`}
+        </Alert>
+      )}
+      {signIn && (
+        <Alert tone="warning" title="Sign in to Google to continue">
+          <p>Google access expires every hour. Reading is paused until you sign in again; then it continues where it stopped.</p>
+          {signIn.error && <p className="mt-1 text-danger">{signIn.error}</p>}
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button onClick={continueSignIn}><LogIn className="size-4" /> Sign in to Google</Button>
+            <Button variant="ghost" onClick={cancelSignIn}>Stop reading</Button>
+          </div>
         </Alert>
       )}
       <div className="flex justify-end gap-2">

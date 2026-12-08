@@ -19,10 +19,13 @@ export const MAX_DEPTH = 10
 
 export class DriveError extends Error {
   status?: number
-  constructor(message: string, status?: number) {
+  /** popup_blocked: the browser refused the Google window because it wasn't opened from a click. */
+  code?: 'popup_blocked' | 'popup_closed'
+  constructor(message: string, status?: number, code?: DriveError['code']) {
     super(message)
     this.name = 'DriveError'
     this.status = status
+    this.code = code
   }
 }
 
@@ -83,7 +86,13 @@ export async function requestDriveToken(clientId: string): Promise<string> {
         else reject(new DriveError(r.error === 'access_denied' ? 'Google access was not granted.' : `Google sign-in failed: ${r.error_description ?? r.error ?? 'unknown error'}.`))
       },
       error_callback: (e) =>
-        reject(new DriveError(e.type === 'popup_closed' ? 'The Google window was closed before access was granted.' : e.type === 'popup_failed_to_open' ? 'The browser blocked the Google window. Allow pop-ups for this site and try again.' : `Google sign-in failed${e.message ? `: ${e.message}` : '.'}`)),
+        reject(
+          e.type === 'popup_closed'
+            ? new DriveError('The Google window was closed before access was granted.', undefined, 'popup_closed')
+            : e.type === 'popup_failed_to_open'
+              ? new DriveError('The browser blocked the Google window. Allow pop-ups for this site and try again.', undefined, 'popup_blocked')
+              : new DriveError(`Google sign-in failed${e.message ? `: ${e.message}` : '.'}`),
+        ),
     })
     client.requestAccessToken()
   })

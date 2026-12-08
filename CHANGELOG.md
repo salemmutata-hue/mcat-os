@@ -5,6 +5,9 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Changed
+- Read & tag no longer fails Drive files when the hourly Google sign-in is
+  blocked as a pop-up: the run pauses with a "Sign in to Google" button and
+  continues after you click it. Tokens are refreshed before they expire.
 - When Gemini is overloaded ("high demand"), Read & tag waits and retries;
   if it stays busy only that file fails (retried next run) and the run goes on.
   Requires redeploying `ai`.
