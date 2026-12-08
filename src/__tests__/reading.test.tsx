@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import aiFunction from '../../supabase/functions/ai/index.ts?raw'
@@ -13,6 +13,7 @@ import { ReadPanel } from '@/features/reading/ReadPanel'
 import { batches, estimateTokens, sampleText, splitIntoSections, MAX_SECTION_PAGES } from '@/features/reading/sections'
 import { WhereToRead } from '@/features/reading/WhereToRead'
 import { estimateCost } from '@/features/settings/aiCost'
+import { DriveError } from '@/lib/googleDrive'
 import { cleanPageText } from '@/lib/pdfText'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
@@ -173,6 +174,34 @@ describe('read and tag', () => {
     expect(saved).toMatchObject({ text_status: 'read', page_count: 2 })
     expect(await readAndTag(saved, deps)).toEqual({ status: 'tagged', pages: 2, sections: 1 })
     expect(downloads).toBe(1)
+  })
+
+  it('pauses for a Sign in to Google click when the browser blocks the Google window', async () => {
+    const repo = new FakeRepo()
+    const r = await drivePdf(repo)
+    let calls = 0
+    const requestToken = async () => {
+      calls++
+      if (calls === 1) throw new DriveError('blocked', undefined, 'popup_blocked')
+      return 'tok'
+    }
+    const tokens: string[] = []
+    wrap(
+      <ReadPanel
+        resources={[r]}
+        onDone={() => {}}
+        onClose={() => {}}
+        requestToken={requestToken}
+        deps={{ download: async (t) => (tokens.push(t), new ArrayBuffer(1)), extract: async () => ({ pages: ['Chapter 1 Cells'], textPages: 1 }) }}
+      />,
+      repo,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Read & tag 1 file/ }))
+    expect(await screen.findByText('Sign in to Google to continue')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in to Google' }))
+    expect(await screen.findByText('1 pages · 1 sections')).toBeInTheDocument()
+    expect(tokens).toEqual(['tok'])
+    expect(screen.queryByText('Sign in to Google to continue')).not.toBeInTheDocument()
   })
 
   it('explains that reading needs the synced version in local mode', async () => {
