@@ -2,6 +2,7 @@ import type { AiUsage } from '@/data/types'
 
 /** USD per 1M tokens (input, output), from ai.google.dev/gemini-api/docs/pricing (checked 2026-12-08). */
 export const MODEL_PRICES: Record<string, [number, number]> = {
+  'gemini-3.5-flash-lite': [0.3, 2.5],
   'gemini-2.5-flash-lite': [0.1, 0.4],
   'gemini-2.5-flash': [0.3, 2.5],
   'gemini-3.1-flash-lite': [0.25, 1.5],

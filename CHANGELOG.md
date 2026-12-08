@@ -4,6 +4,13 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Changed
+- Gemini model is now `gemini-3.5-flash-lite` (Google retired 2.5 Flash-Lite
+  for new users). If Google retires a model and names its replacement, the
+  `ai` function switches to it automatically; the `GEMINI_MODEL` secret can
+  also set the model without code changes. Requires redeploying `ai`.
+- Read & tag stops after the same error twice in a row instead of failing
+  every file; failed files are retried on the next run from their saved text.
 ### Added
 - Read & tag works on Gemini's free tier: when the per-minute limit is hit it
   waits and retries; when the daily limit is hit it pauses, keeps the text it
