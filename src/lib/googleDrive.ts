@@ -211,3 +211,20 @@ export async function listFolderTree(
   }
   return { files, folders, truncated }
 }
+
+/** Downloads a Drive file's bytes (binary files such as PDFs, not native Google Docs). */
+export async function downloadDriveFile(token: string, fileId: string, fetchFn: Fetch = fetch): Promise<ArrayBuffer> {
+  const res = await fetchFn(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (!res.ok) {
+    throw new DriveError(
+      res.status === 401 ? 'Your Google sign-in expired. Start again to sign in.'
+      : res.status === 403 ? 'Google refused to download this file (it may be shared with download turned off).'
+      : res.status === 404 ? 'This file is no longer in your Drive.'
+      : `Google Drive error ${res.status} while downloading.`,
+      res.status,
+    )
+  }
+  return res.arrayBuffer()
+}

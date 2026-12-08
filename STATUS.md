@@ -19,22 +19,29 @@ _Last updated: 2026-12-08 (v0.1.0 + unreleased Phase 2)_
   no Google sign-in), favorites, search, bulk paste.
 - Import from Google Drive (read-only folder scan; Client ID configured).
 - Find duplicates; upload files or whole folders from the computer (private storage, ≤50 MB each).
+- Read & tag (built, not yet verified live): PDF text extraction in the browser,
+  Gemini tags chapters to AAMC categories with real page ranges, "Where to
+  read" in topic workspaces, AI usage card in Settings.
 - Question Bank (manual attempt logging with confidence) and Mistake Notebook;
   dashboard strongest/weakest topics and mistakes-to-review.
 - Study Log: timer (survives reloads) and manual session logging.
-- Tests: 58 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Tests: 69 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
 - Migrations 000100–000400 have been run on Supabase (confirmed 2026-12-08).
 - Migrations 000500 and 000600 have been run (2026-12-08).
-- **Migration 000700 (uploads + duplicates)** must be run in the Supabase SQL
-  editor before uploads work live. It is safe to re-run.
+- Migration 000700 has been run; Salem uploaded all files (2026-12-08).
+- **Migration 000800 (reading + tags)** must be run in the Supabase SQL editor,
+  and the Edge Function `ai` deployed with secret `GEMINI_API_KEY`
+  (see INTEGRATIONS.md → Gemini) before Read & tag works live.
 
 ## Not verified yet
 - Live Supabase end-to-end (cloud development sandbox cannot reach
   `*.supabase.co`). The same SQL was tested on PostgreSQL 16 with a Supabase
   auth shim.
+- The `ai` Edge Function has not been called against the real Gemini API
+  from here (sandbox can't reach Supabase); first live run will confirm it.
 
 ## Next steps
 See ROADMAP.md → "First release".

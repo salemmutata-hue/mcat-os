@@ -53,9 +53,12 @@ src/
     notes/                Personal notes
     auth/                 Login / sign up / reset
     modules/              Honest placeholders for planned modules
-  lib/                    env, supabase client, dates, ids
+    resources/            Library, Drive import, uploads, duplicates
+    reading/              PDF read & tag flow, sections, "Where to read"
+  lib/                    env, supabase client, dates, ids, googleDrive, pdfText, hash
 supabase/
   migrations/             SQL migrations (source of truth for the schema)
+  functions/ai/           Edge Function: Gemini calls with server-side key
   tests/                  RLS tests + auth shim for plain PostgreSQL
 scripts/test-db.sh        applies migrations to a temp DB and runs RLS tests
 ```

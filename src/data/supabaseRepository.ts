@@ -1,8 +1,9 @@
+import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareTasks } from './localRepository'
-import { attemptDefaults, compareTopics, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { Mistake, NewResource, Note, Resource, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { attemptDefaults, compareTopics, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, cleanSections, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
+import type { AiUsage, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
 import { validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
@@ -348,6 +349,66 @@ export class SupabaseRepository implements Repository {
     const { data, error } = await this.sb.storage.from(BUCKET).createSignedUrl(resource.storage_path, 60 * 60)
     if (error || !data) throw new RepositoryError(`Could not open ${resource.title}: ${error?.message ?? 'no link returned'}.`, { cause: error })
     return data.signedUrl
+  }
+
+  async downloadUpload(resource: Resource) {
+    if (!resource.storage_path) throw new RepositoryError('This resource is not an uploaded file.')
+    const { data, error } = await this.sb.storage.from(BUCKET).download(resource.storage_path)
+    if (error || !data) throw new RepositoryError(`Could not download ${resource.title}: ${error?.message ?? 'no data'}.`, { cause: error })
+    return data.arrayBuffer()
+  }
+
+  async savePages(resourceId: string, pages: string[]) {
+    const { error: delError } = await this.sb.from('resource_pages').delete().eq('resource_id', resourceId)
+    if (delError) throw wrap(delError, 'replace the saved text')
+    const rows = pages.map((text, i) => ({ resource_id: resourceId, page: i + 1, user_id: this.userId, text: text.slice(0, 30000) })).filter((r) => r.text.trim())
+    for (let i = 0; i < rows.length; i += 100) {
+      const { error } = await this.sb.from('resource_pages').insert(rows.slice(i, i + 100))
+      if (error) throw wrap(error, 'save the text')
+    }
+  }
+
+  async saveSections(resourceId: string, sections: Parameters<Repository['saveSections']>[1]) {
+    const { error: delError } = await this.sb.from('resource_sections').delete().eq('resource_id', resourceId)
+    if (delError) throw wrap(delError, 'replace the sections')
+    const rows = cleanSections(sections, ALL_CATEGORY_CODES).map((s) => ({ ...s, resource_id: resourceId, user_id: this.userId }))
+    for (let i = 0; i < rows.length; i += 200) {
+      const { error } = await this.sb.from('resource_sections').insert(rows.slice(i, i + 200))
+      if (error) throw wrap(error, 'save the sections')
+    }
+  }
+
+  async listSections(filter?: Parameters<Repository['listSections']>[0]) {
+    let q = this.sb.from('resource_sections').select('*')
+    if (filter?.resourceId) q = q.eq('resource_id', filter.resourceId)
+    if (filter?.codes?.length) q = q.overlaps('category_codes', filter.codes)
+    const { data, error } = await q.order('resource_id').order('start_page').limit(10000)
+    if (error) throw wrap(error, 'load sections')
+    return data as ResourceSection[]
+  }
+
+  async tagSections(sections: Parameters<Repository['tagSections']>[0]) {
+    const { data, error } = await this.sb.functions.invoke('ai', { body: { action: 'tag_sections', sections } })
+    if (error) {
+      let message = error.message
+      try {
+        const body = await (error as { context?: Response }).context?.json()
+        if (body?.error) message = body.error
+      } catch {
+        /* keep the generic message */
+      }
+      if (/not found|404|Failed to send/i.test(message)) message = 'The AI function is not deployed yet (Supabase → Edge Functions → "ai"). ' + message
+      throw new RepositoryError(message, { cause: error })
+    }
+    return data as TagResult
+  }
+
+  async listAiUsage(filter?: Parameters<Repository['listAiUsage']>[0]) {
+    let q = this.sb.from('ai_usage').select('*')
+    if (filter?.since) q = q.gte('created_at', filter.since)
+    const { data, error } = await q.order('created_at', { ascending: false }).limit(5000)
+    if (error) throw wrap(error, 'load AI usage')
+    return data as AiUsage[]
   }
 
   async deleteResource(id: string) {

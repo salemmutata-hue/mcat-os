@@ -1,0 +1,20 @@
+import type { AiUsage } from '@/data/types'
+
+/** USD per 1M tokens (input, output), from ai.google.dev/gemini-api/docs/pricing (checked 2026-12-08). */
+export const MODEL_PRICES: Record<string, [number, number]> = {
+  'gemini-2.5-flash-lite': [0.1, 0.4],
+  'gemini-2.5-flash': [0.3, 2.5],
+  'gemini-3.1-flash-lite': [0.25, 1.5],
+  'gemini-3-flash-preview': [0.5, 3],
+}
+
+/** Estimated cost in USD; null when a model's price is unknown. */
+export function estimateCost(rows: Pick<AiUsage, 'model' | 'input_tokens' | 'output_tokens'>[]): number | null {
+  let total = 0
+  for (const r of rows) {
+    const p = MODEL_PRICES[r.model]
+    if (!p) return null
+    total += (r.input_tokens * p[0] + r.output_tokens * p[1]) / 1_000_000
+  }
+  return total
+}

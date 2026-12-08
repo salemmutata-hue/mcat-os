@@ -193,8 +193,54 @@ export interface Resource {
   size_bytes: number | null
   /** File fingerprint for duplicate detection: 'md5:<hex>' (Drive) or 'sha256:<hex>' (upload). */
   checksum: string | null
+  /** Whether the file's text has been read and tagged (see Read & tag). */
+  text_status: TextStatus
+  text_error: string | null
+  page_count: number | null
+  text_read_at: string | null
   created_at: string
   updated_at: string
+}
+
+export type TextStatus = 'none' | 'read' | 'tagged' | 'no_text' | 'unsupported' | 'failed'
+
+/** Mirrors `resource_sections`: a page range of a resource and the AAMC categories it covers. */
+export interface ResourceSection {
+  id: string
+  resource_id: string
+  user_id: string
+  start_page: number
+  end_page: number
+  heading: string | null
+  category_codes: string[]
+  tagged_by: 'ai' | 'user'
+  model: string | null
+  created_at: string
+}
+
+export type NewResourceSection = Pick<ResourceSection, 'start_page' | 'end_page' | 'heading' | 'category_codes'> & Partial<Pick<ResourceSection, 'tagged_by' | 'model'>>
+
+/** Mirrors `ai_usage`. */
+export interface AiUsage {
+  id: string
+  created_at: string
+  action: string
+  model: string
+  input_tokens: number
+  output_tokens: number
+  ok: boolean
+}
+
+/** One section sent to the AI for tagging. */
+export interface SectionText {
+  start_page: number
+  end_page: number
+  text: string
+}
+
+export interface TagResult {
+  model: string
+  sections: { index: number; heading: string | null; codes: string[] }[]
 }
 
 export type ResourceSource = 'manual' | 'google_drive' | 'upload'
@@ -203,4 +249,4 @@ export type NewResource = Pick<Resource, 'title'> &
   Partial<Pick<Resource, 'url' | 'topic_id' | 'kind' | 'description' | 'favorite' | 'source' | 'external_id' | 'folder_path' | 'mime_type' | 'subject' | 'storage_path' | 'size_bytes' | 'checksum'>>
 /** Details of a file chosen for upload, without the file itself. */
 export type UploadMeta = Partial<Pick<Resource, 'title' | 'kind' | 'subject' | 'topic_id' | 'description' | 'folder_path'>>
-export type ResourceUpdate = Partial<Pick<Resource, 'title' | 'url' | 'topic_id' | 'kind' | 'description' | 'favorite' | 'last_opened_at' | 'subject'>>
+export type ResourceUpdate = Partial<Pick<Resource, 'title' | 'url' | 'topic_id' | 'kind' | 'description' | 'favorite' | 'last_opened_at' | 'subject' | 'text_status' | 'text_error' | 'page_count' | 'text_read_at'>>

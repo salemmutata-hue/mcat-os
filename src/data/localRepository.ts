@@ -1,6 +1,7 @@
+import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
-import { attemptDefaults, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
-import type { Mistake, Note, Resource, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
+import type { Mistake, Note, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
 import { validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
@@ -9,6 +10,7 @@ import { validateAttempt, validateMistake, validateNote, validateProfile, valida
  * banner whenever this backend is active.
  */
 const KEY = 'mcat-os:local-db:v1'
+const NEEDS_SYNC = 'Reading files with AI needs the synced version of MCAT OS (signed in with Supabase).'
 export const LOCAL_USER_ID = 'local-user'
 
 interface LocalDb {
@@ -20,6 +22,7 @@ interface LocalDb {
   attempts: QuestionAttempt[]
   mistakes: Mistake[]
   resources: Resource[]
+  sections: ResourceSection[]
 }
 
 function now() {
@@ -46,6 +49,7 @@ function emptyDb(): LocalDb {
     attempts: [],
     mistakes: [],
     resources: [],
+    sections: [],
   }
 }
 
@@ -66,7 +70,7 @@ export class LocalRepository implements Repository {
       db.tasks = db.tasks.map((t) => ({ ...t, topic_id: t.topic_id ?? null }))
       db.sessions = db.sessions.map((s) => ({ ...s, topic_id: s.topic_id ?? null }))
       // Resources saved before Drive import existed lack these fields.
-      db.resources = db.resources.map((r) => ({ ...r, source: r.source ?? 'manual', external_id: r.external_id ?? null, folder_path: r.folder_path ?? null, mime_type: r.mime_type ?? null, subject: r.subject ?? null, storage_path: r.storage_path ?? null, size_bytes: r.size_bytes ?? null, checksum: r.checksum ?? null }))
+      db.resources = db.resources.map((r) => ({ ...r, source: r.source ?? 'manual', external_id: r.external_id ?? null, folder_path: r.folder_path ?? null, mime_type: r.mime_type ?? null, subject: r.subject ?? null, storage_path: r.storage_path ?? null, size_bytes: r.size_bytes ?? null, checksum: r.checksum ?? null, text_status: r.text_status ?? 'none', text_error: r.text_error ?? null, page_count: r.page_count ?? null, text_read_at: r.text_read_at ?? null }))
       return db
     } catch (cause) {
       throw new RepositoryError('Local data is unreadable. Export may be needed before resetting.', { cause })
@@ -393,7 +397,44 @@ export class LocalRepository implements Repository {
   async deleteResource(id: string) {
     const db = this.read()
     db.resources = db.resources.filter((r) => r.id !== id)
+    db.sections = db.sections.filter((s) => s.resource_id !== id)
     this.write(db)
+  }
+
+  async downloadUpload(_resource: Resource): Promise<ArrayBuffer> {
+    throw new RepositoryError(NEEDS_SYNC)
+  }
+
+  async savePages(_resourceId: string, _pages: string[]): Promise<void> {
+    throw new RepositoryError(NEEDS_SYNC)
+  }
+
+  async saveSections(resourceId: string, sections: Parameters<Repository['saveSections']>[1]) {
+    const db = this.read()
+    if (!db.resources.some((r) => r.id === resourceId)) throw new RepositoryError('Resource not found.')
+    const t = now()
+    db.sections = [
+      ...db.sections.filter((s) => s.resource_id !== resourceId),
+      ...cleanSections(sections, ALL_CATEGORY_CODES).map((s) => ({
+        id: newId(), resource_id: resourceId, user_id: LOCAL_USER_ID, start_page: s.start_page, end_page: s.end_page,
+        heading: s.heading ?? null, category_codes: s.category_codes, tagged_by: s.tagged_by ?? 'ai', model: s.model ?? null, created_at: t,
+      })),
+    ]
+    this.write(db)
+  }
+
+  async listSections(filter?: Parameters<Repository['listSections']>[0]) {
+    return this.read()
+      .sections.filter((s) => (!filter?.resourceId || s.resource_id === filter.resourceId) && (!filter?.codes || s.category_codes.some((c) => filter.codes!.includes(c))))
+      .sort((a, b) => a.resource_id.localeCompare(b.resource_id) || a.start_page - b.start_page)
+  }
+
+  async tagSections(_sections: Parameters<Repository['tagSections']>[0]): Promise<Awaited<ReturnType<Repository['tagSections']>>> {
+    throw new RepositoryError(NEEDS_SYNC)
+  }
+
+  async listAiUsage() {
+    return []
   }
 
   async exportAll() {

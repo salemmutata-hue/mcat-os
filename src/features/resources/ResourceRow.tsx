@@ -1,8 +1,9 @@
-import { ExternalLink, FileText, Folder, Pencil, PlaySquare, Star, Trash2, Upload } from 'lucide-react'
+import { ChevronDown, ExternalLink, FileText, Folder, Pencil, PlaySquare, Star, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Badge } from '@/components/ui'
-import { useData } from '@/data/DataProvider'
+import { useData, useRepoQuery } from '@/data/DataProvider'
+import { categoryTitle } from '@/data/curriculum'
 import { labelOf, RESOURCE_KINDS, SUBJECTS } from '@/data/catalog'
 import type { NewResource, Resource, ResourceUpdate, Topic } from '@/data/types'
 import { cn } from '@/lib/cn'
@@ -96,10 +97,12 @@ export function ResourceRow({
           {resource.subject && <Badge tone="primary">{labelOf(SUBJECTS, resource.subject)}</Badge>}
           <span>{PROVIDER_LABEL[provider]}</span>
           {resource.size_bytes != null && <span>· {formatBytes(resource.size_bytes)}</span>}
+          <TextStatusBadge resource={resource} />
           {showTopic && topic && <>· <Link to={`/subjects/${topic.id}`} className="text-primary hover:underline">{topic.name}</Link></>}
           {resource.last_opened_at && <span>· opened {new Date(resource.last_opened_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}
         </div>
         {resource.folder_path && <p className="mt-1 truncate text-xs text-muted" title={resource.folder_path}>{resource.folder_path}</p>}
+        {resource.text_status === 'tagged' && <SectionList resource={resource} />}
         {openError && <Alert tone="error" className="mt-2">{openError}</Alert>}
         {resource.description && <p className="mt-1.5 whitespace-pre-wrap text-sm text-ink">{resource.description}</p>}
       </div>
@@ -127,5 +130,49 @@ export function ResourceRow({
         )}
       </div>
     </li>
+  )
+}
+
+function TextStatusBadge({ resource }: { resource: Resource }) {
+  switch (resource.text_status) {
+    case 'tagged':
+      return <Badge tone="primary">Read · {resource.page_count} pages</Badge>
+    case 'no_text':
+      return <span title={resource.text_error ?? undefined}><Badge tone="accent">No text (scanned)</Badge></span>
+    case 'failed':
+      return <span title={resource.text_error ?? undefined}><Badge tone="danger">Reading failed</Badge></span>
+    default:
+      return null
+  }
+}
+
+/** The chapters found in a read resource, with pages and AAMC categories. */
+function SectionList({ resource }: { resource: Resource }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="mt-1.5">
+      <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <ChevronDown className={cn('size-3.5 transition-transform', open && 'rotate-180')} /> {open ? 'Hide' : 'Show'} contents
+      </button>
+      {open && <SectionRows resourceId={resource.id} />}
+    </div>
+  )
+}
+
+function SectionRows({ resourceId }: { resourceId: string }) {
+  const q = useRepoQuery(`sections:${resourceId}`, (r) => r.listSections({ resourceId }))
+  if (q.error) return <Alert tone="error" className="mt-2">{q.error.message}</Alert>
+  if (!q.data) return <p className="mt-1 text-xs text-muted">Loading…</p>
+  if (!q.data.length) return <p className="mt-1 text-xs text-muted">No sections were found.</p>
+  return (
+    <ul className="mt-1 max-h-64 space-y-1 overflow-y-auto text-xs">
+      {q.data.map((s) => (
+        <li key={s.id} className="flex flex-wrap items-baseline gap-x-2">
+          <span className="shrink-0 tabular-nums text-muted">p. {s.start_page === s.end_page ? s.start_page : `${s.start_page}–${s.end_page}`}</span>
+          <span className="min-w-0 flex-1 text-ink">{s.heading ?? 'Untitled section'}</span>
+          <span className="flex gap-1">{s.category_codes.map((c) => <span key={c} title={categoryTitle(c)}><Badge tone="accent">{c}</Badge></span>)}</span>
+        </li>
+      ))}
+    </ul>
   )
 }

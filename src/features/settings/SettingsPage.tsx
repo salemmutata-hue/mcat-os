@@ -9,6 +9,7 @@ import { env } from '@/lib/env'
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider'
 import { IntegrationsList, type IntegrationInfo } from './IntegrationsList'
 import { ProfileForm } from './ProfileForm'
+import { AiUsageCard } from './AiUsageCard'
 
 export function SettingsPage() {
   const profileQ = useRepoQuery('profile', (r) => r.getProfile())
@@ -25,6 +26,19 @@ export function SettingsPage() {
           ? { name: 'Supabase', purpose: 'Accounts, database and private file storage.', state: 'connected', detail: 'Profile loaded from the database.' }
           : { name: 'Supabase', purpose: 'Accounts, database and private file storage.', state: 'not_configured', detail: 'Checking…' }
 
+  const aiUsageQ = useRepoQuery('ai-usage:recent', (r) => r.listAiUsage())
+  const aiPurpose = 'Reads and tags your materials; later writes practice questions. The key stays on the server.'
+  const okCall = (aiUsageQ.data ?? []).find((u) => u.ok)
+  const lastCall = aiUsageQ.data?.[0]
+  const aiState: IntegrationInfo =
+    mode !== 'supabase'
+      ? { name: 'Gemini API', purpose: aiPurpose, state: 'not_configured', detail: 'Needs the synced version.' }
+      : lastCall && !lastCall.ok
+        ? { name: 'Gemini API', purpose: aiPurpose, state: 'error', detail: 'The last call failed. Check the key and billing in Google AI Studio.' }
+        : okCall
+          ? { name: 'Gemini API', purpose: aiPurpose, state: 'connected', detail: `Last successful call ${new Date(okCall.created_at).toLocaleString()}.` }
+          : { name: 'Gemini API', purpose: aiPurpose, state: 'not_configured', detail: 'No calls yet. Set the GEMINI_API_KEY secret and deploy the "ai" function, then use Resource Library → Read & tag.' }
+
   const integrations: IntegrationInfo[] = [
     supabaseState,
     { name: 'GitHub', purpose: 'Source code shared by Claude Code and Codex.', state: 'planned', detail: 'Managed outside the app; nothing to connect here.' },
@@ -32,7 +46,7 @@ export function SettingsPage() {
     { name: 'Google Drive', purpose: 'Import study materials (read-only).', state: env.googleClientId ? 'available' : 'not_configured', detail: env.googleClientId ? 'Ready: use Resource Library → Import from Drive. You sign in with Google each time you scan.' : 'Needs a Google sign-in setup. Until then, paste Drive links in the Resource Library.' },
     { name: 'YouTube', purpose: 'Video library and recommendations.', state: 'planned' },
     { name: 'Anki / AnkiConnect', purpose: 'Import and export flashcard decks.', state: 'planned' },
-    { name: 'OpenAI API', purpose: 'AI tutor and coach. Keys stay on the server, never in the browser.', state: 'planned' },
+    aiState,
     { name: 'Speech-to-text / Text-to-speech', purpose: 'Voice reasoning review and spoken answers.', state: 'planned' },
   ]
 
@@ -73,6 +87,7 @@ export function SettingsPage() {
 
         <div className="space-y-6">
           <AppearanceCard />
+          {mode === 'supabase' && <AiUsageCard />}
           {mode === 'supabase' && user && <AccountCard email={user.email} />}
           <Card>
             <CardHeader title="Your data" description="Download everything you have entered, as JSON." />
