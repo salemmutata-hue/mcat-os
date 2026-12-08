@@ -139,6 +139,7 @@ function SetRow({ set, confirming, onConfirm, onDelete }: { set: PracticeSet; co
           {new Date(set.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} · {set.category_codes.join(', ')}
         </p>
       </div>
+      {set.origin === 'files' && <Badge>From your files</Badge>}
       <Badge tone={set.status === 'done' ? 'primary' : 'accent'}>{set.status === 'done' ? 'Finished' : 'In progress'}</Badge>
       {confirming ? (
         <>

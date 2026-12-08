@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-08 (v0.1.0 + unreleased Phase 2)_
+_Last updated: 2026-12-08 (v0.1.0 + unreleased Phase 2–5 work)_
 
 ## Working now
 - App shell, navigation, light/dark/system theme, mobile layout.
@@ -28,7 +28,11 @@ _Last updated: 2026-12-08 (v0.1.0 + unreleased Phase 2)_
 - Practice Sets (built, not yet verified live): original AAMC-style questions
   from read textbooks with page citations; tutor mode; answers logged to the
   Question Bank. Needs migration 000900 and the updated `ai` function.
-- Tests: 81 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Question Bank from your files (built, not yet verified live): in-browser
+  reader for question files (题目/答案 pairing, answer keys, check marks),
+  Gemini fallback with a cost estimate, practice sets from those questions.
+  Needs migration 001000 and the updated `ai` function.
+- Tests: 97 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).

@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Question Bank from your own files: reads the questions in question files
+  (UWorld 题目/答案 exports, Examkrackers, practice exams…) in the browser for
+  free, pairs each 题目 file with its 答案 file, and takes answers from answer
+  keys, "Correct answer" lines or the check mark on the right choice (never
+  from user percentages). Files the reader can't handle can be read with
+  Gemini after a cost estimate and confirmation. Questions stay private.
+- "Practice from your files": tutor-mode sets drawn from imported questions,
+  by file, publisher or topic, skipping questions already done; each answer
+  is logged with the file name and question id.
 - Publisher on every resource (Kaplan, UWorld, Examkrackers, Princeton Review,
   Blueprint, Berkeley Review, AAMC, Khan Academy, …), recognised from the
   file and folder names, with a Library filter.

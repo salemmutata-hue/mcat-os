@@ -323,6 +323,54 @@ do $$ declare a_set uuid; n int; begin
   end;
 end $$;
 
+-- ---- Question Bank from files ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+insert into public.bank_questions (resource_id, position, question_ref, stem, options, answer, explanation, source_pages)
+  select id, 1, 'Question Id: 101', 'Which enzyme…?', '{a,b,c,d}', 1, 'Choice B…', '{3}' from public.resources where title = 'Kaplan Bio';
+insert into public.practice_sets (title, origin) values ('From files', 'files');
+insert into public.practice_questions (set_id, position, question_type, stem, options, answer, explanation, bank_question_id)
+  select s.id, 1, 'discrete', b.stem, b.options, b.answer, 'x', b.id from public.practice_sets s, public.bank_questions b where s.title = 'From files';
+do $$ begin
+  assert (select count(*) from public.bank_questions) = 1, 'A sees own bank question';
+  update public.resources set bank_status = 'imported', bank_count = 1 where title = 'Kaplan Bio';
+  begin
+    update public.resources set bank_status = 'weird';
+    raise exception 'expected bank_status check';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.practice_sets (title, origin) values ('Bad', 'web');
+    raise exception 'expected origin check';
+  exception when check_violation then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare a_res uuid; a_bank uuid; b_set uuid; n int; begin
+  assert (select count(*) from public.bank_questions) = 0, 'B cannot read A''s bank questions';
+  delete from public.bank_questions;
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot delete A''s bank questions';
+  reset role;
+  select id into a_res from public.resources where title = 'Kaplan Bio';
+  select id into a_bank from public.bank_questions limit 1;
+  set role authenticated;
+  begin
+    insert into public.bank_questions (resource_id, position, stem, options) values (a_res, 2, 'Q', '{a,b,c,d}');
+    raise exception 'expected ownership error';
+  exception when raise_exception then
+    if sqlerrm not like '%does not belong%' then raise; end if;
+  end;
+  insert into public.practice_sets (title, origin) values ('B files', 'files') returning id into b_set;
+  begin
+    insert into public.practice_questions (set_id, position, question_type, stem, options, answer, explanation, bank_question_id)
+      values (b_set, 1, 'discrete', 'Q', '{a,b,c,d}', 0, 'x', a_bank);
+    raise exception 'expected ownership error';
+  exception when raise_exception then
+    if sqlerrm not like '%does not belong%' then raise; end if;
+  end;
+  delete from public.practice_sets where id = b_set;
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -350,6 +398,7 @@ do $$ begin
   assert (select count(*) from public.resource_sections) = 0, 'sections cascade on user delete';
   assert (select count(*) from public.practice_sets) = 0, 'practice sets cascade on user delete';
   assert (select count(*) from public.practice_questions) = 0, 'practice questions cascade on user delete';
+  assert (select count(*) from public.bank_questions) = 0, 'bank questions cascade on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

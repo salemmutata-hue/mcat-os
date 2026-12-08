@@ -14,7 +14,7 @@ let n = 0
 const res = (over: Partial<Resource>): Resource => ({
   id: `r${++n}`, user_id: 'u', topic_id: null, title: 'Untitled', url: `https://example.org/${n}`, kind: 'other', description: null, favorite: false,
   last_opened_at: null, source: 'manual', external_id: null, folder_path: null, mime_type: null, subject: null, storage_path: null, size_bytes: null,
-  checksum: null, text_status: 'none', text_error: null, page_count: null, text_read_at: null, created_at: `2026-12-08T10:00:0${n % 10}Z`, updated_at: '2026-12-08T10:00:00Z', ...over,
+  checksum: null, text_status: 'none', text_error: null, page_count: null, text_read_at: null, bank_status: 'none', bank_count: 0, bank_error: null, created_at: `2026-12-08T10:00:0${n % 10}Z`, updated_at: '2026-12-08T10:00:00Z', ...over,
 })
 
 describe('duplicate detection', () => {

@@ -27,7 +27,7 @@ import type {
   StudySession,
   StudySessionUpdate,
   StudyTask,
-  StudyTaskUpdate, GenerateRequest, GenerateResult, NewPracticeQuestion, NewPracticeSet, PracticeAnswer, PracticeQuestion, PracticeSet, PracticeSetUpdate } from './types'
+  StudyTaskUpdate, GenerateRequest, GenerateResult, NewPracticeQuestion, NewPracticeSet, PracticeAnswer, PracticeQuestion, PracticeSet, PracticeSetUpdate, BankQuestion, BankQuestionSummary, ExtractRequest, ExtractResult, NewBankQuestion } from './types'
 
 /**
  * The single interface the UI uses for persistence. There are two
@@ -111,6 +111,16 @@ export interface Repository {
   /** Asks the AI (server side) to write original questions from one section of the user's book. */
   generateQuestions(request: GenerateRequest): Promise<GenerateResult>
 
+  /** Replaces the Question Bank questions read from one question file. */
+  saveBankQuestions(resourceId: string, questions: NewBankQuestion[]): Promise<void>
+  /** Light rows of every bank question (no text), for choosing what to practise. */
+  listBankSummaries(): Promise<BankQuestionSummary[]>
+  getBankQuestions(ids: string[]): Promise<BankQuestion[]>
+  /** Bank questions already answered in a practice set. */
+  listUsedBankQuestionIds(): Promise<string[]>
+  /** Asks the AI (server side) to copy the questions out of a few pages of a question file. */
+  extractQuestions(request: ExtractRequest): Promise<ExtractResult>
+
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
 }
@@ -126,6 +136,7 @@ export interface ExportData {
   resources: Resource[]
   practice_sets: PracticeSet[]
   practice_questions: PracticeQuestion[]
+  bank_questions: BankQuestion[]
 }
 
 export class RepositoryError extends Error {
@@ -149,6 +160,19 @@ export class AiLimitError extends RepositoryError {
 }
 
 /** Checks a set and its questions before saving; returns an error message or null. */
+/** Checks questions read from a file before saving; returns an error message or null. */
+export function validateBankQuestions(questions: NewBankQuestion[]): string | null {
+  if (questions.length > 100000) return 'Too many questions in one file.'
+  for (const q of questions) {
+    if (!q.stem.trim() || q.stem.length > 5000) return 'Every question needs a question of up to 5,000 characters.'
+    if (q.options.length < 2 || q.options.length > 10) return 'Every question needs 2–10 answer choices.'
+    if (q.answer != null && (!Number.isInteger(q.answer) || q.answer < 0 || q.answer >= q.options.length)) return 'An answer points to a choice that does not exist.'
+    if ((q.passage?.length ?? 0) > 20000 || (q.explanation?.length ?? 0) > 20000) return 'A passage or explanation is too long.'
+    if (q.source_pages.length > 30 || q.category_codes.length > 10) return 'Too many pages or categories on one question.'
+  }
+  return null
+}
+
 export function validatePracticeSet(set: NewPracticeSet, questions: NewPracticeQuestion[]): string | null {
   if (!set.title.trim() || set.title.length > 200) return 'The set needs a title of up to 200 characters.'
   if (questions.length === 0) return 'The set has no questions.'

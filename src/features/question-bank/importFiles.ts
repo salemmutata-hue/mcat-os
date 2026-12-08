@@ -1,0 +1,278 @@
+import { withAiRetry } from '@/data/aiRetry'
+import { AiLimitError, type Repository } from '@/data/repository'
+import type { BankQuestionSummary, NewBankQuestion, NewPracticeQuestion, PracticeSet, Resource, ResourceSection } from '@/data/types'
+import { MODEL_PRICES } from '@/features/settings/aiCost'
+import { isQuestionFile } from '@/features/practice-sets/generate'
+import { isAnswerFile, mergeAnswers, pairKey, parseAnswers, parseQuestions, type ParsedAnswer, type ParsedQuestion } from './parse'
+
+/** A question file, with its separate answers file when there is one (UWorld 题目 + 答案). */
+export interface FileGroup {
+  key: string
+  questions: Resource
+  answers: Resource | null
+}
+
+/** Files whose text was read and that look like question banks, answer keys or practice exams, paired by name. */
+export function groupQuestionFiles(resources: Resource[]): FileGroup[] {
+  const files = resources.filter((r) => isQuestionFile(r) && (r.text_status === 'read' || r.text_status === 'tagged'))
+  const byKey = new Map<string, { q: Resource[]; a: Resource[] }>()
+  for (const r of files) {
+    const k = pairKey(r.title) || r.id
+    const g = byKey.get(k) ?? { q: [], a: [] }
+    ;(isAnswerFile(r.title) ? g.a : g.q).push(r)
+    byKey.set(k, g)
+  }
+  const out: FileGroup[] = []
+  for (const [key, g] of byKey) {
+    // Pair only when it is one questions file with one answers file; otherwise import each on its own.
+    if (g.q.length === 1 && g.a.length === 1) out.push({ key, questions: g.q[0], answers: g.a[0] })
+    else for (const r of [...g.q, ...g.a]) out.push({ key: `${key}:${r.id}`, questions: r, answers: null })
+  }
+  return out.sort((a, b) => a.questions.title.localeCompare(b.questions.title))
+}
+
+/** Files that look like question files but have no readable text (scanned) or have not been read yet. */
+export function unreadQuestionFiles(resources: Resource[]): Resource[] {
+  return resources.filter((r) => isQuestionFile(r) && r.text_status !== 'read' && r.text_status !== 'tagged')
+}
+
+export interface ImportOutcome {
+  resourceId: string
+  count: number
+  answered: number
+  status: 'imported' | 'partial' | 'failed'
+  message: string
+}
+
+/** Categories of the tagged sections that cover a page. */
+function codesFor(sections: ResourceSection[], pages: number[]): string[] {
+  const codes = new Set<string>()
+  for (const s of sections) if (pages.some((p) => p >= s.start_page && p <= s.end_page)) s.category_codes.forEach((c) => codes.add(c))
+  return [...codes].slice(0, 10)
+}
+
+function toRows(questions: ParsedQuestion[], sections: ResourceSection[], parsedBy: 'parser' | 'ai', answerResourceId: string | null): NewBankQuestion[] {
+  return questions.map((q) => ({
+    question_ref: q.ref ? q.ref.slice(0, 100) : null,
+    passage: q.passage,
+    stem: q.stem,
+    options: q.options,
+    answer: q.answer,
+    explanation: q.explanation,
+    source_pages: q.pages.slice(0, 30),
+    category_codes: codesFor(sections, q.pages),
+    parsed_by: parsedBy,
+    answer_resource_id: answerResourceId,
+  }))
+}
+
+async function finish(repo: Repository, resource: Resource, rows: NewBankQuestion[], paired: Resource | null, failText: string): Promise<ImportOutcome> {
+  await repo.saveBankQuestions(resource.id, rows)
+  const count = rows.length
+  const answered = rows.filter((r) => r.answer != null).length
+  const status = count === 0 ? 'failed' : answered >= count * 0.8 ? 'imported' : 'partial'
+  const message =
+    status === 'failed' ? failText : status === 'partial' ? `${count - answered} of ${count} questions have no answer in the file, so they can't be practised yet.` : ''
+  await repo.updateResource(resource.id, { bank_status: status, bank_count: count, bank_error: message || null })
+  if (paired && count > 0) await repo.updateResource(paired.id, { bank_status: 'paired', bank_count: 0, bank_error: null })
+  return { resourceId: resource.id, count, answered, status, message }
+}
+
+/** Reads one question file (and its answers file) in the browser, with no AI, and saves its questions. */
+export async function importWithReader(group: FileGroup, repo: Repository): Promise<ImportOutcome> {
+  const pages = await repo.listPages(group.questions.id)
+  let source = group.questions
+  let questions = parseQuestions(pages)
+  let paired: Resource | null = null
+  if (group.answers) {
+    const answerPages = await repo.listPages(group.answers.id)
+    if (questions.length === 0) {
+      // Some exports put the whole question in the answers file.
+      const full = parseQuestions(answerPages)
+      if (full.length) {
+        source = group.answers
+        questions = full
+      }
+    } else {
+      questions = mergeAnswers(questions, parseAnswers(answerPages)).merged
+      paired = group.answers
+    }
+  }
+  const sections = await repo.listSections({ resourceId: source.id })
+  const outcome = await finish(repo, source, toRows(questions, sections, 'parser', paired?.id ?? null), paired, 'The reader could not find questions in this file. You can try reading it with Gemini.')
+  if (source !== group.questions) await repo.updateResource(group.questions.id, { bank_status: 'paired', bank_count: 0, bank_error: null })
+  return outcome
+}
+
+/** Pages sent to Gemini per call; one page overlaps so questions split across pages are not lost. */
+export const AI_CHUNK_PAGES = 6
+const AI_STEP = AI_CHUNK_PAGES - 1
+
+export function aiChunks(pages: string[]): { page: number; text: string }[][] {
+  const withText = pages.map((text, i) => ({ page: i + 1, text })).filter((p) => p.text.trim())
+  const chunks: { page: number; text: string }[][] = []
+  for (let i = 0; i < withText.length; i += AI_STEP) {
+    chunks.push(withText.slice(i, i + AI_CHUNK_PAGES))
+    if (i + AI_CHUNK_PAGES >= withText.length) break
+  }
+  return chunks
+}
+
+export interface CostEstimate {
+  calls: number
+  inputTokens: number
+  outputTokens: number
+  /** USD at the paid Gemini price of the default model. */
+  usd: number
+}
+
+/** Rough cost of reading files with Gemini: ~4 characters per token; the answer copies most of the text back. */
+export function estimateExtractCost(pageSets: string[][], model = 'gemini-3.5-flash-lite'): CostEstimate {
+  let calls = 0
+  let inputTokens = 0
+  let outputTokens = 0
+  for (const pages of pageSets) {
+    for (const chunk of aiChunks(pages)) {
+      calls++
+      const chars = chunk.reduce((n, p) => n + Math.min(p.text.length, 40000 / chunk.length), 0)
+      inputTokens += Math.ceil(chars / 4) + 600
+      outputTokens += Math.ceil((chars / 4) * 0.9)
+    }
+  }
+  const [inPrice, outPrice] = MODEL_PRICES[model] ?? MODEL_PRICES['gemini-3.5-flash-lite']
+  return { calls, inputTokens, outputTokens, usd: (inputTokens * inPrice + outputTokens * outPrice) / 1_000_000 }
+}
+
+function norm(s: string): string {
+  return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+}
+
+function refParts(ref: string | null): { qid: string | null; number: number | null } {
+  if (!ref) return { qid: null, number: null }
+  const id = /Question\s*Id\D*(\d{2,9})/i.exec(ref)
+  if (id) return { qid: id[1], number: null }
+  const n = /(\d{1,4})/.exec(ref)
+  return { qid: null, number: n ? Number(n[1]) : null }
+}
+
+export interface AiDeps {
+  repo: Repository
+  sleep?: (ms: number) => Promise<void>
+}
+
+/**
+ * Reads a question file with Gemini, a few pages per call, for files the
+ * in-browser reader can't handle. Keeps what it has if a limit stops it.
+ */
+export async function importWithAi(group: FileGroup, deps: AiDeps, onStep: (text: string) => void): Promise<ImportOutcome> {
+  const { repo } = deps
+  const pages = await repo.listPages(group.questions.id)
+  const chunks = aiChunks(pages)
+  const found: ParsedQuestion[] = []
+  const seen = new Set<string>()
+  let stopped: string | null = null
+  for (let i = 0; i < chunks.length; i++) {
+    onStep(`Reading pages ${chunks[i][0].page}–${chunks[i][chunks[i].length - 1].page} with Gemini (${i + 1} of ${chunks.length})…`)
+    try {
+      const result = await withAiRetry(() => repo.extractQuestions({ title: group.questions.title, pages: chunks[i] }), { sleep: deps.sleep, onStep })
+      for (const q of result.questions) {
+        const k = norm(q.stem) + '|' + norm(q.options[0] ?? '')
+        if (seen.has(k)) continue
+        seen.add(k)
+        const { qid, number } = refParts(q.ref)
+        found.push({
+          ref: qid ? `Question Id: ${qid}` : q.ref,
+          qid,
+          number,
+          passage: q.passage,
+          stem: q.stem,
+          options: q.options,
+          answer: q.answer >= 0 && q.answer < q.options.length ? q.answer : null,
+          explanation: q.explanation,
+          pages: [q.page],
+        })
+      }
+    } catch (e) {
+      if (found.length === 0) throw e
+      stopped = e instanceof AiLimitError && e.limit === 'day' ? "Stopped early: today's Gemini limit is used up." : `Stopped early: ${e instanceof Error ? e.message : 'unknown error'}`
+      break
+    }
+  }
+  let merged = found
+  let paired: Resource | null = null
+  if (group.answers) {
+    const answers: Map<string, ParsedAnswer> = parseAnswers(await repo.listPages(group.answers.id))
+    const m = mergeAnswers(found, answers)
+    merged = m.merged
+    if (m.matched) paired = group.answers
+  }
+  const sections = await repo.listSections({ resourceId: group.questions.id })
+  const outcome = await finish(repo, group.questions, toRows(merged, sections, 'ai', paired?.id ?? null), paired, 'Gemini found no multiple-choice questions in this file.')
+  if (stopped) {
+    await repo.updateResource(group.questions.id, { bank_status: 'partial', bank_error: `${stopped} Run it again to read the rest.` })
+    return { ...outcome, status: 'partial', message: stopped }
+  }
+  return outcome
+}
+
+/** Questions that can be practised: four choices and a known answer. */
+export function isPlayable(q: Pick<BankQuestionSummary, 'options' | 'answer'>): boolean {
+  return q.options.length === 4 && q.answer != null && q.answer >= 0 && q.answer < 4
+}
+
+export interface FilePick {
+  resourceIds: string[]
+  codes: string[]
+  size: number
+  unusedOnly: boolean
+}
+
+/** Chooses questions from the bank for a practice set. */
+export function pickBankQuestions(
+  summaries: BankQuestionSummary[],
+  used: Set<string>,
+  pick: FilePick,
+  rand: () => number = Math.random,
+): BankQuestionSummary[] {
+  const files = new Set(pick.resourceIds)
+  const pool = summaries.filter(
+    (q) =>
+      isPlayable(q) &&
+      (files.size === 0 || files.has(q.resource_id)) &&
+      (pick.codes.length === 0 || q.category_codes.some((c) => pick.codes.includes(c))) &&
+      (!pick.unusedOnly || !used.has(q.id)),
+  )
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[pool[i], pool[j]] = [pool[j], pool[i]]
+  }
+  return pool.slice(0, pick.size)
+}
+
+/** Makes a practice set from questions in the user's own files. */
+export async function buildFileSet(repo: Repository, pick: FilePick, title: string, rand?: () => number): Promise<PracticeSet> {
+  const [summaries, used] = await Promise.all([repo.listBankSummaries(), repo.listUsedBankQuestionIds()])
+  const chosen = pickBankQuestions(summaries, new Set(used), pick, rand)
+  if (chosen.length === 0) throw new Error('No questions match. Import more files, choose other files or categories, or include questions you have already done.')
+  const full = await repo.getBankQuestions(chosen.map((c) => c.id))
+  const byId = new Map(full.map((q) => [q.id, q]))
+  const questions: NewPracticeQuestion[] = chosen
+    .map((c) => byId.get(c.id))
+    .filter((q): q is NonNullable<typeof q> => Boolean(q))
+    .map((q) => ({
+      question_type: q.passage ? 'passage' : 'discrete',
+      passage_title: null,
+      passage: q.passage,
+      stem: q.stem,
+      options: q.options,
+      answer: q.answer!,
+      explanation: (q.explanation?.trim() || 'Your file has no explanation for this question.').slice(0, 10000),
+      skill: null,
+      category_codes: q.category_codes.slice(0, 5),
+      resource_id: q.resource_id,
+      cited_pages: q.source_pages,
+      bank_question_id: q.id,
+    }))
+  const codes = [...new Set(questions.flatMap((q) => q.category_codes))].slice(0, 40)
+  return repo.createPracticeSet({ title, category_codes: codes, origin: 'files' }, questions)
+}

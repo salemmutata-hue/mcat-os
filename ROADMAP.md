@@ -52,7 +52,9 @@ and milestones, `.ics` export, then Google Calendar (read availability →
 propose → user approves → write to a dedicated MCAT calendar).
 
 ## Phase 5 — Questions and flashcards
-Already done: manual attempt logging with confidence (first release).
+Already done: manual attempt logging with confidence (first release);
+question bank imported from the user's own question files, with tutor-mode
+practice sets (raw % only).
 Question bank (manual + import), attempts with confidence/guessing/time, tutor
 and timed quizzes, full attempt review. Flashcards with FSRS, Anki import and
 export (preserving progress), cards from mistakes.

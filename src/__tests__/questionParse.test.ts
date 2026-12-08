@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest'
+import { isAnswerFile, mergeAnswers, pairKey, parseAnswers, parseQuestions } from '@/features/question-bank/parse'
+
+const LONG = 'Researchers studied an enzyme that converts substrate S into product P. '.repeat(5)
+
+describe('question file reader', () => {
+  it('reads a UWorld-style export and pairs it with its answers file', () => {
+    const questions = [
+      `Item 1 of 2\nQuestion Id: 1001\nPassage\n${LONG}\nWhich of the following best explains the result?\nA. Option one\nB. Option two\nC. Option three\nD. Option four`,
+      'Item 2 of 2\nQuestion Id: 1002\nWhat is the pKa of acetic acid?\nA. 2.1\nB. 4.8\nC. 7.0\nD. 9.2',
+    ]
+    const parsed = parseQuestions(questions)
+    expect(parsed).toHaveLength(2)
+    expect(parsed[0]).toMatchObject({ ref: 'Question Id: 1001', stem: 'Which of the following best explains the result?', options: ['Option one', 'Option two', 'Option three', 'Option four'], answer: null, pages: [1] })
+    expect(parsed[0].passage).toContain('Researchers studied an enzyme')
+    expect(parsed[1]).toMatchObject({ ref: 'Question Id: 1002', passage: null, stem: 'What is the pKa of acetic acid?', pages: [2] })
+
+    const answers = parseAnswers([
+      'Question Id: 1001\nCorrect answer\nC\nExplanation\nThe rate rises because…\nChoice A is incorrect because…',
+      'Question Id: 1002\nCorrect answer\nB\nAcetic acid has a pKa near 4.8.',
+    ])
+    const { merged, matched } = mergeAnswers(parsed, answers)
+    expect(matched).toBe(2)
+    expect(merged[0].answer).toBe(2)
+    expect(merged[0].explanation).toContain('The rate rises because')
+    expect(merged[1].answer).toBe(1)
+  })
+
+  it('reads a book chapter with a shared passage, discretes and an answer key', () => {
+    const pages = [
+      `Passage I (Questions 1-2)\n${LONG}\n1. What does the enzyme do?\nA. foo\nB. bar\nC. baz\nD. qux\n2. Which of the following\nis true?\nA) one\nB) two\nC) three\nD) four`,
+      'Questions 3 is not based on a descriptive passage.\n3. Discrete stem?\nA. a1 B. b1 C. c1 D. d1\n\nANSWER KEY\n1. B 2. D 3. A',
+    ]
+    const parsed = parseQuestions(pages)
+    expect(parsed.map((q) => q.ref)).toEqual(['Q1', 'Q2', 'Q3'])
+    expect(parsed[0].passage).toContain('Researchers studied')
+    expect(parsed[1].passage).toBe(parsed[0].passage)
+    expect(parsed[1].stem).toBe('Which of the following\nis true?')
+    expect(parsed[2].passage).toBeNull()
+    expect(parsed[2].options).toEqual(['a1', 'b1', 'c1', 'd1'])
+    expect(parsed.map((q) => q.answer)).toEqual([1, 3, 0])
+  })
+
+  it('reads answers and explanations written after each question', () => {
+    const pages = [
+      '1. Which organelle makes ATP?\nA. Nucleus\nB. Mitochondrion\nC. Golgi body\nD. Lysosome\nAnswer: B\nMitochondria run oxidative phosphorylation.\n2. Which bond is strongest?\nA. Single\nB. Double\nC. Triple\nD. Hydrogen\nChoice C is correct. Triple bonds are shortest.',
+    ]
+    const parsed = parseQuestions(pages)
+    expect(parsed).toHaveLength(2)
+    expect(parsed[0]).toMatchObject({ stem: 'Which organelle makes ATP?', answer: 1 })
+    expect(parsed[0].explanation).toContain('oxidative phosphorylation')
+    expect(parsed[0].explanation).not.toContain('Which bond')
+    expect(parsed[1]).toMatchObject({ answer: 2 })
+  })
+
+  it('keeps wrapped option lines together and ignores text that is not a question', () => {
+    const parsed = parseQuestions(['Contents\nChapter 1 Biology\n\n4. A ball is dropped. What is its speed after 2 s?\nA. 9.8 m/s because the\nacceleration is constant\nB. 19.6 m/s\nC. 29.4 m/s\nD. 39.2 m/s'])
+    expect(parsed).toHaveLength(1)
+    expect(parsed[0].options[0]).toBe('9.8 m/s because the acceleration is constant')
+    expect(parsed[0].passage).toBeNull()
+    expect(parseQuestions(['Just a textbook page.\nNo questions here.'])).toEqual([])
+  })
+
+  it('reads UWorld-style 题目/答案 pages without ids: watermark, check mark and user percentages', () => {
+    const passage = 'Lipopolysaccharides (LPS) found in gram-negative bacterial cells can elicit a lethal degree of adjuvanticity.\nExperiment 1\nResearchers isolated spleen cells from both parents as well as the progeny of the cross.\nTable 1 Mean Anti-SRC Titers with Standard Error\n240\nExperiment 3\nMice were injected with varying doses of Ph-LPS and monitored for 4 days. Compared to HeN mice, results reflected a 10-fold increase in LD50 for F1 mice.'
+    const stem = 'Experimental results suggest that the mutated Tlr4 allele exhibits which quality?'
+    const q = parseQuestions([`${passage}\n微信Mai_ange\n${stem}\nA. Codominance\nB. Recessivity\nC. Reduced penetrance\nD. Variable expressivity`])
+    expect(q).toHaveLength(1)
+    expect(q[0].stem).toBe(stem)
+    expect(q[0].passage).toContain('Lipopolysaccharides')
+    expect(q[0].passage).not.toContain('微信')
+    expect(q[0].answer).toBeNull()
+
+    const answers = parseAnswers([`${passage}\n${stem}\n微信Mai_ange\n✔ A. Codominance [34%]\nB. Recessivity [21%]\nC. Reduced penetrance [15%]\nD. Variable expressivity [27%]`])
+    const { merged, matched } = mergeAnswers(q, answers)
+    expect(matched).toBe(1)
+    expect(merged[0].answer).toBe(0)
+    expect(merged[0].options).toEqual(['Codominance', 'Recessivity', 'Reduced penetrance', 'Variable expressivity'])
+  })
+
+  it('finds the marked choice when the check is an icon-font symbol or a filled radio button', () => {
+    expect(parseQuestions(['Pick one?\n○ A. one\n○ B. two\n◉ C. three\n○ D. four'])[0].answer).toBe(2)
+    expect(parseQuestions(['Pick one?\nA. one\n\uE001 B. two\nC. three\nD. four'])[0].answer).toBe(1)
+    expect(parseQuestions(['Pick one?\n○ A. one\n○ B. two\n○ C. three\n○ D. four'])[0].answer).toBeNull()
+  })
+
+  it('never guesses the answer from user percentages', () => {
+    const q = parseQuestions(['Which is right?\nA. one [10%]\nB. two [70%]\nC. three [10%]\nD. four [10%]'])
+    expect(q[0].options).toEqual(['one', 'two', 'three', 'four'])
+    expect(q[0].answer).toBeNull()
+  })
+
+  it('pairs 题目 and 答案 files by name', () => {
+    expect(pairKey('UWorld Bio 题目.pdf')).toBe(pairKey('UWorld Bio 答案.pdf'))
+    expect(pairKey('Chem Questions')).toBe(pairKey('Chem Answers'))
+    expect(pairKey('Chem Questions')).not.toBe(pairKey('Bio Answers'))
+    expect(isAnswerFile('UWorld Bio 答案.pdf')).toBe(true)
+    expect(isAnswerFile('UWorld Bio 题目.pdf')).toBe(false)
+  })
+})

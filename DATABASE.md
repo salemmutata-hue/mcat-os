@@ -138,9 +138,10 @@ enforced by `check_resource_owner`.
 `id, user_id, action, model, input_tokens, output_tokens, ok, created_at`.
 Users may read and insert their own rows only (no update/delete).
 
-### `practice_sets` (AI-written practice sets)
+### `practice_sets` (practice sets)
 `id, user_id, title (1–200), category_codes text[], status (in_progress,
-done), model, created_at, updated_at, completed_at`.
+done), model, origin (ai = written by AI from the user's books, files = taken
+from the user's own question files), created_at, updated_at, completed_at`.
 
 ### `practice_questions`
 `id, user_id, set_id (cascade), position (unique per set), question_type
@@ -148,7 +149,19 @@ done), model, created_at, updated_at, completed_at`.
 answer 0–3, explanation, skill 1–4, category_codes (≤5), resource_id (set
 null), cited_pages int[], selected, confidence, is_correct, time_seconds,
 attempt_id (→ question_attempts, set null), answered_at, created_at`.
-Set, resource and attempt ownership enforced by `check_practice_question_refs`.
+`bank_question_id` (→ bank_questions, set null) for sets made from files.
+Set, resource, attempt and bank-question ownership enforced by
+`check_practice_question_refs`.
+
+### `bank_questions` (questions from the user's own question files)
+`id, user_id, resource_id (cascade), answer_resource_id (the separate answers
+file, set null), position (unique per resource), question_ref (≤100, e.g.
+"Question Id: 12345"), passage (≤20k), stem (1–5000), options text[2–10],
+answer (null when the file doesn't say), explanation (≤20k), source_pages
+int[], category_codes (from the Read & tag sections covering the page),
+parsed_by (parser, ai), created_at`. Private per user; never shared and never
+used as a source for AI-written questions. `resources` gained `bank_status`
+(none, imported, partial, failed, paired), `bank_count`, `bank_error`.
 
 ## Migration history
 | File | Summary |
@@ -161,6 +174,7 @@ Set, resource and attempt ownership enforced by `check_practice_question_refs`.
 | `20261208000700_resource_uploads_duplicates.sql` | uploads (storage bucket + policies), size and checksum for duplicates |
 | `20261208000800_resource_text_and_tags.sql` | resource text status, resource_pages, resource_sections, ai_usage |
 | `20261208000900_practice_sets.sql` | practice_sets, practice_questions |
+| `20261208001000_question_files.sql` | bank_questions; resources bank status; practice_sets.origin; practice_questions.bank_question_id |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 
 ## Planned tables (not created yet)
