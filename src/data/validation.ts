@@ -88,11 +88,18 @@ export function isWebUrl(url: string): boolean {
   }
 }
 
+/** Validation for a brand-new resource: a link is required unless it is an upload. */
+export function validateNewResource(r: NewResource): string | null {
+  return validateResource(r.source === 'upload' ? r : { ...r, url: r.url ?? '' })
+}
+
 export function validateResource(r: Partial<NewResource>): string | null {
   if (r.title !== undefined && !r.title.trim()) return 'Give the resource a title.'
   if (r.title && r.title.trim().length > 200) return 'Title is too long (200 characters max).'
-  if (r.url !== undefined) {
-    const url = r.url.trim()
+  if (r.source === 'upload') {
+    if (r.storage_path !== undefined && !r.storage_path) return 'The uploaded file is missing.'
+  } else if (r.url !== undefined) {
+    const url = (r.url ?? '').trim()
     if (!url) return 'Paste the link to the resource.'
     if (url.length > 2000) return 'That link is too long.'
     if (!isWebUrl(url)) return 'The link must start with https:// (copy it from the browser address bar or the Share button).'
@@ -101,5 +108,7 @@ export function validateResource(r: Partial<NewResource>): string | null {
   if ((r.description?.length ?? 0) > 10000) return 'Description is too long.'
   if ((r.folder_path?.length ?? 0) > 1000 || (r.external_id?.length ?? 0) > 200 || (r.mime_type?.length ?? 0) > 200) return 'File details are too long.'
   if (r.subject && !SUBJECTS.some((s) => s.id === r.subject)) return 'Unknown subject.'
+  if (r.checksum && !/^(md5|sha256):[0-9a-f]{32,64}$/.test(r.checksum)) return 'Invalid file fingerprint.'
+  if (r.size_bytes != null && (!Number.isFinite(r.size_bytes) || r.size_bytes < 0)) return 'Invalid file size.'
   return null
 }

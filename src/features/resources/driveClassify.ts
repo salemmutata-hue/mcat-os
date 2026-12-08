@@ -66,5 +66,7 @@ export function toNewResource(file: DriveFile, rootName: string): NewResource {
     external_id: file.id,
     folder_path: folders.join(' / ').slice(0, 1000),
     mime_type: file.mimeType.slice(0, 200),
+    checksum: file.md5Checksum && /^[0-9a-f]{32}$/.test(file.md5Checksum) ? `md5:${file.md5Checksum}` : null,
+    size_bytes: file.size != null && Number.isFinite(file.size) ? file.size : null,
   }
 }

@@ -18,17 +18,18 @@ _Last updated: 2026-12-08 (v0.1.0 + unreleased Phase 2)_
 - Resource Library: Google Drive / YouTube / web links per topic (link only,
   no Google sign-in), favorites, search, bulk paste.
 - Import from Google Drive (read-only folder scan; Client ID configured).
+- Find duplicates; upload files from the computer (private storage, ≤50 MB).
 - Question Bank (manual attempt logging with confidence) and Mistake Notebook;
   dashboard strongest/weakest topics and mistakes-to-review.
 - Study Log: timer (survives reloads) and manual session logging.
-- Tests: 48 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Tests: 57 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
 - Migrations 000100–000400 have been run on Supabase (confirmed 2026-12-08).
-- **Migration 000500 (resources)** must be run in the Supabase SQL editor
-  before the Resource Library works live. It is safe to re-run.
-- **Migration 000600 (Drive import fields)** must also be run.
+- Migrations 000500 and 000600 have been run (2026-12-08).
+- **Migration 000700 (uploads + duplicates)** must be run in the Supabase SQL
+  editor before uploads work live. It is safe to re-run.
 
 ## Not verified yet
 - Live Supabase end-to-end (cloud development sandbox cannot reach

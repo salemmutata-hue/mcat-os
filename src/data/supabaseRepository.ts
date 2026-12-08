@@ -1,8 +1,9 @@
+import { newId } from '@/lib/id'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareTasks } from './localRepository'
-import { attemptDefaults, compareTopics, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, resourceDefaults, trimResourceUpdate } from './repository'
-import type { Mistake, Note, Resource, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateAttempt, validateMistake, validateNote, validateProfile, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import { attemptDefaults, compareTopics, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
+import type { Mistake, NewResource, Note, Resource, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Supabase-backed storage. Every table has Row Level Security so a user can
@@ -260,7 +261,7 @@ export class SupabaseRepository implements Repository {
   }
 
   async createResource(resource: Parameters<Repository['createResource']>[0]) {
-    const err = validateResource(resource)
+    const err = validateNewResource(resource)
     if (err) throw new RepositoryError(err)
     const { data, error } = await this.sb.from('resources').insert({ ...resourceDefaults(resource), user_id: this.userId }).select('*').single()
     if (error) throw wrap(error, 'save the resource')
@@ -277,27 +278,84 @@ export class SupabaseRepository implements Repository {
 
   async importResources(items: Parameters<Repository['importResources']>[0]) {
     for (const r of items) {
-      const err = validateResource(r)
+      const err = validateNewResource(r)
       if (err) throw new RepositoryError(`${r.title}: ${err}`)
     }
-    const { data: existing, error: loadError } = await this.sb.from('resources').select('source, external_id').not('external_id', 'is', null)
+    const { data: existing, error: loadError } = await this.sb.from('resources').select('*').not('external_id', 'is', null).limit(10000)
     if (loadError) throw wrap(loadError, 'check existing resources')
-    const seen = new Set((existing ?? []).map((r: { source: string; external_id: string }) => `${r.source}:${r.external_id}`))
-    const fresh = items.filter((r) => {
+    const byKey = new Map((existing as Resource[]).map((r) => [`${r.source}:${r.external_id}`, r]))
+    const fresh: typeof items = []
+    const patches: { id: string; patch: Partial<Resource> }[] = []
+    for (const r of items) {
       const key = r.external_id ? `${r.source ?? 'manual'}:${r.external_id}` : null
-      if (key && seen.has(key)) return false
-      if (key) seen.add(key)
-      return true
-    })
+      const found = key ? byKey.get(key) : undefined
+      if (found) {
+        const patch = driveBackfill(found, r)
+        if (patch) patches.push({ id: found.id, patch })
+        continue
+      }
+      if (key) byKey.set(key, { ...(r as Resource) })
+      fresh.push(r)
+    }
     for (let i = 0; i < fresh.length; i += 500) {
       const rows = fresh.slice(i, i + 500).map((r) => ({ ...resourceDefaults(r), user_id: this.userId }))
       const { error } = await this.sb.from('resources').insert(rows)
       if (error) throw wrap(error, `import resources (${i} of ${fresh.length} were saved)`)
     }
-    return { added: fresh.length, skipped: items.length - fresh.length }
+    for (const { id, patch } of patches) {
+      const { error } = await this.sb.from('resources').update(patch).eq('id', id)
+      if (error) throw wrap(error, 'update file details')
+    }
+    return { added: fresh.length, skipped: items.length - fresh.length, updated: patches.length }
+  }
+
+  async uploadResource(file: File, meta: Parameters<Repository['uploadResource']>[1]) {
+    if (file.size > MAX_UPLOAD_BYTES) throw new RepositoryError(`${file.name} is larger than 50 MB, the most the free plan allows. Keep it in Google Drive and import it from there.`)
+    const resource: NewResource = {
+      title: (meta.title ?? file.name).trim().slice(0, 200) || 'Untitled file',
+      kind: meta.kind,
+      subject: meta.subject ?? null,
+      topic_id: meta.topic_id ?? null,
+      description: meta.description ?? null,
+      source: 'upload',
+      storage_path: uploadPath(this.userId, newId(), file.name),
+      mime_type: (file.type || 'application/octet-stream').slice(0, 200),
+      size_bytes: file.size,
+      checksum: meta.checksum ?? null,
+    }
+    const err = validateNewResource(resource)
+    if (err) throw new RepositoryError(err)
+    const path = resource.storage_path!
+    const { error: upError } = await this.sb.storage.from(BUCKET).upload(path, file, { contentType: resource.mime_type ?? undefined, upsert: false })
+    if (upError) {
+      const hint = /bucket not found/i.test(upError.message) ? ' The storage bucket is missing: run the newest SQL file in Supabase.' : ''
+      throw new RepositoryError(`Could not upload ${file.name}: ${upError.message}.${hint}`, { cause: upError })
+    }
+    const { data, error } = await this.sb.from('resources').insert({ ...resourceDefaults(resource), user_id: this.userId }).select('*').single()
+    if (error) {
+      await this.sb.storage.from(BUCKET).remove([path])
+      throw wrap(error, 'save the uploaded file')
+    }
+    return data as Resource
+  }
+
+  async openResourceUrl(resource: Resource) {
+    if (!resource.storage_path) {
+      if (!resource.url) throw new RepositoryError('This resource has no link.')
+      return resource.url
+    }
+    const { data, error } = await this.sb.storage.from(BUCKET).createSignedUrl(resource.storage_path, 60 * 60)
+    if (error || !data) throw new RepositoryError(`Could not open ${resource.title}: ${error?.message ?? 'no link returned'}.`, { cause: error })
+    return data.signedUrl
   }
 
   async deleteResource(id: string) {
+    const { data: row, error: findError } = await this.sb.from('resources').select('storage_path').eq('id', id).maybeSingle()
+    if (findError) throw wrap(findError, 'delete the resource')
+    if (row?.storage_path) {
+      const { error: rmError } = await this.sb.storage.from(BUCKET).remove([row.storage_path])
+      if (rmError) throw new RepositoryError(`Could not delete the stored file: ${rmError.message}.`, { cause: rmError })
+    }
     const { error } = await this.sb.from('resources').delete().eq('id', id)
     if (error) throw wrap(error, 'delete the resource')
   }
@@ -327,6 +385,7 @@ function wrap(error: PostgrestError, action: string) {
   return new RepositoryError(`Could not ${action}: ${error.message}.${hint}`, { cause: error })
 }
 
+const BUCKET = 'resources'
 const TOPIC_SELECT = '*, topic_categories(category_code)'
 type TopicRow = Omit<Topic, 'category_codes'> & { topic_categories: { category_code: string }[] | null }
 

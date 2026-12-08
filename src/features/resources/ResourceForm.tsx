@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Alert, Button, Field, Input, Select, Textarea } from '@/components/ui'
 import { RESOURCE_KINDS, SUBJECTS, type ResourceKind, type SubjectId } from '@/data/catalog'
 import type { NewResource, Resource, Topic } from '@/data/types'
-import { validateResource } from '@/data/validation'
+import { validateNewResource, validateResource } from '@/data/validation'
 import { describeLink } from '@/lib/links'
 
 export function ResourceForm({
@@ -38,9 +38,10 @@ export function ResourceForm({
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    const isUpload = resource?.source === 'upload'
     const info = describeLink(url)
-    const r: NewResource = { url: url.trim(), title: title.trim() || info.label, kind, subject: subject || null, topic_id: topicId || null, description }
-    const err = validateResource(r)
+    const r: NewResource = { ...(isUpload ? {} : { url: url.trim() }), title: title.trim() || (isUpload ? resource.title : info.label), kind, subject: subject || null, topic_id: topicId || null, description }
+    const err = resource ? validateResource(r) : validateNewResource(r)
     setError(err)
     if (err) return
     if ((await onSave(r)) && !resource) {
@@ -55,9 +56,11 @@ export function ResourceForm({
 
   return (
     <form onSubmit={submit} className="space-y-3" noValidate>
-      <Field label="Link" hint="In Google Drive: right-click a file or folder → Share → Copy link.">
-        {(id) => <Input id={id} type="url" inputMode="url" placeholder="https://drive.google.com/…" value={url} onChange={(e) => changeUrl(e.target.value)} autoFocus={!resource} />}
-      </Field>
+      {resource?.source !== 'upload' && (
+        <Field label="Link" hint="In Google Drive: right-click a file or folder → Share → Copy link.">
+          {(id) => <Input id={id} type="url" inputMode="url" placeholder="https://drive.google.com/…" value={url ?? ''} onChange={(e) => changeUrl(e.target.value)} autoFocus={!resource} />}
+        </Field>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Title" hint={!title && url ? `Leave blank to use “${describeLink(url).label}”.` : undefined}>
           {(id) => <Input id={id} value={title} maxLength={200} placeholder="e.g. Kaplan Biochemistry, ch. 2" onChange={(e) => setTitle(e.target.value)} />}

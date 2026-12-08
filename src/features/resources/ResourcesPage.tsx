@@ -1,11 +1,13 @@
-import { HardDrive, Library, ListPlus, Plus, Search } from 'lucide-react'
+import { CopyCheck, HardDrive, Library, ListPlus, Plus, Search, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { Alert, Button, Card, CardBody, CardHeader, EmptyState, Input, PageHeader, Select, Spinner } from '@/components/ui'
 import { RESOURCE_KINDS, SUBJECTS } from '@/data/catalog'
-import { useMutation, useRepoQuery } from '@/data/DataProvider'
+import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { NewResource, ResourceUpdate } from '@/data/types'
 import { BulkAddForm } from './BulkAddForm'
 import { DriveImport } from './DriveImport'
+import { DuplicatesPanel } from './DuplicatesPanel'
+import { UploadForm } from './UploadForm'
 import { ResourceForm } from './ResourceForm'
 import { ResourceRow } from './ResourceRow'
 
@@ -16,7 +18,12 @@ export function ResourcesPage() {
   const update = useMutation((r, id: string, u: ResourceUpdate) => r.updateResource(id, u))
   const remove = useMutation((r, id: string) => r.deleteResource(id))
   const importMany = useMutation((r, items: NewResource[]) => r.importResources(items))
-  const [mode, setMode] = useState<'none' | 'one' | 'many' | 'drive'>('none')
+  const removeMany = useMutation(async (r, ids: string[]) => {
+    for (const id of ids) await r.deleteResource(id)
+    return true
+  })
+  const { repo } = useData()
+  const [mode, setMode] = useState<'none' | 'one' | 'many' | 'drive' | 'upload' | 'duplicates'>('none')
   const [query, setQuery] = useState('')
   const [topicFilter, setTopicFilter] = useState('')
   const [kindFilter, setKindFilter] = useState('')
@@ -41,6 +48,8 @@ export function ResourcesPage() {
         actions={
           <>
             <Button variant="secondary" onClick={() => setMode('drive')}><HardDrive className="size-4" /> Import from Drive</Button>
+            <Button variant="secondary" onClick={() => setMode('upload')}><Upload className="size-4" /> Upload</Button>
+            {all.length > 1 && <Button variant="secondary" onClick={() => setMode('duplicates')}><CopyCheck className="size-4" /> Find duplicates</Button>}
             <Button variant="secondary" onClick={() => setMode('many')}><ListPlus className="size-4" /> Add several</Button>
             <Button onClick={() => setMode('one')}><Plus className="size-4" /> Add link</Button>
           </>
@@ -48,9 +57,25 @@ export function ResourcesPage() {
       />
       {mode !== 'none' && (
         <Card className="mb-6">
-          <CardHeader title={mode === 'one' ? 'Add a resource' : mode === 'drive' ? 'Import from Google Drive' : 'Add several links'} />
+          <CardHeader title={{ one: 'Add a resource', many: 'Add several links', drive: 'Import from Google Drive', upload: 'Upload from this computer', duplicates: 'Possible duplicates' }[mode]} />
           <CardBody>
-            {mode === 'drive' ? (
+            {mode === 'duplicates' ? (
+              <>
+                <DuplicatesPanel resources={all} onClose={() => setMode('none')} onRemove={async (ids) => Boolean(await removeMany.run(ids))} />
+                {removeMany.error && <Alert tone="error" className="mt-3">{removeMany.error}</Alert>}
+              </>
+            ) : mode === 'upload' ? (
+              <UploadForm existing={all} topics={topics} available={repo.kind === 'supabase'} onClose={() => setMode('none')}
+                onUpload={async (file, meta) => {
+                  try {
+                    await repo.uploadResource(file, meta)
+                    resourcesQ.reload()
+                    return { ok: true }
+                  } catch (e) {
+                    return { ok: false, error: e instanceof Error ? e.message : 'Upload failed.' }
+                  }
+                }} />
+            ) : mode === 'drive' ? (
               <>
                 <DriveImport existing={all} onClose={() => setMode('none')} onImport={(items) => importMany.run(items)} />
                 {importMany.error && <Alert tone="error" className="mt-3">{importMany.error}</Alert>}

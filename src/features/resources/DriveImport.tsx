@@ -13,7 +13,7 @@ type Step =
   | { name: 'idle' }
   | { name: 'working'; label: string }
   | { name: 'preview'; rootName: string; items: NewResource[]; fresh: NewResource[]; folders: number; truncated: boolean }
-  | { name: 'done'; added: number; skipped: number }
+  | { name: 'done'; added: number; skipped: number; updated: number }
 
 /**
  * Lists a Google Drive folder (names, types, links; no file contents) and
@@ -27,7 +27,7 @@ export function DriveImport({
   deps = { requestDriveToken, getFolderName, listFolderTree },
 }: {
   existing: Resource[]
-  onImport(items: NewResource[]): Promise<{ added: number; skipped: number } | undefined>
+  onImport(items: NewResource[]): Promise<{ added: number; skipped: number; updated: number } | undefined>
   onClose(): void
   clientId?: string
   deps?: { requestDriveToken: typeof requestDriveToken; getFolderName: typeof getFolderName; listFolderTree: typeof listFolderTree }
@@ -69,7 +69,7 @@ export function DriveImport({
 
   async function runImport(items: NewResource[]) {
     setError(null)
-    setStep({ name: 'working', label: `Saving ${items.length} resources…` })
+    setStep({ name: 'working', label: `Saving ${items.length} file${items.length === 1 ? '' : 's'}…` })
     const result = await onImport(items)
     if (result) setStep({ name: 'done', ...result })
     else setStep({ name: 'idle' })
@@ -114,16 +114,20 @@ export function DriveImport({
           )}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button onClick={() => runImport(step.fresh)} disabled={step.fresh.length === 0}>
-              <CloudDownload className="size-4" /> Import {step.fresh.length} file{step.fresh.length === 1 ? '' : 's'}
-            </Button>
+            {step.fresh.length === 0 ? (
+              <Button onClick={() => runImport(step.items)}><CloudDownload className="size-4" /> Update file details</Button>
+            ) : (
+              <Button onClick={() => runImport(step.items)}>
+                <CloudDownload className="size-4" /> Import {step.fresh.length} file{step.fresh.length === 1 ? '' : 's'}
+              </Button>
+            )}
           </div>
         </div>
       )}
 
       {step.name === 'done' && (
         <Alert tone="success">
-          Imported {step.added} resource{step.added === 1 ? '' : 's'}{step.skipped ? ` (${step.skipped} were already there)` : ''}. Scan again any time to pick up new files.
+          Imported {step.added} resource{step.added === 1 ? '' : 's'}{step.skipped ? ` (${step.skipped} were already there${step.updated ? `, ${step.updated} got updated file details` : ''})` : ''}. Scan again any time to pick up new files.
         </Alert>
       )}
     </div>
