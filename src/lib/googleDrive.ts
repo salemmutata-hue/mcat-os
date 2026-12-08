@@ -94,6 +94,9 @@ export interface DriveFile {
   name: string
   mimeType: string
   webViewLink: string
+  /** Present for uploaded binary files (not native Google Docs). */
+  md5Checksum?: string
+  size?: number
   /** Folder names from the scanned root down to this file's folder. */
   path: string[]
 }
@@ -103,6 +106,8 @@ interface ApiFile {
   name: string
   mimeType: string
   webViewLink?: string
+  md5Checksum?: string
+  size?: string
   shortcutDetails?: { targetId: string; targetMimeType: string }
 }
 
@@ -160,7 +165,7 @@ export async function listFolderTree(
         'files',
         {
           q: `'${id}' in parents and trashed = false`,
-          fields: 'nextPageToken, files(id, name, mimeType, webViewLink, shortcutDetails)',
+          fields: 'nextPageToken, files(id, name, mimeType, webViewLink, md5Checksum, size, shortcutDetails)',
           pageSize: '1000',
           orderBy: 'folder,name',
           supportsAllDrives: 'true',
@@ -188,7 +193,16 @@ export async function listFolderTree(
             truncated = true
             continue
           }
-          files.push({ id: targetId, name: f.name, mimeType: mime, webViewLink: f.webViewLink ?? `https://drive.google.com/file/d/${targetId}/view`, path })
+          files.push({
+            id: targetId,
+            name: f.name,
+            mimeType: mime,
+            webViewLink: f.webViewLink ?? `https://drive.google.com/file/d/${targetId}/view`,
+            // Shortcuts don't carry the target's checksum or size.
+            ...(f.mimeType !== SHORTCUT_MIME && f.md5Checksum ? { md5Checksum: f.md5Checksum.toLowerCase() } : {}),
+            ...(f.mimeType !== SHORTCUT_MIME && f.size ? { size: Number(f.size) } : {}),
+            path,
+          })
         }
       }
       options.onProgress?.(files.length)

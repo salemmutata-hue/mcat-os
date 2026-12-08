@@ -168,13 +168,14 @@ export interface Mistake {
 export type NewMistake = Pick<Mistake, 'mistake_type' | 'description'> & Partial<Pick<Mistake, 'attempt_id' | 'topic_id' | 'lesson' | 'review_on' | 'status'>>
 export type MistakeUpdate = Partial<Pick<Mistake, 'mistake_type' | 'description' | 'topic_id' | 'lesson' | 'review_on' | 'status'>>
 
-/** Mirrors `resources`. A link to one of the user's own study materials (Drive, YouTube, web). */
+/** Mirrors `resources`. One of the user's own study materials: a link (Drive, YouTube, web) or an uploaded file. */
 export interface Resource {
   id: string
   user_id: string
   topic_id: string | null
   title: string
-  url: string
+  /** Web link. Null for uploaded files, which use `storage_path` instead. */
+  url: string | null
   kind: ResourceKind
   description: string | null
   favorite: boolean
@@ -187,12 +188,19 @@ export interface Resource {
   folder_path: string | null
   mime_type: string | null
   subject: SubjectId | null
+  /** Path in the private `resources` Storage bucket, for uploaded files. */
+  storage_path: string | null
+  size_bytes: number | null
+  /** File fingerprint for duplicate detection: 'md5:<hex>' (Drive) or 'sha256:<hex>' (upload). */
+  checksum: string | null
   created_at: string
   updated_at: string
 }
 
-export type ResourceSource = 'manual' | 'google_drive'
+export type ResourceSource = 'manual' | 'google_drive' | 'upload'
 
-export type NewResource = Pick<Resource, 'title' | 'url'> &
-  Partial<Pick<Resource, 'topic_id' | 'kind' | 'description' | 'favorite' | 'source' | 'external_id' | 'folder_path' | 'mime_type' | 'subject'>>
+export type NewResource = Pick<Resource, 'title'> &
+  Partial<Pick<Resource, 'url' | 'topic_id' | 'kind' | 'description' | 'favorite' | 'source' | 'external_id' | 'folder_path' | 'mime_type' | 'subject' | 'storage_path' | 'size_bytes' | 'checksum'>>
+/** Details of a file chosen for upload, without the file itself. */
+export type UploadMeta = Partial<Pick<Resource, 'title' | 'kind' | 'subject' | 'topic_id' | 'description'>>
 export type ResourceUpdate = Partial<Pick<Resource, 'title' | 'url' | 'topic_id' | 'kind' | 'description' | 'favorite' | 'last_opened_at' | 'subject'>>

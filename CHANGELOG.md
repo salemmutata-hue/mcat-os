@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Find duplicates: groups resources that are the same file (Drive
+  fingerprint or upload fingerprint), the same link saved twice, the same name
+  and size, or similar names; keep one and remove the extra copies from the
+  library (Drive files are never touched). Re-scanning Drive fills in
+  fingerprints and sizes for files imported earlier.
+- Upload from this computer: files go to a private Supabase Storage bucket
+  (only the owner can read them, opened via 1-hour signed links), up to 50 MB
+  each; duplicates are skipped and type/subject are suggested from the name.
+- Migration `20261208000700_resource_uploads_duplicates.sql` (safe to re-run).
 - Import from Google Drive: paste a Drive folder link, sign in with Google
   (read-only), and every file in the folder tree (subfolders and shortcuts
   included) is listed with a suggested type and subject from its file and

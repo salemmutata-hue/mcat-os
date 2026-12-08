@@ -211,6 +211,37 @@ do $$ declare a_topic uuid; n int; begin
   end;
 end $$;
 
+-- ---- Uploads and storage ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+insert into storage.objects (bucket_id, name) values ('resources', '11111111-1111-1111-1111-111111111111/abc/Kaplan Bio.pdf');
+insert into public.resources (title, source, storage_path, size_bytes, checksum)
+  values ('Kaplan Bio', 'upload', '11111111-1111-1111-1111-111111111111/abc/Kaplan Bio.pdf', 1234, 'sha256:' || repeat('a', 64));
+do $$ begin
+  assert (select count(*) from storage.objects) = 1, 'A sees own file';
+  begin
+    insert into storage.objects (bucket_id, name) values ('resources', '22222222-2222-2222-2222-222222222222/x/evil.pdf');
+    raise exception 'expected storage policy to block another user''s folder';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.resources (title, source) values ('nowhere', 'upload');
+    raise exception 'expected location check';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.resources (title, url, checksum) values ('bad', 'https://x.org', 'crc:1');
+    raise exception 'expected checksum check';
+  exception when check_violation then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare n int; begin
+  assert (select count(*) from storage.objects) = 0, 'B cannot see A''s files';
+  delete from storage.objects;
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot delete A''s files';
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;

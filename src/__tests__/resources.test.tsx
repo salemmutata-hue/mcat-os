@@ -182,7 +182,7 @@ describe('Google Drive import', () => {
 
     const saved = await repo.listResources()
     expect(saved.find((r) => r.external_id === 'a')).toMatchObject({ kind: 'textbook', subject: 'biology', source: 'google_drive', folder_path: 'MCAT / Biology' })
-    expect(await repo.importResources([{ title: 'x', url: 'https://drive.google.com/file/d/a/view', source: 'google_drive', external_id: 'a' }])).toEqual({ added: 0, skipped: 1 })
+    expect(await repo.importResources([{ title: 'x', url: 'https://drive.google.com/file/d/a/view', source: 'google_drive', external_id: 'a' }])).toEqual({ added: 0, skipped: 1, updated: 0 })
   })
 
   it('says honestly when Google sign-in is not set up', async () => {

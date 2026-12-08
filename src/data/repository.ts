@@ -1,6 +1,7 @@
 import type {
   NewResource,
   Resource,
+  UploadMeta,
   ResourceUpdate,
   Mistake,
   MistakeUpdate,
@@ -75,7 +76,11 @@ export interface Repository {
    * Adds imported resources, skipping any whose (source, external_id) already
    * exists for this user. Existing rows are left as the user edited them.
    */
-  importResources(items: NewResource[]): Promise<{ added: number; skipped: number }>
+  importResources(items: NewResource[]): Promise<{ added: number; skipped: number; updated: number }>
+  /** Uploads a file to private storage and creates its resource. */
+  uploadResource(file: File, meta: UploadMeta & { checksum?: string | null }): Promise<Resource>
+  /** A link that opens the resource: its URL, or a short-lived private link for uploads. */
+  openResourceUrl(resource: Resource): Promise<string>
 
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
@@ -191,7 +196,7 @@ export function resourceDefaults(r: NewResource) {
   return {
     topic_id: r.topic_id ?? null,
     title: r.title.trim(),
-    url: r.url.trim(),
+    url: r.url?.trim() || null,
     kind: r.kind ?? 'other',
     description: r.description?.trim() || null,
     favorite: r.favorite ?? false,
@@ -200,13 +205,16 @@ export function resourceDefaults(r: NewResource) {
     folder_path: r.folder_path?.trim() || null,
     mime_type: r.mime_type ?? null,
     subject: r.subject ?? null,
+    storage_path: r.storage_path ?? null,
+    size_bytes: r.size_bytes ?? null,
+    checksum: r.checksum ?? null,
   }
 }
 
-export function trimResourceUpdate<T extends { title?: string; url?: string; description?: string | null }>(u: T): T {
+export function trimResourceUpdate<T extends { title?: string; url?: string | null; description?: string | null }>(u: T): T {
   const c = { ...u }
   if (c.title !== undefined) c.title = c.title.trim()
-  if (c.url !== undefined) c.url = c.url.trim()
+  if (c.url != null) c.url = c.url.trim()
   if (c.description !== undefined) c.description = c.description?.trim() || null
   return c
 }
@@ -215,3 +223,21 @@ export function trimResourceUpdate<T extends { title?: string; url?: string; des
 export function compareResources(a: Resource, b: Resource): number {
   return Number(b.favorite) - Number(a.favorite) || b.created_at.localeCompare(a.created_at)
 }
+
+/** File details worth refreshing when a Drive file is scanned again. */
+export function driveBackfill(existing: Resource, item: NewResource): Partial<Resource> | null {
+  const patch: Partial<Resource> = {}
+  if (item.checksum && existing.checksum !== item.checksum) patch.checksum = item.checksum
+  if (item.size_bytes != null && existing.size_bytes !== item.size_bytes) patch.size_bytes = item.size_bytes
+  if (item.mime_type && existing.mime_type !== item.mime_type) patch.mime_type = item.mime_type
+  if (item.folder_path && existing.folder_path !== item.folder_path) patch.folder_path = item.folder_path
+  return Object.keys(patch).length ? patch : null
+}
+
+/** Storage path for an upload: "<user id>/<random id>/<safe file name>". */
+export function uploadPath(userId: string, id: string, fileName: string): string {
+  const safe = fileName.normalize('NFKD').replace(/[^\w.\- ]+/g, '').replace(/\s+/g, ' ').replace(/^[.\s]+/, '').trim().slice(-150) || 'file'
+  return `${userId}/${id}/${safe}`
+}
+
+export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024

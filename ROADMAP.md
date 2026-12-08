@@ -33,7 +33,8 @@ reorder; topic workspace pages; personal notes linked to topics.
 ## Phase 3 — Resource library
 Done: links library (Drive/YouTube/web links with type, topic, notes,
 favorites, search, bulk paste) and a Resources section in topic workspaces;
-Google Drive folder import with suggested type/subject (needs Client ID).
+Google Drive folder import with suggested type/subject; duplicate finder;
+uploads to private storage (50 MB per file on the free plan).
 Next (Gemini, paid, $5/month cap): extract PDF text, tag chapters to AAMC
 categories with real page references; then original AAMC-style question sets
 from the user's resources (Phase 5) and AI practice full-lengths with raw

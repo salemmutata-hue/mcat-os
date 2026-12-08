@@ -1,7 +1,7 @@
 import { newId } from '@/lib/id'
-import { attemptDefaults, compareResources, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
+import { attemptDefaults, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
 import type { Mistake, Note, Resource, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateAttempt, validateMistake, validateNote, validateProfile, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import { validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -66,7 +66,7 @@ export class LocalRepository implements Repository {
       db.tasks = db.tasks.map((t) => ({ ...t, topic_id: t.topic_id ?? null }))
       db.sessions = db.sessions.map((s) => ({ ...s, topic_id: s.topic_id ?? null }))
       // Resources saved before Drive import existed lack these fields.
-      db.resources = db.resources.map((r) => ({ ...r, source: r.source ?? 'manual', external_id: r.external_id ?? null, folder_path: r.folder_path ?? null, mime_type: r.mime_type ?? null, subject: r.subject ?? null }))
+      db.resources = db.resources.map((r) => ({ ...r, source: r.source ?? 'manual', external_id: r.external_id ?? null, folder_path: r.folder_path ?? null, mime_type: r.mime_type ?? null, subject: r.subject ?? null, storage_path: r.storage_path ?? null, size_bytes: r.size_bytes ?? null, checksum: r.checksum ?? null }))
       return db
     } catch (cause) {
       throw new RepositoryError('Local data is unreadable. Export may be needed before resetting.', { cause })
@@ -330,7 +330,7 @@ export class LocalRepository implements Repository {
   }
 
   async createResource(resource: Parameters<Repository['createResource']>[0]) {
-    const err = validateResource(resource)
+    const err = validateNewResource(resource)
     if (err) throw new RepositoryError(err)
     const db = this.read()
     const t = now()
@@ -353,22 +353,41 @@ export class LocalRepository implements Repository {
 
   async importResources(items: Parameters<Repository['importResources']>[0]) {
     for (const r of items) {
-      const err = validateResource(r)
+      const err = validateNewResource(r)
       if (err) throw new RepositoryError(`${r.title}: ${err}`)
     }
     const db = this.read()
-    const seen = new Set(db.resources.filter((r) => r.external_id).map((r) => `${r.source}:${r.external_id}`))
+    const byKey = new Map(db.resources.filter((r) => r.external_id).map((r) => [`${r.source}:${r.external_id}`, r]))
     const t = now()
     let added = 0
+    let updated = 0
     for (const r of items) {
       const key = r.external_id ? `${r.source ?? 'manual'}:${r.external_id}` : null
-      if (key && seen.has(key)) continue
-      if (key) seen.add(key)
-      db.resources.push({ id: newId(), user_id: LOCAL_USER_ID, ...resourceDefaults(r), last_opened_at: null, created_at: t, updated_at: t })
+      const existing = key ? byKey.get(key) : undefined
+      if (existing) {
+        const patch = driveBackfill(existing, r)
+        if (patch) {
+          Object.assign(existing, patch, { updated_at: t })
+          updated++
+        }
+        continue
+      }
+      const row: Resource = { id: newId(), user_id: LOCAL_USER_ID, ...resourceDefaults(r), last_opened_at: null, created_at: t, updated_at: t }
+      db.resources.push(row)
+      if (key) byKey.set(key, row)
       added++
     }
     this.write(db)
-    return { added, skipped: items.length - added }
+    return { added, skipped: items.length - added, updated }
+  }
+
+  async uploadResource(_file: File, _meta: Parameters<Repository['uploadResource']>[1]): Promise<Resource> {
+    throw new RepositoryError('Uploading files needs the synced version of MCAT OS (signed in with Supabase). In local mode, keep files in Google Drive and import them from there.')
+  }
+
+  async openResourceUrl(resource: Resource) {
+    if (!resource.url) throw new RepositoryError('This file is stored in the synced version and cannot be opened in local mode.')
+    return resource.url
   }
 
   async deleteResource(id: string) {
