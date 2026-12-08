@@ -2,8 +2,8 @@ import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareTasks } from './localRepository'
-import { attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, cleanSections, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { AiUsage, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, cleanSections, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
+import type { AiUsage, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
 import { validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
@@ -399,23 +399,29 @@ export class SupabaseRepository implements Repository {
   }
 
   async tagSections(sections: Parameters<Repository['tagSections']>[0]) {
-    const { data, error } = await this.sb.functions.invoke('ai', { body: { action: 'tag_sections', sections } })
+    return (await this.invokeAi({ action: 'tag_sections', sections })) as TagResult
+  }
+
+  /** Calls the `ai` Edge Function, turning its error answers into plain messages and limit errors. */
+  private async invokeAi(body: Record<string, unknown>): Promise<unknown> {
+    const { data, error } = await this.sb.functions.invoke('ai', { body })
     if (error) {
       let message = error.message
-      let body: { error?: string; code?: string; retry_after_s?: number } | undefined
+      let payload: { error?: string; code?: string; retry_after_s?: number } | undefined
       try {
-        body = await (error as { context?: Response }).context?.json()
-        if (body?.error) message = body.error
+        payload = await (error as { context?: Response }).context?.json()
+        if (payload?.error) message = payload.error
       } catch {
         /* keep the generic message */
       }
-      if (body?.code === 'daily_limit') throw new AiLimitError(message, 'day')
-      if (body?.code === 'busy') throw new AiLimitError(message, 'busy', typeof body.retry_after_s === 'number' ? body.retry_after_s : null)
-      if (body?.code === 'rate_limit') throw new AiLimitError(message, 'minute', typeof body.retry_after_s === 'number' ? body.retry_after_s : null)
+      const retry = typeof payload?.retry_after_s === 'number' ? payload.retry_after_s : null
+      if (payload?.code === 'daily_limit') throw new AiLimitError(message, 'day')
+      if (payload?.code === 'busy') throw new AiLimitError(message, 'busy', retry)
+      if (payload?.code === 'rate_limit') throw new AiLimitError(message, 'minute', retry)
       if (/not found|404|Failed to send/i.test(message)) message = 'The AI function is not deployed yet (Supabase → Edge Functions → "ai"). ' + message
       throw new RepositoryError(message, { cause: error })
     }
-    return data as TagResult
+    return data
   }
 
   async listAiUsage(filter?: Parameters<Repository['listAiUsage']>[0]) {
@@ -437,8 +443,67 @@ export class SupabaseRepository implements Repository {
     if (error) throw wrap(error, 'delete the resource')
   }
 
+  async getPageRange(resourceId: string, start: number, end: number) {
+    const { data, error } = await this.sb.from('resource_pages').select('page, text').eq('resource_id', resourceId).gte('page', start).lte('page', end).order('page')
+    if (error) throw wrap(error, 'load the saved text')
+    return data as { page: number; text: string }[]
+  }
+
+  async listPracticeSets() {
+    const { data, error } = await this.sb.from('practice_sets').select('*').order('created_at', { ascending: false })
+    if (error) throw wrap(error, 'load practice sets')
+    return data as PracticeSet[]
+  }
+
+  async listPracticeQuestions(setId: string) {
+    const { data, error } = await this.sb.from('practice_questions').select('*').eq('set_id', setId).order('position')
+    if (error) throw wrap(error, 'load the questions')
+    return data as PracticeQuestion[]
+  }
+
+  async createPracticeSet(set: Parameters<Repository['createPracticeSet']>[0], questions: Parameters<Repository['createPracticeSet']>[1]) {
+    const err = validatePracticeSet(set, questions)
+    if (err) throw new RepositoryError(err)
+    const { data, error } = await this.sb
+      .from('practice_sets')
+      .insert({ title: set.title.trim(), category_codes: set.category_codes ?? [], model: set.model ?? null, user_id: this.userId })
+      .select()
+      .single()
+    if (error) throw wrap(error, 'save the practice set')
+    const row = data as PracticeSet
+    const { error: qError } = await this.sb.from('practice_questions').insert(questions.map((q, i) => ({ ...q, set_id: row.id, position: i + 1, user_id: this.userId })))
+    if (qError) {
+      await this.sb.from('practice_sets').delete().eq('id', row.id)
+      throw wrap(qError, 'save the questions')
+    }
+    return row
+  }
+
+  async updatePracticeSet(id: string, update: Parameters<Repository['updatePracticeSet']>[1]) {
+    const { data, error } = await this.sb.from('practice_sets').update(update).eq('id', id).select().single()
+    if (error) throw wrap(error, 'update the practice set')
+    return data as PracticeSet
+  }
+
+  async deletePracticeSet(id: string) {
+    const { error } = await this.sb.from('practice_sets').delete().eq('id', id)
+    if (error) throw wrap(error, 'delete the practice set')
+  }
+
+  async answerPracticeQuestion(id: string, answer: Parameters<Repository['answerPracticeQuestion']>[1]) {
+    const { data, error } = await this.sb.from('practice_questions').update(answer).eq('id', id).select().single()
+    if (error) throw wrap(error, 'save your answer')
+    return data as PracticeQuestion
+  }
+
+  async generateQuestions(request: Parameters<Repository['generateQuestions']>[0]) {
+    return (await this.invokeAi({ action: 'generate_questions', ...request })) as GenerateResult
+  }
+
   async exportAll() {
-    const [profile, tasks, sessions, topics, notes, attempts, mistakes, resources] = await Promise.all([
+    const { data: practiceQuestions, error: pqError } = await this.sb.from('practice_questions').select('*').order('created_at')
+    if (pqError) throw wrap(pqError, 'export practice questions')
+    const [profile, tasks, sessions, topics, notes, attempts, mistakes, resources, practiceSets] = await Promise.all([
       this.getProfile(),
       this.listTasks(),
       this.listSessions(),
@@ -447,8 +512,9 @@ export class SupabaseRepository implements Repository {
       this.listAttempts(),
       this.listMistakes(),
       this.listResources(),
+      this.listPracticeSets(),
     ])
-    return { profile, tasks, sessions, topics, notes, attempts, mistakes, resources }
+    return { profile, tasks, sessions, topics, notes, attempts, mistakes, resources, practice_sets: practiceSets, practice_questions: practiceQuestions as PracticeQuestion[] }
   }
 }
 

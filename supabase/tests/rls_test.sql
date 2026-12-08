@@ -283,6 +283,46 @@ do $$ declare a_res uuid; n int; begin
   end;
 end $$;
 
+-- ---- Practice sets ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+insert into public.practice_sets (title, category_codes, model) values ('Enzymes set', '{1A}', 'gemini-3.5-flash-lite');
+insert into public.practice_questions (set_id, position, question_type, passage_title, passage, stem, options, answer, explanation, skill, category_codes, resource_id, cited_pages)
+  select s.id, 1, 'passage', 'Kinetics', 'A study…', 'Which change lowers Km?', '{a,b,c,d}', 2, 'Because…', 2, '{1A}', r.id, '{1}'
+  from public.practice_sets s, public.resources r where s.title = 'Enzymes set' and r.title = 'Kaplan Bio';
+do $$ begin
+  assert (select count(*) from public.practice_questions) = 1, 'A sees own practice question';
+  update public.practice_questions set selected = 2, is_correct = true, confidence = 'mostly', answered_at = now();
+  begin
+    update public.practice_questions set selected = 1, is_correct = true;
+    raise exception 'expected answer consistency check';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.practice_questions (set_id, position, question_type, stem, options, answer, explanation)
+      select id, 2, 'discrete', 'Q', '{a,b,c}', 0, 'x' from public.practice_sets;
+    raise exception 'expected four options check';
+  exception when check_violation then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare a_set uuid; n int; begin
+  assert (select count(*) from public.practice_sets) = 0, 'B cannot read A''s practice sets';
+  assert (select count(*) from public.practice_questions) = 0, 'B cannot read A''s practice questions';
+  delete from public.practice_sets;
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot delete A''s practice sets';
+  reset role;
+  select id into a_set from public.practice_sets limit 1;
+  set role authenticated;
+  begin
+    insert into public.practice_questions (set_id, position, question_type, stem, options, answer, explanation)
+      values (a_set, 9, 'discrete', 'Q', '{a,b,c,d}', 0, 'x');
+    raise exception 'expected ownership error';
+  exception when raise_exception then
+    if sqlerrm not like '%does not belong%' then raise; end if;
+  end;
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -308,6 +348,8 @@ do $$ begin
   assert (select count(*) from public.resources) = 0, 'resources cascade on user delete';
   assert (select count(*) from public.resource_pages) = 0, 'pages cascade on user delete';
   assert (select count(*) from public.resource_sections) = 0, 'sections cascade on user delete';
+  assert (select count(*) from public.practice_sets) = 0, 'practice sets cascade on user delete';
+  assert (select count(*) from public.practice_questions) = 0, 'practice questions cascade on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

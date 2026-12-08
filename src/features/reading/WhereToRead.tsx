@@ -49,6 +49,11 @@ export function WhereToRead({ codes }: { codes: string[] }) {
             ))}
           </ul>
         )}
+        {resources.length > 0 && (
+          <Link to={`/practice?codes=${encodeURIComponent(codes.join(','))}`} className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
+            Practice questions on this topic →
+          </Link>
+        )}
       </CardBody>
     </Card>
   )

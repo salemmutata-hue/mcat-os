@@ -36,9 +36,9 @@ favorites, search, bulk paste) and a Resources section in topic workspaces;
 Google Drive folder import with suggested type/subject; duplicate finder;
 uploads to private storage (50 MB per file on the free plan).
 Built (Gemini, paid, $5/month cap): extract PDF text, tag chapters to AAMC
-categories with real page references ("Where to read"). Next: original AAMC-style question sets
-from the user's resources (Phase 5) and AI practice full-lengths with raw
-percent only (Phase 8). Never copy third-party question banks such as UWorld.
+categories with real page references ("Where to read"); original AAMC-style
+practice sets from the user's textbooks with page citations (tutor mode).
+Next: timed mode and AI practice full-lengths with raw percent only (Phase 8). Never copy third-party question banks such as UWorld.
 Remaining:
 Supabase Storage (private bucket), uploads with metadata (title, edition,
 chapter, pages), tags and topic links, search/filter/favorites/recents,

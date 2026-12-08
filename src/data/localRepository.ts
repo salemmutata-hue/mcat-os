@@ -1,7 +1,7 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
-import { attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
-import type { Mistake, Note, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
+import type { Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
 import { validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
@@ -23,6 +23,8 @@ interface LocalDb {
   mistakes: Mistake[]
   resources: Resource[]
   sections: ResourceSection[]
+  practiceSets: PracticeSet[]
+  practiceQuestions: PracticeQuestion[]
 }
 
 function now() {
@@ -50,6 +52,8 @@ function emptyDb(): LocalDb {
     mistakes: [],
     resources: [],
     sections: [],
+    practiceSets: [],
+    practiceQuestions: [],
   }
 }
 
@@ -441,9 +445,64 @@ export class LocalRepository implements Repository {
     return []
   }
 
+  async getPageRange(_resourceId: string, _start: number, _end: number): Promise<{ page: number; text: string }[]> {
+    return []
+  }
+
+  async listPracticeSets() {
+    return [...this.read().practiceSets].sort((a, b) => b.created_at.localeCompare(a.created_at))
+  }
+
+  async listPracticeQuestions(setId: string) {
+    return this.read().practiceQuestions.filter((q) => q.set_id === setId).sort((a, b) => a.position - b.position)
+  }
+
+  async createPracticeSet(set: Parameters<Repository['createPracticeSet']>[0], questions: Parameters<Repository['createPracticeSet']>[1]) {
+    const err = validatePracticeSet(set, questions)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const t = now()
+    const row: PracticeSet = { id: newId(), user_id: LOCAL_USER_ID, title: set.title.trim(), category_codes: set.category_codes ?? [], status: 'in_progress', model: set.model ?? null, created_at: t, updated_at: t, completed_at: null }
+    db.practiceSets.push(row)
+    questions.forEach((q, i) =>
+      db.practiceQuestions.push({ ...q, id: newId(), user_id: LOCAL_USER_ID, set_id: row.id, position: i + 1, selected: null, confidence: null, is_correct: null, time_seconds: null, attempt_id: null, answered_at: null, created_at: t }),
+    )
+    this.write(db)
+    return row
+  }
+
+  async updatePracticeSet(id: string, update: Parameters<Repository['updatePracticeSet']>[1]) {
+    const db = this.read()
+    const row = db.practiceSets.find((s) => s.id === id)
+    if (!row) throw new RepositoryError('Practice set not found.')
+    Object.assign(row, update, { updated_at: now() })
+    this.write(db)
+    return row
+  }
+
+  async deletePracticeSet(id: string) {
+    const db = this.read()
+    db.practiceSets = db.practiceSets.filter((s) => s.id !== id)
+    db.practiceQuestions = db.practiceQuestions.filter((q) => q.set_id !== id)
+    this.write(db)
+  }
+
+  async answerPracticeQuestion(id: string, answer: Parameters<Repository['answerPracticeQuestion']>[1]) {
+    const db = this.read()
+    const row = db.practiceQuestions.find((q) => q.id === id)
+    if (!row) throw new RepositoryError('Question not found.')
+    Object.assign(row, answer)
+    this.write(db)
+    return row
+  }
+
+  async generateQuestions(_request: Parameters<Repository['generateQuestions']>[0]): Promise<Awaited<ReturnType<Repository['generateQuestions']>>> {
+    throw new RepositoryError('Writing questions with AI needs the synced version of MCAT OS (signed in with Supabase).')
+  }
+
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions }
   }
 }
 

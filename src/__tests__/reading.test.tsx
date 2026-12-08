@@ -58,7 +58,8 @@ describe('sections', () => {
   })
 
   it('keeps the edge function category list identical to the curriculum', () => {
-    const fnCodes = [...aiFunction.matchAll(/\['(\w+)', '([^']+)'\]/g)].map((m) => [m[1], m[2]])
+    const categoryBlock = aiFunction.slice(aiFunction.indexOf('const CATEGORIES'), aiFunction.indexOf('const CODES'))
+    const fnCodes = [...categoryBlock.matchAll(/\['(\w+)', '([^']+)'\]/g)].map((m) => [m[1], m[2]])
     expect(fnCodes).toEqual(CONTENT_CATEGORIES.map((c) => [c.code, c.title]))
     expect(aiFunction).not.toMatch(/AIza[0-9A-Za-z_-]{20,}/) // no key in the code
   })
