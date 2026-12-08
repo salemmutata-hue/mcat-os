@@ -11,4 +11,8 @@ for f in supabase/migrations/*.sql; do
   echo "Applying $f"
   psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f"
 done
+# The newest migration must be safe to re-run (Salem pastes it into the SQL editor).
+newest=$(ls supabase/migrations/*.sql | tail -n 1)
+echo "Re-applying $newest to check it is re-runnable"
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$newest"
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f supabase/tests/rls_test.sql

@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Resource Library (`/library`): save links to your own study materials
+  (Google Drive files and folders, Google Docs/Slides, YouTube, any web page),
+  with type, topic, notes and favorites; search and filter by topic or type;
+  "Add several" pastes many links at once. Topic workspaces get a Resources
+  section. Only the link is stored; no Google sign-in is needed yet.
+- Migration `20261208000500_resources.sql` (safe to re-run) with RLS tests;
+  `scripts/test-db.sh` now re-applies the newest migration to prove it is re-runnable.
 - Question Bank: log any practice question with result, answers, confidence,
   changed answer, time and reflection; summary of accuracy and of answers that
   were correct *with confidence* (guessed correct answers don't count as mastery).

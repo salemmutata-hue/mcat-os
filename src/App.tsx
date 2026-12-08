@@ -11,6 +11,7 @@ import { NotFound } from '@/features/modules/NotFound'
 import { NotesPage } from '@/features/notes/NotesPage'
 import { MistakeNotebookPage } from '@/features/practice/MistakeNotebookPage'
 import { QuestionBankPage } from '@/features/practice/QuestionBankPage'
+import { ResourcesPage } from '@/features/resources/ResourcesPage'
 import { PlannerPage } from '@/features/planner/PlannerPage'
 import { StudyLogPage } from '@/features/sessions/StudyLogPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
@@ -26,6 +27,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/notes': <NotesPage />,
   '/questions': <QuestionBankPage />,
   '/mistakes': <MistakeNotebookPage />,
+  '/library': <ResourcesPage />,
 }
 
 export function AppRoutes() {

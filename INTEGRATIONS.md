@@ -8,7 +8,8 @@ Status of each external service and how to set it up. The app's
 | GitHub (private repo `salemmutata-hue/mcat-os`) | Active | Free |
 | Supabase (project `pkkcfuwcrmcmgwsejsrv`) | Project created; migration must be run (see below) | Free tier |
 | Hosting (Vercel, https://mcat-os.vercel.app) | Active, deploys from `main` | Free (Hobby) |
-| Google Calendar, Google Drive, YouTube | Planned | Free APIs |
+| Google Drive | Links only (paste in Resource Library); Google sign-in planned | Free |
+| Google Calendar, YouTube | Planned | Free APIs |
 | OpenAI API | Planned — needs Salem's approval (paid, usage-based) | Paid |
 | Speech-to-text / text-to-speech | Planned — needs approval if paid | TBD |
 | Anki / AnkiConnect | Planned | Free |
@@ -53,6 +54,19 @@ Cloudflare Pages, Netlify or Vercel, connected to the GitHub repo so every
 push to `main` deploys automatically. Settings: build command `npm run build`,
 output directory `dist`, environment variables as above, and a rewrite of all
 paths to `/index.html` (single-page app).
+
+## Google Drive
+**Now (no setup):** in Google Drive, right-click a file or folder → Share →
+Copy link, then paste it in **Resource Library → Add link** (or "Add several"
+for many). The app stores only the link and your title/notes. Opening a link
+uses your normal Google login in the browser, and Drive sharing settings are
+not changed.
+
+**Later (needs Salem):** a "Choose from Drive" button using Google's Picker
+with read-only access to files you pick (`drive.file` scope). This requires a
+free Google Cloud project with an OAuth client and consent screen, which Salem
+must create while signed in. Reading file contents (for search and the AI
+tutor) comes with uploads in Phase 3/7.
 
 ## Future integrations
 Each will be documented here when built, with: what it does, what access it

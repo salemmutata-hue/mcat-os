@@ -31,6 +31,9 @@ Sections, disciplines, topics, subtopics, concepts (many-to-many); edit, merge,
 reorder; topic workspace pages; personal notes linked to topics.
 
 ## Phase 3 — Resource library
+Done: links library (Drive/YouTube/web links with type, topic, notes,
+favorites, search, bulk paste) and a Resources section in topic workspaces.
+Remaining:
 Supabase Storage (private bucket), uploads with metadata (title, edition,
 chapter, pages), tags and topic links, search/filter/favorites/recents,
 previews, duplicate detection, video library with preferred creators.

@@ -48,6 +48,11 @@ other coding agent working in this repository. Follow it exactly.
   been applied; write a new one. Every new table needs RLS enabled,
   explicit `grant`s to `authenticated` (Supabase does not add them), per-user policies, plus tests in `supabase/tests/rls_test.sql`. Update
   `DATABASE.md` and `src/data/types.ts` in the same change.
+- **Migrations must be safe to re-run**, because Salem pastes them into the
+  Supabase SQL editor by hand: `create table/index if not exists`,
+  `drop policy if exists` before `create policy`, `drop trigger if exists`
+  before `create trigger`, `create or replace function`. `scripts/test-db.sh`
+  applies the newest migration twice to check this.
 - Reuse components from `src/components/ui` and the design tokens in
   `src/index.css` (`bg-surface`, `text-muted`, `border-line`, `bg-primary`,
   `text-accent`…). Do not hard-code hex colours in components. Every screen

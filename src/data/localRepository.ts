@@ -1,7 +1,7 @@
 import { newId } from '@/lib/id'
-import { attemptDefaults, compareTopics, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
-import type { Mistake, Note, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateAttempt, validateMistake, validateNote, validateProfile, validateSession, validateTask, validateTopic } from './validation'
+import { attemptDefaults, compareResources, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
+import type { Mistake, Note, Resource, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateAttempt, validateMistake, validateNote, validateProfile, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -19,6 +19,7 @@ interface LocalDb {
   notes: Note[]
   attempts: QuestionAttempt[]
   mistakes: Mistake[]
+  resources: Resource[]
 }
 
 function now() {
@@ -44,6 +45,7 @@ function emptyDb(): LocalDb {
     notes: [],
     attempts: [],
     mistakes: [],
+    resources: [],
   }
 }
 
@@ -213,6 +215,7 @@ export class LocalRepository implements Repository {
     db.mistakes = db.mistakes.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
     db.tasks = db.tasks.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
     db.sessions = db.sessions.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
+    db.resources = db.resources.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
     this.write(db)
   }
 
@@ -318,9 +321,43 @@ export class LocalRepository implements Repository {
     this.write(db)
   }
 
+  async listResources(filter?: { topicId?: string }) {
+    return this.read()
+      .resources.filter((r) => !filter?.topicId || r.topic_id === filter.topicId)
+      .sort(compareResources)
+  }
+
+  async createResource(resource: Parameters<Repository['createResource']>[0]) {
+    const err = validateResource(resource)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const t = now()
+    const row: Resource = { id: newId(), user_id: LOCAL_USER_ID, ...resourceDefaults(resource), last_opened_at: null, created_at: t, updated_at: t }
+    db.resources.push(row)
+    this.write(db)
+    return row
+  }
+
+  async updateResource(id: string, update: Parameters<Repository['updateResource']>[1]) {
+    const err = validateResource(update)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const idx = db.resources.findIndex((r) => r.id === id)
+    if (idx < 0) throw new RepositoryError('Resource not found.')
+    db.resources[idx] = { ...db.resources[idx], ...trimResourceUpdate(update), updated_at: now() }
+    this.write(db)
+    return db.resources[idx]
+  }
+
+  async deleteResource(id: string) {
+    const db = this.read()
+    db.resources = db.resources.filter((r) => r.id !== id)
+    this.write(db)
+  }
+
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources }
   }
 }
 
