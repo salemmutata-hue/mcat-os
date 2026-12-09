@@ -5,6 +5,16 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Subjects & Topics shows what your library covers for each AAMC area:
+  practice questions from your files, reading sources and pages, and a
+  "Covered / Needs more / Nothing yet" flag. A "Show" dropdown filters the
+  outline to the areas that need more. Each area links to its reading,
+  "Practise N questions from your files" (Question Bank with that topic
+  picked) and "Make new questions from your reading".
+- "Add topics from my library" creates one topic per area that has
+  material, after you review the list; each opens its workspace.
+### Fixed
+- Reading more than 1,000 tagged sections from Supabase (it was cut off).
 - Question reader fixes from the real NextStep QBook text (now about 1,970 of
   2,001 questions found, all but a handful answered): wrapped choices that
   continue with a capital letter or a second sentence, arrows lost as " ! ",
