@@ -153,7 +153,7 @@ export function validateNoteResource(l: { canvas_note_id?: string | null; note_i
   return null
 }
 
-const ITEM_KINDS = new Set(['question', 'answer', 'explain', 'study_guide', 'mind_map', 'audio_script'])
+const ITEM_KINDS = new Set(['question', 'answer', 'explain', 'study_guide', 'mind_map', 'audio_script', 'activity'])
 
 export function validateNotebookItem(i: NewNotebookItem): string | null {
   if (!ITEM_KINDS.has(i.kind)) return 'Unknown kind of notebook entry.'

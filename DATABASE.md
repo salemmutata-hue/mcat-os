@@ -215,6 +215,7 @@ Library and topic pages list the notes linked to each resource.
 | `20261208001000_question_files.sql` | bank_questions; resources bank status; practice_sets.origin; practice_questions.bank_question_id |
 | `20261209001100_notebooks.sql` | notebooks, notebook_sources, notebook_items, search_pages() |
 | `20261209001200_canvas_notes.sql` | canvas_notes (handwritten notes) |
+| `20261209001400_notebook_activities.sql` | notebook_items.kind allows 'activity' (games) |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 

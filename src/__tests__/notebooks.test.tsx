@@ -30,6 +30,17 @@ class FakeRepo extends LocalRepository {
     super()
     ;(this as { kind: string }).kind = 'supabase'
   }
+  spoken: string[][] = []
+  saved: Blob[] = []
+  override async speakLines(lines: { speaker: 'A' | 'B'; text: string }[]) {
+    this.spoken.push(lines.map((l) => l.text))
+    // 0.5 s of silence per line at 16 kHz (16-bit).
+    return { model: 'gemini-3.8-flash-tts', audio: btoa('\0'.repeat(16000 * lines.length)), sample_rate: 16000, seconds: lines.length / 2 }
+  }
+  override async saveLessonAudio(_nb: string, itemId: string, wav: Blob) {
+    this.saved.push(wav)
+    return `storage:u/audio/${itemId}.wav`
+  }
   override async getPageRange(_id: string, start: number, end: number) {
     return Array.from({ length: end - start + 1 }, (_, i) => start + i).filter((p) => PAGES[p]).map((page) => ({ page, text: PAGES[page] }))
   }
@@ -325,5 +336,27 @@ describe('mind maps', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+
+  it('records an audio lesson with expressive voices once, after a price check, and plays the recording', async () => {
+    const repo = new FakeRepo()
+    const nb = await repo.createNotebook({ title: 'Biochemistry', subject: 'biochem' })
+    const lines = [
+      { speaker: 'A', text: 'Competitive inhibitors raise Km.', sources: [1] },
+      { speaker: 'B', text: 'And Vmax?', sources: [] },
+    ]
+    await repo.createNotebookItem({ notebook_id: nb.id, kind: 'audio_script', title: 'Inhibitors, out loud', body: 'x', citations: [], data: { lines } })
+    renderAt(repo, `/notebooks/${nb.id}`)
+    fireEvent.click((await screen.findAllByRole('button', { name: /Inhibitors, out loud/ }))[0])
+    const dialog = await screen.findByRole('dialog', { name: 'Inhibitors, out loud' })
+    expect(within(dialog).getByText(/from your Gemini balance/)).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: /Make it expressive/ }))
+    fireEvent.click(within(dialog).getByRole('button', { name: /Record for about/ }))
+    expect(await within(dialog).findByRole('button', { name: /Expressive voices/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(repo.spoken).toEqual([['Competitive inhibitors raise Km.', 'And Vmax?']])
+    expect(repo.saved[0].type).toBe('audio/wav')
+    const [item] = await repo.listNotebookItems(nb.id)
+    expect((item.data as { audio: { ref: string; seconds: number; marks: number[] } }).audio).toMatchObject({ ref: `storage:u/audio/${item.id}.wav`, seconds: 1 })
+    await waitFor(() => expect(dialog.querySelector('audio')).not.toBeNull())
   })
 })

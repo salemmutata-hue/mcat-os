@@ -9,6 +9,11 @@ interface Mod {
   mindMapOutline(nodes: { id: number; parent: number; label: string; sources: number[] }[]): string
   cleanAudioLines(raw: unknown, valid: Set<number>): { speaker: 'A' | 'B'; text: string; sources: number[] }[]
   audioTranscript(lines: { speaker: 'A' | 'B'; text: string; sources: number[] }[]): string
+  cleanGuide(raw: unknown, valid: Set<number>): { ideas: { emoji: string; heading: string; text: string; sources: number[] }[]; terms: { term: string; definition: string; sources: number[] }[]; processes: { name: string; steps: string[]; sources: number[] }[]; quiz: { question: string; answer: string; explanation: string; sources: number[] }[] }
+  guideMarkdown(g: unknown): string
+  cleanActivity(raw: unknown, valid: Set<number>): { match: { left: string; right: string; sources: number[] }[]; order: { name: string; steps: string[]; sources: number[] } | null; sort: { name: string; items: string[]; sources: number[] }[] }
+  ttsRequest(model: string, lines: { speaker: 'A' | 'B'; text: string }[]): Record<string, unknown>
+  findAudio(json: unknown): string | null
 }
 const PATH = '../../supabase/functions/ai/index.ts'
 let fn: Mod
@@ -87,5 +92,54 @@ describe('ai function: audio lessons', () => {
       { speaker: 'B', text: 'So Vmax stays the same?', sources: [] },
     ])
     expect(fn.audioTranscript(lines)).toBe('**Sam:** A competitive inhibitor raises Km. [2]\n\n**Riley:** So Vmax stays the same?')
+  })
+})
+
+describe('ai function: visual study material', () => {
+  it('cleans a structured study guide and keeps a Markdown copy with sources', () => {
+    const g = fn.cleanGuide(
+      {
+        ideas: [{ emoji: '🧬 DNA', heading: 'Enzymes speed reactions', text: 'They lower **activation energy** [2].', sources: [2, 7] }, { emoji: 'x', heading: '', text: 'dropped' }],
+        terms: [{ term: 'Km', definition: 'Substrate concentration at half Vmax.', sources: [1] }],
+        processes: [{ name: 'Catalysis', steps: ['Bind', 'Convert', 'Release'], sources: [1] }, { name: 'Too short', steps: ['One'] }],
+        quiz: [{ question: 'What does a competitive inhibitor raise?', answer: 'Km', explanation: 'It competes for the active site.', sources: [1, 9] }, { question: 'No answer' }],
+      },
+      new Set([1, 2]),
+    )
+    expect(g.ideas).toEqual([{ emoji: '🧬', heading: 'Enzymes speed reactions', text: 'They lower activation energy.', sources: [2] }])
+    expect(g.processes.map((p) => p.name)).toEqual(['Catalysis'])
+    expect(g.quiz).toHaveLength(1)
+    expect(g.quiz[0].sources).toEqual([1])
+    const md = fn.guideMarkdown(g)
+    expect(md).toContain('## Key terms\n- **Km**: Substrate concentration at half Vmax. [1]')
+    expect(md).toContain('**Answer:** Km [1]')
+  })
+
+  it('keeps only playable games', () => {
+    const a = fn.cleanActivity(
+      {
+        match: [{ left: 'Km', right: 'Half-max substrate', sources: [1] }, { left: 'Vmax', right: 'Top speed' }, { left: 'km', right: 'duplicate' }, { left: 'Kcat', right: 'Turnover number' }],
+        order: { name: 'Catalysis', steps: ['Bind', 'Convert', 'Release'], sources: [3] },
+        sort: [{ name: 'Inhibitors', items: ['Competitive'] }, { name: 'Activators', items: ['Allosteric activator', 'Cofactor'] }],
+      },
+      new Set([1]),
+    )
+    expect(a.match.map((m) => m.left)).toEqual(['Km', 'Vmax', 'Kcat'])
+    expect(a.order).toEqual({ name: 'Catalysis', steps: ['Bind', 'Convert', 'Release'], sources: [] })
+    expect(a.sort).toEqual([]) // only one usable group
+  })
+
+  it('keeps a short note on mind-map nodes', () => {
+    const nodes = fn.cleanMindMap([{ id: 0, parent: -1, label: 'Enzymes', note: 'Protein catalysts [1].', sources: [] }], new Set([1]), 'x')
+    expect(nodes[0]).toMatchObject({ label: 'Enzymes', note: 'Protein catalysts.' })
+  })
+
+  it('asks Gemini for a two-voice recording and finds the audio in the answer', () => {
+    const req = fn.ttsRequest('gemini-3.8-flash-tts', [{ speaker: 'A', text: 'Hi!' }, { speaker: 'B', text: 'Hello?' }]) as { input: { content: { text: string; annotations: { speaker: string }[] }[] }[]; generation_config: { speech_config: { speakers: { speaker: string; voice: string }[] } } }
+    expect(req.input[0].content.map((c) => [c.text, c.annotations[0].speaker])).toEqual([['Hi!', 'Sam'], ['Hello?', 'Riley']])
+    expect(req.generation_config.speech_config.speakers.map((x) => x.speaker)).toEqual(['Sam', 'Riley'])
+    expect(fn.findAudio({ steps: [{ content: [{ type: 'text', text: 'x' }, { type: 'audio', mime_type: 'audio/l16', data: 'QUJD' }] }] })).toBe('QUJD')
+    expect(fn.findAudio({ output_audio: { mimeType: 'audio/wav', data: 'WFla' } })).toBe('WFla')
+    expect(fn.findAudio({ nothing: true })).toBeNull()
   })
 })

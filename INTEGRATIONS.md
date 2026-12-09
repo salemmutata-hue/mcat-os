@@ -111,6 +111,15 @@ pages it was not sent. At paid prices one answer costs roughly one cent
 prepay, auto-reload off) on 2026-12-09. Audio lessons (`mode: audio_script`)
 return a two-host script as lines; the browser reads them aloud with the Web
 Speech API (`speechSynthesis`), so there is no text-to-speech service or cost.
+Optional expressive voices (`speak` action, only when the student taps "Make
+it expressive" and confirms the shown price): Gemini text-to-speech through
+the Interactions API, model `gemini-3.8-flash-tts` (override with the
+`GEMINI_TTS_MODEL` secret), two speakers (Sam = Puck, Riley = Leda), raw
+16 kHz PCM. $0.50 / 1M text tokens in and $9 / 1M audio tokens out (25 per
+second), so about 9¢ for a 7-minute lesson; Google doubles these prices on
+2027-01-01 (checked 2026-12-09). The browser records in parts of up to 14
+lines, builds one WAV and stores it in the private `resources` bucket under
+`<user id>/audio/<notebook id>/<item id>.wav`, so replays cost nothing.
 
 Disconnect: delete the `ai` function or the secret; Read & tag then shows a
 "not set up" error and nothing else changes.

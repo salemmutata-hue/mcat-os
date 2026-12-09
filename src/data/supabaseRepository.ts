@@ -4,7 +4,7 @@ import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareTasks } from './localRepository'
 import { getAiProvider } from '@/lib/aiProvider'
 import { compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource } from './types'
+import type { AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
 import { validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
@@ -579,6 +579,7 @@ export class SupabaseRepository implements Repository {
     // Remove the pictures of its handwritten notes first (the rows go with the notebook).
     const { data: notes } = await this.sb.from('canvas_notes').select('id').eq('notebook_id', id)
     for (const n of (notes ?? []) as { id: string }[]) await this.deleteCanvasNote(n.id)
+    await this.removeFolder(`${this.userId}/audio/${id}`, "the notebook's recordings")
     const { error } = await this.sb.from('notebooks').delete().eq('id', id)
     if (error) throw wrap(error, 'delete the notebook')
   }
@@ -633,6 +634,12 @@ export class SupabaseRepository implements Repository {
   }
 
   async deleteNotebookItem(id: string) {
+    const { data: item } = await this.sb.from('notebook_items').select('data').eq('id', id).maybeSingle()
+    const ref = (item as { data?: { audio?: { ref?: string } } } | null)?.data?.audio?.ref
+    if (ref?.startsWith('storage:')) {
+      const { error: rmError } = await this.sb.storage.from(BUCKET).remove([ref.slice(8)])
+      if (rmError) throw new RepositoryError(`Could not delete the recording: ${rmError.message}.`, { cause: rmError })
+    }
     const { error } = await this.sb.from('notebook_items').delete().eq('id', id)
     if (error) throw wrap(error, 'delete the notebook entry')
   }
@@ -750,6 +757,25 @@ export class SupabaseRepository implements Repository {
       for (const d of data ?? []) if (d.signedUrl && d.path) out.set(`storage:${d.path}`, d.signedUrl)
     }
     return out
+  }
+
+  private async removeFolder(folder: string, what: string) {
+    const { data: files } = await this.sb.storage.from(BUCKET).list(folder, { limit: 1000 })
+    if (files?.length) {
+      const { error } = await this.sb.storage.from(BUCKET).remove(files.map((f) => `${folder}/${f.name}`))
+      if (error) throw new RepositoryError(`Could not delete ${what}: ${error.message}.`, { cause: error })
+    }
+  }
+
+  async speakLines(lines: Parameters<Repository['speakLines']>[0]) {
+    return (await this.invokeAi({ action: 'speak', lines })) as SpokenAudio
+  }
+
+  async saveLessonAudio(notebookId: string, itemId: string, wav: Blob) {
+    const path = `${this.userId}/audio/${notebookId}/${itemId}.wav`
+    const { error } = await this.sb.storage.from(BUCKET).upload(path, wav, { contentType: 'audio/wav', upsert: true })
+    if (error) throw new RepositoryError(`Could not save the recording: ${error.message}.`, { cause: error })
+    return `storage:${path}`
   }
 
   async aiStatus() {

@@ -27,7 +27,7 @@ import type {
   StudySession,
   StudySessionUpdate,
   StudyTask,
-  StudyTaskUpdate, GenerateRequest, GenerateResult, NewPracticeQuestion, NewPracticeSet, PracticeAnswer, PracticeQuestion, PracticeSet, PracticeSetUpdate, BankQuestion, BankQuestionSummary, ExtractRequest, ExtractResult, NewBankQuestion, NewNotebook, NewNotebookItem, NewNotebookSource, Notebook, NotebookItem, NotebookSource, NotebookUpdate, TeachRequest, TeachResult, PageRange, PageHit, CanvasNote, CanvasNoteSummary, CanvasNoteUpdate, NewCanvasNote, NoteResource, NewNoteResource } from './types'
+  StudyTaskUpdate, GenerateRequest, GenerateResult, NewPracticeQuestion, NewPracticeSet, PracticeAnswer, PracticeQuestion, PracticeSet, PracticeSetUpdate, BankQuestion, BankQuestionSummary, ExtractRequest, ExtractResult, NewBankQuestion, NewNotebook, NewNotebookItem, NewNotebookSource, Notebook, NotebookItem, NotebookSource, NotebookUpdate, TeachRequest, TeachResult, PageRange, PageHit, CanvasNote, CanvasNoteSummary, CanvasNoteUpdate, NewCanvasNote, NoteResource, NewNoteResource, AudioLine, SpokenAudio } from './types'
 
 /**
  * The single interface the UI uses for persistence. There are two
@@ -132,7 +132,7 @@ export interface Repository {
   removeNotebookSource(id: string): Promise<void>
   listNotebookItems(notebookId: string): Promise<NotebookItem[]>
   createNotebookItem(item: NewNotebookItem): Promise<NotebookItem>
-  updateNotebookItem(id: string, update: { pinned?: boolean; title?: string | null }): Promise<NotebookItem>
+  updateNotebookItem(id: string, update: { pinned?: boolean; title?: string | null; data?: unknown }): Promise<NotebookItem>
   deleteNotebookItem(id: string): Promise<void>
   /** The pages inside the given ranges that best match the words of a question (best first). */
   searchPages(ranges: PageRange[], query: string, limit?: number): Promise<PageHit[]>
@@ -157,6 +157,10 @@ export interface Repository {
 
   /** Which AI providers have a key on the server, and their models. */
   aiStatus(): Promise<AiStatus>
+  /** Records lines of an audio lesson with expressive Gemini voices (paid; only when the student asks). */
+  speakLines(lines: Pick<AudioLine, 'speaker' | 'text'>[]): Promise<SpokenAudio>
+  /** Stores a recorded lesson privately and returns its `storage:` reference (play it via canvasImageUrls). */
+  saveLessonAudio(notebookId: string, itemId: string, wav: Blob): Promise<string>
   /** Asks the AI (server side) to teach from the given pages of the user's own material, citing them. */
   teach(request: TeachRequest): Promise<TeachResult>
 

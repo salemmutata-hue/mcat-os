@@ -123,6 +123,7 @@ export const MODE_LABELS: Record<TeachMode, string> = {
   study_guide: 'Study guide',
   mind_map: 'Mind map',
   audio_script: 'Audio lesson',
+  activity: 'Games',
 }
 
 /**
@@ -159,7 +160,9 @@ export async function askNotebook(
   onStep(`Reading ${sources.length} pages and writing…`)
   const history = opts.mode === 'chat' ? chat.slice(-8).map((i) => ({ role: i.kind === 'question' ? ('user' as const) : ('ai' as const), text: i.body })) : []
   const result = await withAiRetry(() => repo.teach({ mode: opts.mode, notebook: opts.notebook.title, prompt, history, sources }), { sleep, onStep })
-  const { body, cited } = cleanCitations(result.body, new Set(refs.keys()))
+  const { body, cited: inBody } = cleanCitations(result.body, new Set(refs.keys()))
+  // Structured parts (quiz, cards, games) carry their own source numbers.
+  const cited = [...new Set([...inBody, ...(result.cited ?? []).filter((n) => refs.has(n))])].sort((a, b) => a - b)
   const citations = citationsFor(cited, refs)
   const data = { not_covered: result.not_covered || null, pages_sent: sources.length }
 
@@ -170,7 +173,13 @@ export async function askNotebook(
     saved.push(await repo.createNotebookItem({ notebook_id: opts.notebook.id, kind: 'answer', body, citations, data, model: result.model }))
   } else {
     const title = result.title || `${MODE_LABELS[opts.mode]}: ${prompt}`
-    const extra = opts.mode === 'mind_map' ? { nodes: result.nodes ?? [] } : opts.mode === 'audio_script' ? { lines: result.lines ?? [] } : {}
+    const extra =
+      opts.mode === 'mind_map' ? { nodes: result.nodes ?? [] }
+      : opts.mode === 'audio_script' ? { lines: result.lines ?? [] }
+      : opts.mode === 'study_guide' && result.guide ? { guide: result.guide }
+      : opts.mode === 'activity' && result.activity ? { activity: result.activity }
+      : opts.mode === 'explain' && result.quiz?.length ? { quiz: result.quiz }
+      : {}
     saved.push(await repo.createNotebookItem({ notebook_id: opts.notebook.id, kind: opts.mode, title: title.slice(0, 300), body, citations, data: { ...data, ...extra }, model: result.model }))
   }
   return saved

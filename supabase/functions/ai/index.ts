@@ -202,9 +202,16 @@ const TEACH_TASKS: Record<string, string> = {
 2. "## Step by step": build up the key concepts in a logical order, defining each term the first time it appears.
 3. "## Example": walk through one example, experiment, or analogy taken from the sources.
 4. "## Watch out": misconceptions or easily confused ideas that the sources point out or that follow directly from them.
-5. "## Check yourself": 3 short questions, each followed by its answer.`,
-  study_guide: `Write a study guide for the topic below with these sections:
-"## Key ideas" (bullet points), "## Key terms" (bullets of the form **term**: definition), "## Processes and relationships" (how the ideas connect, cause and effect, steps of processes), "## Self-test" (6 short-answer questions, each followed by its answer).`,
+Do not put questions in "body". Instead put 3 self-check questions in "quiz", each with a short "answer" and a one or two sentence "explanation" of why, plus the numbers of the sources it uses in "sources".`,
+  study_guide: `Write a visual, quick-but-complete study guide for the topic below, as structured fields (no Markdown, no [n] markers inside the text; put source numbers in each item's "sources" instead):
+- "ideas": 3-6 key-idea cards. Each has a fitting "emoji" (one emoji), a short "heading" (2-6 words) and "text" (1-3 sentences).
+- "terms": 6-14 key terms, each with "term" and a one-sentence "definition".
+- "processes": 0-3 processes or cause-and-effect chains from the sources, each with a "name" and 3-8 short "steps" in order. Use an empty list if the sources describe none.
+- "quiz": 6 self-test questions, each with a short "answer" and a one or two sentence "explanation" of why, so the student can check themselves.`,
+  activity: `Make interactive practice games for the topic below, built only from the sources (no Markdown, no [n] markers inside the text; put source numbers in each item's "sources"):
+- "match": 6-8 pairs to match, each with "left" (a term, structure, or cause; 1-5 words) and "right" (its definition, function, or effect; under 15 words). Every "right" must fit exactly one "left".
+- "order": one process from the sources with a "name" and 4-8 "steps" in the correct order (short phrases). Use an empty name and no steps if the sources describe no process.
+- "sort": 2-3 groups (each with a "name") and 3-6 short "items" per group that clearly belong to that group and no other. Use an empty list if nothing sorts cleanly.`,
   audio_script: `Write the script of an audio lesson on the topic below: a friendly, lively conversation between two hosts, like a study podcast. Host "A" (Sam) knows the material and explains it; host "B" (Riley) is a curious student who asks the questions an MCAT student would ask, checks understanding, and sums up. About 30-50 short turns (roughly 6-8 minutes read aloud). Start with a one-line welcome naming the topic, build from the big picture to details, use an example from the sources, and end with a quick recap of the 3-5 key points. Spoken style: no Markdown, no lists, no symbols that sound odd read aloud; spell out abbreviations the first time. Give each turn the numbers of the sources it uses in "sources" (greetings and questions may have none).`,
   mind_map: `Build a mind map of the topic below, like NotebookLM's mind maps: one central node (id 0, parent -1) naming the topic, 3-7 main branches, and under each branch 2-6 more specific nodes, going at most 4 levels deep and 60 nodes in total. Labels are short (2-8 words), not sentences. Give each node the numbers of the sources that support it in "sources" (the central node may have none). Only include ideas the sources teach.`,
 }
@@ -225,7 +232,7 @@ Grounding rules (most important):
 Task:
 ${TEACH_TASKS[mode]}
 
-${mode === 'mind_map' ? 'Return the map as "nodes" (each with a unique integer id and the id of its parent).' : mode === 'audio_script' ? 'Return the conversation as "lines", in order.' : 'Write "body" in Markdown (## headings, - bullets, **bold**; no tables, no HTML).'} Write a short "title" (3-8 words) naming what this covers. Set "not_covered" to a short sentence about what the sources did not cover, or an empty string.
+${mode === 'mind_map' ? 'Return the map as "nodes" (each with a unique integer id, the id of its parent, and a one-sentence "note" explaining it from the sources).' : mode === 'audio_script' ? 'Return the conversation as "lines", in order.' : mode === 'study_guide' || mode === 'activity' ? 'Fill in the fields described above.' : 'Write "body" in Markdown (## headings, - bullets, **bold**; no tables, no HTML).'} Write a short "title" (3-8 words) naming what this covers. Set "not_covered" to a short sentence about what the sources did not cover, or an empty string.
 ${convo}
 ${mode === 'chat' ? "Student's question" : 'Topic'}: ${prompt}
 
@@ -237,6 +244,157 @@ const TEACH_SCHEMA = {
   type: 'OBJECT',
   properties: { title: { type: 'STRING' }, body: { type: 'STRING' }, not_covered: { type: 'STRING' } },
   required: ['title', 'body', 'not_covered'],
+}
+
+const SOURCES = { type: 'ARRAY', items: { type: 'INTEGER' } }
+const QUIZ = {
+  type: 'ARRAY',
+  items: {
+    type: 'OBJECT',
+    properties: { question: { type: 'STRING' }, answer: { type: 'STRING' }, explanation: { type: 'STRING' }, sources: SOURCES },
+    required: ['question', 'answer', 'explanation', 'sources'],
+  },
+}
+
+const EXPLAIN_SCHEMA = {
+  type: 'OBJECT',
+  properties: { title: { type: 'STRING' }, body: { type: 'STRING' }, quiz: QUIZ, not_covered: { type: 'STRING' } },
+  required: ['title', 'body', 'quiz', 'not_covered'],
+}
+
+const GUIDE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    title: { type: 'STRING' },
+    ideas: { type: 'ARRAY', items: { type: 'OBJECT', properties: { emoji: { type: 'STRING' }, heading: { type: 'STRING' }, text: { type: 'STRING' }, sources: SOURCES }, required: ['emoji', 'heading', 'text', 'sources'] } },
+    terms: { type: 'ARRAY', items: { type: 'OBJECT', properties: { term: { type: 'STRING' }, definition: { type: 'STRING' }, sources: SOURCES }, required: ['term', 'definition', 'sources'] } },
+    processes: {
+      type: 'ARRAY',
+      items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, steps: { type: 'ARRAY', items: { type: 'STRING' } }, sources: SOURCES }, required: ['name', 'steps', 'sources'] },
+    },
+    quiz: QUIZ,
+    not_covered: { type: 'STRING' },
+  },
+  required: ['title', 'ideas', 'terms', 'processes', 'quiz', 'not_covered'],
+}
+
+const ACTIVITY_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    title: { type: 'STRING' },
+    match: { type: 'ARRAY', items: { type: 'OBJECT', properties: { left: { type: 'STRING' }, right: { type: 'STRING' }, sources: SOURCES }, required: ['left', 'right', 'sources'] } },
+    order: { type: 'OBJECT', properties: { name: { type: 'STRING' }, steps: { type: 'ARRAY', items: { type: 'STRING' } }, sources: SOURCES }, required: ['name', 'steps', 'sources'] },
+    sort: {
+      type: 'ARRAY',
+      items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, items: { type: 'ARRAY', items: { type: 'STRING' } }, sources: SOURCES }, required: ['name', 'items', 'sources'] },
+    },
+    not_covered: { type: 'STRING' },
+  },
+  required: ['title', 'match', 'order', 'sort', 'not_covered'],
+}
+
+/** Plain text for a structured field: no [n] markers, no Markdown symbols, length-capped. */
+function plain(v: unknown, max: number): string {
+  return typeof v === 'string' ? v.replace(/\[\d+(?:\s*[,;–-]\s*\d+)*\]/g, '').replace(/[*#_`]/g, '').replace(/\s+/g, ' ').replace(/\s+([.,;:!?])/g, '$1').trim().slice(0, max) : ''
+}
+function srcs(v: unknown, valid: Set<number>): number[] {
+  return [...new Set((Array.isArray(v) ? v : []).map(Number).filter((n) => valid.has(n)))].slice(0, 6)
+}
+const tag = (sources: number[]) => sources.map((n) => ` [${n}]`).join('')
+
+export interface QuizItem { question: string; answer: string; explanation: string; sources: number[] }
+export interface StudyGuide {
+  ideas: { emoji: string; heading: string; text: string; sources: number[] }[]
+  terms: { term: string; definition: string; sources: number[] }[]
+  processes: { name: string; steps: string[]; sources: number[] }[]
+  quiz: QuizItem[]
+}
+export interface Activity {
+  match: { left: string; right: string; sources: number[] }[]
+  order: { name: string; steps: string[]; sources: number[] } | null
+  sort: { name: string; items: string[]; sources: number[] }[]
+}
+
+export function cleanQuiz(raw: unknown, valid: Set<number>, max = 10): QuizItem[] {
+  return (Array.isArray(raw) ? raw : [])
+    .map((q: Record<string, unknown>) => ({ question: plain(q?.question, 500), answer: plain(q?.answer, 500), explanation: plain(q?.explanation, 1000), sources: srcs(q?.sources, valid) }))
+    .filter((q) => q.question && q.answer)
+    .slice(0, max)
+}
+
+/** First grapheme only, and only if it is an emoji (pictographic); otherwise a neutral bullet. */
+function oneEmoji(v: unknown): string {
+  const s = typeof v === 'string' ? v.trim() : ''
+  const first = [...new Intl.Segmenter().segment(s)][0]?.segment ?? ''
+  return /\p{Extended_Pictographic}/u.test(first) ? first : '💡'
+}
+
+export function cleanGuide(raw: unknown, valid: Set<number>): StudyGuide {
+  const g = (raw ?? {}) as Record<string, unknown>
+  const arr = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : [])
+  return {
+    ideas: arr(g.ideas).map((i) => ({ emoji: oneEmoji(i?.emoji), heading: plain(i?.heading, 120), text: plain(i?.text, 800), sources: srcs(i?.sources, valid) })).filter((i) => i.heading && i.text).slice(0, 8),
+    terms: arr(g.terms).map((t) => ({ term: plain(t?.term, 120), definition: plain(t?.definition, 500), sources: srcs(t?.sources, valid) })).filter((t) => t.term && t.definition).slice(0, 20),
+    processes: arr(g.processes)
+      .map((p) => ({ name: plain(p?.name, 150), steps: (Array.isArray(p?.steps) ? p.steps : []).map((x) => plain(x, 300)).filter(Boolean).slice(0, 10), sources: srcs(p?.sources, valid) }))
+      .filter((p) => p.name && p.steps.length >= 2)
+      .slice(0, 4),
+    quiz: cleanQuiz(g.quiz, valid),
+  }
+}
+
+/** The guide as Markdown with [n] markers, for search, copying and older screens. */
+export function guideMarkdown(g: StudyGuide): string {
+  const out: string[] = []
+  if (g.ideas.length) out.push('## Key ideas', ...g.ideas.map((i) => `- ${i.emoji} **${i.heading}**: ${i.text}${tag(i.sources)}`))
+  if (g.terms.length) out.push('', '## Key terms', ...g.terms.map((t) => `- **${t.term}**: ${t.definition}${tag(t.sources)}`))
+  for (const p of g.processes) out.push('', `## ${p.name}`, ...p.steps.map((st, i) => `${i + 1}. ${st}`), ...(p.sources.length ? [`Sources:${tag(p.sources)}`] : []))
+  if (g.quiz.length) out.push('', '## Self-test', ...g.quiz.map((q) => `- ${q.question} **Answer:** ${q.answer}${tag(q.sources)}`))
+  return out.join('\n').trim()
+}
+
+export function cleanActivity(raw: unknown, valid: Set<number>): Activity {
+  const a = (raw ?? {}) as Record<string, unknown>
+  const arr = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : [])
+  const seenL = new Set<string>()
+  const seenR = new Set<string>()
+  const match = arr(a.match)
+    .map((m) => ({ left: plain(m?.left, 80), right: plain(m?.right, 200), sources: srcs(m?.sources, valid) }))
+    .filter((m) => {
+      const l = m.left.toLowerCase()
+      const rr = m.right.toLowerCase()
+      if (!m.left || !m.right || seenL.has(l) || seenR.has(rr)) return false
+      seenL.add(l)
+      seenR.add(rr)
+      return true
+    })
+    .slice(0, 8)
+  const o = (a.order ?? {}) as Record<string, unknown>
+  const steps = (Array.isArray(o.steps) ? o.steps : []).map((x) => plain(x, 200)).filter(Boolean).slice(0, 8)
+  const order = plain(o.name, 150) && steps.length >= 3 && new Set(steps.map((x) => x.toLowerCase())).size === steps.length ? { name: plain(o.name, 150), steps, sources: srcs(o.sources, valid) } : null
+  const seenItems = new Set<string>()
+  const sort = arr(a.sort)
+    .map((g) => ({
+      name: plain(g?.name, 80),
+      items: (Array.isArray(g?.items) ? g.items : []).map((x) => plain(x, 120)).filter((x) => {
+        const k = x.toLowerCase()
+        if (!x || seenItems.has(k)) return false
+        seenItems.add(k)
+        return true
+      }).slice(0, 6),
+      sources: srcs(g?.sources, valid),
+    }))
+    .filter((g) => g.name && g.items.length >= 2)
+    .slice(0, 3)
+  return { match: match.length >= 3 ? match : [], order, sort: sort.length >= 2 ? sort : [] }
+}
+
+export function activityMarkdown(a: Activity): string {
+  const out: string[] = []
+  if (a.match.length) out.push('## Match', ...a.match.map((m) => `- **${m.left}**: ${m.right}${tag(m.sources)}`))
+  if (a.order) out.push('', `## Put in order: ${a.order.name}`, ...a.order.steps.map((st, i) => `${i + 1}. ${st}`), ...(a.order.sources.length ? [`Sources:${tag(a.order.sources)}`] : []))
+  if (a.sort.length) out.push('', '## Sort', ...a.sort.map((g) => `- **${g.name}**: ${g.items.join(', ')}${tag(g.sources)}`))
+  return out.join('\n').trim()
 }
 
 const AUDIO_SCHEMA = {
@@ -289,8 +447,8 @@ const MINDMAP_SCHEMA = {
       type: 'ARRAY',
       items: {
         type: 'OBJECT',
-        properties: { id: { type: 'INTEGER' }, parent: { type: 'INTEGER' }, label: { type: 'STRING' }, sources: { type: 'ARRAY', items: { type: 'INTEGER' } } },
-        required: ['id', 'parent', 'label', 'sources'],
+        properties: { id: { type: 'INTEGER' }, parent: { type: 'INTEGER' }, label: { type: 'STRING' }, note: { type: 'STRING' }, sources: { type: 'ARRAY', items: { type: 'INTEGER' } } },
+        required: ['id', 'parent', 'label', 'note', 'sources'],
       },
     },
     not_covered: { type: 'STRING' },
@@ -303,6 +461,8 @@ export interface MindNode {
   parent: number
   label: string
   sources: number[]
+  /** One sentence explaining the node, from the sources. */
+  note?: string
 }
 
 /**
@@ -320,7 +480,8 @@ export function cleanMindMap(raw: unknown, valid: Set<number>, fallbackTitle: st
     if (!Number.isInteger(id) || seen.has(id) || !label) continue
     seen.add(id)
     const sources = [...new Set((Array.isArray(it.sources) ? it.sources : []).map(Number).filter((n) => valid.has(n)))].slice(0, 6)
-    nodes.push({ id, parent: Number.isInteger(Number(it.parent)) ? Number(it.parent) : -1, label, sources })
+    const note = plain(it.note, 400)
+    nodes.push({ id, parent: Number.isInteger(Number(it.parent)) ? Number(it.parent) : -1, label, sources, ...(note ? { note } : {}) })
   }
   let root = nodes.find((n) => n.parent === -1 || !seen.has(n.parent) || n.parent === n.id)
   if (!root) {
@@ -414,6 +575,72 @@ export function geminiError(status: number, json: { error?: { message?: string; 
   }
   if (status === 400 && /api key/i.test(msg)) return { status: 503, body: { error: 'The Gemini key was rejected. Check the GEMINI_API_KEY secret in Supabase.' } }
   return { status: 502, body: { error: `Gemini error: ${msg}` } }
+}
+
+// ---------- Expressive voices (Gemini text-to-speech) ----------
+export const DEFAULT_TTS_MODEL = 'gemini-3.8-flash-tts'
+/** Prebuilt Gemini voices: Puck is upbeat, Leda youthful. */
+export const TTS_VOICES = { A: 'Puck', B: 'Leda' } as const
+const TTS_STYLE = { A: 'warm, upbeat and enthusiastic, like a favourite tutor', B: 'curious, lively and friendly, like a keen student' } as const
+export const TTS_RATE = 16000
+const MAX_SPEAK_LINES = 14
+const MAX_SPEAK_CHARS = 5000
+
+/** The request body for one chunk of a two-host conversation (Interactions API, multi-speaker). */
+export function ttsRequest(model: string, lines: { speaker: 'A' | 'B'; text: string }[]) {
+  return {
+    model,
+    input: [{
+      type: 'user_input',
+      content: lines.map((l) => ({ type: 'text', text: l.text, annotations: [{ type: 'speech_metadata', speaker: HOSTS[l.speaker], style: TTS_STYLE[l.speaker] }] })),
+    }],
+    response_format: { type: 'audio', mime_type: 'audio/l16', sample_rate: TTS_RATE },
+    generation_config: { speech_config: { speakers: [{ speaker: HOSTS.A, voice: TTS_VOICES.A }, { speaker: HOSTS.B, voice: TTS_VOICES.B }] } },
+  }
+}
+
+/** Finds the first base64 audio payload anywhere in the response. */
+export function findAudio(json: unknown): string | null {
+  if (!json || typeof json !== 'object') return null
+  const o = json as Record<string, unknown>
+  const mime = String(o.mime_type ?? o.mimeType ?? '')
+  if (typeof o.data === 'string' && (/^audio\//.test(mime) || o.type === 'audio')) return o.data
+  for (const v of Object.values(o)) {
+    const found = Array.isArray(v) ? v.map(findAudio).find(Boolean) : findAudio(v)
+    if (found) return found
+  }
+  return null
+}
+
+/** Removes a RIFF/WAV header if the service sent one, leaving raw 16-bit PCM. */
+function stripWav(bytes: Uint8Array): Uint8Array {
+  if (bytes.length > 44 && String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF') {
+    for (let i = 12; i + 8 < bytes.length && i < 200; ) {
+      const id = String.fromCharCode(...bytes.slice(i, i + 4))
+      const size = bytes[i + 4] | (bytes[i + 5] << 8) | (bytes[i + 6] << 16) | (bytes[i + 7] << 24)
+      if (id === 'data') return bytes.slice(i + 8)
+      i += 8 + size
+    }
+    return bytes.slice(44)
+  }
+  return bytes
+}
+
+async function speak(key: string, model: string, lines: { speaker: 'A' | 'B'; text: string }[]) {
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify(ttsRequest(model, lines)),
+  })
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok) return { ok: false as const, ...geminiError(res.status, json) }
+  const b64 = findAudio(json)
+  if (!b64) return { ok: false as const, status: 502, body: { error: 'Gemini returned no audio. Try again.' } }
+  const raw = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
+  const pcm = stripWav(raw)
+  let bin = ''
+  for (let i = 0; i < pcm.length; i += 0x8000) bin += String.fromCharCode(...pcm.subarray(i, i + 0x8000))
+  return { ok: true as const, audio: btoa(bin), seconds: pcm.length / 2 / TTS_RATE }
 }
 
 async function callGeminiApi(key: string, model: string, prompt: string, schema: unknown): Promise<ModelResult> {
@@ -541,6 +768,22 @@ Deno.serve(async (req) => {
       models: { gemini: Deno.env.get('GEMINI_MODEL') || DEFAULT_MODEL, openai: Deno.env.get('OPENAI_MODEL') || DEFAULT_OPENAI_MODEL },
     })
   }
+  if (payload.action === 'speak') {
+    // Expressive voices always use Gemini text-to-speech (only when the student taps "Make it expressive").
+    if (!geminiKey) return reply(503, { error: 'Expressive voices need the Gemini key (Supabase → Edge Functions → Secrets → GEMINI_API_KEY).' })
+    const lines = cleanAudioLines((payload as { lines?: unknown }).lines, new Set()).slice(0, MAX_SPEAK_LINES)
+    const chars = lines.reduce((n, l) => n + l.text.length, 0)
+    if (!lines.length) return reply(400, { error: 'Nothing to read.' })
+    if (chars > MAX_SPEAK_CHARS) return reply(400, { error: 'Too much text for one recording step.' })
+    const ttsModel = Deno.env.get('GEMINI_TTS_MODEL') || DEFAULT_TTS_MODEL
+    const out = await speak(geminiKey, ttsModel, lines)
+    // Text in, about 25 audio tokens per second out (Google's rate for this model).
+    const usage = { input_tokens: Math.ceil(chars / 4), output_tokens: out.ok ? Math.ceil(out.seconds * 25) : 0 }
+    await sb.from('ai_usage').insert({ user_id: userData.user.id, action: 'speak', model: ttsModel, ...usage, ok: out.ok })
+    if (!out.ok) return reply(out.status, out.body)
+    return reply(200, { model: ttsModel, audio: out.audio, sample_rate: TTS_RATE, seconds: out.seconds, usage })
+  }
+
   const provider: Provider = payload.provider === 'openai' ? 'openai' : 'gemini'
   if (provider === 'gemini' && !geminiKey) return reply(503, { error: 'The Gemini key is not set up yet (Supabase → Edge Functions → Secrets → GEMINI_API_KEY).' })
   if (provider === 'openai' && !openaiKey) return reply(503, { error: 'The OpenAI key is not set up yet (Supabase → Edge Functions → Secrets → OPENAI_API_KEY). Or switch back to Gemini in Settings.' })
@@ -592,7 +835,7 @@ Deno.serve(async (req) => {
       .slice(-8)
       .map((h) => ({ role: String(h.role), text: String(h.text).slice(0, 3000) }))
     prompt = teachPrompt(mode, String(payload.notebook ?? 'Notebook').slice(0, 200), ask, history, sources)
-    schema = mode === 'mind_map' ? MINDMAP_SCHEMA : mode === 'audio_script' ? AUDIO_SCHEMA : TEACH_SCHEMA
+    schema = { mind_map: MINDMAP_SCHEMA, audio_script: AUDIO_SCHEMA, study_guide: GUIDE_SCHEMA, activity: ACTIVITY_SCHEMA, explain: EXPLAIN_SCHEMA }[mode] ?? TEACH_SCHEMA
   } else {
     return reply(400, { error: 'Unknown action.' })
   }
@@ -642,8 +885,28 @@ Deno.serve(async (req) => {
     return reply(200, { model, title, body: mindMapOutline(nodes), cited, nodes, not_covered: typeof t.not_covered === 'string' ? t.not_covered.trim().slice(0, 1000) : '', usage: tokens })
   }
 
+  const notCovered = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 1000) : '')
+  const titleOf = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 200) : '')
+
+  if (payload.action === 'teach' && payload.mode === 'study_guide') {
+    const t = (parsed ?? {}) as Record<string, unknown>
+    const guide = cleanGuide(t, pageSet)
+    if (guide.ideas.length + guide.terms.length < 3) return reply(502, { error: `${NAME} could not write a study guide from these pages. Try a narrower topic.` })
+    const body = guideMarkdown(guide)
+    const cited = [...new Set([...guide.ideas, ...guide.terms, ...guide.processes, ...guide.quiz].flatMap((x) => x.sources))].sort((a, b) => a - b)
+    return reply(200, { model, title: titleOf(t.title), body, cited, guide, not_covered: notCovered(t.not_covered), usage: tokens })
+  }
+
+  if (payload.action === 'teach' && payload.mode === 'activity') {
+    const t = (parsed ?? {}) as Record<string, unknown>
+    const activity = cleanActivity(t, pageSet)
+    if (!activity.match.length && !activity.order && !activity.sort.length) return reply(502, { error: `${NAME} could not make games from these pages. Try a narrower topic.` })
+    const cited = [...new Set([...activity.match, ...activity.sort, ...(activity.order ? [activity.order] : [])].flatMap((x) => x.sources))].sort((a, b) => a - b)
+    return reply(200, { model, title: titleOf(t.title), body: activityMarkdown(activity), cited, activity, not_covered: notCovered(t.not_covered), usage: tokens })
+  }
+
   if (payload.action === 'teach') {
-    const t = (parsed ?? {}) as { title?: unknown; body?: unknown; not_covered?: unknown }
+    const t = (parsed ?? {}) as { title?: unknown; body?: unknown; not_covered?: unknown; quiz?: unknown }
     const raw = typeof t.body === 'string' ? t.body.trim().slice(0, 60000) : ''
     if (!raw) return reply(502, { error: `${NAME} returned an empty answer. Try again.` })
     const { body, cited } = cleanCitations(raw, pageSet)
@@ -653,6 +916,7 @@ Deno.serve(async (req) => {
       body,
       cited,
       not_covered: typeof t.not_covered === 'string' ? t.not_covered.trim().slice(0, 1000) : '',
+      ...(payload.mode === 'explain' ? { quiz: cleanQuiz(t.quiz, pageSet, 5) } : {}),
       usage: tokens,
     })
   }

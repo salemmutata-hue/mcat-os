@@ -7,6 +7,9 @@ export const MODEL_PRICES: Record<string, [number, number]> = {
   'gemini-2.5-flash': [0.3, 2.5],
   'gemini-3.1-flash-lite': [0.25, 1.5],
   'gemini-3-flash-preview': [0.5, 3],
+  // Expressive voices (text in, audio out; ~25 audio tokens per second). Prices double on 2027-01-01 ($1 / $18).
+  'gemini-3.8-flash-tts': [0.5, 9],
+  'gemini-3.8-flash-lite-tts': [0.5, 6],
   // OpenAI, from developers.openai.com/api/docs/pricing (checked 2026-12-09).
   'gpt-6.1-terra': [1, 5],
   'gpt-6.2-sol': [2, 10],
