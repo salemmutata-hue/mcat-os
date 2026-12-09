@@ -896,6 +896,19 @@ export class LocalRepository implements Repository {
     return gone.size
   }
 
+  async importFlashcardReviews(reviews: Parameters<Repository['importFlashcardReviews']>[0]) {
+    const db = this.read()
+    const have = new Set(db.flashcards.map((c) => c.id))
+    const rows: FlashcardReview[] = reviews.filter((r) => have.has(r.card_id)).map((r) => ({ ...r, id: newId(), user_id: LOCAL_USER_ID, created_at: now() }))
+    db.flashcardReviews.push(...rows)
+    this.write(db)
+    return rows.length
+  }
+
+  async uploadFlashcardMedia(name: string, _data: Blob): Promise<string> {
+    throw new RepositoryError(`Pictures and sounds from Anki ("${name}") need the synced version of MCAT OS (signed in with Supabase).`)
+  }
+
   async postponeFlashcards(ids: string[], days: number) {
     if (!Number.isInteger(days) || days < 1 || days > 365) throw new RepositoryError('Postpone by 1 to 365 days.')
     const want = new Set(ids)

@@ -724,7 +724,7 @@ export interface Flashcard extends FlashcardSchedule {
 }
 
 export type NewFlashcard = Pick<Flashcard, 'front' | 'back'> &
-  Partial<Pick<Flashcard, 'deck' | 'subject' | 'category_code' | 'topic_id' | 'source' | 'source_ref' | 'tags' | 'context' | 'extra'>> &
+  Partial<Pick<Flashcard, 'deck' | 'subject' | 'category_code' | 'topic_id' | 'source' | 'source_ref' | 'tags' | 'context' | 'extra' | 'suspended'>> &
   Partial<FlashcardSchedule>
 export type FlashcardUpdate = Partial<Pick<Flashcard, 'deck' | 'front' | 'back' | 'subject' | 'category_code' | 'topic_id' | 'tags' | 'suspended' | 'context' | 'extra'>>
 

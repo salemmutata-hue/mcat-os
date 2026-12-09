@@ -147,10 +147,10 @@ describe('deck list', () => {
 
     fireEvent.click(mcat)
     expect(await screen.findByText('A long passage about glycolysis.')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Card front/ }))
+    fireEvent.click(screen.getByRole('group', { name: /Card front/ }))
     fireEvent.click(screen.getByRole('button', { name: /Easy/ }))
     // The next card shows at once, before the save finishes.
-    expect(within(screen.getByRole('button', { name: /Card front/ })).getAllByText('Second?').length).toBeGreaterThan(0)
+    expect(within(screen.getByRole('group', { name: /Card front/ })).getAllByText('Second?').length).toBeGreaterThan(0)
     await waitFor(async () => expect(await repo.listFlashcardReviews()).toHaveLength(1))
     fireEvent.click(screen.getByRole('button', { name: /Delete card/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Delete card and its history' }))

@@ -6,6 +6,7 @@ import type { Flashcard, FlashcardSchedule } from '@/data/types'
 import { cn } from '@/lib/cn'
 import type { Addons } from './addons'
 import { Confetti, StudyCat } from './AddonVisuals'
+import { CardText } from './CardText'
 import { dueQueue, previewIntervals, rate, RATINGS, scheduleOf, type CardRating } from './schedule'
 
 const STATE_LABEL = ['New', 'Learning', 'Review', 'Relearning'] as const
@@ -161,31 +162,38 @@ export function StudySession({ cards: initial, title, onExit, contextOf, addons 
         <>
           {context && <Passage key={`p-${card.id}`} text={context} />}
           {/* Keyed by card so a new card starts on its front without animating past its answer. */}
-          <button
+          <div
             key={card.id}
-            type="button"
-            onClick={() => setFlipped((f) => !f)}
-            aria-label={flipped ? 'Card back, tap to see the front' : 'Card front, tap to see the answer'}
-            className="block w-full text-left [perspective:1400px] focus:outline-none"
+            role="group"
+            onClick={(e) => {
+              // Taps on a sound player or a link inside the card don't flip it.
+              if ((e.target as HTMLElement).closest('audio, a')) return
+              setFlipped((f) => !f)
+            }}
+            aria-label={flipped ? 'Card back' : 'Card front'}
+            className="block w-full cursor-pointer text-left [perspective:1400px]"
           >
             <div className={cn('grid transition-transform duration-300 [transform-style:preserve-3d] motion-reduce:transition-none', flipped && '[transform:rotateY(180deg)]')}>
               <Face side="front" card={card}>
-                <p className="whitespace-pre-wrap text-lg leading-relaxed text-ink">{card.front}</p>
+                <CardText text={card.front} className="text-lg leading-relaxed text-ink" />
                 <p className="mt-6 text-center text-xs text-muted">Tap the card or press Space to see the answer</p>
               </Face>
               <Face side="back" card={card}>
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted">{card.front}</p>
+                <CardText text={card.front} className="text-sm leading-relaxed text-muted" />
                 <hr className="my-4 border-line" />
-                <p className="whitespace-pre-wrap text-lg leading-relaxed text-ink">{card.back}</p>
+                <CardText text={card.back} className="text-lg leading-relaxed text-ink" />
                 {card.extra && (
                   <div className="mt-4 rounded-xl bg-tint-2-soft p-3">
                     <p className="mb-1 text-xs font-semibold text-tint-2">Extra</p>
-                    <p className="whitespace-pre-wrap text-sm text-ink">{card.extra}</p>
+                    <CardText text={card.extra} className="text-sm text-ink" />
                   </div>
                 )}
               </Face>
             </div>
-          </button>
+          </div>
+          {!flipped ? (
+            <Button className="mt-4 h-12 w-full" onClick={() => setFlipped(true)}>Show answer</Button>
+          ) : (
           <div className="mt-4 grid grid-cols-4 gap-2" role="group" aria-label="How well did you know it?">
             {RATINGS.map((r) => (
               <button
@@ -200,6 +208,7 @@ export function StudySession({ cards: initial, title, onExit, contextOf, addons 
               </button>
             ))}
           </div>
+          )}
           <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted">
             <span>Keys: Space flips · 1 Again · 2 Hard · 3 Good · 4 Easy · Z undo</span>
             <button type="button" className="inline-flex items-center gap-1 hover:text-ink" onClick={() => void pauseOrDelete('pause')} disabled={busy}><Pause className="size-3" /> Pause card</button>

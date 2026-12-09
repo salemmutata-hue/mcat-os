@@ -19,6 +19,8 @@ import { dueQueue, startOfDay } from './schedule'
 import { reviewsPerDay, streak, todaySummary, trueRetention } from './stats'
 import { StudySession } from './StudySession'
 import { AiCards } from './AiCards'
+import { ApkgImport } from './ApkgImport'
+import { cardPreview } from './cardMedia'
 
 const ALL = '__all__'
 
@@ -216,15 +218,17 @@ function AnkiCard({ cards }: { cards: Flashcard[] }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
+  const [pkg, setPkg] = useState<File | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   async function pick(file: File | undefined) {
     setError(null)
     setDone(null)
     setPreview(null)
+    setPkg(null)
     if (!file) return
     if (/\.(apkg|colpkg)$/i.test(file.name)) {
-      setError('That is an Anki package (.apkg). In Anki choose File → Export → "Notes in Plain Text" and import that .txt file here.')
+      setPkg(file)
       return
     }
     if (file.size > 20 * 1024 * 1024) {
@@ -269,9 +273,10 @@ function AnkiCard({ cards }: { cards: Flashcard[] }) {
       <CardHeader title="Anki" icon={<Upload className="size-4" />} />
       <CardBody className="space-y-3 pt-0">
         <p className="text-sm text-muted">
-          Import a deck exported from Anki as <span className="font-medium text-ink">Notes in Plain Text</span> (.txt), or any spreadsheet saved as CSV with the front and back in the first two columns. Imported cards start as new; plain-text exports don't carry Anki's review history.
+          Import an Anki package (<span className="font-medium text-ink">.apkg</span>, from Anki's File → Export, or a shared deck) with its pictures, sounds, scheduling and review history. Plain text (.txt) and CSV files with the front and back in the first two columns work too, but start as new cards.
         </p>
-        <input ref={fileRef} type="file" accept=".txt,.tsv,.csv,.apkg" aria-label="Anki file" onChange={(e) => void pick(e.target.files?.[0])} className="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-sm file:text-ink" />
+        <input ref={fileRef} type="file" accept=".apkg,.colpkg,.txt,.tsv,.csv" aria-label="Anki file" onChange={(e) => void pick(e.target.files?.[0])} className="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-sm file:text-ink" />
+        {pkg && <ApkgImport key={`${pkg.name}:${pkg.size}:${pkg.lastModified}`} file={pkg} cards={cards} onClose={() => { setPkg(null); if (fileRef.current) fileRef.current.value = '' }} />}
         {preview && (
           <div className="space-y-2 rounded-lg border border-line p-3 text-sm">
             <p className="text-ink">
@@ -369,7 +374,7 @@ function CardRow({ card, topics, decks, open, onToggle }: { card: Flashcard; top
       <button onClick={onToggle} aria-expanded={open} className="flex w-full items-start gap-2 px-3 py-2.5 text-left hover:bg-surface-2">
         {open ? <ChevronDown className="mt-0.5 size-4 shrink-0 text-muted" /> : <ChevronRight className="mt-0.5 size-4 shrink-0 text-muted" />}
         <span className="min-w-0 flex-1">
-          <span className={cn('line-clamp-1 text-sm text-ink', card.suspended && 'opacity-60')}>{card.front}</span>
+          <span className={cn('line-clamp-1 text-sm text-ink', card.suspended && 'opacity-60')}>{cardPreview(card.front)}</span>
           <span className="block text-xs text-muted">
             {card.deck} · {dueLabel(card)}
             {card.lapses > 0 && ` · forgot ${card.lapses}×`}
