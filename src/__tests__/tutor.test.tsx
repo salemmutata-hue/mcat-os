@@ -46,12 +46,12 @@ async function readBook(repo: Repository, title: string, codes: string[], kind: 
   return repo.updateResource(r.id, { text_status: 'tagged', page_count: 2 })
 }
 
-function renderTutor(repo: Repository) {
+function renderTutor(repo: Repository, url = '/tutor') {
   return render(
     <ThemeProvider>
       <AuthProvider>
         <DataProvider repository={repo}>
-          <MemoryRouter initialEntries={['/tutor']}>
+          <MemoryRouter initialEntries={[url]}>
             <Routes>
               <Route path="/tutor" element={<TutorPage sleep={async () => {}} />} />
             </Routes>
@@ -96,6 +96,15 @@ describe('AI Tutor', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Source 1, page 2' })[0])
     const dialog = await screen.findByRole('dialog', { name: 'Kaplan Biochemistry, page 2' })
     expect(await within(dialog).findByText(PAGES[2])).toBeInTheDocument()
+  })
+
+  it('starts the question box with a question from the coach, without sending it', async () => {
+    const repo = new FakeRepo()
+    await readBook(repo, 'Kaplan Biochemistry', ['1A'])
+    renderTutor(repo, `/tutor?ask=${encodeURIComponent('Quiz me on: enzyme kinetics')}`)
+    expect(await screen.findByText('1 read book')).toBeInTheDocument()
+    expect(screen.getByLabelText('Your question')).toHaveValue('Quiz me on: enzyme kinetics')
+    expect(repo.teachRequests).toHaveLength(0)
   })
 
   it('says honestly when no book has been read', async () => {

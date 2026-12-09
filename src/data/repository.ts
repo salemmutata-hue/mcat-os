@@ -1,4 +1,6 @@
 import type {
+  NewReflection,
+  Reflection,
   Milestone,
   MilestoneUpdate,
   NewMilestone,
@@ -225,6 +227,12 @@ export interface Repository {
   updateMilestone(id: string, update: MilestoneUpdate): Promise<Milestone>
   deleteMilestone(id: string): Promise<void>
 
+  /** Daily check-ins, newest first; `sinceDay` (YYYY-MM-DD) limits how far back. */
+  listReflections(sinceDay?: string): Promise<Reflection[]>
+  /** Saves the check-in for `r.day`, replacing that day's earlier one. Empty answers are stored as null. */
+  saveReflection(r: NewReflection): Promise<Reflection>
+  deleteReflection(id: string): Promise<void>
+
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
 
@@ -244,7 +252,7 @@ export interface Repository {
 }
 
 /** What "Reset my test data" can clear. */
-export type ResetPart = 'tasks' | 'sessions' | 'answers' | 'attempts' | 'learned' | 'goals'
+export type ResetPart = 'tasks' | 'sessions' | 'answers' | 'attempts' | 'learned' | 'goals' | 'reflections'
 
 /** Removes this browser's saved timed-test drafts and exam break timers (they belong to the answers being cleared). */
 export function clearAnswerDrafts(storage: Storage = localStorage) {
@@ -276,6 +284,7 @@ export interface ExportData {
   flashcard_decks?: FlashcardDeck[]
   exams?: Exam[]
   milestones?: Milestone[]
+  reflections?: Reflection[]
 }
 
 export interface AiStatus {

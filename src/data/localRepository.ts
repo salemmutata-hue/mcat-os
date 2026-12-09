@@ -1,8 +1,8 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import { flashcardDefaults, inDeck, renamedDeck, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, clearAnswerDrafts } from './repository'
-import type { Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -36,6 +36,7 @@ interface LocalDb {
   flashcardDecks: FlashcardDeck[]
   exams: Exam[]
   milestones: Milestone[]
+  reflections: Reflection[]
 }
 
 function now() {
@@ -76,6 +77,7 @@ function emptyDb(): LocalDb {
     flashcardDecks: [],
     exams: [],
     milestones: [],
+    reflections: [],
   }
 }
 
@@ -104,6 +106,7 @@ export class LocalRepository implements Repository {
       db.flashcardDecks = db.flashcardDecks ?? []
       db.exams = db.exams ?? []
       db.milestones = db.milestones ?? []
+      db.reflections = db.reflections ?? []
       db.practiceSets = db.practiceSets.map((x) => ({ ...x, origin: x.origin ?? 'ai' }))
       return db
     } catch (cause) {
@@ -983,6 +986,30 @@ export class LocalRepository implements Repository {
     return db.milestones[i]
   }
 
+  async listReflections(sinceDay?: string) {
+    return this.read().reflections.filter((r) => !sinceDay || r.day >= sinceDay).sort((a, b) => b.day.localeCompare(a.day))
+  }
+
+  async saveReflection(r: NewReflection) {
+    const clean = cleanReflection(r)
+    const err = validateReflection(clean)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const t = now()
+    const i = db.reflections.findIndex((x) => x.day === clean.day)
+    const row: Reflection = i >= 0 ? { ...db.reflections[i], ...clean, updated_at: t } : { id: newId(), user_id: LOCAL_USER_ID, ...clean, created_at: t, updated_at: t }
+    if (i >= 0) db.reflections[i] = row
+    else db.reflections.push(row)
+    this.write(db)
+    return row
+  }
+
+  async deleteReflection(id: string) {
+    const db = this.read()
+    db.reflections = db.reflections.filter((r) => r.id !== id)
+    this.write(db)
+  }
+
   async deleteMilestone(id: string) {
     const db = this.read()
     db.milestones = db.milestones.filter((m) => m.id !== id)
@@ -991,7 +1018,7 @@ export class LocalRepository implements Repository {
 
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones, reflections: db.reflections }
   }
 
   async deleteAccount() {
@@ -1016,6 +1043,7 @@ export class LocalRepository implements Repository {
     }
     if (parts.includes('learned')) db.topics = db.topics.map((x) => (x.learned_at ? { ...x, learned_at: null, updated_at: t } : x))
     if (parts.includes('goals')) db.milestones = []
+    if (parts.includes('reflections')) db.reflections = []
     this.write(db)
   }
 }
@@ -1038,4 +1066,10 @@ export function compareMilestones(a: Milestone, b: Milestone): number {
   if (!a.done_at !== !b.done_at) return a.done_at ? 1 : -1
   if (a.done_at && b.done_at) return b.due_date.localeCompare(a.due_date)
   return a.due_date.localeCompare(b.due_date) || a.created_at.localeCompare(b.created_at)
+}
+
+/** A check-in with every answer trimmed, and blank answers as null. */
+export function cleanReflection(r: NewReflection) {
+  const t = (v: string | null | undefined) => v?.trim() || null
+  return { day: r.day, mood: r.mood ?? null, learned: t(r.learned), confused: t(r.confused), to_review: t(r.to_review), focus: t(r.focus) }
 }
