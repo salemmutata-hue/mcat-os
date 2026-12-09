@@ -1,4 +1,4 @@
-import { BarChart3, CalendarPlus, Gauge, Lightbulb, Snail, Target, Zap, type LucideIcon } from 'lucide-react'
+import { BarChart3, CalendarPlus, Gauge, Lightbulb, Snail, Target, TrendingUp, Zap, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Select, Spinner, Stat } from '@/components/ui'
@@ -13,6 +13,8 @@ import { cn } from '@/lib/cn'
 import { parseDateKey, todayKey } from '@/lib/dates'
 import { analyse, MIN_ANSWERS, pct, scopeToSets, type Group, type MissKind } from './analysis'
 import { buildPlan } from './plan'
+import { recentChange, TREND_SECTIONS, weeklyTrend } from './trend'
+import type { SectionId } from '@/data/curriculum'
 
 const KIND_STYLE: Record<MissKind['id'], { icon: LucideIcon; tint: string }> = {
   confident: { icon: Target, tint: 'bg-tint-1-soft text-tint-1' },
@@ -98,6 +100,8 @@ function Analysis({ data, exam }: { data: Data; exam: Exam | null }) {
         findings={diagnose({ analysis: a, learned: learnedCodes(data.topics), missedNow, tasks: data.tasks, reviews: data.reviews, dueCards: dueReviews(data.cards).length, today: todayKey() })}
       />
 
+      {!exam && <Trend answered={answered} />}
+
       <Card>
         <CardHeader title="How you miss" description="Confidence and time on each wrong answer." />
         <CardBody className="grid gap-3 pt-0 sm:grid-cols-2">
@@ -128,6 +132,61 @@ function Analysis({ data, exam }: { data: Data; exam: Exam | null }) {
 
       <Planner data={data} areas={a.areas} fewAreas={a.fewAreas} missedNow={missedNow} scope={scope} />
     </div>
+  )
+}
+
+const SECTION_NAME: Record<SectionId, string> = { cp: 'Chem/Phys', cars: 'CARS', bb: 'Bio/Biochem', ps: 'Psych/Soc' }
+const SECTION_BAR: Record<SectionId, string> = { cp: 'bg-tint-2', cars: 'bg-tint-4', bb: 'bg-tint-1', ps: 'bg-tint-3' }
+
+/** Raw percent week by week, overall and by section, with the number of answers behind each. */
+function Trend({ answered }: { answered: PracticeQuestion[] }) {
+  const [now] = useState(() => new Date())
+  const weeks = weeklyTrend(answered, now)
+  const change = recentChange(weeks)
+  const fmt = (k: string) => parseDateKey(k).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' })
+  return (
+    <Card>
+      <CardHeader
+        title="Week by week"
+        icon={<TrendingUp className="size-4" />}
+        description={change ? `Last two weeks with 10+ answers: ${pct(change.from)} → ${pct(change.to)} (raw percent, not scaled).` : 'Raw percent correct each week. A change is shown once two weeks have 10+ answers each.'}
+      />
+      <CardBody className="space-y-4 pt-0">
+        <div className="flex h-36 items-end gap-2" role="list" aria-label="Raw percent per week">
+          {weeks.map((w) => (
+            <div key={w.start} role="listitem" aria-label={`Week of ${w.start}: ${w.n ? `${pct(w.correct / w.n)} of ${w.n}` : 'no answers'}`} className="flex h-full flex-1 flex-col items-center gap-1">
+              <span className="text-[11px] font-medium text-ink">{w.n ? pct(w.correct / w.n) : ''}</span>
+              <div className="flex w-full flex-1 items-end rounded-md bg-surface-2">
+                {w.n > 0 && <div className="w-full rounded-md bg-primary" style={{ height: `${Math.max(4, (w.correct / w.n) * 100)}%` }} />}
+              </div>
+              <span className="text-[10px] text-muted">{fmt(w.start)}</span>
+              <span className="text-[10px] text-muted">{w.n || '–'}</span>
+            </div>
+          ))}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[28rem] text-xs">
+            <thead>
+              <tr className="text-muted">
+                <th className="py-1 text-left font-medium">Section</th>
+                {weeks.map((w) => <th key={w.start} className="py-1 text-right font-medium">{fmt(w.start)}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {TREND_SECTIONS.map((s) => (
+                <tr key={s} className="border-t border-line">
+                  <td className="py-1.5 pr-2 text-ink"><span className={cn('mr-1.5 inline-block size-2 rounded-full', SECTION_BAR[s])} aria-hidden />{SECTION_NAME[s]}</td>
+                  {weeks.map((w) => {
+                    const x = w.bySection[s]
+                    return <td key={w.start} className="py-1.5 text-right text-ink" title={x.n ? `${x.correct} of ${x.n}` : undefined}>{x.n ? <>{pct(x.correct / x.n)}<span className="text-muted"> ·{x.n}</span></> : <span className="text-muted">–</span>}</td>
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </CardBody>
+    </Card>
   )
 }
 
