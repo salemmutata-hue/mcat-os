@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn'
 import { newId } from '@/lib/id'
 import { NoteLinks } from '@/features/notes/NoteLinks'
 import { canvasNoteUrl } from '@/features/notes/noteIndex'
+import { LinkPeek, type PeekMode } from './LinkPeek'
 import { LinkPicker } from './LinkPicker'
 import { prepareImage } from './images'
 import { contentBytes, fitView, HIGHLIGHT_COLORS, INK_COLORS, MAX_CONTENT_BYTES, normalizeContent, PAGE_SIZES, pushHistory, safeUrl } from './model'
@@ -15,6 +16,7 @@ import { NoteCanvas, type Tool, type View } from './NoteCanvas'
 
 const PENCIL_KEY = 'mcat-os:pencil-only'
 const ERASER_KEY = 'mcat-os:eraser-mode'
+const PEEK_KEY = 'mcat-os:peek-mode'
 const SAVE_DELAY_MS = 1200
 
 const TOOLS: { id: Tool; label: string; icon: typeof PenLine }[] = [
@@ -77,6 +79,8 @@ function Editor({ note }: { note: CanvasNote }) {
   const navigate = useNavigate()
   const [picker, setPicker] = useState<{ x: number; y: number } | { link: CanvasLink } | null>(null)
   const [linkCount, setLinkCount] = useState(0)
+  const [peek, setPeek] = useState<CanvasLink | null>(null)
+  const [peekMode, setPeekMode] = useState<PeekMode>(() => (localStorage.getItem(PEEK_KEY) === 'popup' ? 'popup' : 'side'))
 
   const flush = useCallback(async () => {
     if (timer.current) clearTimeout(timer.current)
@@ -397,7 +401,7 @@ function Editor({ note }: { note: CanvasNote }) {
         <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => { void addImages(e.target.files); e.target.value = '' }} data-testid="canvas-image-input" />
         {selectedLink && (
           <>
-            <button className={btn(false)} onClick={() => void openLink(selectedLink)} aria-label="Open link" title="Open link"><ExternalLink className="size-4" aria-hidden /></button>
+            <button className={btn(false)} onClick={() => setPeek(selectedLink)} aria-label="Open link" title="Open link"><ExternalLink className="size-4" aria-hidden /></button>
             <button className={btn(false)} onClick={() => setPicker({ link: selectedLink })} aria-label="Change link" title="Change link"><Pencil className="size-4" aria-hidden /></button>
           </>
         )}
@@ -435,6 +439,7 @@ function Editor({ note }: { note: CanvasNote }) {
       </div>
 
       {error && <Alert tone="error" className="m-2">{error}</Alert>}
+      <div className="relative flex min-h-0 flex-1 flex-col md:flex-row">
       <div ref={area} className="relative min-h-0 flex-1 overflow-hidden">
         <NoteCanvas
           layout={note.layout}
@@ -453,7 +458,7 @@ function Editor({ note }: { note: CanvasNote }) {
           onSelect={setSelected}
           onPlaceLink={(x, y) => setPicker({ x, y })}
           onEditLink={(link) => setPicker({ link })}
-          onOpenLink={(link) => void openLink(link)}
+          onOpenLink={(link) => setPeek(link)}
         />
         {picker && (
           <LinkPicker
@@ -481,6 +486,20 @@ function Editor({ note }: { note: CanvasNote }) {
             />
           </aside>
         )}
+      </div>
+      {peek && (
+        <LinkPeek
+          key={peek.id}
+          link={peek}
+          mode={peekMode}
+          onMode={(m) => {
+            setPeekMode(m)
+            localStorage.setItem(PEEK_KEY, m)
+          }}
+          onClose={() => setPeek(null)}
+          onExpand={() => void openLink(peek)}
+        />
+      )}
       </div>
     </div>
   )

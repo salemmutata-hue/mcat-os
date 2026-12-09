@@ -168,9 +168,8 @@ export const NAV_GROUPS: NavGroup[] = [
         path: '/exam-review',
         label: 'Exam Review',
         icon: BookOpen,
-        status: 'planned',
-        phase: 8,
-        summary: 'Review completed exams question by question and build a remediation plan.',
+        status: 'ready',
+        summary: 'Every question you missed or were unsure of, across practice sets and timed tests, with one-click redo.',
       },
       {
         path: '/mistakes',

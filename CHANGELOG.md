@@ -9,6 +9,19 @@ versions follow [SemVer](https://semver.org/).
   check on Subjects & Topics, "Mark as learned" on a topic's page), with
   progress per AAMC area, per exam section and overall, and a "Topics not
   learned yet" filter. Needs migration 001500 (supabase-topic-learned.sql).
+- Timed test mode for any practice set, at the AAMC pace (95 min per 59
+  science questions, 90 per 53 CARS): one clock, pause, flag, highlight,
+  cross out choices, a review screen, confidence rated at the end, then
+  answers and explanations. Omitted questions count as not correct.
+- Exam Review page: every answered question judged by your latest try,
+  filtered to missed or right-but-unsure, by section, with the explanation
+  and a one-click redo set (up to 59 questions).
+- Link chips open a preview instead of a new tab, so the note stays in view:
+  side by side (split screen; bottom half on a phone) or as a floating pop-up,
+  remembered per device. Books show the linked page (drawn with pdf.js, page
+  forward/back, or the saved text), topics show their summary and notes,
+  notes show read-only, and web links load in a sandboxed frame. "Expand"
+  opens the full thing as before.
 - Mind maps you can zoom into: tap a box, then "Zoom into …" to make a deeper
   map of just that concept (saved, so reopening is free). A trail at the top
   goes back to the overview, boxes with a deeper map show 🔍, and the map has
