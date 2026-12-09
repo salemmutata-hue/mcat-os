@@ -141,6 +141,9 @@ export class SupabaseRepository implements Repository {
     if (fields.name !== undefined) fields.name = fields.name.trim()
     if (Object.keys(fields).length > 0) {
       const { error } = await this.sb.from('topics').update(fields).eq('id', id)
+      if (error && 'learned_at' in fields && /learned_at/.test(error.message)) {
+        throw new RepositoryError('Checking off topics needs a database update: run supabase-topic-learned.sql in the Supabase SQL editor.')
+      }
       if (error) throw wrap(error, 'update the topic')
     }
     if (category_codes) await this.setCategories(id, category_codes)

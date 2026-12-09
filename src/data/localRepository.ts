@@ -209,6 +209,7 @@ export class LocalRepository implements Repository {
       ...topicDefaults(topic),
       sort: 0,
       category_codes: [...new Set(topic.category_codes ?? [])],
+      learned_at: null,
       created_at: t,
       updated_at: t,
     }

@@ -5,6 +5,10 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Content review check-offs: mark topics and subtopics as learned (round
+  check on Subjects & Topics, "Mark as learned" on a topic's page), with
+  progress per AAMC area, per exam section and overall, and a "Topics not
+  learned yet" filter. Needs migration 001500 (supabase-topic-learned.sql).
 - Mind maps you can zoom into: tap a box, then "Zoom into …" to make a deeper
   map of just that concept (saved, so reopening is free). A trail at the top
   goes back to the overview, boxes with a deeper map show 🔍, and the map has
