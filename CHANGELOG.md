@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Audio lessons in notebooks (Studio → Audio lesson): a two-host
+  conversation (Sam explains, Riley asks) written only from your sources,
+  read aloud by your device's built-in voices (free, no extra AI cost), with
+  play/pause, skip, speed, the current line highlighted, and the page under
+  each line. Needs the updated `ai` function.
 - Mind maps in notebooks (Studio → Mind map): a branching map of a topic
   built only from your sources, with branches you can open and close, the
   page under each idea (tap to read it), and an outline view. Needs the

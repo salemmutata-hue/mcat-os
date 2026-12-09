@@ -7,6 +7,8 @@ interface Mod {
   toOpenAiSchema(schema: unknown): { schema: Record<string, unknown>; wrapped: boolean }
   cleanMindMap(raw: unknown, valid: Set<number>, title: string): { id: number; parent: number; label: string; sources: number[] }[]
   mindMapOutline(nodes: { id: number; parent: number; label: string; sources: number[] }[]): string
+  cleanAudioLines(raw: unknown, valid: Set<number>): { speaker: 'A' | 'B'; text: string; sources: number[] }[]
+  audioTranscript(lines: { speaker: 'A' | 'B'; text: string; sources: number[] }[]): string
 }
 const PATH = '../../supabase/functions/ai/index.ts'
 let fn: Mod
@@ -66,5 +68,24 @@ describe('ai function: mind maps', () => {
     expect(nodes.map((n) => n.label)).toEqual(['Enzymes', 'Inhibition', 'Competitive'])
     expect(nodes[1].sources).toEqual([2])
     expect(fn.mindMapOutline(nodes)).toBe('## Enzymes\n- Inhibition [2]\n  - Competitive [2]')
+  })
+})
+
+describe('ai function: audio lessons', () => {
+  it('cleans spoken lines: no markers or markdown, only sources that were sent', () => {
+    const lines = fn.cleanAudioLines(
+      [
+        { speaker: 'A', text: 'A **competitive** inhibitor raises Km [2].', sources: [2, 9] },
+        { speaker: 'B', text: 'So Vmax stays the same?', sources: [] },
+        { speaker: 'X', text: '   ', sources: [1] },
+        'nonsense',
+      ],
+      new Set([1, 2]),
+    )
+    expect(lines).toEqual([
+      { speaker: 'A', text: 'A competitive inhibitor raises Km.', sources: [2] },
+      { speaker: 'B', text: 'So Vmax stays the same?', sources: [] },
+    ])
+    expect(fn.audioTranscript(lines)).toBe('**Sam:** A competitive inhibitor raises Km. [2]\n\n**Riley:** So Vmax stays the same?')
   })
 })

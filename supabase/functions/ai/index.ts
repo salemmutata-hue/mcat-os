@@ -205,6 +205,7 @@ const TEACH_TASKS: Record<string, string> = {
 5. "## Check yourself": 3 short questions, each followed by its answer.`,
   study_guide: `Write a study guide for the topic below with these sections:
 "## Key ideas" (bullet points), "## Key terms" (bullets of the form **term**: definition), "## Processes and relationships" (how the ideas connect, cause and effect, steps of processes), "## Self-test" (6 short-answer questions, each followed by its answer).`,
+  audio_script: `Write the script of an audio lesson on the topic below: a friendly, lively conversation between two hosts, like a study podcast. Host "A" (Sam) knows the material and explains it; host "B" (Riley) is a curious student who asks the questions an MCAT student would ask, checks understanding, and sums up. About 30-50 short turns (roughly 6-8 minutes read aloud). Start with a one-line welcome naming the topic, build from the big picture to details, use an example from the sources, and end with a quick recap of the 3-5 key points. Spoken style: no Markdown, no lists, no symbols that sound odd read aloud; spell out abbreviations the first time. Give each turn the numbers of the sources it uses in "sources" (greetings and questions may have none).`,
   mind_map: `Build a mind map of the topic below, like NotebookLM's mind maps: one central node (id 0, parent -1) naming the topic, 3-7 main branches, and under each branch 2-6 more specific nodes, going at most 4 levels deep and 60 nodes in total. Labels are short (2-8 words), not sentences. Give each node the numbers of the sources that support it in "sources" (the central node may have none). Only include ideas the sources teach.`,
 }
 
@@ -224,7 +225,7 @@ Grounding rules (most important):
 Task:
 ${TEACH_TASKS[mode]}
 
-${mode === 'mind_map' ? 'Return the map as "nodes" (each with a unique integer id and the id of its parent).' : 'Write "body" in Markdown (## headings, - bullets, **bold**; no tables, no HTML).'} Write a short "title" (3-8 words) naming what this covers. Set "not_covered" to a short sentence about what the sources did not cover, or an empty string.
+${mode === 'mind_map' ? 'Return the map as "nodes" (each with a unique integer id and the id of its parent).' : mode === 'audio_script' ? 'Return the conversation as "lines", in order.' : 'Write "body" in Markdown (## headings, - bullets, **bold**; no tables, no HTML).'} Write a short "title" (3-8 words) naming what this covers. Set "not_covered" to a short sentence about what the sources did not cover, or an empty string.
 ${convo}
 ${mode === 'chat' ? "Student's question" : 'Topic'}: ${prompt}
 
@@ -236,6 +237,48 @@ const TEACH_SCHEMA = {
   type: 'OBJECT',
   properties: { title: { type: 'STRING' }, body: { type: 'STRING' }, not_covered: { type: 'STRING' } },
   required: ['title', 'body', 'not_covered'],
+}
+
+const AUDIO_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    title: { type: 'STRING' },
+    lines: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: { speaker: { type: 'STRING', enum: ['A', 'B'] }, text: { type: 'STRING' }, sources: { type: 'ARRAY', items: { type: 'INTEGER' } } },
+        required: ['speaker', 'text', 'sources'],
+      },
+    },
+    not_covered: { type: 'STRING' },
+  },
+  required: ['title', 'lines', 'not_covered'],
+}
+
+export interface AudioLine {
+  speaker: 'A' | 'B'
+  text: string
+  sources: number[]
+}
+
+export const HOSTS = { A: 'Sam', B: 'Riley' } as const
+
+/** Keeps well-formed turns (A or B, non-empty, ≤800 characters, at most 80), with only page numbers that were sent. */
+export function cleanAudioLines(raw: unknown, valid: Set<number>): AudioLine[] {
+  return (Array.isArray(raw) ? raw : [])
+    .map((it: Record<string, unknown>) => ({
+      speaker: it?.speaker === 'B' ? ('B' as const) : ('A' as const),
+      text: typeof it?.text === 'string' ? it.text.replace(/\[\d+(?:\s*[,;–-]\s*\d+)*\]/g, '').replace(/[*#_`]/g, '').replace(/\s+/g, ' ').replace(/\s+([.,;:!?])/g, '$1').trim().slice(0, 800) : '',
+      sources: [...new Set((Array.isArray(it?.sources) ? it.sources : []).map(Number).filter((n: number) => valid.has(n)))].slice(0, 6) as number[],
+    }))
+    .filter((l) => l.text)
+    .slice(0, 80)
+}
+
+/** A readable transcript with [n] markers. */
+export function audioTranscript(lines: AudioLine[]): string {
+  return lines.map((l) => `**${HOSTS[l.speaker]}:** ${l.text}${l.sources.map((s) => ` [${s}]`).join('')}`).join('\n\n')
 }
 
 const MINDMAP_SCHEMA = {
@@ -549,7 +592,7 @@ Deno.serve(async (req) => {
       .slice(-8)
       .map((h) => ({ role: String(h.role), text: String(h.text).slice(0, 3000) }))
     prompt = teachPrompt(mode, String(payload.notebook ?? 'Notebook').slice(0, 200), ask, history, sources)
-    schema = mode === 'mind_map' ? MINDMAP_SCHEMA : TEACH_SCHEMA
+    schema = mode === 'mind_map' ? MINDMAP_SCHEMA : mode === 'audio_script' ? AUDIO_SCHEMA : TEACH_SCHEMA
   } else {
     return reply(400, { error: 'Unknown action.' })
   }
@@ -580,6 +623,14 @@ Deno.serve(async (req) => {
       }
     })
     return reply(200, { model, sections: out, usage: tokens })
+  }
+
+  if (payload.action === 'teach' && payload.mode === 'audio_script') {
+    const t = (parsed ?? {}) as { title?: unknown; lines?: unknown; not_covered?: unknown }
+    const lines = cleanAudioLines(t.lines, pageSet)
+    if (lines.length < 4) return reply(502, { error: `${NAME} could not write an audio lesson from these pages. Try a narrower topic.` })
+    const cited = [...new Set(lines.flatMap((l) => l.sources))].sort((a, b) => a - b)
+    return reply(200, { model, title: typeof t.title === 'string' ? t.title.trim().slice(0, 200) : '', body: audioTranscript(lines), cited, lines, not_covered: typeof t.not_covered === 'string' ? t.not_covered.trim().slice(0, 1000) : '', usage: tokens })
   }
 
   if (payload.action === 'teach' && payload.mode === 'mind_map') {

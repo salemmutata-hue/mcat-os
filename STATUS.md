@@ -40,9 +40,9 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
   sources from tagged chapters and added files, chat / Teach me / study guide
   answered only from your pages with tappable page citations. Needs migration
   001100 and the updated `ai` function. Handwritten notes (pen, highlighter,
-  text, pictures, paged or endless paper, PDF import) and mind maps built;
-  audio overviews are next.
-- Tests: 133 Vitest tests (logic + UI flows) and database RLS tests pass.
+  text, pictures, paged or endless paper, PDF import) and mind maps and
+  audio lessons (read aloud by the device's voices) built. Next: iPad feedback.
+- Tests: 135 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
