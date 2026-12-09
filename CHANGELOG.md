@@ -12,6 +12,12 @@ versions follow [SemVer](https://semver.org/).
 - Exam Review page: every answered question judged by your latest try,
   filtered to missed or right-but-unsure, by section, with the explanation
   and a one-click redo set (up to 59 questions).
+- Link chips open a preview instead of a new tab, so the note stays in view:
+  side by side (split screen; bottom half on a phone) or as a floating pop-up,
+  remembered per device. Books show the linked page (drawn with pdf.js, page
+  forward/back, or the saved text), topics show their summary and notes,
+  notes show read-only, and web links load in a sandboxed frame. "Expand"
+  opens the full thing as before.
 - Mind maps you can zoom into: tap a box, then "Zoom into …" to make a deeper
   map of just that concept (saved, so reopening is free). A trail at the top
   goes back to the overview, boxes with a deeper map show 🔍, and the map has
