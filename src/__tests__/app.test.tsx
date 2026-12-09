@@ -36,7 +36,7 @@ describe('app shell', () => {
     const user = userEvent.setup()
     renderApp('/')
     const nav = await screen.findByRole('complementary', { name: 'Main navigation' })
-    await user.click(within(nav).getByRole('link', { name: /AI Tutor/ }))
+    await user.click(within(nav).getByRole('link', { name: /AI Study Coach/ }))
     expect(await screen.findByText('Not built yet')).toBeInTheDocument()
     expect(screen.getByText('Planned for phase 7')).toBeInTheDocument()
   })

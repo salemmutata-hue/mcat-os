@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- AI Tutor page (sidebar, was "Not built yet"): ask anything and get an
+  answer only from the books you have read, with page citations. Search all
+  books or one subject, and pick a style (just answer, explain simply, MCAT
+  depth, step by step, quiz me back, analogy). Chats are saved in an
+  "AI Tutor (whole library)" notebook.
 - Sidebar "Goals & Milestones" and "Calendar" now open real pages (they
   still showed "Not built yet"): your goals with countdowns, and the study
   month with goal flags plus Google Calendar sync and the .ics download.

@@ -103,16 +103,14 @@ export const NAV_GROUPS: NavGroup[] = [
         status: 'ready',
         phase: 5,
         summary: 'Spaced repetition with an evidence-based scheduler (FSRS), Anki import and export, and cards from missed questions.',
-        upcoming: ['Anki package (.apkg) import with review history', 'AI-written cards from your read chapters', 'Retention statistics'],
       },
       {
         path: '/tutor',
         label: 'AI Tutor',
         icon: MessageSquare,
-        status: 'planned',
+        status: 'ready',
         phase: 7,
-        summary: 'Explanations grounded in your own textbooks, with citations.',
-        upcoming: ['Explanation modes (simple, visual, Socratic, MCAT depth)', 'Cites your sources and flags general knowledge', 'Voice input'],
+        summary: 'Ask anything; answers come only from your read books, with page citations, in the style you pick.',
       },
       {
         path: '/knowledge-map',

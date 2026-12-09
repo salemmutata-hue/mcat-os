@@ -332,8 +332,14 @@ function SubtopicsPanel({ notebook, subtopics: children }: { notebook: Notebook;
   )
 }
 
-function ChatPanel(props: {
+export function ChatPanel(props: {
   notebook: Notebook
+  /** Card description; defaults to the notebook wording. */
+  description?: string
+  /** Empty-state example text when there are readable sources. */
+  example?: string
+  /** Empty-state text when nothing readable is available. */
+  unreadableHint?: string
   items: NotebookItem[]
   readable: boolean
   busy: boolean
@@ -364,11 +370,11 @@ function ChatPanel(props: {
 
   return (
     <Card className="flex min-h-[28rem] flex-col">
-      <CardHeader title="Ask your sources" icon={<MessageSquare className="size-4" />} description="Answers use only this notebook's pages. Tap a number to see the page." />
+      <CardHeader title="Ask your sources" icon={<MessageSquare className="size-4" />} description={props.description ?? "Answers use only this notebook's pages. Tap a number to see the page."} />
       <div className="flex-1 space-y-4 overflow-y-auto px-5 pb-4">
         {chat.length === 0 && !props.pendingQuestion && (
           <EmptyState compact icon={<GraduationCap className="size-5" />} title={`Ask anything about ${props.notebook.title}`}>
-            {props.readable ? 'For example: "Explain competitive vs noncompetitive inhibition" or "Quiz me on the Krebs cycle".' : 'Add a read source first (left panel), then ask.'}
+            {props.readable ? (props.example ?? 'For example: "Explain competitive vs noncompetitive inhibition" or "Quiz me on the Krebs cycle".') : (props.unreadableHint ?? 'Add a read source first (left panel), then ask.')}
           </EmptyState>
         )}
         {chat.map((i) =>
@@ -426,7 +432,7 @@ function ChatPanel(props: {
   )
 }
 
-const FILL_KEY = 'mcat-os:fill-gaps'
+export const FILL_KEY = 'mcat-os:fill-gaps'
 
 /** Labels from a map's centre down to one box. */
 function mapChain(nodes: MindNode[], id: number): string[] {
@@ -687,7 +693,7 @@ function ReaderOverlay({
   )
 }
 
-function CitationOverlay({ citation, resources, onClose }: { citation: Citation; resources: Resource[]; onClose: () => void }) {
+export function CitationOverlay({ citation, resources, onClose }: { citation: Citation; resources: Resource[]; onClose: () => void }) {
   const { repo } = useData()
   const resource = resources.find((r) => r.id === citation.resource_id)
   const page = useRepoQuery(`cite:${citation.resource_id}:${citation.page}`, (r) => r.getPageRange(citation.resource_id, citation.page, citation.page))
