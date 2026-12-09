@@ -136,7 +136,8 @@ export function ExamPage() {
             {exam.set_ids.map((id, i) => sets[i] && (
               <Link key={id} to={`/practice/${id}`} className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-sm text-ink hover:bg-surface-2">{sectionShort(exam.sections[i])}</Link>
             ))}
-            <Link to="/exam-review" className="inline-flex h-9 items-center rounded-lg bg-primary px-3 text-sm text-primary-ink">Exam Review</Link>
+            <Link to="/exam-review" className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-sm text-ink hover:bg-surface-2">Exam Review</Link>
+            <Link to={`/analytics?exam=${exam.id}`} className="inline-flex h-9 items-center rounded-lg bg-primary px-3 text-sm text-primary-ink">What I missed + study plan</Link>
           </div>
         </CardBody>
       </Card>
