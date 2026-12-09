@@ -95,6 +95,8 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
   from here (sandbox can't reach Supabase); first live run will confirm it.
 
 ## Next steps
+- Google Calendar sync built. Needs the Calendar API enabled and the scopes
+  calendar.app.created + calendar.freebusy added in the Google Cloud project.
 - Goals and milestones built (migration 002000; Salem must run it in the SQL
   editor before the planner card works on the live app).
 - Planner: study time per weekday and days off (saved in the browser) feed the

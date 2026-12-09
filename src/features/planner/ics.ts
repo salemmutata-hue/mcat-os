@@ -3,7 +3,7 @@ import { addDays, parseDateKey, toDateKey } from '@/lib/dates'
 
 /** Escapes text for an iCalendar value (RFC 5545 §3.3.11). */
 export function icsText(s: string): string {
-  return s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+  return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
 }
 
 /** Folds lines longer than 75 octets (RFC 5545 §3.1). */

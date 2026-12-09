@@ -10,6 +10,7 @@ import { evenWeek, loadAvailability, restDaysOf, saveAvailability } from '@/lib/
 import { cn } from '@/lib/cn'
 import { daysUntil, formatMinutes, parseDateKey, todayKey } from '@/lib/dates'
 import { DaysOff, WeekHours } from './Availability'
+import { FreeTimeFromGoogle } from './GoogleCalendarSync'
 import { buildSchedule, learnedCodes, publishersInLibrary, SCHEDULE_NOTE, type ScheduleOptions } from './schedule'
 
 interface Data {
@@ -183,6 +184,7 @@ function Builder({ data }: { data: Data }) {
                 </div>
               </div>
             )}
+            <FreeTimeFromGoogle start={opts.start} onUse={(w) => set({ weekMinutes: w, restDays: restDaysOf(w) })} />
             <DaysOff days={opts.daysOff ?? []} min={opts.start} onChange={(d) => set({ daysOff: d })} />
             <Field label="Order">
               {(id) => (

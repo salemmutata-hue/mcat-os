@@ -9,10 +9,23 @@ Status of each external service and how to set it up. The app's
 | Supabase (project `pkkcfuwcrmcmgwsejsrv`) | Project created; migration must be run (see below) | Free tier |
 | Hosting (Vercel, https://mcat-os.vercel.app) | Active, deploys from `main` | Free (Hobby) |
 | Google Drive | Folder import (read-only), Client ID configured 2026-12-08 | Free |
-| Google Calendar, YouTube | Planned | Free APIs |
+| Google Calendar | Sync to a dedicated calendar + busy times (scopes `calendar.app.created`, `calendar.freebusy`); same Client ID as Drive | Free |
+| YouTube | Planned | Free API |
 | OpenAI API | Planned — needs Salem's approval (paid, usage-based) | Paid |
 | Speech-to-text / text-to-speech | Planned — needs approval if paid | TBD |
 | Anki (.apkg and plain-text import, text export) | Ready (no AnkiConnect sync) | Free |
+
+## Google Calendar
+Same OAuth Client ID as Google Drive. In the Google Cloud project "MCAT OS":
+1. APIs & Services → Library → **Google Calendar API** → Enable.
+2. Google Auth Platform → Data access → Add or remove scopes → add
+   `https://www.googleapis.com/auth/calendar.app.created` and
+   `https://www.googleapis.com/auth/calendar.freebusy` → Update → Save.
+
+The app creates one calendar, "MCAT OS study plan" (its id is remembered in
+this browser), writes tasks there as all-day free events after showing the
+changes, and reads only busy start/end times from the main calendar. The
+access token is kept in memory for the visit.
 
 ## Supabase
 

@@ -75,12 +75,17 @@ function loadGis(): Promise<GoogleOauth2> {
 }
 
 /** Opens Google's consent window and resolves with a read-only access token. */
-export async function requestDriveToken(clientId: string): Promise<string> {
+export function requestDriveToken(clientId: string): Promise<string> {
+  return requestGoogleToken(clientId, DRIVE_SCOPE)
+}
+
+/** Opens Google's consent window for `scope` (space-separated) and resolves with a short-lived access token. */
+export async function requestGoogleToken(clientId: string, scope: string): Promise<string> {
   const oauth2 = await loadGis()
   return new Promise((resolve, reject) => {
     const client = oauth2.initTokenClient({
       client_id: clientId,
-      scope: DRIVE_SCOPE,
+      scope,
       callback: (r) => {
         if (r.access_token) resolve(r.access_token)
         else reject(new DriveError(r.error === 'access_denied' ? 'Google access was not granted.' : `Google sign-in failed: ${r.error_description ?? r.error ?? 'unknown error'}.`))

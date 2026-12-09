@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Google Calendar: sync planner tasks into a separate "MCAT OS study plan"
+  calendar (all-day, shown as free) after previewing every add, change and
+  removal; and "Check my Google Calendar" on the content review schedule reads
+  busy times (no event details) to suggest study hours per weekday. Narrow
+  scopes only: calendar.app.created and calendar.freebusy.
+### Fixed
+- .ics export: semicolons in task titles are now escaped.
 - Goals and milestones (migration 002000): dated goals such as full-lengths,
   finishing content review or a target score, with countdowns on the Study
   Planner, flags in the month view and "Next goal" on the Dashboard. With an

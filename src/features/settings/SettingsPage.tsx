@@ -43,7 +43,7 @@ export function SettingsPage() {
   const integrations: IntegrationInfo[] = [
     supabaseState,
     { name: 'GitHub', purpose: 'Source code shared by Claude Code and Codex.', state: 'planned', detail: 'Managed outside the app; nothing to connect here.' },
-    { name: 'Google Calendar', purpose: 'Read availability and create study events (with your approval).', state: 'planned' },
+    { name: 'Google Calendar', purpose: 'Read when you are busy and sync study tasks to their own calendar (you approve every change).', state: env.googleClientId ? 'available' : 'not_configured', detail: env.googleClientId ? 'Study Planner → Add to calendar → Sync with Google Calendar; Content review schedule → Check my Google Calendar. You sign in with Google each visit.' : 'Needs a Google sign-in setup. Until then, use the .ics download in the Study Planner.' },
     { name: 'Google Drive', purpose: 'Import study materials (read-only).', state: env.googleClientId ? 'available' : 'not_configured', detail: env.googleClientId ? 'Ready: use Resource Library → Import from Drive. You sign in with Google each time you scan.' : 'Needs a Google sign-in setup. Until then, paste Drive links in the Resource Library.' },
     { name: 'YouTube', purpose: 'Video library and recommendations.', state: 'planned' },
     { name: 'Anki', purpose: 'Import and export flashcard decks.', state: 'available', detail: 'Flashcards → Import an Anki package (.apkg) or plain text. No AnkiConnect link to the desktop app.' },

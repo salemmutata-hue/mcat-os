@@ -49,7 +49,9 @@ No AI processing yet.
 Done: content review schedule generation (days, hours, rest days, reading
 pace, preferred books) with preview before adding to the planner;
 redistributing missed tasks (Catch up); month view; weekly availability
-(study time per weekday, days off), `.ics` export, goals and milestones.
+(study time per weekday, days off), `.ics` export, goals and milestones, and
+Google Calendar (busy times → suggested hours; tasks synced to a dedicated
+calendar after you approve the changes).
 Availability inputs (work, church, personal, rest days, preferred times),
 schedule generation, weekly/monthly views, redistributing missed tasks, goals
 and milestones, `.ics` export, then Google Calendar (read availability →
