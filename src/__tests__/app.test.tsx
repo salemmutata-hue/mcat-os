@@ -27,7 +27,7 @@ describe('app shell', () => {
     renderApp('/')
     expect(await screen.findByText(/Local mode:/)).toBeInTheDocument()
     expect(await screen.findByText('Set your exam date')).toBeInTheDocument()
-    expect(screen.getByText(/No practice exams recorded yet/)).toBeInTheDocument()
+    expect(await screen.findByText('Add a goal in the Study Planner')).toBeInTheDocument()
     expect(screen.getByText('No tasks planned for today')).toBeInTheDocument()
     expect(screen.queryByText(/%/)).not.toBeInTheDocument()
   })

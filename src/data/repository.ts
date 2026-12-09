@@ -1,4 +1,7 @@
 import type {
+  Milestone,
+  MilestoneUpdate,
+  NewMilestone,
   Exam,
   ExamUpdate,
   NewExam,
@@ -216,6 +219,12 @@ export interface Repository {
   createExam(exam: NewExam): Promise<Exam>
   updateExam(id: string, update: ExamUpdate): Promise<Exam>
 
+  /** Goals and milestones, soonest first. */
+  listMilestones(): Promise<Milestone[]>
+  createMilestone(m: NewMilestone): Promise<Milestone>
+  updateMilestone(id: string, update: MilestoneUpdate): Promise<Milestone>
+  deleteMilestone(id: string): Promise<void>
+
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
 
@@ -248,6 +257,7 @@ export interface ExportData {
   flashcard_reviews?: FlashcardReview[]
   flashcard_decks?: FlashcardDeck[]
   exams?: Exam[]
+  milestones?: Milestone[]
 }
 
 export interface AiStatus {

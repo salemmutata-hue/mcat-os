@@ -95,6 +95,8 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
   from here (sandbox can't reach Supabase); first live run will confirm it.
 
 ## Next steps
+- Goals and milestones built (migration 002000; Salem must run it in the SQL
+  editor before the planner card works on the live app).
 - Planner: study time per weekday and days off (saved in the browser) feed the
   review schedule and Catch up. Next: Google Calendar (needs Salem's OK).
 - Flashcards: Anki-style decks (PR 40) and .apkg import with media and

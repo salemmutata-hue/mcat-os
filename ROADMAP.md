@@ -49,7 +49,7 @@ No AI processing yet.
 Done: content review schedule generation (days, hours, rest days, reading
 pace, preferred books) with preview before adding to the planner;
 redistributing missed tasks (Catch up); month view; weekly availability
-(study time per weekday, days off) and `.ics` export.
+(study time per weekday, days off), `.ics` export, goals and milestones.
 Availability inputs (work, church, personal, rest days, preferred times),
 schedule generation, weekly/monthly views, redistributing missed tasks, goals
 and milestones, `.ics` export, then Google Calendar (read availability →
@@ -93,7 +93,7 @@ review workspace and remediation plan; scores only from validated conversions.
 Done: structure and pace verified on the AAMC site; simulator built from the
 user's question files (sections, AAMC pace, breaks, highlight/strikeout/flag,
 autosave); raw scores; Exam Review. AI-written questions fill short sections
-(CARS original passages). Still to do: remediation plan.
+(CARS original passages). Remediation: "What I missed + study plan" from each exam (Performance Analytics).
 
 ## Phase 9 — Knowledge map, CARS training, polish
 Done: CARS Trainer (passages from files or AI, pace per passage, skill and

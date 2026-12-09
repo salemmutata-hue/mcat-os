@@ -1,8 +1,8 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import { flashcardDefaults, inDeck, renamedDeck, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
-import type { Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -35,6 +35,7 @@ interface LocalDb {
   flashcardReviews: FlashcardReview[]
   flashcardDecks: FlashcardDeck[]
   exams: Exam[]
+  milestones: Milestone[]
 }
 
 function now() {
@@ -74,6 +75,7 @@ function emptyDb(): LocalDb {
     flashcardReviews: [],
     flashcardDecks: [],
     exams: [],
+    milestones: [],
   }
 }
 
@@ -101,6 +103,7 @@ export class LocalRepository implements Repository {
       db.flashcardReviews = db.flashcardReviews ?? []
       db.flashcardDecks = db.flashcardDecks ?? []
       db.exams = db.exams ?? []
+      db.milestones = db.milestones ?? []
       db.practiceSets = db.practiceSets.map((x) => ({ ...x, origin: x.origin ?? 'ai' }))
       return db
     } catch (cause) {
@@ -953,9 +956,42 @@ export class LocalRepository implements Repository {
     return db.exams[i]
   }
 
+  async listMilestones() {
+    return [...this.read().milestones].sort(compareMilestones)
+  }
+
+  async createMilestone(m: Parameters<Repository['createMilestone']>[0]) {
+    const err = validateMilestone(m)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const t = now()
+    const row: Milestone = { id: newId(), user_id: LOCAL_USER_ID, title: m.title.trim(), kind: m.kind, due_date: m.due_date, target_score: m.kind === 'score' ? (m.target_score ?? null) : null, notes: m.notes?.trim() || null, done_at: null, created_at: t, updated_at: t }
+    db.milestones.push(row)
+    this.write(db)
+    return row
+  }
+
+  async updateMilestone(id: string, update: Parameters<Repository['updateMilestone']>[1]) {
+    const db = this.read()
+    const i = db.milestones.findIndex((m) => m.id === id)
+    if (i < 0) throw new RepositoryError('Goal not found.')
+    const next = { ...db.milestones[i], ...update }
+    const err = validateMilestone(next)
+    if (err) throw new RepositoryError(err)
+    db.milestones[i] = { ...next, title: next.title.trim(), target_score: next.kind === 'score' ? next.target_score : null, updated_at: now() }
+    this.write(db)
+    return db.milestones[i]
+  }
+
+  async deleteMilestone(id: string) {
+    const db = this.read()
+    db.milestones = db.milestones.filter((m) => m.id !== id)
+    this.write(db)
+  }
+
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones }
   }
 
   async deleteAccount() {
@@ -974,4 +1010,11 @@ export function compareTasks(a: StudyTask, b: StudyTask): number {
   if (pa !== pb) return pa - pb
   return a.created_at.localeCompare(b.created_at)
 
+}
+
+/** Open goals first, soonest first; finished ones after, most recent first. */
+export function compareMilestones(a: Milestone, b: Milestone): number {
+  if (!a.done_at !== !b.done_at) return a.done_at ? 1 : -1
+  if (a.done_at && b.done_at) return b.due_date.localeCompare(a.due_date)
+  return a.due_date.localeCompare(b.due_date) || a.created_at.localeCompare(b.created_at)
 }
