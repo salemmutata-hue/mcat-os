@@ -715,14 +715,33 @@ export interface Flashcard extends FlashcardSchedule {
   source_ref: string | null
   tags: string[]
   suspended: boolean
+  /** The passage the card's question came with, shown on the front (missing before migration 001800). */
+  context?: string | null
+  /** A note at the bottom of the back, such as an explanation or a mnemonic (missing before migration 001800). */
+  extra?: string | null
   created_at: string
   updated_at: string
 }
 
 export type NewFlashcard = Pick<Flashcard, 'front' | 'back'> &
-  Partial<Pick<Flashcard, 'deck' | 'subject' | 'category_code' | 'topic_id' | 'source' | 'source_ref' | 'tags'>> &
+  Partial<Pick<Flashcard, 'deck' | 'subject' | 'category_code' | 'topic_id' | 'source' | 'source_ref' | 'tags' | 'context' | 'extra'>> &
   Partial<FlashcardSchedule>
-export type FlashcardUpdate = Partial<Pick<Flashcard, 'deck' | 'front' | 'back' | 'subject' | 'category_code' | 'topic_id' | 'tags' | 'suspended'>>
+export type FlashcardUpdate = Partial<Pick<Flashcard, 'deck' | 'front' | 'back' | 'subject' | 'category_code' | 'topic_id' | 'tags' | 'suspended' | 'context' | 'extra'>>
+
+/** Mirrors `flashcard_decks`: options for a deck. Decks are named by their cards' `deck`; "A::B" nests B under A. */
+export interface FlashcardDeck {
+  id: string
+  user_id: string
+  name: string
+  /** Finish every new card by this day (YYYY-MM-DD); new cards per day are spread to fit. */
+  target_date: string | null
+  /** New cards per day when there is no finish-by date; null = the default. */
+  new_per_day: number | null
+  created_at: string
+  updated_at: string
+}
+
+export type FlashcardDeckOptions = Partial<Pick<FlashcardDeck, 'target_date' | 'new_per_day'>>
 
 /** Mirrors `flashcard_reviews`: one rating, with the card's state before it. */
 export interface FlashcardReview {

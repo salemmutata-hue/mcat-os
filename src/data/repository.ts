@@ -5,6 +5,8 @@ import type {
   CardRequest,
   CardResult,
   Flashcard,
+  FlashcardDeck,
+  FlashcardDeckOptions,
   FlashcardReview,
   FlashcardSchedule,
   FlashcardUpdate,
@@ -193,6 +195,16 @@ export interface Repository {
   undoFlashcardReview(id: string, reviewId: string, before: FlashcardSchedule): Promise<Flashcard>
   /** Review history, newest first. */
   listFlashcardReviews(since?: string): Promise<FlashcardReview[]>
+  /** Saved deck options (finish-by date, new cards per day). */
+  listFlashcardDecks(): Promise<FlashcardDeck[]>
+  /** Creates the deck's options row, or updates it. */
+  saveFlashcardDeck(name: string, options: FlashcardDeckOptions): Promise<FlashcardDeck>
+  /** Renames a deck and the decks nested under it; returns how many cards moved. */
+  renameFlashcardDeck(from: string, to: string): Promise<number>
+  /** Deletes a deck, the decks nested under it, and all their cards and review history; returns how many cards went. */
+  deleteFlashcardDeck(name: string): Promise<number>
+  /** Pushes these cards' due dates back by `days` (from now when already overdue); returns how many moved. */
+  postponeFlashcards(ids: string[], days: number): Promise<number>
 
   listExams(): Promise<Exam[]>
   createExam(exam: NewExam): Promise<Exam>
@@ -221,6 +233,7 @@ export interface ExportData {
   note_resources?: NoteResource[]
   flashcards?: Flashcard[]
   flashcard_reviews?: FlashcardReview[]
+  flashcard_decks?: FlashcardDeck[]
   exams?: Exam[]
 }
 
@@ -442,6 +455,19 @@ export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 
 export const DEFAULT_DECK = 'My cards'
 
+/** Anki separates nested deck names with "::". */
+export const DECK_SEPARATOR = '::'
+
+/** True when `deck` is `name` or nested under it. */
+export function inDeck(deck: string, name: string): boolean {
+  return deck === name || deck.startsWith(name + DECK_SEPARATOR)
+}
+
+/** `deck` with the `from` prefix replaced by `to` (for renames). */
+export function renamedDeck(deck: string, from: string, to: string): string {
+  return inDeck(deck, from) ? to + deck.slice(from.length) : deck
+}
+
 /** Full row fields for a new card: a fresh FSRS schedule unless one is given (e.g. from an Anki import). */
 export function flashcardDefaults(c: NewFlashcard, at = new Date().toISOString()): Omit<Flashcard, 'id' | 'user_id' | 'created_at' | 'updated_at'> {
   return {
@@ -455,6 +481,8 @@ export function flashcardDefaults(c: NewFlashcard, at = new Date().toISOString()
     source_ref: c.source_ref ?? null,
     tags: [...new Set((c.tags ?? []).map((t) => t.trim()).filter(Boolean))],
     suspended: false,
+    context: c.context?.trim() || null,
+    extra: c.extra?.trim() || null,
     due: c.due ?? at,
     stability: c.stability ?? 0,
     difficulty: c.difficulty ?? 0,

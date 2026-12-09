@@ -155,3 +155,9 @@ body {
   outline: 2px solid var(--app-accent);
   outline-offset: 2px;
 }
+
+/* Flashcard confetti (see features/flashcards/addons.tsx). */
+@keyframes confetti-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(40px, 110vh, 0) rotate(720deg); opacity: 0.6; }
+}

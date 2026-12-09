@@ -20,11 +20,13 @@ import { ACTIVITY_TYPES, labelOf, MISTAKE_TYPES, SUBJECTS } from '@/data/catalog
 import type { Mistake, Profile, QuestionAttempt, StudySession, StudyTask, StudyTaskUpdate, Topic } from '@/data/types'
 import { categoryTitle } from '@/data/curriculum'
 import { attemptSummary, mistakePatterns, mistakesDue, MIN_ATTEMPTS_FOR_INSIGHT, performanceBy } from '@/features/practice/stats'
-import { daysUntil, formatLongDate, formatMinutes, parseDateKey } from '@/lib/dates'
+import { addDays, daysUntil, formatLongDate, formatMinutes, parseDateKey } from '@/lib/dates'
 import { cn } from '@/lib/cn'
 import { TaskRow } from '@/features/planner/TaskRow'
 import { useRepoQuery } from '@/data/DataProvider'
-import { dueQueue, newLeftToday, startOfDay } from '@/features/flashcards/schedule'
+import { countsOf, studyable } from '@/features/flashcards/decks'
+import { startOfDay } from '@/features/flashcards/schedule'
+import { reviewsPerDay, streak, todaySummary } from '@/features/flashcards/stats'
 import { questionTotals, studyStreak, todaysTasks, upcomingTasks, weekSummary } from './stats'
 
 export interface DashboardData {
@@ -49,10 +51,11 @@ export interface WidgetDef {
 /** Cards to study today; loads its own data so the dashboard doesn't wait for it. */
 function FlashcardsDue() {
   const q = useRepoQuery('dashboard-flashcards', async (r) => {
-    const [cards, reviews] = await Promise.all([r.listFlashcards(), r.listFlashcardReviews(startOfDay(new Date()).toISOString())])
-    return { cards, reviews }
+    const [cards, reviews, decks] = await Promise.all([r.listFlashcards(), r.listFlashcardReviews(addDays(startOfDay(new Date()), -364).toISOString()), r.listFlashcardDecks()])
+    return { cards, reviews, decks }
   })
-  const due = q.data ? dueQueue(q.data.cards, new Date(), newLeftToday(q.data.reviews)) : null
+  const due = q.data ? countsOf(studyable(q.data.cards, q.data.decks, q.data.reviews)) : null
+  const run = q.data ? streak(reviewsPerDay(q.data.reviews)).days : 0
   return (
     <Card className="h-full">
       <CardHeader title="Flashcards due" icon={<Layers className="size-4" />} action={<Link to="/flashcards" className="text-xs font-medium text-primary hover:underline">Open</Link>} />
@@ -65,8 +68,8 @@ function FlashcardsDue() {
           <p className="text-sm text-muted">No flashcards yet. Add some, import from Anki, or make them from missed questions.</p>
         ) : (
           <>
-            <Stat label="To study now" value={due!.queue.length} sub={`${due!.fresh} new · ${due!.learning} learning · ${due!.review} reviews`} />
-            <p className="mt-2 text-xs text-muted">{q.data.reviews.length} reviewed today</p>
+            <Stat label="To study today" value={due!.fresh + due!.learn + due!.due} sub={`${due!.fresh} new · ${due!.learn} learning · ${due!.due} due`} />
+            <p className="mt-2 text-xs text-muted">{todaySummary(q.data.reviews).cards} reviewed today{run > 0 && ` · 🔥 ${run}-day streak`}</p>
           </>
         )}
       </CardBody>

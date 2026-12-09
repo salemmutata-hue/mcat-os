@@ -11,7 +11,7 @@ export function mistakeRef(q: Pick<PracticeQuestion, 'id' | 'bank_question_id'>)
 /**
  * A card from a missed question: the question and its choices on the front,
  * the right answer, what you picked, and the explanation on the back. The
- * passage is left out to keep the card short; the card says it had one.
+ * passage goes in `context`, which is shown above the card while studying.
  */
 export function cardFromQuestion(q: PracticeQuestion): NewFlashcard {
   const choices = q.options.map((o, i) => `${LETTERS[i]}. ${o}`).join('\n')
@@ -27,7 +27,24 @@ export function cardFromQuestion(q: PracticeQuestion): NewFlashcard {
     category_code: q.category_codes[0] ?? null,
     source: 'mistake',
     source_ref: mistakeRef(q),
+    context: passageOf(q),
   }
+}
+
+/** The question's passage with its title, or null. */
+export function passageOf(q: Pick<PracticeQuestion, 'passage' | 'passage_title'>): string | null {
+  if (!q.passage?.trim()) return null
+  return `${q.passage_title ? `${q.passage_title}\n\n` : ''}${q.passage.trim()}`.slice(0, 20000)
+}
+
+/** Passages for cards made before cards kept them, looked up from your answered questions by the card's source. */
+export function passageLookup(questions: PracticeQuestion[]): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const q of questions) {
+    const p = passageOf(q)
+    if (p) out.set(mistakeRef(q), p)
+  }
+  return out
 }
 
 /** Missed questions that do not have a card yet. */

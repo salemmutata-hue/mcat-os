@@ -5,6 +5,18 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Anki-style flashcard decks (migration 001800): a deck list with New, Learn
+  and Due per deck and nested decks ("A::B"); per-deck options to rename,
+  set a finish-by date (new cards a day spread to fit) or new cards a day,
+  postpone due reviews, and delete the deck with its cards. Create empty
+  decks.
+- Studying is faster: the next card shows at once while the rating saves in
+  the background (a failed save puts the card back and says so). Pause or
+  delete a card while studying. Cards from missed questions show their
+  passage; cards can have an "Extra" note on the back.
+- Flashcard streak and review heatmap, "studied N cards today", and true
+  retention (young/mature) tables; add-ons (confetti, a study cat, heatmap,
+  retention) can be turned on and off.
 - Performance Analytics (`/analytics`): what kinds of questions you keep
   missing, for all practice or one exam (`?exam=<id>`). Shows sure-but-wrong,
   unsure, slow (over 1.5× AAMC pace) and rushed misses; miss rate by section,

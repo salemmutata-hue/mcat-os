@@ -131,15 +131,15 @@ describe('Flashcards page', () => {
   it('adds a card, studies it with flip and rating, undoes, and saves the review', async () => {
     const repo = new LocalRepository()
     renderPage(repo)
-    expect(await screen.findByText('No flashcards yet')).toBeInTheDocument()
+    expect(await screen.findByText('No decks yet')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Deck'), { target: { value: 'Biochem' } })
     fireEvent.change(screen.getByLabelText('Front (question)'), { target: { value: 'Km of a competitive inhibitor?' } })
     fireEvent.change(screen.getByLabelText('Back (answer)'), { target: { value: 'Goes up; Vmax unchanged' } })
     fireEvent.click(screen.getByRole('button', { name: /Add card/ }))
-    expect(await screen.findByText('1 card to study')).toBeInTheDocument()
+    expect(await screen.findByText('1 card to study today')).toBeInTheDocument()
     expect(await repo.listFlashcards()).toHaveLength(1)
 
-    fireEvent.click(screen.getByRole('button', { name: /Study now/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Study all/ }))
     const front = await screen.findByRole('button', { name: /Card front/ })
     expect(within(front).getAllByText('Km of a competitive inhibitor?').length).toBeGreaterThan(0)
     const good = screen.getByRole('button', { name: /Good/ })

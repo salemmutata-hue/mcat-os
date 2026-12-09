@@ -1,8 +1,8 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
-import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
-import type { Exam, Flashcard, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import { flashcardDefaults, inDeck, renamedDeck, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
+import type { Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -33,6 +33,7 @@ interface LocalDb {
   noteResources: NoteResource[]
   flashcards: Flashcard[]
   flashcardReviews: FlashcardReview[]
+  flashcardDecks: FlashcardDeck[]
   exams: Exam[]
 }
 
@@ -71,6 +72,7 @@ function emptyDb(): LocalDb {
     noteResources: [],
     flashcards: [],
     flashcardReviews: [],
+    flashcardDecks: [],
     exams: [],
   }
 }
@@ -97,6 +99,7 @@ export class LocalRepository implements Repository {
       db.noteResources = db.noteResources ?? []
       db.flashcards = db.flashcards ?? []
       db.flashcardReviews = db.flashcardReviews ?? []
+      db.flashcardDecks = db.flashcardDecks ?? []
       db.exams = db.exams ?? []
       db.practiceSets = db.practiceSets.map((x) => ({ ...x, origin: x.origin ?? 'ai' }))
       return db
@@ -851,6 +854,63 @@ export class LocalRepository implements Repository {
     return this.read().flashcardReviews.filter((r) => !since || r.review >= since).sort((a, b) => b.review.localeCompare(a.review))
   }
 
+  async listFlashcardDecks() {
+    return [...this.read().flashcardDecks].sort((a, b) => a.name.localeCompare(b.name))
+  }
+
+  async saveFlashcardDeck(name: string, options: FlashcardDeckOptions) {
+    const err = validateDeck(name, options)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const t = now()
+    const i = db.flashcardDecks.findIndex((d) => d.name === name.trim())
+    const row: FlashcardDeck = i >= 0
+      ? { ...db.flashcardDecks[i], ...options, updated_at: t }
+      : { id: newId(), user_id: LOCAL_USER_ID, name: name.trim(), target_date: options.target_date ?? null, new_per_day: options.new_per_day ?? null, created_at: t, updated_at: t }
+    if (i >= 0) db.flashcardDecks[i] = row
+    else db.flashcardDecks.push(row)
+    this.write(db)
+    return row
+  }
+
+  async renameFlashcardDeck(from: string, to: string) {
+    const err = validateDeck(to)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const name = to.trim()
+    let n = 0
+    db.flashcards = db.flashcards.map((c) => (inDeck(c.deck, from) ? (n++, { ...c, deck: renamedDeck(c.deck, from, name), updated_at: now() }) : c))
+    const renamed = db.flashcardDecks.map((d) => ({ ...d, name: renamedDeck(d.name, from, name) }))
+    db.flashcardDecks = renamed.filter((d, i) => renamed.findIndex((x) => x.name === d.name) === i)
+    this.write(db)
+    return n
+  }
+
+  async deleteFlashcardDeck(name: string) {
+    const db = this.read()
+    const gone = new Set(db.flashcards.filter((c) => inDeck(c.deck, name)).map((c) => c.id))
+    db.flashcards = db.flashcards.filter((c) => !gone.has(c.id))
+    db.flashcardReviews = db.flashcardReviews.filter((r) => !gone.has(r.card_id))
+    db.flashcardDecks = db.flashcardDecks.filter((d) => !inDeck(d.name, name))
+    this.write(db)
+    return gone.size
+  }
+
+  async postponeFlashcards(ids: string[], days: number) {
+    if (!Number.isInteger(days) || days < 1 || days > 365) throw new RepositoryError('Postpone by 1 to 365 days.')
+    const want = new Set(ids)
+    const db = this.read()
+    const at = Date.now()
+    let n = 0
+    db.flashcards = db.flashcards.map((c) => {
+      if (!want.has(c.id)) return c
+      n++
+      return { ...c, due: new Date(Math.max(Date.parse(c.due), at) + days * 86_400_000).toISOString(), updated_at: now() }
+    })
+    this.write(db)
+    return n
+  }
+
   async listExams() {
     return [...this.read().exams].sort((a, b) => b.created_at.localeCompare(a.created_at))
   }
@@ -878,7 +938,7 @@ export class LocalRepository implements Repository {
 
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, exams: db.exams }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams }
   }
 }
 

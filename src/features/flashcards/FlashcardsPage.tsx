@@ -1,138 +1,93 @@
-import { ChevronDown, ChevronRight, Download, Layers, Pause, Play, Plus, Search, Sparkles, Trash2, Upload, XCircle } from 'lucide-react'
+import { ChevronDown, ChevronRight, Download, Pause, Play, Plus, Search, Sparkles, Trash2, Upload, XCircle } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, PageHeader, Select, Spinner, Stat, Textarea } from '@/components/ui'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Spinner, Stat, Textarea } from '@/components/ui'
 import { categoryTitle } from '@/data/curriculum'
 import { useData, useRepoQuery } from '@/data/DataProvider'
-import { DEFAULT_DECK } from '@/data/repository'
-import type { Flashcard, Topic } from '@/data/types'
+import { DEFAULT_DECK, inDeck } from '@/data/repository'
+import type { Flashcard, FlashcardDeck, Topic } from '@/data/types'
 import { matchesFilter, reviewItems } from '@/features/review/review'
 import { cn } from '@/lib/cn'
+import { addDays } from '@/lib/dates'
+import { useAddons } from './addons'
 import { parseAnkiText, toAnkiText, type AnkiParse } from './anki'
-import { cardFromQuestion, questionsWithoutCards } from './fromMistakes'
-import { dueQueue, newLeftToday, startOfDay } from './schedule'
+import { AddonsCard, RetentionTable, TodayAndHeatmap } from './CardStats'
+import { DeckList, type StudyRequest } from './DeckList'
+import { allDeckNames, countsOf, deckTree, studyable } from './decks'
+import { cardFromQuestion, passageLookup, questionsWithoutCards } from './fromMistakes'
+import { dueQueue, startOfDay } from './schedule'
+import { reviewsPerDay, streak, todaySummary, trueRetention } from './stats'
 import { StudySession } from './StudySession'
 import { AiCards } from './AiCards'
 
-const TINTS = ['bg-tint-1', 'bg-tint-2', 'bg-tint-3', 'bg-tint-4', 'bg-tint-5', 'bg-tint-6']
 const ALL = '__all__'
 
-interface Studying {
-  title: string
-  cards: Flashcard[]
-}
-
-/** Spaced-repetition flashcards: decks, adding cards, Anki import/export and cards from missed questions. */
+/** Spaced-repetition flashcards: Anki-style decks, adding cards, Anki import/export and cards from missed questions. */
 export function FlashcardsPage() {
   const [params] = useSearchParams()
   const topicParam = params.get('topic')
   const q = useRepoQuery('flashcards', async (r) => {
-    const today = startOfDay(new Date()).toISOString()
-    const [cards, reviews, topics, answered] = await Promise.all([r.listFlashcards(), r.listFlashcardReviews(today), r.listTopics(), r.listAnsweredPracticeQuestions().catch(() => [])])
+    const yearAgo = addDays(startOfDay(new Date()), -364).toISOString()
+    const [cards, reviews, decks, topics, answered] = await Promise.all([r.listFlashcards(), r.listFlashcardReviews(yearAgo), r.listFlashcardDecks(), r.listTopics(), r.listAnsweredPracticeQuestions().catch(() => [])])
     const missed = reviewItems(answered).filter((i) => matchesFilter(i, 'missed')).map((i) => i.latest)
-    return { cards, reviews, topics, missed }
+    return { cards, reviews, decks, topics, missed, passages: passageLookup(answered) }
   })
-  const [studying, setStudying] = useState<Studying | null>(null)
+  const [studying, setStudying] = useState<StudyRequest | null>(null)
+  const [addons, setAddon] = useAddons()
+  const importRef = useRef<HTMLDivElement>(null)
 
   if (q.loading && !q.data) return <Spinner label="Loading your flashcards" />
   if (q.error && !q.data) return <><PageHeader title="Flashcards" /><Alert tone="error">{q.error.message}</Alert></>
-  const { cards, reviews, topics, missed } = q.data!
-  const newLeft = newLeftToday(reviews)
+  const { cards, reviews, decks, topics, missed, passages } = q.data!
   const topic = topicParam ? topics.find((t) => t.id === topicParam) ?? null : null
+  const contextOf = (c: Flashcard) => (c.source_ref ? (passages.get(c.source_ref) ?? null) : null)
 
-  if (studying) return <StudySession cards={studying.cards} newLeft={newLeft} title={studying.title} onExit={() => setStudying(null)} />
+  if (studying) return <StudySession cards={studying.cards} title={studying.title} contextOf={contextOf} addons={addons} onExit={() => setStudying(null)} />
 
-  const all = dueQueue(cards, undefined, newLeft)
-  const dueNow = all.learning + all.review
+  const studyCards = studyable(cards, decks, reviews)
+  const tree = deckTree(cards, studyCards, decks)
+  const all = countsOf(studyCards)
+  const perDay = reviewsPerDay(reviews)
+  const month = trueRetention(reviews)[3].total
+  const topicCards = topic ? studyCards.filter((c) => c.topic_id === topic.id) : []
 
   return (
     <>
       <PageHeader title="Flashcards" description="Spaced repetition with FSRS, the scheduler Anki uses. Rate each card and it comes back right before you'd forget it." />
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Due now" value={cards.length ? dueNow : null} sub="Reviews and learning" emptyHint="No cards yet" />
-        <Stat label="New today" value={cards.length ? all.fresh : null} sub={`Up to ${newLeft} more new today`} emptyHint="No cards yet" />
-        <Stat label="Reviewed today" value={reviews.length || null} emptyHint="None yet today" />
-        <Stat label="Cards" value={cards.length || null} sub={`${cards.filter((c) => c.suspended).length} paused`} emptyHint="Add or import some" />
+        <Stat label="To study today" value={cards.length ? all.fresh + all.learn + all.due : null} sub={`${all.fresh} new · ${all.learn} learning · ${all.due} due`} emptyHint="No cards yet" />
+        <Stat label="Flashcard streak" value={reviews.length ? `${streak(perDay).days} day${streak(perDay).days === 1 ? '' : 's'}` : null} sub="Days in a row with reviews" emptyHint="No reviews yet" />
+        <Stat label="Reviewed today" value={todaySummary(reviews).cards || null} emptyHint="None yet today" />
+        <Stat label="True retention" value={month.total ? `${Math.round((month.passed / month.total) * 100)}%` : null} sub={month.total ? `${month.total} reviews, last 30 days` : undefined} emptyHint="No reviews yet" />
       </div>
       {q.error && <Alert tone="error" className="mb-4">{q.error.message}</Alert>}
 
-      <div className="grid gap-4 lg:grid-cols-5">
+      <div className="grid gap-4 lg:grid-cols-5 [&>*]:min-w-0">
         <div className="space-y-4 lg:col-span-3">
-          <Decks cards={cards} newLeft={newLeft} topic={topic} onStudy={setStudying} />
-          <Browse cards={cards} topics={topics} />
+          {topic && (
+            <div className="flex items-center gap-3 rounded-xl border border-line p-3">
+              <p className="min-w-0 flex-1 text-sm text-ink">Topic: <span className="font-semibold">{topic.name}</span> <span className="text-xs text-muted">· {cards.filter((c) => c.topic_id === topic.id).length} cards</span></p>
+              <Button size="sm" variant="secondary" onClick={() => setStudying({ title: topic.name, cards: topicCards })} disabled={!dueQueue(topicCards, undefined, Number.MAX_SAFE_INTEGER).queue.length}>Study topic</Button>
+            </div>
+          )}
+          <DeckList tree={tree} studyCards={studyCards} reviews={reviews} onStudy={setStudying} onImport={() => importRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+          <TodayAndHeatmap reviews={reviews} addons={addons} />
+          {addons.retention && <RetentionTable reviews={reviews} />}
+          <Browse cards={cards} decks={decks} topics={topics} />
         </div>
         <div className="space-y-4 lg:col-span-2">
           <AiCards cards={cards} topic={topic} />
-          <AddCard cards={cards} topics={topics} topic={topic} />
+          <AddCard cards={cards} decks={decks} topics={topics} topic={topic} />
           <FromMistakes cards={cards} missed={missed} />
-          <AnkiCard cards={cards} />
+          <div ref={importRef} className="scroll-mt-4"><AnkiCard cards={cards} /></div>
+          <AddonsCard addons={addons} onChange={setAddon} />
         </div>
       </div>
     </>
   )
 }
 
-function deckNames(cards: Flashcard[]): string[] {
-  return [...new Set(cards.map((c) => c.deck))].sort((a, b) => a.localeCompare(b))
-}
-
-function Decks({ cards, newLeft, topic, onStudy }: { cards: Flashcard[]; newLeft: number; topic: Topic | null; onStudy(s: Studying): void }) {
-  const decks = deckNames(cards)
-  const all = dueQueue(cards, undefined, newLeft)
-  const topicCards = topic ? cards.filter((c) => c.topic_id === topic.id) : []
-  return (
-    <Card>
-      <CardHeader title="Decks" icon={<Layers className="size-4" />} />
-      <CardBody className="space-y-3 pt-0">
-        {cards.length === 0 ? (
-          <EmptyState icon={<Layers className="size-6" />} title="No flashcards yet">
-            Have AI write cards from a chapter you've read, type your own, turn missed questions into cards, or import an Anki text file.
-          </EmptyState>
-        ) : (
-          <>
-            <div className="flex flex-col gap-3 rounded-xl bg-primary-soft p-4 sm:flex-row sm:items-center">
-              <div className="min-w-0 flex-1">
-                <p className="font-serif text-xl font-semibold text-ink">{all.queue.length ? `${all.queue.length} card${all.queue.length === 1 ? '' : 's'} to study` : 'All caught up'}</p>
-                <p className="text-xs text-muted">{all.fresh} new · {all.learning} learning · {all.review} to review, across every deck</p>
-              </div>
-              <Button onClick={() => onStudy({ title: 'All decks', cards })} disabled={!all.queue.length}>
-                <Play className="size-4" /> Study now
-              </Button>
-            </div>
-            {topic && (
-              <div className="flex items-center gap-3 rounded-xl border border-line p-3">
-                <p className="min-w-0 flex-1 text-sm text-ink">Topic: <span className="font-semibold">{topic.name}</span> <span className="text-xs text-muted">· {topicCards.length} card{topicCards.length === 1 ? '' : 's'}</span></p>
-                <Button size="sm" variant="secondary" onClick={() => onStudy({ title: topic.name, cards: topicCards })} disabled={!dueQueue(topicCards, undefined, newLeft).queue.length}>Study topic</Button>
-              </div>
-            )}
-            <ul className="divide-y divide-line rounded-xl border border-line">
-              {decks.map((d, i) => {
-                const inDeck = cards.filter((c) => c.deck === d)
-                const due = dueQueue(inDeck, undefined, newLeft)
-                return (
-                  <li key={d} className="flex items-center gap-3 px-3 py-2.5">
-                    <span className={cn('size-3 shrink-0 rounded-full', TINTS[i % TINTS.length])} aria-hidden />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-ink">{d}</span>
-                      <span className="text-xs text-muted tabular-nums">
-                        <span className="text-accent">{due.fresh} new</span> · <span className="text-danger">{due.learning} learning</span> · <span className="text-primary">{due.review} due</span> · {inDeck.length} total
-                      </span>
-                    </span>
-                    <Button size="sm" variant="secondary" onClick={() => onStudy({ title: d, cards: inDeck })} disabled={!due.queue.length}>
-                      Study
-                    </Button>
-                  </li>
-                )
-              })}
-            </ul>
-          </>
-        )}
-      </CardBody>
-    </Card>
-  )
-}
-
-function AddCard({ cards, topics, topic }: { cards: Flashcard[]; topics: Topic[]; topic: Topic | null }) {
+function AddCard({ cards, decks, topics, topic }: { cards: Flashcard[]; decks: FlashcardDeck[]; topics: Topic[]; topic: Topic | null }) {
   const { repo, invalidate } = useData()
   const [deck, setDeck] = useState(() => topic?.name.slice(0, 120) ?? cards.filter((c) => c.source === 'manual').at(-1)?.deck ?? DEFAULT_DECK)
   const [topicId, setTopicId] = useState(topic?.id ?? '')
@@ -182,8 +137,8 @@ function AddCard({ cards, topics, topic }: { cards: Flashcard[]; topics: Topic[]
             <Field label="Deck">
               {(id) => (
                 <>
-                  <Input id={id} list="flashcard-decks" value={deck} maxLength={120} onChange={(e) => setDeck(e.target.value)} />
-                  <datalist id="flashcard-decks">{deckNames(cards).map((d) => <option key={d} value={d} />)}</datalist>
+                  <Input id={id} list="flashcard-decks" value={deck} maxLength={300} onChange={(e) => setDeck(e.target.value)} />
+                  <datalist id="flashcard-decks">{allDeckNames(cards, decks).map((d) => <option key={d} value={d} />)}</datalist>
                 </>
               )}
             </Field>
@@ -340,14 +295,14 @@ function AnkiCard({ cards }: { cards: Flashcard[] }) {
   )
 }
 
-function Browse({ cards, topics }: { cards: Flashcard[]; topics: Topic[] }) {
+function Browse({ cards, decks, topics }: { cards: Flashcard[]; decks: FlashcardDeck[]; topics: Topic[] }) {
   const [deck, setDeck] = useState(ALL)
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const [limit, setLimit] = useState(50)
   const shown = useMemo(() => {
     const s = search.trim().toLowerCase()
-    return cards.filter((c) => (deck === ALL || c.deck === deck) && (!s || c.front.toLowerCase().includes(s) || c.back.toLowerCase().includes(s))).reverse()
+    return cards.filter((c) => (deck === ALL || inDeck(c.deck, deck)) && (!s || c.front.toLowerCase().includes(s) || c.back.toLowerCase().includes(s))).reverse()
   }, [cards, deck, search])
   if (!cards.length) return null
   return (
@@ -358,7 +313,7 @@ function Browse({ cards, topics }: { cards: Flashcard[]; topics: Topic[] }) {
           <Input aria-label="Search cards" placeholder="Search front and back" value={search} onChange={(e) => setSearch(e.target.value)} />
           <Select aria-label="Deck" className="sm:w-56" value={deck} onChange={(e) => setDeck(e.target.value)}>
             <option value={ALL}>All decks</option>
-            {deckNames(cards).map((d) => <option key={d} value={d}>{d}</option>)}
+            {allDeckNames(cards, decks).map((d) => <option key={d} value={d}>{d.split('::').join(' › ')}</option>)}
           </Select>
         </div>
         {shown.length === 0 ? (
@@ -366,7 +321,7 @@ function Browse({ cards, topics }: { cards: Flashcard[]; topics: Topic[] }) {
         ) : (
           <ul className="divide-y divide-line rounded-xl border border-line">
             {shown.slice(0, limit).map((c) => (
-              <CardRow key={c.id} card={c} topics={topics} decks={deckNames(cards)} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)} />
+              <CardRow key={c.id} card={c} topics={topics} decks={allDeckNames(cards, decks)} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)} />
             ))}
           </ul>
         )}
@@ -390,6 +345,7 @@ function CardRow({ card, topics, decks, open, onToggle }: { card: Flashcard; top
   const [back, setBack] = useState(card.back)
   const [deck, setDeck] = useState(card.deck)
   const [topicId, setTopicId] = useState(card.topic_id ?? '')
+  const [extra, setExtra] = useState(card.extra ?? '')
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -407,7 +363,7 @@ function CardRow({ card, topics, decks, open, onToggle }: { card: Flashcard; top
     }
   }
 
-  const changed = front !== card.front || back !== card.back || deck !== card.deck || topicId !== (card.topic_id ?? '')
+  const changed = front !== card.front || back !== card.back || deck !== card.deck || topicId !== (card.topic_id ?? '') || extra !== (card.extra ?? '')
   return (
     <li>
       <button onClick={onToggle} aria-expanded={open} className="flex w-full items-start gap-2 px-3 py-2.5 text-left hover:bg-surface-2">
@@ -426,7 +382,7 @@ function CardRow({ card, topics, decks, open, onToggle }: { card: Flashcard; top
       {open && (
         <div className="space-y-3 border-t border-line px-3 py-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Deck">{(id) => <Input id={id} list="flashcard-decks-edit" value={deck} maxLength={120} onChange={(e) => setDeck(e.target.value)} />}</Field>
+            <Field label="Deck">{(id) => <Input id={id} list="flashcard-decks-edit" value={deck} maxLength={300} onChange={(e) => setDeck(e.target.value)} />}</Field>
             <Field label="Topic">
               {(id) => (
                 <Select id={id} value={topicId} onChange={(e) => setTopicId(e.target.value)}>
@@ -439,10 +395,11 @@ function CardRow({ card, topics, decks, open, onToggle }: { card: Flashcard; top
           <datalist id="flashcard-decks-edit">{decks.map((d) => <option key={d} value={d} />)}</datalist>
           <Field label="Front">{(id) => <Textarea id={id} value={front} maxLength={5000} onChange={(e) => setFront(e.target.value)} />}</Field>
           <Field label="Back">{(id) => <Textarea id={id} value={back} maxLength={10000} onChange={(e) => setBack(e.target.value)} />}</Field>
+          <Field label="Extra (optional)" hint="Shown at the bottom of the back, e.g. a mnemonic.">{(id) => <Textarea id={id} value={extra} maxLength={10000} onChange={(e) => setExtra(e.target.value)} />}</Field>
           {card.category_code && <p className="text-xs text-muted">AAMC {card.category_code} · {categoryTitle(card.category_code)}</p>}
           {error && <Alert tone="error">{error}</Alert>}
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" disabled={!changed || busy} loading={busy} onClick={() => void run(() => repo.updateFlashcard(card.id, { front, back, deck, topic_id: topicId || null }))}>Save</Button>
+            <Button size="sm" disabled={!changed || busy} loading={busy} onClick={() => void run(() => repo.updateFlashcard(card.id, { front, back, deck, topic_id: topicId || null, extra: extra.trim() || null }))}>Save</Button>
             <Button size="sm" variant="secondary" disabled={busy} onClick={() => void run(() => repo.updateFlashcard(card.id, { suspended: !card.suspended }))}>
               {card.suspended ? <><Play className="size-4" /> Resume</> : <><Pause className="size-4" /> Pause</>}
             </Button>

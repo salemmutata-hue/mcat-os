@@ -1,9 +1,11 @@
-import { ArrowLeft, PartyPopper, RotateCcw, Undo2 } from 'lucide-react'
+import { ArrowLeft, Pause, PartyPopper, RotateCcw, Trash2, Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Badge, Button, Card, CardBody } from '@/components/ui'
 import { useData } from '@/data/DataProvider'
 import type { Flashcard, FlashcardSchedule } from '@/data/types'
 import { cn } from '@/lib/cn'
+import type { Addons } from './addons'
+import { Confetti, StudyCat } from './AddonVisuals'
 import { dueQueue, previewIntervals, rate, RATINGS, scheduleOf, type CardRating } from './schedule'
 
 const STATE_LABEL = ['New', 'Learning', 'Review', 'Relearning'] as const
@@ -11,29 +13,33 @@ const STATE_TONE = ['accent', 'primary', 'neutral', 'danger'] as const
 
 interface Done {
   card: Flashcard
-  before: FlashcardSchedule
-  reviewId: string
+  before: Flashcard
+  /** Resolves to the saved review's id. */
+  saving: Promise<string>
   rating: CardRating
 }
 
 /**
- * Studies the due cards of a deck (or all decks): tap the card to flip it,
- * then rate how well you knew it. Keys: Space flips, 1–4 rate, Z undoes.
+ * Studies the given cards (already limited to today's new-card allowance):
+ * tap the card to flip it, then rate how well you knew it. The next card
+ * shows at once while the rating saves in the background.
+ * Keys: Space flips, 1–4 rate, Z undoes.
  */
-export function StudySession({ cards: initial, newLeft, title, onExit }: { cards: Flashcard[]; newLeft: number; title: string; onExit(): void }) {
+export function StudySession({ cards: initial, title, onExit, contextOf, addons }: { cards: Flashcard[]; title: string; onExit(): void; contextOf?: (c: Flashcard) => string | null; addons: Addons }) {
   const { repo, invalidate } = useData()
   const [cards, setCards] = useState(initial)
-  const [newSeen, setNewSeen] = useState(0)
   const [flipped, setFlipped] = useState(false)
-  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [history, setHistory] = useState<Done[]>([])
   const [now, setNow] = useState(() => new Date())
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [busy, setBusy] = useState(false)
   const shownAt = useRef(0)
 
-  const due = useMemo(() => dueQueue(cards, now, newLeft - newSeen), [cards, now, newLeft, newSeen])
+  const due = useMemo(() => dueQueue(cards, now, Number.MAX_SAFE_INTEGER), [cards, now])
   const card = due.queue[0] ?? null
   const intervals = useMemo(() => (card ? previewIntervals(card, now) : null), [card, now])
+  const context = card ? (card.context ?? contextOf?.(card) ?? null) : null
 
   useEffect(() => {
     shownAt.current = Date.now()
@@ -47,27 +53,27 @@ export function StudySession({ cards: initial, newLeft, title, onExit }: { cards
   }, [card])
 
   const answer = useCallback(
-    async (rating: CardRating) => {
-      if (!card || busy) return
-      setBusy(true)
+    (rating: CardRating) => {
+      if (!card) return
       setError(null)
+      setConfirmDelete(false)
       const at = new Date()
-      const before = scheduleOf(card)
-      const { schedule, log } = rate(before, rating, at, Date.now() - shownAt.current)
-      try {
-        const { card: saved, review } = await repo.reviewFlashcard(card.id, schedule, log)
-        setCards((cs) => cs.map((c) => (c.id === card.id ? saved : c)))
-        if (before.state === 0) setNewSeen((n) => n + 1)
-        setHistory((h) => [...h, { card: saved, before, reviewId: review.id, rating }])
-        setFlipped(false)
-        setNow(new Date())
-      } catch (e) {
-        setError(e instanceof Error ? e.message : 'Could not save the review.')
-      } finally {
-        setBusy(false)
-      }
+      const before = card
+      const { schedule, log } = rate(scheduleOf(card), rating, at, Date.now() - shownAt.current)
+      const local: Flashcard = { ...card, ...schedule }
+      setCards((cs) => cs.map((c) => (c.id === card.id ? local : c)))
+      setFlipped(false)
+      setNow(at)
+      const saving = repo.reviewFlashcard(card.id, schedule, log).then(({ review }) => review.id)
+      saving.catch((e: unknown) => {
+        // Put the card back as it was so nothing is lost, and say what happened.
+        setCards((cs) => cs.map((c) => (c.id === before.id ? before : c)))
+        setHistory((h) => h.filter((x) => x.saving !== saving))
+        setError(`Your last rating was not saved, so that card is back in the queue. ${e instanceof Error ? e.message : ''}`.trim())
+      })
+      setHistory((h) => [...h, { card: local, before, saving, rating }])
     },
-    [card, busy, repo],
+    [card, repo],
   )
 
   const undo = useCallback(async () => {
@@ -76,9 +82,9 @@ export function StudySession({ cards: initial, newLeft, title, onExit }: { cards
     setBusy(true)
     setError(null)
     try {
-      const restored = await repo.undoFlashcardReview(last.card.id, last.reviewId, last.before)
+      const reviewId = await last.saving
+      const restored = await repo.undoFlashcardReview(last.card.id, reviewId, scheduleOf(last.before) as FlashcardSchedule)
       setCards((cs) => cs.map((c) => (c.id === restored.id ? restored : c)))
-      if (last.before.state === 0) setNewSeen((n) => Math.max(0, n - 1))
       setHistory((h) => h.slice(0, -1))
       setFlipped(true)
       setNow(new Date())
@@ -89,6 +95,23 @@ export function StudySession({ cards: initial, newLeft, title, onExit }: { cards
     }
   }, [history, busy, repo])
 
+  async function pauseOrDelete(kind: 'pause' | 'delete') {
+    if (!card) return
+    setBusy(true)
+    setError(null)
+    try {
+      if (kind === 'pause') await repo.updateFlashcard(card.id, { suspended: true })
+      else await repo.deleteFlashcards([card.id])
+      setCards((cs) => cs.filter((c) => c.id !== card.id))
+      setFlipped(false)
+      setConfirmDelete(false)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.target instanceof HTMLElement && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return
@@ -96,25 +119,29 @@ export function StudySession({ cards: initial, newLeft, title, onExit }: { cards
         if (!card) return
         e.preventDefault()
         if (!flipped) setFlipped(true)
-        else void answer(3)
-      } else if (flipped && /^[1-4]$/.test(e.key)) void answer(Number(e.key) as CardRating)
+        else answer(3)
+      } else if (flipped && /^[1-4]$/.test(e.key)) answer(Number(e.key) as CardRating)
       else if (e.key === 'z' || e.key === 'Z') void undo()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [card, flipped, answer, undo])
 
-  function exit() {
+  async function exit() {
+    // Let ratings still saving finish before the deck list reloads.
+    await Promise.allSettled(history.map((h) => h.saving))
     invalidate()
     onExit()
   }
 
   const counts = history.reduce((acc, h) => ({ ...acc, [h.rating]: (acc[h.rating] ?? 0) + 1 }), {} as Record<number, number>)
+  let inARow = 0
+  for (let i = history.length - 1; i >= 0 && history[i].rating > 1; i--) inARow++
 
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-3 flex items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={exit}>
+        <Button variant="ghost" size="sm" onClick={() => void exit()}>
           <ArrowLeft className="size-4" /> Decks
         </Button>
         <p className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{title}</p>
@@ -123,7 +150,7 @@ export function StudySession({ cards: initial, newLeft, title, onExit }: { cards
         </Button>
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-3 text-xs" aria-label="Cards left">
-        <span className="rounded-full bg-accent-soft px-2.5 py-1 font-semibold text-accent tabular-nums">{due.fresh} new</span>
+        <span className="rounded-full bg-tint-1-soft px-2.5 py-1 font-semibold text-tint-1 tabular-nums">{due.fresh} new</span>
         <span className="rounded-full bg-danger-soft px-2.5 py-1 font-semibold text-danger tabular-nums">{due.learning} learning</span>
         <span className="rounded-full bg-primary-soft px-2.5 py-1 font-semibold text-primary tabular-nums">{due.review} to review</span>
         <span className="ml-auto text-muted tabular-nums">{history.length} done this session</span>
@@ -132,13 +159,16 @@ export function StudySession({ cards: initial, newLeft, title, onExit }: { cards
 
       {card ? (
         <>
+          {context && <Passage key={`p-${card.id}`} text={context} />}
+          {/* Keyed by card so a new card starts on its front without animating past its answer. */}
           <button
+            key={card.id}
             type="button"
             onClick={() => setFlipped((f) => !f)}
             aria-label={flipped ? 'Card back, tap to see the front' : 'Card front, tap to see the answer'}
             className="block w-full text-left [perspective:1400px] focus:outline-none"
           >
-            <div className={cn('grid transition-transform duration-500 [transform-style:preserve-3d] motion-reduce:transition-none', flipped && '[transform:rotateY(180deg)]')}>
+            <div className={cn('grid transition-transform duration-300 [transform-style:preserve-3d] motion-reduce:transition-none', flipped && '[transform:rotateY(180deg)]')}>
               <Face side="front" card={card}>
                 <p className="whitespace-pre-wrap text-lg leading-relaxed text-ink">{card.front}</p>
                 <p className="mt-6 text-center text-xs text-muted">Tap the card or press Space to see the answer</p>
@@ -147,6 +177,12 @@ export function StudySession({ cards: initial, newLeft, title, onExit }: { cards
                 <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted">{card.front}</p>
                 <hr className="my-4 border-line" />
                 <p className="whitespace-pre-wrap text-lg leading-relaxed text-ink">{card.back}</p>
+                {card.extra && (
+                  <div className="mt-4 rounded-xl bg-tint-2-soft p-3">
+                    <p className="mb-1 text-xs font-semibold text-tint-2">Extra</p>
+                    <p className="whitespace-pre-wrap text-sm text-ink">{card.extra}</p>
+                  </div>
+                )}
               </Face>
             </div>
           </button>
@@ -155,8 +191,8 @@ export function StudySession({ cards: initial, newLeft, title, onExit }: { cards
               <button
                 key={r.rating}
                 type="button"
-                disabled={!flipped || busy}
-                onClick={() => void answer(r.rating)}
+                disabled={!flipped}
+                onClick={() => answer(r.rating)}
                 className={cn('flex flex-col items-center rounded-xl border px-2 py-2.5 text-sm font-semibold transition disabled:opacity-40', r.tone, flipped && 'hover:-translate-y-0.5 hover:shadow-sm')}
               >
                 {r.label}
@@ -164,10 +200,23 @@ export function StudySession({ cards: initial, newLeft, title, onExit }: { cards
               </button>
             ))}
           </div>
-          <p className="mt-2 text-center text-xs text-muted">Keys: Space flips · 1 Again · 2 Hard · 3 Good · 4 Easy · Z undo</p>
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted">
+            <span>Keys: Space flips · 1 Again · 2 Hard · 3 Good · 4 Easy · Z undo</span>
+            <button type="button" className="inline-flex items-center gap-1 hover:text-ink" onClick={() => void pauseOrDelete('pause')} disabled={busy}><Pause className="size-3" /> Pause card</button>
+            {confirmDelete ? (
+              <span className="inline-flex items-center gap-2">
+                <button type="button" className="font-semibold text-danger hover:underline" onClick={() => void pauseOrDelete('delete')} disabled={busy}>Delete card and its history</button>
+                <button type="button" className="hover:text-ink" onClick={() => setConfirmDelete(false)}>Keep</button>
+              </span>
+            ) : (
+              <button type="button" className="inline-flex items-center gap-1 hover:text-danger" onClick={() => setConfirmDelete(true)}><Trash2 className="size-3" /> Delete card</button>
+            )}
+          </div>
+          {addons.buddy && <StudyCat key={history.length} rating={history.at(-1)?.rating ?? null} streak={inARow} />}
         </>
       ) : (
         <Card>
+          {addons.confetti && history.length > 0 && <Confetti />}
           <CardBody className="flex flex-col items-center gap-3 py-10 text-center">
             <PartyPopper className="size-10 text-accent" />
             <p className="font-serif text-2xl font-semibold text-ink">{history.length ? 'All done for now!' : 'Nothing due right now'}</p>
@@ -179,11 +228,20 @@ export function StudySession({ cards: initial, newLeft, title, onExit }: { cards
             <p className="max-w-sm text-sm text-muted">
               Cards you're still learning come back in a few minutes, and this page shows them when they're due. Reviews return on the day the scheduler picked.
             </p>
-            <Button onClick={exit}><RotateCcw className="size-4" /> Back to decks</Button>
+            <Button onClick={() => void exit()}><RotateCcw className="size-4" /> Back to decks</Button>
           </CardBody>
         </Card>
       )}
     </div>
+  )
+}
+
+function Passage({ text }: { text: string }) {
+  return (
+    <details open className="mb-3 rounded-xl border border-line bg-surface-2 p-3 text-sm">
+      <summary className="cursor-pointer text-xs font-semibold text-muted">Passage this question came with</summary>
+      <p className="mt-2 max-h-72 overflow-y-auto whitespace-pre-wrap leading-relaxed text-ink">{text}</p>
+    </details>
   )
 }
 
@@ -197,7 +255,7 @@ function Face({ side, card, children }: { side: 'front' | 'back'; card: Flashcar
     >
       <div className="mb-4 flex flex-wrap items-center gap-1.5">
         <Badge tone={STATE_TONE[card.state]}>{STATE_LABEL[card.state]}</Badge>
-        <span className="text-xs text-muted">{card.deck}</span>
+        <span className="text-xs text-muted">{card.deck.split('::').join(' › ')}</span>
         {card.category_code && <span className="text-xs text-muted">· {card.category_code}</span>}
         <span className="ml-auto text-xs font-semibold uppercase tracking-wide text-muted">{side === 'front' ? 'Question' : 'Answer'}</span>
       </div>
