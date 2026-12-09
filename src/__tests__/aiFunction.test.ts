@@ -5,6 +5,8 @@ import { beforeAll, describe, expect, it } from 'vitest'
 interface Mod {
   geminiError(status: number, json: unknown): { status: number; body: { error: string; code?: string; retry_after_s?: number | null } }
   toOpenAiSchema(schema: unknown): { schema: Record<string, unknown>; wrapped: boolean }
+  cleanMindMap(raw: unknown, valid: Set<number>, title: string): { id: number; parent: number; label: string; sources: number[] }[]
+  mindMapOutline(nodes: { id: number; parent: number; label: string; sources: number[] }[]): string
 }
 const PATH = '../../supabase/functions/ai/index.ts'
 let fn: Mod
@@ -43,5 +45,26 @@ describe('ai function: OpenAI schemas', () => {
     const arr = fn.toOpenAiSchema({ type: 'ARRAY', items: { type: 'OBJECT', properties: { i: { type: 'INTEGER' } } } })
     expect(arr.wrapped).toBe(true)
     expect(arr.schema).toMatchObject({ type: 'object', required: ['result'], properties: { result: { type: 'array' } } })
+  })
+})
+
+describe('ai function: mind maps', () => {
+  it('keeps a clean tree with only sent pages, and writes an outline', () => {
+    const nodes = fn.cleanMindMap(
+      [
+        { id: 0, parent: -1, label: 'Enzymes', sources: [] },
+        { id: 1, parent: 0, label: 'Inhibition', sources: [2, 9] },
+        { id: 2, parent: 1, label: 'Competitive', sources: [2] },
+        { id: 3, parent: 7, label: 'Orphan', sources: [1] },
+        { id: 4, parent: 4, label: 'Loop', sources: [] },
+        { id: 1, parent: 0, label: 'Duplicate id', sources: [] },
+        { id: 5, parent: 0, label: '   ', sources: [] },
+      ],
+      new Set([1, 2]),
+      'Enzymes',
+    )
+    expect(nodes.map((n) => n.label)).toEqual(['Enzymes', 'Inhibition', 'Competitive'])
+    expect(nodes[1].sources).toEqual([2])
+    expect(fn.mindMapOutline(nodes)).toBe('## Enzymes\n- Inhibition [2]\n  - Competitive [2]')
   })
 })

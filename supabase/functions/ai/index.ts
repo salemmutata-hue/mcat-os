@@ -205,6 +205,7 @@ const TEACH_TASKS: Record<string, string> = {
 5. "## Check yourself": 3 short questions, each followed by its answer.`,
   study_guide: `Write a study guide for the topic below with these sections:
 "## Key ideas" (bullet points), "## Key terms" (bullets of the form **term**: definition), "## Processes and relationships" (how the ideas connect, cause and effect, steps of processes), "## Self-test" (6 short-answer questions, each followed by its answer).`,
+  mind_map: `Build a mind map of the topic below, like NotebookLM's mind maps: one central node (id 0, parent -1) naming the topic, 3-7 main branches, and under each branch 2-6 more specific nodes, going at most 4 levels deep and 60 nodes in total. Labels are short (2-8 words), not sentences. Give each node the numbers of the sources that support it in "sources" (the central node may have none). Only include ideas the sources teach.`,
 }
 
 function teachPrompt(mode: string, notebook: string, prompt: string, history: { role: string; text: string }[], sources: { n: number; title: string; page: number; text: string }[]) {
@@ -223,7 +224,7 @@ Grounding rules (most important):
 Task:
 ${TEACH_TASKS[mode]}
 
-Write "body" in Markdown (## headings, - bullets, **bold**; no tables, no HTML). Write a short "title" (3-8 words) naming what this covers. Set "not_covered" to a short sentence about what the sources did not cover, or an empty string.
+${mode === 'mind_map' ? 'Return the map as "nodes" (each with a unique integer id and the id of its parent).' : 'Write "body" in Markdown (## headings, - bullets, **bold**; no tables, no HTML).'} Write a short "title" (3-8 words) naming what this covers. Set "not_covered" to a short sentence about what the sources did not cover, or an empty string.
 ${convo}
 ${mode === 'chat' ? "Student's question" : 'Topic'}: ${prompt}
 
@@ -235,6 +236,85 @@ const TEACH_SCHEMA = {
   type: 'OBJECT',
   properties: { title: { type: 'STRING' }, body: { type: 'STRING' }, not_covered: { type: 'STRING' } },
   required: ['title', 'body', 'not_covered'],
+}
+
+const MINDMAP_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    title: { type: 'STRING' },
+    nodes: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: { id: { type: 'INTEGER' }, parent: { type: 'INTEGER' }, label: { type: 'STRING' }, sources: { type: 'ARRAY', items: { type: 'INTEGER' } } },
+        required: ['id', 'parent', 'label', 'sources'],
+      },
+    },
+    not_covered: { type: 'STRING' },
+  },
+  required: ['title', 'nodes', 'not_covered'],
+}
+
+export interface MindNode {
+  id: number
+  parent: number
+  label: string
+  sources: number[]
+}
+
+/**
+ * Keeps a well-formed tree: one root, every other node under a node that is
+ * kept, labels trimmed, source numbers limited to pages that were sent, at
+ * most 60 nodes and 4 levels below the root.
+ */
+export function cleanMindMap(raw: unknown, valid: Set<number>, fallbackTitle: string): MindNode[] {
+  const items = (Array.isArray(raw) ? raw : []) as Record<string, unknown>[]
+  const seen = new Set<number>()
+  const nodes: MindNode[] = []
+  for (const it of items) {
+    const id = Number(it?.id)
+    const label = typeof it?.label === 'string' ? it.label.trim().slice(0, 120) : ''
+    if (!Number.isInteger(id) || seen.has(id) || !label) continue
+    seen.add(id)
+    const sources = [...new Set((Array.isArray(it.sources) ? it.sources : []).map(Number).filter((n) => valid.has(n)))].slice(0, 6)
+    nodes.push({ id, parent: Number.isInteger(Number(it.parent)) ? Number(it.parent) : -1, label, sources })
+  }
+  let root = nodes.find((n) => n.parent === -1 || !seen.has(n.parent) || n.parent === n.id)
+  if (!root) {
+    root = { id: -1, parent: -1, label: fallbackTitle.slice(0, 120) || 'Topic', sources: [] }
+    nodes.unshift(root)
+  }
+  root.parent = -1
+  const out: MindNode[] = [root]
+  const depth = new Map([[root.id, 0]])
+  // Walk breadth-first from the root, so loops and orphans are dropped.
+  for (let i = 0; i < out.length && out.length < 60; i++) {
+    const d = depth.get(out[i].id)!
+    if (d >= 4) continue
+    for (const n of nodes) {
+      if (n.parent === out[i].id && !depth.has(n.id) && out.length < 60) {
+        depth.set(n.id, d + 1)
+        out.push(n)
+      }
+    }
+  }
+  return out
+}
+
+/** A Markdown outline of a mind map, with [n] markers, for reading and search. */
+export function mindMapOutline(nodes: MindNode[]): string {
+  const lines: string[] = []
+  const walk = (id: number, depth: number) => {
+    for (const n of nodes.filter((x) => x.parent === id && x.id !== id)) {
+      lines.push(`${'  '.repeat(depth)}- ${n.label}${n.sources.map((s) => ` [${s}]`).join('')}`)
+      walk(n.id, depth + 1)
+    }
+  }
+  const root = nodes[0]
+  if (!root) return ''
+  lines.push(`## ${root.label}${root.sources.map((s) => ` [${s}]`).join('')}`)
+  walk(root.id, 0)
+  return lines.join('\n')
 }
 
 /** Keeps only [n] markers that point to a source that was sent; "[1, 3]" becomes "[1][3]". */
@@ -469,7 +549,7 @@ Deno.serve(async (req) => {
       .slice(-8)
       .map((h) => ({ role: String(h.role), text: String(h.text).slice(0, 3000) }))
     prompt = teachPrompt(mode, String(payload.notebook ?? 'Notebook').slice(0, 200), ask, history, sources)
-    schema = TEACH_SCHEMA
+    schema = mode === 'mind_map' ? MINDMAP_SCHEMA : TEACH_SCHEMA
   } else {
     return reply(400, { error: 'Unknown action.' })
   }
@@ -500,6 +580,15 @@ Deno.serve(async (req) => {
       }
     })
     return reply(200, { model, sections: out, usage: tokens })
+  }
+
+  if (payload.action === 'teach' && payload.mode === 'mind_map') {
+    const t = (parsed ?? {}) as { title?: unknown; nodes?: unknown; not_covered?: unknown }
+    const title = typeof t.title === 'string' ? t.title.trim().slice(0, 200) : ''
+    const nodes = cleanMindMap(t.nodes, pageSet, title || String(payload.prompt ?? ''))
+    if (nodes.length < 3) return reply(502, { error: `${NAME} could not build a mind map from these pages. Try a narrower topic.` })
+    const cited = [...new Set(nodes.flatMap((n) => n.sources))].sort((a, b) => a - b)
+    return reply(200, { model, title, body: mindMapOutline(nodes), cited, nodes, not_covered: typeof t.not_covered === 'string' ? t.not_covered.trim().slice(0, 1000) : '', usage: tokens })
   }
 
   if (payload.action === 'teach') {
