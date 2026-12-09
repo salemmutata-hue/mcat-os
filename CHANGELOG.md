@@ -8,6 +8,9 @@ versions follow [SemVer](https://semver.org/).
 - Study Planner "Add to calendar": download tasks in a date range as an
   .ics file (all-day events with time and reading notes) for Google, Apple
   or Outlook calendars. Nothing is sent anywhere; no Google sign-in.
+- Performance Analytics "Week by week": raw percent for each of the last 8
+  weeks (with the number of answers), a table by exam section, and the
+  change between the last two weeks with 10+ answers.
 - CARS Trainer (/cars): start 1–9 passages from your own CARS question
   files (whole passages kept together, new ones first) or AI-written
   original passages (labelled), then tutor mode or timed. Tracks passages

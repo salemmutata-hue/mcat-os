@@ -53,3 +53,24 @@ describe('why am I stuck', () => {
     expect(d[0].evidence).toMatch(/^True retention 67%/)
   })
 })
+
+describe('weekly trend', () => {
+  it('counts answers per week and section, and the change between the last two busy weeks', async () => {
+    const { weeklyTrend, recentChange } = await import('@/features/analytics/trend')
+    const now = new Date('2026-12-16T12:00:00')
+    const answers = [
+      ...Array.from({ length: 10 }, (_, i) => ans({ category_codes: ['1A'], is_correct: i < 5, answered_at: '2026-12-08T10:00:00' })),
+      ...Array.from({ length: 10 }, (_, i) => ans({ category_codes: ['CARS-1'], is_correct: i < 8, answered_at: '2026-12-15T10:00:00' })),
+      ans({ answered_at: '2026-01-01T10:00:00' }),
+      ans({ is_correct: null, answered_at: '2026-12-15T10:00:00' }),
+    ]
+    const w = weeklyTrend(answers, now)
+    expect(w).toHaveLength(8)
+    expect(w.at(-1)).toMatchObject({ start: '2026-12-14', n: 10, correct: 8 })
+    expect(w.at(-1)!.bySection.cars).toEqual({ n: 10, correct: 8 })
+    expect(w.at(-2)!.bySection.bb).toEqual({ n: 10, correct: 5 })
+    expect(w.reduce((a, x) => a + x.n, 0)).toBe(20)
+    expect(recentChange(w)).toEqual({ from: 0.5, to: 0.8 })
+    expect(recentChange(w.slice(-1))).toBeNull()
+  })
+})
