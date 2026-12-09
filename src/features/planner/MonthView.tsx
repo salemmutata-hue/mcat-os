@@ -1,13 +1,14 @@
 import { labelOf, TASK_TYPES } from '@/data/catalog'
-import type { StudyTask } from '@/data/types'
+import type { Milestone, StudyTask } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { formatMinutes, parseDateKey } from '@/lib/dates'
+import { kindOf } from './milestones'
 import { monthGrid, TYPE_DOT } from './month'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-/** A month of tasks: per day, done/total, planned time and coloured dots by type. Tap a day to open it. */
-export function MonthView({ month, today, tasks, onPick }: { month: string; today: string; tasks: StudyTask[]; onPick(day: string): void }) {
+/** A month of tasks: per day, done/total, planned time and coloured dots by type, plus goal flags. Tap a day to open it. */
+export function MonthView({ month, today, tasks, milestones = [], onPick }: { month: string; today: string; tasks: StudyTask[]; milestones?: Milestone[]; onPick(day: string): void }) {
   const days = monthGrid(month)
   const m = parseDateKey(month).getMonth()
   const byDay = new Map<string, StudyTask[]>()
@@ -27,11 +28,12 @@ export function MonthView({ month, today, tasks, onPick }: { month: string; toda
           const mins = list.reduce((a, t) => a + (t.estimated_minutes ?? 0), 0)
           const inMonth = parseDateKey(d).getMonth() === m
           const missed = d < today && open > 0
+          const goals = milestones.filter((g) => g.due_date === d)
           return (
             <button
               key={d}
               onClick={() => onPick(d)}
-              aria-label={`${parseDateKey(d).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}: ${list.length ? `${done} of ${list.length} done` : 'nothing planned'}`}
+              aria-label={`${parseDateKey(d).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}: ${list.length ? `${done} of ${list.length} done` : 'nothing planned'}${goals.map((g) => `, goal: ${g.title}`).join('')}`}
               className={cn(
                 'flex min-h-16 flex-col items-start gap-1 rounded-lg border p-1.5 text-left hover:bg-surface-2 sm:min-h-24',
                 d === today ? 'border-primary' : 'border-line',
@@ -41,6 +43,11 @@ export function MonthView({ month, today, tasks, onPick }: { month: string; toda
               )}
             >
               <span className={cn('text-xs font-semibold', d === today ? 'text-primary' : 'text-ink')}>{parseDateKey(d).getDate()}</span>
+              {goals.map((g) => (
+                <span key={g.id} className={cn('w-full truncate rounded px-1 text-[10px] font-semibold leading-4', kindOf(g.kind).tint, g.done_at && 'line-through opacity-60')} aria-hidden>
+                  {kindOf(g.kind).emoji}<span className="hidden sm:inline"> {g.title}</span>
+                </span>
+              ))}
               {list.length > 0 && (
                 <>
                   <span className="flex flex-wrap gap-0.5" aria-hidden>

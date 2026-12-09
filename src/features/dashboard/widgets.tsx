@@ -23,6 +23,7 @@ import { attemptSummary, mistakePatterns, mistakesDue, MIN_ATTEMPTS_FOR_INSIGHT,
 import { addDays, daysUntil, formatLongDate, formatMinutes, parseDateKey } from '@/lib/dates'
 import { cn } from '@/lib/cn'
 import { TaskRow } from '@/features/planner/TaskRow'
+import { countdown, kindOf, upcoming } from '@/features/planner/milestones'
 import { useRepoQuery } from '@/data/DataProvider'
 import { countsOf, studyable } from '@/features/flashcards/decks'
 import { startOfDay } from '@/features/flashcards/schedule'
@@ -77,6 +78,20 @@ function FlashcardsDue() {
   )
 }
 
+/** The next open goal from Goals and milestones, with its countdown. */
+function NextGoalStat({ today }: { today: string }) {
+  const q = useRepoQuery('milestones', (r) => r.listMilestones())
+  const next = upcoming(q.data ?? [], today)[0]
+  return (
+    <Stat
+      label="Next goal"
+      value={next ? countdown(next.due_date, today) : null}
+      sub={next && `${kindOf(next.kind).emoji} ${next.title}${next.target_score != null ? ` (aim ${next.target_score})` : ''}`}
+      emptyHint={<Link to="/planner" className="text-primary hover:underline">{q.error ? 'Goals are not set up yet' : 'Add a goal in the Study Planner'}</Link>}
+    />
+  )
+}
+
 function Planned({ icon, title, children, phase }: { icon: ReactNode; title: string; children: ReactNode; phase: number }) {
   return (
     <Card className="h-full">
@@ -93,7 +108,7 @@ export const WIDGETS: WidgetDef[] = [
     id: 'exam',
     title: 'Exam countdown and goals',
     span: 3,
-    render: ({ profile }) => {
+    render: ({ profile, today }) => {
       const days = profile?.exam_date ? daysUntil(profile.exam_date) : null
       return (
         <Card>
@@ -110,7 +125,7 @@ export const WIDGETS: WidgetDef[] = [
               sub="Total, 472–528"
               emptyHint={<Link to="/settings" className="text-primary hover:underline">Set a target score</Link>}
             />
-            <Stat label="Latest practice exam" value={null} emptyHint="No practice exams recorded yet. Exam tracking arrives with the Exam Simulator." />
+            <NextGoalStat today={today} />
           </CardBody>
         </Card>
       )

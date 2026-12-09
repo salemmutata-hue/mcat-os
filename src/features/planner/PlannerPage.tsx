@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn'
 import { CalendarExport } from './CalendarExport'
 import { CatchUp } from './CatchUp'
 import { shiftMonth } from './month'
+import { Milestones } from './Milestones'
 import { MonthView } from './MonthView'
 import { TaskForm } from './TaskForm'
 import { TaskRow } from './TaskRow'
@@ -25,6 +26,8 @@ export function PlannerPage() {
   const [exporting, setExporting] = useState(false)
 
   const tasksQ = useRepoQuery('tasks:all', (r) => r.listTasks())
+  // Goals show as flags in the month view; before the milestones migration this is just empty.
+  const goalsQ = useRepoQuery('milestones', (r) => r.listMilestones().catch(() => []))
   const topicsQ = useRepoQuery('topics', (r) => r.listTopics())
   const sessionsQ = useRepoQuery('sessions:all', (r) => r.listSessions())
   const create = useMutation((r, t: NewStudyTask) => r.createTask(t))
@@ -146,7 +149,7 @@ export function PlannerPage() {
       {tasksQ.loading && !tasksQ.data ? (
         <Spinner label="Loading tasks" />
       ) : view === 'month' ? (
-        <MonthView month={day} today={today} tasks={all} onPick={(d) => { setDay(d); setView('day') }} />
+        <MonthView month={day} today={today} tasks={all} milestones={goalsQ.data ?? []} onPick={(d) => { setDay(d); setView('day') }} />
       ) : view === 'week' ? (
         <div className="mb-6 grid gap-3 md:grid-cols-7">
           {weekDays.map((d) => {
@@ -221,6 +224,7 @@ export function PlannerPage() {
           </CardBody>
         </Card>
       </div>
+      <Milestones today={today} />
     </>
   )
 }

@@ -669,6 +669,35 @@ do $$ declare a_set uuid; n int; begin
   end;
 end $$;
 
+-- ---- Goals and milestones ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ begin
+  insert into public.milestones (title, kind, due_date, target_score) values ('Score 510 on FL3', 'score', '2027-02-01', 510);
+  assert (select count(*) from public.milestones) = 1, 'A sees own milestone';
+  begin
+    insert into public.milestones (title, kind, due_date, target_score) values ('bad', 'score', '2027-02-01', 600);
+    raise exception 'expected score check';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.milestones (title, kind, due_date) values ('bad', 'party', '2027-02-01');
+    raise exception 'expected kind check';
+  exception when check_violation then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare n int; begin
+  assert (select count(*) from public.milestones) = 0, 'B cannot read A''s milestones';
+  update public.milestones set done_at = now();
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot change A''s milestones';
+  begin
+    insert into public.milestones (user_id, title, due_date) values ('11111111-1111-1111-1111-111111111111', 'sneaky', '2027-01-01');
+    raise exception 'expected RLS error';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -737,6 +766,7 @@ do $$ begin
   assert (select count(*) from public.exams) = 0, 'exams cascade on user delete';
   assert (select count(*) from public.flashcard_reviews) = 0, 'flashcard reviews cascade on user delete';
   assert (select count(*) from public.flashcard_decks) = 0, 'flashcard decks cascade on user delete';
+  assert (select count(*) from public.milestones) = 0, 'milestones cascade on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

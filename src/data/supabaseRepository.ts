@@ -1,11 +1,11 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
-import { compareTasks } from './localRepository'
+import { compareMilestones, compareTasks } from './localRepository'
 import { getAiProvider } from '@/lib/aiProvider'
 import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, flashcardMediaKey, inDeck, MAX_UPLOAD_BYTES, mediaType, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
-import { validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
+import { validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Supabase-backed storage. Every table has Row Level Security so a user can
@@ -987,6 +987,38 @@ export class SupabaseRepository implements Repository {
     return data as Exam
   }
 
+  private milestoneError(error: PostgrestError, action: string) {
+    if (/PGRST205|42P01/.test(`${error.code}`)) return new RepositoryError('Goals and milestones are not set up yet: run the newest migration (milestones) in the Supabase SQL editor.', { cause: error })
+    return wrap(error, action)
+  }
+
+  async listMilestones() {
+    const { data, error } = await this.sb.from('milestones').select('*').order('due_date').limit(1000)
+    if (error) throw this.milestoneError(error, 'load your goals')
+    return (data as Milestone[]).sort(compareMilestones)
+  }
+
+  async createMilestone(m: Parameters<Repository['createMilestone']>[0]) {
+    const err = validateMilestone(m)
+    if (err) throw new RepositoryError(err)
+    const row = { title: m.title.trim(), kind: m.kind, due_date: m.due_date, target_score: m.kind === 'score' ? (m.target_score ?? null) : null, notes: m.notes?.trim() || null, user_id: this.userId }
+    const { data, error } = await this.sb.from('milestones').insert(row).select().single()
+    if (error) throw this.milestoneError(error, 'save the goal')
+    return data as Milestone
+  }
+
+  async updateMilestone(id: string, update: Parameters<Repository['updateMilestone']>[1]) {
+    const patch = { ...update, ...(update.title != null ? { title: update.title.trim() } : {}), ...(update.kind && update.kind !== 'score' ? { target_score: null } : {}) }
+    const { data, error } = await this.sb.from('milestones').update(patch).eq('id', id).select().single()
+    if (error) throw this.milestoneError(error, 'update the goal')
+    return data as Milestone
+  }
+
+  async deleteMilestone(id: string) {
+    const { error } = await this.sb.from('milestones').delete().eq('id', id)
+    if (error) throw this.milestoneError(error, 'delete the goal')
+  }
+
   async exportAll() {
     const { data: practiceQuestions, error: pqError } = await this.sb.from('practice_questions').select('*').order('created_at')
     if (pqError) throw wrap(pqError, 'export practice questions')
@@ -1018,12 +1050,12 @@ export class SupabaseRepository implements Repository {
       return data
     }
     const [notebooks, notebookSources, notebookItems, canvasNotes, noteResources] = await Promise.all([notebookRows('notebooks'), notebookRows('notebook_sources'), notebookRows('notebook_items'), notebookRows('canvas_notes'), notebookRows('note_resources')])
-    const [flashcards, flashcardReviews, flashcardDecks, exams] = await Promise.all([notebookRows('flashcards'), notebookRows('flashcard_reviews'), notebookRows('flashcard_decks'), notebookRows('exams')])
+    const [flashcards, flashcardReviews, flashcardDecks, exams, milestones] = await Promise.all([notebookRows('flashcards'), notebookRows('flashcard_reviews'), notebookRows('flashcard_decks'), notebookRows('exams'), notebookRows('milestones')])
     return {
       profile, tasks, sessions, topics, notes, attempts, mistakes, resources,
       practice_sets: practiceSets, practice_questions: practiceQuestions as PracticeQuestion[], bank_questions: bankQuestions,
       notebooks: notebooks as Notebook[], notebook_sources: notebookSources as NotebookSource[], notebook_items: notebookItems as NotebookItem[], canvas_notes: canvasNotes as CanvasNote[], note_resources: noteResources as NoteResource[],
-      flashcards: flashcards as Flashcard[], flashcard_reviews: flashcardReviews as FlashcardReview[], flashcard_decks: flashcardDecks as FlashcardDeck[], exams: exams as Exam[],
+      flashcards: flashcards as Flashcard[], flashcard_reviews: flashcardReviews as FlashcardReview[], flashcard_decks: flashcardDecks as FlashcardDeck[], exams: exams as Exam[], milestones: milestones as Milestone[],
     }
   }
 
