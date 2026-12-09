@@ -44,7 +44,7 @@ const WATERMARK = /微信\s*[\w-]+/g
 const INLINE_SPLIT = /(?:^|\s)[(（]?([A-J])\s*[.)）]\s+/g
 const QID = /Question\s*(?:Id|ID|id)\s*[:#：]?\s*(\d{2,9})/
 const QWORD = /^(?:Question|QUESTION)\s*#?\s*(\d{1,4})\b[.):]?\s*(.*)$/
-const QNUM = /^(?:Q\s*)?(\d{1,4})\s*[.)、:]\s*([\p{L}"“(].*)$/u
+const QNUM = /^(?:Q\s*)?(\d{1,4})(?:\s*[.)、:]\s*([\p{L}"“(].*)|\.\s+(\d.*)|\.)$/u
 const QCN = /^第\s*(\d{1,4})\s*题\s*[.:：、]?\s*(.*)$/
 const NOISE = /^(?:(?:page\s*)?\d{1,4}(?:\s*(?:of|\/)\s*\d{1,4})?|Item\s+\d+\s+of\s+\d+.*|Previous|Next|Mark|Full Screen|Tutorial|Lab Values|Calculator|Notes|Feedback|Suspend|End Block)$/i
 /** "1. B  2. C  3. A" or "12 D" lines in an answer key. */
@@ -54,6 +54,8 @@ const KEY_PAIR = /(\d{1,4})\s*[.):\-–]?\s*([A-J])\b/g
 const ANSWER_HEADING = /^(?:(?:chapter|section|part|unit)\s*\d+\s*[:.-]?\s*)?(?:answer\s*keys?(?:\s*(?:w\/|with|and|&)\s*(?:full[\s-]*length\s+)?explanations?)?|answers?(?:\s*(?:and|&|w\/|with)\s*(?:full[\s-]*length\s+)?explanations?)?|(?:answers?|solutions?|explanations?)\s+(?:to|for)\s+.{1,60}|answer\s+explanations?|solutions?|explanations?|参考答案|答案(?:与解析)?)\s*[:.]?\s*\d{0,4}\s*$/i
 /** In an answer section: "12. C The enzyme…", "12 (C)", "12. C." */
 const KEY_ENTRY = /^(\d{1,4})\s*[.):]?\s*[(（]?([A-J])[)）]?(?=$|[\s.:,;—–-])[.:,;—–-]?\s*(.*)$/
+/** What follows the letter in a sure answer entry: "is correct.", "is the best answer", or nothing. */
+const SURE_ENTRY = /^(?:is\s+(?:the\s+)?(?:correct|right|best)\b|$)/i
 /** In an answer section: "12. The correct answer is C…" */
 const KEY_ENTRY_TEXT = /^(\d{1,4})\s*[.):]\s*(.*)$/
 const NO_PASSAGE = /(?:not|n't)\s+(?:based on|refer to|related to)\s+(?:a|any)\s+(?:descriptive\s+)?passage|independent of any passage|discrete question/i
@@ -76,12 +78,15 @@ function joinLines(lines: Line[]): string {
     .trim()
 }
 
+/** Copyright footers printed on every page. */
+const FOOTER = /^©.*|.*\bAll rights reserved\b.*/i
+
 function toLines(pages: string[]): Line[] {
   const out: Line[] = []
   pages.forEach((text, i) => {
     for (const raw of (text ?? '').split('\n')) {
       const t = raw.replace(WATERMARK, '').trim()
-      if (t && NOISE.test(t)) continue
+      if (t && (NOISE.test(t) || FOOTER.test(t))) continue
       out.push({ text: t, page: i + 1 })
     }
     out.push({ text: '', page: i + 1 })
@@ -106,7 +111,7 @@ function takeAnswerKey(lines: Line[]): { lines: Line[]; key: Map<number, KeyEntr
   const add = (n: number, e: KeyEntry) => key.set(n, [...(key.get(n) ?? []), e])
   const rest: Line[] = []
   let inKey = false
-  let pending: { n: number; answer: number | null; first: string; lines: Line[] } | null = null
+  let pending: { n: number; answer: number | null; first: string; lines: Line[]; sure: boolean } | null = null
   const flush = () => {
     if (!pending) return
     const body = [pending.first, ...pending.lines.slice(1).map((l) => l.text)].join('\n').trim()
@@ -132,6 +137,11 @@ function takeAnswerKey(lines: Line[]): { lines: Line[]; key: Map<number, KeyEntr
       continue
     }
     if (l.text && ANSWER_HEADING.test(l.text)) {
+      // "Answers" printed again at the top of each page: the entry before it goes on.
+      if (inKey && pending) {
+        rest.push(l)
+        continue
+      }
       flush()
       inKey = true
       rest.push(l)
@@ -145,19 +155,20 @@ function takeAnswerKey(lines: Line[]): { lines: Line[]; key: Map<number, KeyEntr
     const textEntry = !entry && l.text ? KEY_ENTRY_TEXT.exec(l.text) : null
     if (entry || textEntry) {
       flush()
+      // "12. C is correct." / "12) Correct - C": an answer for sure, even if its explanation then discusses "A) … B) …".
       pending = entry
-        ? { n: Number(entry[1]), answer: LETTERS.indexOf(entry[2]), first: entry[3], lines: [l] }
-        : { n: Number(textEntry![1]), answer: null, first: textEntry![2], lines: [l] }
+        ? { n: Number(entry[1]), answer: LETTERS.indexOf(entry[2]), first: entry[3], lines: [l], sure: SURE_ENTRY.test(entry[3]) }
+        : { n: Number(textEntry![1]), answer: null, first: textEntry![2], lines: [l], sure: /^Correct\s*(?:answer)?\s*[-–—:=]\s*[(（]?[A-J]\b/i.test(textEntry![2]) }
       continue
     }
     if (pending) {
       pending.lines.push(l)
-      if (looksLikeQuestion(pending.lines)) {
+      if (!pending.sure && looksLikeQuestion(pending.lines)) {
         // These were questions after all (e.g. "Answer Key" in a table of contents).
         rest.push(...pending.lines)
         pending = null
         inKey = false
-      } else if (pending.lines.length > 60) flush()
+      } else if (pending.lines.length > (pending.sure ? 200 : 60)) flush()
       continue
     }
     rest.push(l)
@@ -180,7 +191,7 @@ function questionStart(text: string): QStart | null {
     return { number: null, qid: id[1], rest: after }
   }
   const m = QWORD.exec(text) ?? QCN.exec(text) ?? QNUM.exec(text)
-  if (m) return { number: Number(m[1]), qid: null, rest: (m[2] ?? '').trim() }
+  if (m) return { number: Number(m[1]), qid: null, rest: (m[2] ?? m[3] ?? '').trim() }
   return null
 }
 
@@ -288,6 +299,25 @@ function numberedOption(text: string): RegExpExecArray | null {
 }
 
 /**
+ * A wrapped choice can go on with a capital ("…a DNA-dependent DNA\npolymerase, while … an\nRNA-dependent RNA
+ * polymerase."). Allowed only after a full-width line, and only when the next choice follows soon after
+ * or the line ends the sentence, so a new passage or heading isn't pulled into the last choice.
+ */
+function wrapsUpper(lines: Line[], j: number, count: number, optionAt: (t: string) => RegExpExecArray | null, ended: boolean): boolean {
+  const prev = lines[j - 1]?.text ?? ''
+  const t = lines[j].text
+  if (/\?/.test(t) || /^\d{1,4}\.\s/.test(t)) return false
+  // The next choice follows within a few lines: everything up to it belongs to this one (even a second sentence).
+  for (let k = j + 1; k <= j + 4 && k < lines.length; k++) {
+    const next = optionAt(lines[k].text)
+    if (next && next[2] === LETTERS[count]) return true
+    if (!lines[k].text || questionStart(lines[k].text) || optionAt(lines[k].text)) break
+  }
+  // Possibly the last choice: only a full-width line cut mid-sentence, finished by this line.
+  return !ended && prev.length >= 35 && !/[:;]$/.test(prev) && /[.!]$/.test(t)
+}
+
+/**
  * Finds the A, B, C… option lists. With numbered = true, finds "1. 2. 3. 4." lists instead; the
  * caller uses those only when a file has more of them than lettered lists.
  */
@@ -353,7 +383,11 @@ function findRuns(lines: Line[], numbered = false): { runs: Run[]; pictures: num
         continue
       }
       // A wrapped option line continues mid-sentence (lower-case start, no full stop before it).
-      if (!cur || /[.?!]$/.test(cur) || !/^[a-z0-9(,;–-]/.test(t) || cur.length > 400) break
+      if (!cur || cur.length > 400) break
+      // " !" is an arrow glyph the PDF text lost ("DNA ! chromatin !"), not the end of a sentence.
+      const ended = /[.?]$|\S!$/.test(cur)
+      const lower = /^[a-z0-9(,;–-]/.test(t)
+      if (!(lower && !ended) && !wrapsUpper(lines, j, options.length, optionAt, ended)) break
       options[options.length - 1] = `${cur} ${t}`
       j++
       end = j

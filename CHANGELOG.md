@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Question reader fixes from the real NextStep QBook text (now about 1,970 of
+  2,001 questions found, all but a handful answered): wrapped choices that
+  continue with a capital letter or a second sentence, arrows lost as " ! ",
+  "152. 845 of…" question starts, copyright footers, answers that continue
+  after a repeated "Answers" page header, and answers whose explanation
+  discusses "A) … B) …". Sets with missing answers list which question
+  numbers lack them, and the full message is shown (not cut off).
 - The question reader handles books that number choices "1. 2. 3. 4." with
   answers like "1) Correct - B" (300 High-Yield), and books whose ANSWERS
   sections restart numbering in each chapter (NextStep QBook). Explanations

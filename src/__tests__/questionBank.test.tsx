@@ -8,7 +8,7 @@ import { AiLimitError } from '@/data/repository'
 import type { ExtractRequest, ExtractResult, Resource } from '@/data/types'
 import { QuestionBankPage } from '@/features/practice/QuestionBankPage'
 import { PracticeSetPage } from '@/features/practice-sets/PracticeSetPage'
-import { aiChunks, buildFileSet, countInTitle, estimateExtractCost, expectedAnswerName, explainGaps, findAnswerCopy, groupQuestionFiles, importWithAi, importWithReader, pickBankQuestions } from '@/features/question-bank/importFiles'
+import { aiChunks, buildFileSet, countInTitle, numberRanges, estimateExtractCost, expectedAnswerName, explainGaps, findAnswerCopy, groupQuestionFiles, importWithAi, importWithReader, pickBankQuestions } from '@/features/question-bank/importFiles'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
 /** Local repository with saved page text and the server-side AI faked. */
@@ -110,6 +110,7 @@ describe('importing question files', () => {
   })
 
   it('explains in plain words why questions have no answer, without guessing any', () => {
+    expect(numberRanges([20, 3, 7, 8, 9])).toBe('3, 7–9, 20')
     expect(countInTitle('3.题目Light and Sound 【题目100】')).toBe(100)
     expect(countInTitle('1. (Q) Demographics 【55】')).toBe(55)
     expect(countInTitle('300 High-Yield MCAT Questions')).toBeNull()

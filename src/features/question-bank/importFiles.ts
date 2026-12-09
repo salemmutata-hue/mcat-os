@@ -169,7 +169,22 @@ export function explainGaps(report: ParseReport, questions: ParsedQuestion[], ti
     else if (headings.length) notes.push(`${bare} weren't in the answer section the reader found (page ${Math.min(...headings)}).`)
     else notes.push(`${bare} ${bare === 1 ? 'has' : 'have'} no answer mark or explanation in the text the reader gets (the mark may be a picture).`)
   }
+  const numbers = missing.map((q) => q.number).filter((n): n is number => n != null)
+  if (numbers.length) notes.push(`Without answers: ${numberRanges(numbers)}.`)
   return notes.join(' ')
+}
+
+/** "3, 7–9, 20" (at most 8 groups, then "…"). */
+export function numberRanges(numbers: number[]): string {
+  const sorted = [...new Set(numbers)].sort((a, b) => a - b)
+  const groups: string[] = []
+  for (let i = 0; i < sorted.length; ) {
+    let j = i
+    while (j + 1 < sorted.length && sorted[j + 1] === sorted[j] + 1) j++
+    groups.push(j > i ? `${sorted[i]}–${sorted[j]}` : `${sorted[i]}`)
+    i = j + 1
+  }
+  return groups.length > 8 ? `${groups.slice(0, 8).join(', ')}…` : groups.join(', ')
 }
 
 /** Clears questions saved from duplicate copies, so each set is in the bank once. */
