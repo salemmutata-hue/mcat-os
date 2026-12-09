@@ -38,12 +38,13 @@ const OPTION_START = /^([^\p{L}\p{N}\s(（]{1,3}|O(?=\s+[A-J]\s*[.)]))?\s*[(（]
 const CHECK = /[✓✔√☑●◉⦿]/
 /** "[34%]" after a choice: how many users picked it (UWorld answer exports). Not the answer. */
 const PERCENT = /\s*[[（(]\s*\d{1,3}(?:\.\d+)?\s*%\s*[\]）)]\s*$/
+const PERCENT_LINE = /^[[（(]\s*\d{1,3}(?:\.\d+)?\s*%\s*[\]）)]$/
 /** Watermarks such as "微信xxx" printed on shared PDFs. */
 const WATERMARK = /微信\s*[\w-]+/g
 const INLINE_SPLIT = /(?:^|\s)[(（]?([A-J])\s*[.)）]\s+/g
 const QID = /Question\s*(?:Id|ID|id)\s*[:#：]?\s*(\d{2,9})/
 const QWORD = /^(?:Question|QUESTION)\s*#?\s*(\d{1,4})\b[.):]?\s*(.*)$/
-const QNUM = /^(?:Q\s*)?(\d{1,4})\s*[.)、:]\s*(\S.*)$/
+const QNUM = /^(?:Q\s*)?(\d{1,4})\s*[.)、:]\s*([\p{L}"“(].*)$/u
 const QCN = /^第\s*(\d{1,4})\s*题\s*[.:：、]?\s*(.*)$/
 const NOISE = /^(?:(?:page\s*)?\d{1,4}(?:\s*(?:of|\/)\s*\d{1,4})?|Item\s+\d+\s+of\s+\d+.*|Previous|Next|Mark|Full Screen|Tutorial|Lab Values|Calculator|Notes|Feedback|Suspend|End Block)$/i
 /** "1. B  2. C  3. A" or "12 D" lines in an answer key. */
@@ -179,7 +180,46 @@ function questionStart(text: string): QStart | null {
 }
 
 function hasAnswerMarker(text: string): boolean {
-  return ANSWER_PATTERNS.some((re) => re.test(text)) || /^(?:Explanation|EXPLANATION|解析)\b/.test(text)
+  return ANSWER_PATTERNS.some((re) => re.test(text)) || /(?:^|\n)(?:Explanation|EXPLANATION|解析)\b/.test(text)
+}
+
+/** "Figure 1 …" / "Table 2 …" captions (the figure itself is an image the text doesn't have). */
+const CAPTION = /^(?:Figure|Fig\.|Table|Graph|Chart)\s*\d+/i
+const ROMAN_ITEM = /^(?:I|II|III|IV|V)\s*[.)]\s/
+
+/** Index of the line where the question sentence starts, walking back over wrapped lines. */
+function stemStart(ls: Line[]): number {
+  let i = ls.length - 1
+  while (i > 0) {
+    const prev = ls[i - 1].text
+    const cur = ls[i].text
+    if (ROMAN_ITEM.test(cur) || ROMAN_ITEM.test(prev)) {
+      i--
+      continue
+    }
+    if (/[.?!:"”)\]]$/.test(prev) || CAPTION.test(prev)) break
+    if (/^[A-Z"“(]/.test(cur)) {
+      // Is the line above part of a figure caption?
+      let j = i - 1
+      while (j > 0 && /^[a-z(]/.test(ls[j].text)) j--
+      if (CAPTION.test(ls[j].text) || /^[a-z(]/.test(ls[j].text)) break
+    }
+    i--
+  }
+  return i
+}
+
+/** "Time spent: 0 sec QID:400059" ends a UWorld export block; Subject/System/Topic labels follow it. */
+const QID_LINE = /\bQID\s*[:：]\s*(\d{3,9})/
+const META_LABEL = /^(?:Subject|System|Topic|Subtopic)\s*[:：]\s*(.*)$/
+
+/** Letters of the choices an explanation discusses as "(Choice A)", "(Choices B and C)"… */
+function choicesDiscussed(text: string): Set<number> {
+  const out = new Set<number>()
+  for (const m of text.matchAll(/\(\s*Choices?\s+([A-J](?:\s*(?:,|and|&|or)\s*(?:and\s+)?[A-J])*)\s*\)/g)) {
+    for (const l of m[1].matchAll(/[A-J]/g)) out.add(LETTERS.indexOf(l[0]))
+  }
+  return out
 }
 
 /** Splits "A. x B. y C. z D. w" on one line; null if the letters are not all there in order. */
@@ -258,15 +298,35 @@ function findRuns(lines: Line[]): Run[] {
         end = j
         continue
       }
+      // The same choice printed again at the top of the next page.
+      if (next && next[2] === LETTERS[options.length - 1] && stripPercent(next[3]) === stripPercent(options[options.length - 1])) {
+        j++
+        end = j
+        continue
+      }
       if (!t) {
         // A blank line ends the last option; between options it is allowed once.
         if (++gap > 1) break
         j++
         continue
       }
+      // "[29%]" wrapped onto its own line (sometimes printed twice across a page break).
+      if (PERCENT_LINE.test(t)) {
+        gap = 0
+        j++
+        end = j
+        continue
+      }
       if (gap > 0 || questionStart(t) || hasAnswerMarker(t)) break
-      // A wrapped option line continues mid-sentence (lower-case start, no full stop before it).
       const cur = options[options.length - 1]
+      // The last line of a wrapped choice, ending in its "[4%]" (it can start with a capital: "Neighborhood B. [4%]").
+      if (cur && !PERCENT.test(cur) && PERCENT.test(t) && cur.length <= 400) {
+        options[options.length - 1] = `${cur} ${t}`
+        j++
+        end = j
+        continue
+      }
+      // A wrapped option line continues mid-sentence (lower-case start, no full stop before it).
       if (!cur || /[.?!]$/.test(cur) || !/^[a-z0-9(,;–-]/.test(t) || cur.length > 400) break
       options[options.length - 1] = `${cur} ${t}`
       j++
@@ -297,6 +357,18 @@ function cleanExplanation(text: string): string | null {
 
 /** Index in `region` where the next question's own text starts. */
 function splitPoint(region: Line[]): number {
+  // UWorld exports: the block ends at "QID:…" and its Subject/System lines (checked first: explanations have numbered lists).
+  for (let k = region.length - 1; k >= 0; k--) {
+    if (!QID_LINE.test(region[k].text)) continue
+    let e = k + 1
+    while (e < region.length) {
+      const m = META_LABEL.exec(region[e].text)
+      if (!region[e].text) e++
+      else if (m) e += m[1] ? 1 : 2
+      else break
+    }
+    return Math.min(e, region.length)
+  }
   for (let k = region.length - 1; k >= 0; k--) if (region[k].text && questionStart(region[k].text)) return k
   // No marker: if the region has an answer marker, the explanation runs to the end of that paragraph.
   for (let k = 0; k < region.length; k++) {
@@ -357,19 +429,14 @@ export function parseQuestions(pages: string[]): ParsedQuestion[] {
     // A passage sits on the question's page or the page before it, not further back (cover pages, contents…).
     const firstPage = (stemLines.find((l) => l.text) ?? lines[run.start]).page
     before = before.filter((l) => l.page >= firstPage - 1)
-    // Exports often put the passage right after the marker: the question is the last sentence(s).
+    // Exports often put the passage (and figure captions) right before the question: keep only the question itself.
     const textLines = stemLines.filter((l) => l.text)
-    if (joinLines(textLines).length > 400) {
-      let cut = -1
-      for (let m = textLines.length - 2; m >= 0; m--) {
-        if (!textLines[m].text || /[.!:"”)]$/.test(textLines[m].text)) {
-          cut = m
-          break
-        }
-      }
-      if (cut >= 0 && joinLines(textLines.slice(0, cut + 1)).length >= 200) {
-        before = [...before, ...textLines.slice(0, cut + 1)]
-        stemLines = textLines.slice(cut + 1)
+    const cut = stemStart(textLines)
+    if (cut > 0) {
+      const head = textLines.slice(0, cut)
+      if (joinLines(head).length >= 200 || CAPTION.test(head[0].text) || before.some((l) => l.text)) {
+        before = [...before, ...head]
+        stemLines = textLines.slice(cut)
       }
     }
     let stem = joinLines(stemLines)
@@ -406,7 +473,20 @@ export function parseQuestions(pages: string[]): ParsedQuestion[] {
     const marked = runs[runOf[idx]].marked
     const found = marked ?? findAnswer(post)
     q.answer = found != null && found < q.options.length ? found : null
-    q.explanation = post && hasAnswerMarker(post) ? cleanExplanation(post) : null
+    const qid = QID_LINE.exec(post)
+    if (qid && !q.qid) {
+      q.qid = qid[1]
+      q.ref = `Question Id: ${qid[1]}`
+    }
+    const body = post.split(/\n?Time spent\s*:/)[0].replace(/^(?:Correct|Incorrect|Omitted)\s*\n(?:\d+%\s*answered correctly\s*\n?)?/, '')
+    q.explanation = body && hasAnswerMarker(body) ? cleanExplanation(body.replace(/^[\s\S]*?(?:^|\n)(?=Explanation|EXPLANATION|解析)/, '')) : null
+    // UWorld explanations discuss every wrong choice as "(Choice X)": the one left out is the answer.
+    if (q.answer == null && q.explanation) {
+      const discussed = choicesDiscussed(q.explanation)
+      if (discussed.size === q.options.length - 1 && [...discussed].every((i) => i < q.options.length)) {
+        q.answer = q.options.findIndex((_, i) => !discussed.has(i))
+      }
+    }
     const k = q.number != null ? key.get(q.number) : undefined
     if (q.answer == null && k && k.answer < q.options.length) {
       q.answer = k.answer
@@ -425,15 +505,29 @@ export function answerKeyOf(q: Pick<ParsedQuestion, 'qid' | 'number' | 'stem'>):
   return q.qid ? `id:${q.qid}` : q.number != null ? `n:${q.number}` : q.stem ? stemKey(q.stem) : null
 }
 
+/** Every way a question can be matched with its copy in an answers file: id, number, wording, choices. */
+export function answerKeysOf(q: Pick<ParsedQuestion, 'qid' | 'number' | 'stem' | 'options'>): string[] {
+  const keys: string[] = []
+  if (q.qid) keys.push(`id:${q.qid}`)
+  if (q.number != null) keys.push(`n:${q.number}`)
+  if (q.stem) keys.push(stemKey(q.stem))
+  const opts = q.options.map((o) => o.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')).join('|')
+  if (opts.replace(/\|/g, '').length >= 12) keys.push('o:' + opts)
+  return keys
+}
+
 /** Reads answers and explanations from an answers file (e.g. a UWorld 答案 export). */
 export function parseAnswers(pages: string[]): Map<string, ParsedAnswer> {
   const { lines, key } = takeAnswerKey(toLines(pages))
   const out = new Map<string, ParsedAnswer>()
   for (const [n, a] of key) out.set(`n:${n}`, { answer: a.answer, explanation: a.explanation })
   // Full questions with answers count too.
-  for (const q of parseQuestions(pages)) {
-    const k = answerKeyOf(q)
-    if (k && (q.answer != null || q.explanation)) out.set(k, { answer: q.answer, explanation: q.explanation })
+  const counts = new Map<string, number>()
+  const full = parseQuestions(pages).filter((q) => q.answer != null || q.explanation)
+  for (const q of full) for (const k of answerKeysOf(q)) counts.set(k, (counts.get(k) ?? 0) + 1)
+  for (const q of full) {
+    // A wording or choice list shared by two questions can't identify either.
+    for (const k of answerKeysOf(q)) if (counts.get(k) === 1 || k.startsWith('id:') || k.startsWith('n:')) out.set(k, { answer: q.answer, explanation: q.explanation })
   }
   // Answer-only blocks: "Question Id: 123 … Correct answer: B … Explanation …"
   let current: { key: string; lines: Line[] } | null = null
@@ -461,7 +555,7 @@ export function parseAnswers(pages: string[]): Map<string, ParsedAnswer> {
 export function mergeAnswers(questions: ParsedQuestion[], answers: Map<string, ParsedAnswer>): { merged: ParsedQuestion[]; matched: number } {
   let matched = 0
   const merged = questions.map((q) => {
-    const k = answerKeyOf(q)
+    const k = answerKeysOf(q).find((x) => answers.has(x))
     const a = k ? answers.get(k) : undefined
     if (!a) return q
     matched++

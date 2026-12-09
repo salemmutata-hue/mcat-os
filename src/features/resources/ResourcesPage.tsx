@@ -1,13 +1,14 @@
-import { BookOpenCheck, CopyCheck, HardDrive, Library, ListPlus, Plus, Search, Upload } from 'lucide-react'
+import { BookOpenCheck, CopyCheck, HardDrive, Library, ListPlus, Plus, Search, Shapes, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { Alert, Button, Card, CardBody, CardHeader, EmptyState, Input, PageHeader, Select, Spinner } from '@/components/ui'
-import { RESOURCE_KINDS, SUBJECTS } from '@/data/catalog'
+import { RESOURCE_KINDS, SUBJECTS, type ResourceKind } from '@/data/catalog'
 import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { NewResource, ResourceUpdate } from '@/data/types'
 import { BulkAddForm } from './BulkAddForm'
 import { DriveImport } from './DriveImport'
 import { ReadPanel } from '@/features/reading/ReadPanel'
 import { DuplicatesPanel } from './DuplicatesPanel'
+import { KindTidyPanel } from './KindTidyPanel'
 import { UploadForm } from './UploadForm'
 import { ResourceForm } from './ResourceForm'
 import { guessPublisher, PUBLISHERS } from './publisher'
@@ -25,7 +26,11 @@ export function ResourcesPage() {
     return true
   })
   const { repo } = useData()
-  const [mode, setMode] = useState<'none' | 'one' | 'many' | 'drive' | 'upload' | 'duplicates' | 'read'>('none')
+  const [mode, setMode] = useState<'none' | 'one' | 'many' | 'drive' | 'upload' | 'duplicates' | 'read' | 'types'>('none')
+  const setKinds = useMutation(async (r, changes: { id: string; kind: ResourceKind }[]) => {
+    for (const c of changes) await r.updateResource(c.id, { kind: c.kind })
+    return true
+  })
   const [query, setQuery] = useState('')
   const [topicFilter, setTopicFilter] = useState('')
   const [kindFilter, setKindFilter] = useState('')
@@ -55,6 +60,7 @@ export function ResourcesPage() {
             <Button variant="secondary" onClick={() => setMode('upload')}><Upload className="size-4" /> Upload</Button>
             {all.length > 0 && <Button variant="secondary" onClick={() => setMode('read')}><BookOpenCheck className="size-4" /> Read &amp; tag</Button>}
             {all.length > 1 && <Button variant="secondary" onClick={() => setMode('duplicates')}><CopyCheck className="size-4" /> Find duplicates</Button>}
+            {all.length > 0 && <Button variant="secondary" onClick={() => setMode('types')}><Shapes className="size-4" /> Sort file types</Button>}
             <Button variant="secondary" onClick={() => setMode('many')}><ListPlus className="size-4" /> Add several</Button>
             <Button onClick={() => setMode('one')}><Plus className="size-4" /> Add link</Button>
           </>
@@ -62,9 +68,14 @@ export function ResourcesPage() {
       />
       {mode !== 'none' && (
         <Card className="mb-6">
-          <CardHeader title={{ one: 'Add a resource', many: 'Add several links', drive: 'Import from Google Drive', upload: 'Upload from this computer', duplicates: 'Possible duplicates', read: 'Read & tag your PDFs' }[mode]} />
+          <CardHeader title={{ one: 'Add a resource', many: 'Add several links', drive: 'Import from Google Drive', upload: 'Upload from this computer', duplicates: 'Possible duplicates', read: 'Read & tag your PDFs', types: 'Sort file types from names and folders' }[mode]} />
           <CardBody>
-            {mode === 'read' ? (
+            {mode === 'types' ? (
+              <>
+                <KindTidyPanel resources={all} onApply={async (changes) => Boolean(await setKinds.run(changes))} />
+                {setKinds.error && <Alert tone="error" className="mt-3">{setKinds.error}</Alert>}
+              </>
+            ) : mode === 'read' ? (
               <ReadPanel resources={all} onClose={() => setMode('none')} onDone={() => resourcesQ.reload()} />
             ) : mode === 'duplicates' ? (
               <>
