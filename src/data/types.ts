@@ -797,3 +797,23 @@ export interface Exam {
 
 export type NewExam = Pick<Exam, 'title' | 'sections' | 'set_ids'>
 export type ExamUpdate = Partial<Pick<Exam, 'title' | 'status' | 'completed_at'>>
+
+export type MilestoneKind = 'full_length' | 'content' | 'score' | 'other'
+
+/** Mirrors `milestones`: a dated goal such as a full-length, finishing content review or a target score. */
+export interface Milestone {
+  id: string
+  user_id: string
+  title: string
+  kind: MilestoneKind
+  due_date: string // YYYY-MM-DD
+  /** Score goals only: the scaled score aimed for (472–528). */
+  target_score: number | null
+  notes: string | null
+  done_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type NewMilestone = Pick<Milestone, 'title' | 'kind' | 'due_date'> & Partial<Pick<Milestone, 'target_score' | 'notes'>>
+export type MilestoneUpdate = Partial<Pick<Milestone, 'title' | 'kind' | 'due_date' | 'target_score' | 'notes' | 'done_at'>>

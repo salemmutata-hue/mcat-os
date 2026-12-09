@@ -1,6 +1,6 @@
 import { MCAT_SCORE_MAX, MCAT_SCORE_MIN, RESOURCE_KINDS, SUBJECTS } from './catalog'
 import { ALL_CATEGORY_CODES } from './curriculum'
-import type { NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
+import type { NewMilestone, NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
 
 /** Validation shared by the UI and both storage backends. Returns an error message or null. */
 
@@ -192,6 +192,18 @@ export function validateDeck(name: string, o: { target_date?: string | null; new
 }
 
 const EXAM_SECTIONS = new Set(['cp', 'cars', 'bb', 'ps'])
+
+const MILESTONE_KINDS = new Set(['full_length', 'content', 'score', 'other'])
+
+export function validateMilestone(m: NewMilestone): string | null {
+  if (!m.title.trim()) return 'Give the goal a name.'
+  if (m.title.length > 200) return 'Name is too long (200 characters max).'
+  if (!MILESTONE_KINDS.has(m.kind)) return 'Unknown kind of goal.'
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(m.due_date)) return 'Pick a date.'
+  if (m.target_score != null && (!Number.isInteger(m.target_score) || m.target_score < MCAT_SCORE_MIN || m.target_score > MCAT_SCORE_MAX)) return `Target score must be between ${MCAT_SCORE_MIN} and ${MCAT_SCORE_MAX}.`
+  if (m.notes && m.notes.length > 2000) return 'Notes are too long (2000 characters max).'
+  return null
+}
 
 export function validateExam(e: NewExam): string | null {
   if (!e.title.trim()) return 'Give the exam a name.'

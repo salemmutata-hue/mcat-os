@@ -12,6 +12,11 @@ versions follow [SemVer](https://semver.org/).
   scopes only: calendar.app.created and calendar.freebusy.
 ### Fixed
 - .ics export: semicolons in task titles are now escaped.
+- Goals and milestones (migration 002000): dated goals such as full-lengths,
+  finishing content review or a target score, with countdowns on the Study
+  Planner, flags in the month view and "Next goal" on the Dashboard. With an
+  exam date set, suggested dates (content done ~10 weeks out, a full-length
+  every other week) can be added with one tap.
 - Study Planner "Add to calendar": download tasks in a date range as an
   .ics file (all-day events with time and reading notes) for Google, Apple
   or Outlook calendars. Nothing is sent anywhere; no Google sign-in.
