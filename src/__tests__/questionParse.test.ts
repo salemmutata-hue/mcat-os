@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isAnswerFile, mergeAnswers, pairKey, parseAnswers, parseQuestions } from '@/features/question-bank/parse'
+import { isAnswerFile, mergeAnswers, pairKey, parseAnswers, parseQuestions, parseWithReport } from '@/features/question-bank/parse'
 
 const LONG = 'Researchers studied an enzyme that converts substrate S into product P. '.repeat(5)
 
@@ -148,6 +148,27 @@ Demographics and Social Structure
     expect(q[0].explanation).toContain('weakest\ninteractions')
     expect(q[1].explanation).toContain('two hydrogens')
     expect(q[1].explanation).not.toContain('Hydrogen bonds')
+  })
+
+  it('uses "NN% answered correctly" only when exactly one choice has that share, and counts picture-only choices', () => {
+    const block = (qid: string, opts: string[], correct: number) =>
+      `Which statement is best supported?\n${opts.join('\n')}\nCorrect\n${correct}% answered correctly\nExplanation:\nTeaching text without naming choices.\nTime spent:0 sec QID:${qid}\nSubject:\nPhysics\n`
+    const report = parseWithReport([
+      block('700001', ['A. one [10%]', 'B. two [62%]', 'C. three [20%]', 'D. four [8%]'], 62) +
+        block('700002', ['A. one [40%]', 'B. two [41%]', 'C. three [10%]', 'D. four [9%]'], 41) +
+        'Which graph fits?\nA.\n[56%]\nB.\n[20%]\nC.\n[14%]\nD.\n[10%]\nCorrect\n56% answered correctly\nExplanation:\nText.\nTime spent:0 sec QID:700003\n',
+    ])
+    expect(report.questions.map((q) => q.answer)).toEqual([1, null])
+    expect(report.pictureChoices).toBe(1)
+  })
+
+  it('finds an "ANSWER KEY W/ EXPLANATIONS" section with a page number on the heading line', () => {
+    const report = parseWithReport([
+      '1. Which organelle makes ATP?\nA. Ribosome\nB. Mitochondrion\nC. Golgi\nD. Lysosome',
+      'ANSWER KEY W/ EXPLANATIONS 85\n1. B The mitochondrion makes most ATP.',
+    ])
+    expect(report.answerHeadingPages).toEqual([2])
+    expect(report.questions[0].answer).toBe(1)
   })
 
   it('pairs 题目 and 答案 files by name', () => {

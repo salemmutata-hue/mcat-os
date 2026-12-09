@@ -3,7 +3,7 @@ import { AiLimitError, type Repository } from '@/data/repository'
 import type { BankQuestionSummary, NewBankQuestion, NewPracticeQuestion, PracticeSet, Resource, ResourceSection } from '@/data/types'
 import { MODEL_PRICES } from '@/features/settings/aiCost'
 import { isQuestionFile } from '@/features/practice-sets/generate'
-import { isAnswerFile, isQuestionsOnlyFile, mergeAnswers, pairKey, parseAnswers, parseQuestions, type ParsedAnswer, type ParsedQuestion } from './parse'
+import { isAnswerFile, isQuestionsOnlyFile, mergeAnswers, pairKey, parseAnswers, parseWithReport, type ParseReport, type ParsedAnswer, type ParsedQuestion } from './parse'
 
 /** A question file, with its separate answers file when there is one (UWorld 题目 + 答案, (Q) + (Q&A)). */
 export interface FileGroup {
@@ -57,6 +57,33 @@ export function bankHolder(g: FileGroup): Resource {
   return g.questions
 }
 
+export type AnswerSearch =
+  | { state: 'unread'; file: Resource }
+  | { state: 'elsewhere'; file: Resource }
+  | { state: 'absent'; expected: string }
+
+/**
+ * For a set with no answers file: looks through the whole library (any type, read or not) for its
+ * 答案 / (Q&A) copy, so the app can say whether it just needs reading or has to be downloaded again.
+ */
+export function findAnswerCopy(group: FileGroup, resources: Resource[]): AnswerSearch {
+  const matches = resources.filter((r) => r.id !== group.questions.id && isAnswerFile(r.title) && pairKey(r.title) === group.key)
+  const unread = matches.find((r) => r.text_status !== 'read' && r.text_status !== 'tagged')
+  if (unread) return { state: 'unread', file: unread }
+  // Read, but not grouped: it is filed under a type that isn't treated as a question file.
+  if (matches[0]) return { state: 'elsewhere', file: matches[0] }
+  return { state: 'absent', expected: expectedAnswerName(group.questions.title) }
+}
+
+/** The name the answers copy most likely has, e.g. "2.题目X" → "2.答案X", "1. (Q) X" → "1. (Q&A) X". */
+export function expectedAnswerName(title: string): string {
+  if (/\(\s*Q\s*\)/i.test(title)) return title.replace(/\(\s*Q\s*\)/i, '(Q&A)')
+  // "【题目72】" is a question count, not the file's role: only the 题目 before it marks the role.
+  const role = title.replace(/【[^】]*】/g, (m) => '\u0000'.repeat(m.length)).indexOf('题目')
+  if (role >= 0) return title.slice(0, role) + '答案' + title.slice(role + 2)
+  return `${title} (answers)`
+}
+
 /** Files that look like question files but have no readable text (scanned) or have not been read yet. */
 export function unreadQuestionFiles(resources: Resource[]): Resource[] {
   return resources.filter((r) => isQuestionFile(r) && r.text_status !== 'read' && r.text_status !== 'tagged')
@@ -92,16 +119,57 @@ function toRows(questions: ParsedQuestion[], sections: ResourceSection[], parsed
   }))
 }
 
-async function finish(repo: Repository, resource: Resource, rows: NewBankQuestion[], paired: Resource | null, failText: string): Promise<ImportOutcome> {
+async function finish(
+  repo: Repository,
+  resource: Resource,
+  rows: NewBankQuestion[],
+  paired: Resource | null,
+  failText: string,
+  notes = '',
+): Promise<ImportOutcome> {
   await repo.saveBankQuestions(resource.id, rows)
   const count = rows.length
   const answered = rows.filter((r) => r.answer != null).length
   const status = count === 0 ? 'failed' : answered >= count * 0.8 ? 'imported' : 'partial'
-  const message =
+  const base =
     status === 'failed' ? failText : status === 'partial' ? `${count - answered} of ${count} questions have no answer in the file, so they can't be practised yet.` : ''
+  const message = [base, notes].filter(Boolean).join(' ').slice(0, 500)
   await repo.updateResource(resource.id, { bank_status: status, bank_count: count, bank_error: message || null })
   if (paired && count > 0) await repo.updateResource(paired.id, { bank_status: 'paired', bank_count: 0, bank_error: null })
   return { resourceId: resource.id, count, answered, status, message }
+}
+
+/** The question count a file name promises, e.g. "【题目72】" or "[72]" → 72. */
+export function countInTitle(title: string): number | null {
+  const m = title.match(/[【[]\s*(?:题目|questions?|Q)?\s*(\d{1,4})\s*[】\]]/i)
+  return m ? Number(m[1]) : null
+}
+
+/**
+ * Plain-language reasons why questions are missing or have no answer, from what the reader noticed.
+ * Only says what the reader actually saw; never guesses an answer.
+ */
+export function explainGaps(report: ParseReport, questions: ParsedQuestion[], title: string, answerReport?: ParseReport): string {
+  const notes: string[] = []
+  const expected = countInTitle(title)
+  const found = questions.length
+  if (expected && found < expected) notes.push(`The file name says ${expected} questions; the reader found ${found}.`)
+  const pictures = report.pictureChoices
+  if (pictures > 0) notes.push(`${pictures} question${pictures === 1 ? ' has' : 's have'} picture-only choices the free reader can't see (Gemini can read those).`)
+  const missing = questions.filter((q) => q.answer == null)
+  const withExplanation = missing.filter((q) => q.explanation && q.explanation.trim()).length
+  const bare = missing.length - withExplanation
+  if (withExplanation > 0) {
+    notes.push(`${withExplanation} ${withExplanation === 1 ? 'has an explanation that doesn\'t' : 'have explanations that don\'t'} make clear which choice is right.`)
+  }
+  if (bare > 0) {
+    const headings = [...report.answerHeadingPages, ...(answerReport?.answerHeadingPages ?? [])]
+    const keys = report.keyEntries + (answerReport?.keyEntries ?? 0)
+    if (headings.length && keys === 0) notes.push(`There's an answer section from page ${Math.min(...headings)}, but the reader couldn't match its answers to the questions.`)
+    else if (headings.length) notes.push(`${bare} weren't in the answer section the reader found (page ${Math.min(...headings)}).`)
+    else notes.push(`${bare} ${bare === 1 ? 'has' : 'have'} no answer mark or explanation in the text the reader gets (the mark may be a picture).`)
+  }
+  return notes.join(' ')
 }
 
 /** Clears questions saved from duplicate copies, so each set is in the bank once. */
@@ -117,11 +185,15 @@ export async function importWithReader(group: FileGroup, repo: Repository): Prom
   const pages = await repo.listPages(group.questions.id)
   let source = group.questions
   let other: Resource | null = null
-  let questions = parseQuestions(pages)
+  const report = parseWithReport(pages)
+  let questions = report.questions
+  let used = report
+  let answerReport: ParseReport | undefined
   let paired: Resource | null = null
   if (group.answers) {
     const answerPages = await repo.listPages(group.answers.id)
-    const full = parseQuestions(answerPages)
+    answerReport = parseWithReport(answerPages)
+    const full = answerReport.questions
     const fullAnswered = full.filter((x) => x.answer != null).length
     const answered = (xs: ParsedQuestion[]) => xs.filter((x) => x.answer != null).length
     const merged = mergeAnswers(questions, parseAnswers(answerPages)).merged
@@ -130,6 +202,8 @@ export async function importWithReader(group: FileGroup, repo: Repository): Prom
       source = group.answers
       other = group.questions
       questions = full
+      used = answerReport
+      answerReport = undefined
     } else {
       questions = merged
       paired = group.answers
@@ -139,7 +213,10 @@ export async function importWithReader(group: FileGroup, repo: Repository): Prom
   // Copies of one set share their page layout, so the other file's topic labels fit too.
   const twin = source === group.questions ? group.answers : group.questions
   if (sections.length === 0 && twin) sections = await repo.listSections({ resourceId: twin.id })
-  const outcome = await finish(repo, source, toRows(questions, sections, 'parser', paired?.id ?? null), paired, 'The reader could not find questions in this file. You can try reading it with Gemini.')
+  const outcome = await finish(repo, source, toRows(questions, sections, 'parser', paired?.id ?? null), paired,
+    'The reader could not find questions in this file. You can try reading it with Gemini.',
+    explainGaps(used, questions, group.questions.title, answerReport),
+  )
   if (paired) await repo.saveBankQuestions(paired.id, [])
   if (other) {
     await repo.saveBankQuestions(other.id, [])
