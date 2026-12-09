@@ -957,6 +957,10 @@ export class LocalRepository implements Repository {
     const db = this.read()
     return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams }
   }
+
+  async deleteAccount() {
+    this.storage.removeItem(KEY)
+  }
 }
 
 const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 } as const
@@ -969,4 +973,5 @@ export function compareTasks(a: StudyTask, b: StudyTask): number {
   const pb = PRIORITY_ORDER[b.priority] ?? 1
   if (pa !== pb) return pa - pb
   return a.created_at.localeCompare(b.created_at)
+
 }
