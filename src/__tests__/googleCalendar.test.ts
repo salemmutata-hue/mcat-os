@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { StudyTask } from '@/data/types'
-import { applySync, busyTimes, CalendarError, ensureCalendar, eventIdFor, freeByWeekday, listEvents, planSync, taskEvent } from '@/lib/googleCalendar'
+import { applySync, busyTimes, CalendarError, ensureCalendar, eventIdFor, freeByWeekday, listCalendars, listEvents, placeTasks, planSync, readBusy, taskEvent } from '@/lib/googleCalendar'
 
 beforeEach(() => localStorage.clear())
 
@@ -83,7 +83,7 @@ describe('Google Calendar sync', () => {
       { start: at('2026-12-19', 6), end: at('2026-12-19', 9) }, // Saturday, partly before 8
     ]
     const f = fakeFetch([[200, { calendars: { primary: { busy } } }]])
-    expect(await busyTimes('t', '2026-12-14', 14, f.fn)).toEqual(busy)
+    expect(await busyTimes('t', '2026-12-14', 14, f.fn)).toEqual([...busy].sort((a, b) => Date.parse(a.start) - Date.parse(b.start)))
     expect(f.calls[0].body).toMatchObject({ items: [{ id: 'primary' }] })
     const { week, sampled } = freeByWeekday(busy, '2026-12-14', 14, 8, 22)
     expect(sampled).toEqual([2, 2, 2, 2, 2, 2, 2])
@@ -95,4 +95,56 @@ describe('Google Calendar sync', () => {
     const err = fakeFetch([[200, { calendars: { primary: { errors: [{ reason: 'notFound' }] } } }]])
     await expect(busyTimes('t', '2026-12-14', 14, err.fn)).rejects.toThrow(/notFound/)
   })
+
+  it('reads busy times from every calendar, whatever key Google uses, and names the ones it could not read', async () => {
+    const work = { start: '2026-12-14T14:00:00Z', end: '2026-12-14T23:00:00Z' }
+    const f = fakeFetch([[200, { calendars: { 'me@example.com': { busy: [] }, 'work-id': { busy: [work] }, 'shared-id': { errors: [{ reason: 'notFound' }] } } }]])
+    const r = await readBusy('t', '2026-12-14', 14, f.fn, ['primary', 'work-id', 'shared-id'])
+    expect(r.busy).toEqual([work])
+    expect(r.failed).toEqual(['shared-id'])
+    expect(f.calls[0].body).toMatchObject({ items: [{ id: 'primary' }, { id: 'work-id' }, { id: 'shared-id' }] })
+    // Longer ranges are asked for in 4-week pieces.
+    const g = fakeFetch([[200, { calendars: { primary: { busy: [] } } }], [200, { calendars: { primary: { busy: [work] } } }]])
+    expect(await busyTimes('t', '2026-12-01', 40, g.fn)).toEqual([work])
+    expect(g.calls).toHaveLength(2)
+  })
+
+  it('lists shown calendars except the study plan, and falls back when the sign-in cannot list them', async () => {
+    localStorage.setItem('mcat-os:gcal-calendar-id', 'study-id')
+    const f = fakeFetch([[200, { items: [
+      { id: 'me@example.com', summary: 'Salem', primary: true },
+      { id: 'work-id', summary: 'Work', selected: true },
+      { id: 'study-id', summary: 'MCAT OS study plan', selected: true },
+      { id: 'off-id', summary: 'Hidden', selected: false },
+    ] }]])
+    expect(await listCalendars('t', f.fn)).toEqual([{ id: 'me@example.com', name: 'Salem' }, { id: 'work-id', name: 'Work' }])
+    expect(await listCalendars('t', fakeFetch([[403, { error: { message: 'Request had insufficient authentication scopes.' } }]]).fn)).toBeNull()
+  })
+
+  it('places tasks in free gaps around busy times, and leaves tasks that do not fit all-day', () => {
+    const at = (h: number, m = 0) => new Date(2026, 11, 14, h, m).toISOString()
+    const busy = [{ start: at(9), end: at(18) }]
+    const tasks = [task({ id: 'a', estimated_minutes: 60 }), task({ id: 'b', estimated_minutes: 30 }), task({ id: 'c', estimated_minutes: 240 }), task({ id: 'd', estimated_minutes: 60 })]
+    const slots = placeTasks(tasks, busy, 7, 22)
+    expect(slots.get('a')).toEqual({ start: at(7), end: at(8) })
+    // 8:10 + 30 min fits before work at 9.
+    expect(slots.get('b')).toEqual({ start: at(8, 10), end: at(8, 40) })
+    // 4h fits after work: 18:00–22:00.
+    expect(slots.get('c')).toEqual({ start: at(18), end: at(22) })
+    expect(slots.has('d')).toBe(false)
+    const ev = taskEvent(tasks[0], slots.get('a'))
+    expect(ev.start.dateTime).toBe(at(7))
+    expect(ev.transparency).toBe('opaque')
+    // Google answers with an offset; the same moment counts as unchanged.
+    const google = { ...ev, start: { dateTime: '2026-12-14T07:00:00' + offset(at(7)) }, end: { dateTime: '2026-12-14T08:00:00' + offset(at(8)) } }
+    delete (google as { transparency?: string }).transparency
+    expect(planSync([tasks[0]], [google], '2026-12-01', '2026-12-31', true, slots).unchanged).toBe(1)
+  })
 })
+
+function offset(iso: string) {
+  const m = -new Date(iso).getTimezoneOffset()
+  const sign = m >= 0 ? '+' : '-'
+  const a = Math.abs(m)
+  return `${sign}${String(Math.floor(a / 60)).padStart(2, '0')}:${String(a % 60).padStart(2, '0')}`
+}
