@@ -58,6 +58,7 @@ const KEY_ENTRY = /^(\d{1,4})\s*[.):]?\s*[(（]?([A-J])[)）]?(?=$|[\s.:,;—–
 const KEY_ENTRY_TEXT = /^(\d{1,4})\s*[.):]\s*(.*)$/
 const NO_PASSAGE = /(?:not|n't)\s+(?:based on|refer to|related to)\s+(?:a|any)\s+(?:descriptive\s+)?passage|independent of any passage|discrete question/i
 const ANSWER_PATTERNS: RegExp[] = [
+  /(?:^|\n)\s*Correct\s*(?:answer)?\s*[-–—:=]\s*[(（]?([A-J])[)）]?(?![A-Za-z])/,
   /(?:[Cc]orrect\s+[Aa]nswer|CORRECT\s+ANSWER|[Aa]nswer|ANSWER|答案|正确答案)\s*(?:is|was|[:：=\-–])?\s*(?:[Cc]hoice\s*)?[(（]?([A-J])[)）]?(?![A-Za-z])/,
   /[Cc]hoice\s*[(（]?([A-J])[)）]?\s+is\s+(?:the\s+)?(?:correct|right|best)/,
   /(?:^|\n)[(（]?([A-J])[)）]?\s+is\s+(?:the\s+)?(?:correct|right|best)/,
@@ -99,8 +100,10 @@ export interface KeyEntry {
  * after each chapter. An "entry" that turns out to be a question (it is followed
  * by A, B… choices) is put back.
  */
-function takeAnswerKey(lines: Line[]): { lines: Line[]; key: Map<number, KeyEntry> } {
-  const key = new Map<number, KeyEntry>()
+function takeAnswerKey(lines: Line[]): { lines: Line[]; key: Map<number, KeyEntry[]> } {
+  // Entries per question number, in order: books restart numbering in each chapter or section.
+  const key = new Map<number, KeyEntry[]>()
+  const add = (n: number, e: KeyEntry) => key.set(n, [...(key.get(n) ?? []), e])
   const rest: Line[] = []
   let inKey = false
   let pending: { n: number; answer: number | null; first: string; lines: Line[] } | null = null
@@ -108,13 +111,15 @@ function takeAnswerKey(lines: Line[]): { lines: Line[]; key: Map<number, KeyEntr
     if (!pending) return
     const body = [pending.first, ...pending.lines.slice(1).map((l) => l.text)].join('\n').trim()
     const answer = pending.answer ?? findAnswer(body)
-    if (answer != null && answer >= 0) key.set(pending.n, { answer, explanation: body ? clip(body, 20000) : null })
+    if (answer != null && answer >= 0) add(pending.n, { answer, explanation: body ? clip(body, 20000) : null })
     else rest.push(...pending.lines)
     pending = null
   }
   const looksLikeQuestion = (ls: Line[]) => {
     let next = 0
     for (const l of ls) {
+      // "B: The Tm is wrong here…" discusses a choice in an explanation; real choices use "B." or "(B)".
+      if (/^[(（]?[A-J]\s*[:：]/.test(l.text)) continue
       const m = OPTION_START.exec(l.text)
       if (m && m[2] === LETTERS[next]) next++
       if (next >= 2) return true
@@ -123,7 +128,7 @@ function takeAnswerKey(lines: Line[]): { lines: Line[]; key: Map<number, KeyEntr
   }
   for (const l of lines) {
     if (l.text && KEY_LINE.test(l.text)) {
-      for (const m of l.text.matchAll(KEY_PAIR)) key.set(Number(m[1]), { answer: LETTERS.indexOf(m[2]), explanation: null })
+      for (const m of l.text.matchAll(KEY_PAIR)) add(Number(m[1]), { answer: LETTERS.indexOf(m[2]), explanation: null })
       continue
     }
     if (l.text && ANSWER_HEADING.test(l.text)) {
@@ -273,19 +278,32 @@ function stripPercent(o: string): string {
   return o.replace(PERCENT, '').trim()
 }
 
-/** Finds the A, B, C… option lists. */
-function findRuns(lines: Line[]): { runs: Run[]; pictures: number } {
+/** "1. Alanine" … "4. Leucine": choices numbered instead of lettered (some books). Same shape as OPTION_START's match. */
+const NUM_OPTION = /^()(10|[1-9])\s*[.)]\s+(\S.*)$/
+
+function numberedOption(text: string): RegExpExecArray | null {
+  const m = NUM_OPTION.exec(text)
+  if (m) m[2] = LETTERS[Number(m[2]) - 1]
+  return m
+}
+
+/**
+ * Finds the A, B, C… option lists. With numbered = true, finds "1. 2. 3. 4." lists instead; the
+ * caller uses those only when a file has more of them than lettered lists.
+ */
+function findRuns(lines: Line[], numbered = false): { runs: Run[]; pictures: number } {
+  const optionAt = (t: string) => (numbered ? numberedOption(t) : OPTION_START.exec(t))
   const runs: Run[] = []
   let pictures = 0
   let i = 0
   while (i < lines.length) {
-    const inline = lines[i].text ? splitInline(lines[i].text) : null
+    const inline = !numbered && lines[i].text ? splitInline(lines[i].text) : null
     if (inline) {
       runs.push({ start: i, end: i + 1, options: inline.map(stripPercent), marked: null, percents: inline.map(percentOf) })
       i++
       continue
     }
-    const m = OPTION_START.exec(lines[i].text)
+    const m = optionAt(lines[i].text)
     if (!m || m[2] !== 'A') {
       i++
       continue
@@ -297,7 +315,7 @@ function findRuns(lines: Line[]): { runs: Run[]; pictures: number } {
     let end = i + 1
     while (j < lines.length) {
       const t = lines[j].text
-      const next = OPTION_START.exec(t)
+      const next = optionAt(t)
       if (next && next[2] === LETTERS[options.length]) {
         prefixes.push(next[1] ?? '')
         options.push(next[3])
@@ -325,7 +343,7 @@ function findRuns(lines: Line[]): { runs: Run[]; pictures: number } {
         end = j
         continue
       }
-      if (gap > 0 || questionStart(t) || hasAnswerMarker(t)) break
+      if (gap > 0 || questionStart(t) || hasAnswerMarker(t) || (numbered && OPTION_START.exec(t))) break
       const cur = options[options.length - 1]
       // The last line of a wrapped choice, ending in its "[4%]" (it can start with a capital: "Neighborhood B. [4%]").
       if (cur && !PERCENT.test(cur) && PERCENT.test(t) && cur.length <= 400) {
@@ -413,7 +431,15 @@ export function parseWithReport(pages: string[]): ParseReport {
   const all = toLines(pages)
   const answerHeadingPages = [...new Set(all.filter((l) => l.text && ANSWER_HEADING.test(l.text)).map((l) => l.page))]
   const { lines, key } = takeAnswerKey(all)
-  const { runs, pictures } = findRuns(lines)
+  const lettered = findRuns(lines)
+  const numbered = findRuns(lines, true)
+  const pictures = lettered.pictures
+  let runs = lettered.runs
+  if (numbered.runs.length > lettered.runs.length) {
+    // A book that numbers its choices "1. 2. 3. 4." (keep any lettered lists that don't overlap).
+    const overlaps = (r: Run) => numbered.runs.some((n) => r.start < n.end && n.start < r.end)
+    runs = [...numbered.runs, ...lettered.runs.filter((r) => !overlaps(r))].sort((a, b) => a.start - b.start)
+  }
   const out: ParsedQuestion[] = []
   let passage: string | null = null
   let prevEnd = 0
@@ -497,6 +523,7 @@ export function parseWithReport(pages: string[]): ParseReport {
   })
   if (runs.length) posts[runs.length - 1] = lines.slice(prevEnd)
 
+  const seenNumbers = new Map<number, number>()
   out.forEach((q, idx) => {
     const post = joinLines(posts[runOf[idx]] ?? [])
     const marked = runs[runOf[idx]].marked
@@ -516,7 +543,10 @@ export function parseWithReport(pages: string[]): ParseReport {
         q.answer = q.options.findIndex((_, i) => !discussed.has(i))
       }
     }
-    const k = q.number != null ? key.get(q.number) : undefined
+    // The k-th question numbered n takes the k-th answer numbered n (numbering restarts per chapter).
+    const seen = q.number != null ? (seenNumbers.get(q.number) ?? 0) : 0
+    if (q.number != null) seenNumbers.set(q.number, seen + 1)
+    const k = q.number != null ? key.get(q.number)?.[seen] : undefined
     if (q.answer == null && k && k.answer < q.options.length) {
       q.answer = k.answer
       q.explanation = q.explanation ?? k.explanation
@@ -531,7 +561,7 @@ export function parseWithReport(pages: string[]): ParseReport {
       if (near[0][0] <= 1 && (near[1]?.[0] ?? 99) >= 3) q.answer = near[0][1]
     }
   })
-  return { questions: out, pictureChoices: pictures, answerHeadingPages, keyEntries: key.size }
+  return { questions: out, pictureChoices: pictures, answerHeadingPages, keyEntries: [...key.values()].reduce((n, l) => n + l.length, 0) }
 }
 
 function stemKey(stem: string): string {
@@ -558,7 +588,8 @@ export function answerKeysOf(q: Pick<ParsedQuestion, 'qid' | 'number' | 'stem' |
 export function parseAnswers(pages: string[]): Map<string, ParsedAnswer> {
   const { lines, key } = takeAnswerKey(toLines(pages))
   const out = new Map<string, ParsedAnswer>()
-  for (const [n, a] of key) out.set(`n:${n}`, { answer: a.answer, explanation: a.explanation })
+  // A number used twice (restarted per chapter) can't identify a question on its own.
+  for (const [n, list] of key) if (list.length === 1) out.set(`n:${n}`, { answer: list[0].answer, explanation: list[0].explanation })
   // Full questions with answers count too.
   const counts = new Map<string, number>()
   const full = parseQuestions(pages).filter((q) => q.answer != null || q.explanation)
