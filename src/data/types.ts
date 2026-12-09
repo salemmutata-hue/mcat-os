@@ -446,6 +446,31 @@ export interface QuizItem {
   sources: number[]
 }
 
+/** A picture for one lesson step. */
+export type LessonVisual =
+  | { type: 'flow' | 'cycle'; title: string; items: { label: string; detail: string }[] }
+  | { type: 'compare'; title: string; left_title: string; right_title: string; rows: { label: string; left: string; right: string }[] }
+  | { type: 'formula'; title: string; tex: string; parts: { symbol: string; meaning: string }[] }
+  | { type: 'none' }
+
+/** One step of an interactive lesson, with an optional multiple-choice check. */
+export interface LessonStep {
+  emoji: string
+  heading: string
+  text: string
+  sources: number[]
+  visual: LessonVisual
+  check: { question: string; choices: string[]; answer: number; explanation: string } | null
+}
+
+/** "Teach me": a step-through lesson with pictures and checks. */
+export interface Lesson {
+  hook: { emoji: string; text: string }
+  steps: LessonStep[]
+  summary: string[]
+  quiz: QuizItem[]
+}
+
 /** A structured, visual study guide. */
 export interface StudyGuide {
   ideas: { emoji: string; heading: string; text: string; sources: number[] }[]
@@ -535,6 +560,8 @@ export interface TeachResult {
   lines?: AudioLine[]
   /** Study guides only. */
   guide?: StudyGuide
+  /** Teach me only (newer function). */
+  lesson?: Lesson
   /** Games only. */
   activity?: Activity
   /** Teach me: self-check questions. */

@@ -17,6 +17,9 @@ interface Mod {
   uncitedBeyond(body: string): string
   teachPrompt(mode: string, notebook: string, prompt: string, history: { role: string; text: string }[], sources: { n: number; title: string; page: number; text: string }[], fill?: { on: boolean; cats: string[] }): string
   FILL_MODES: Set<string>
+  plain(v: unknown, max: number): string
+  cleanLesson(raw: unknown, valid: Set<number>): { hook: { emoji: string; text: string }; steps: { heading: string; sources: number[]; visual: Record<string, unknown>; check: Record<string, unknown> | null }[]; summary: string[]; quiz: unknown[] }
+  lessonMarkdown(l: unknown): string
 }
 const PATH = '../../supabase/functions/ai/index.ts'
 let fn: Mod
@@ -174,5 +177,52 @@ describe('ai function: fill gaps', () => {
     const body = 'Glycolysis makes 2 ATP [1].\n\n## Beyond your sources\n- The liver also stores glycogen [1][2].'
     expect(fn.uncitedBeyond(body)).toBe('Glycolysis makes 2 ATP [1].\n\n## Beyond your sources\n- The liver also stores glycogen.')
     expect(fn.uncitedBeyond('No extra part [1].')).toBe('No extra part [1].')
+  })
+})
+
+describe('ai function: formulas', () => {
+  it('keeps LaTeX intact while cleaning text fields', () => {
+    expect(fn.plain('**Gibbs**: $\\Delta G^\\circ = -RT \\ln K_{eq}$ [2] is _key_.', 500)).toBe('Gibbs: $\\Delta G^\\circ = -RT \\ln K_{eq}$ is key.')
+  })
+
+  it('asks for LaTeX in written modes and spoken words in audio', () => {
+    expect(fn.teachPrompt('explain', 'B', 'x', [], [])).toMatch(/LaTeX between dollar signs/)
+    expect(fn.teachPrompt('audio_script', 'B', 'x', [], [])).toMatch(/plain spoken words/)
+  })
+})
+
+describe('ai function: interactive lessons', () => {
+  it('keeps well-formed steps, visuals and checks, and drops broken ones', () => {
+    const check = { question: 'Q?', choices: ['a', 'b', 'c', 'd'], answer: 2, explanation: 'Because.' }
+    const l = fn.cleanLesson(
+      {
+        hook: { emoji: 'not an emoji', text: 'Why it matters.' },
+        steps: [
+          { emoji: '🔥', heading: 'Flow', text: 'Text [1].', sources: [1, 9], visual: { type: 'flow', title: 'T', items: [{ label: 'A', detail: '' }, { label: 'B', detail: '' }, { label: 'C', detail: '' }] }, check },
+          { emoji: '🧮', heading: 'Formula', text: 'Math $K_{eq}$.', sources: [], visual: { type: 'formula', title: 'F', tex: '$\\Delta G = -RT \\ln K$', parts: [{ symbol: 'K', meaning: 'constant' }] }, check: { ...check, choices: ['a', 'b', 'c'] } },
+          { emoji: '⚖️', heading: 'Short flow', text: 'x', sources: [], visual: { type: 'flow', title: '', items: [{ label: 'A', detail: '' }] }, check: { ...check, answer: 7 } },
+          { emoji: '⚖️', heading: 'Compare', text: 'y', sources: [], visual: { type: 'compare', title: '', left_title: 'Comp.', right_title: 'Noncomp.', rows: [{ label: 'Km', left: 'up', right: 'same' }, { label: 'Vmax', left: 'same', right: 'down' }] }, check: { ...check, choices: ['a', 'a', 'c', 'd'] } },
+          { emoji: '❓', heading: '', text: 'no heading', sources: [], visual: { type: 'none' }, check },
+        ],
+        summary: ['One', '', 'Two'],
+        quiz: [],
+      },
+      new Set([1]),
+    )
+    expect(l.hook.emoji).toBe('💡')
+    expect(l.steps.map((s) => s.heading)).toEqual(['Flow', 'Formula', 'Short flow', 'Compare'])
+    expect(l.steps[0].sources).toEqual([1])
+    expect(l.steps[0].check).toMatchObject({ answer: 2 })
+    expect(l.steps[1].visual).toMatchObject({ type: 'formula', tex: '\\Delta G = -RT \\ln K' })
+    expect(l.steps[1].check).toBeNull()
+    expect(l.steps[2].visual).toEqual({ type: 'none' })
+    expect(l.steps[2].check).toBeNull()
+    expect(l.steps[3].visual).toMatchObject({ type: 'compare', rows: [{ label: 'Km' }, { label: 'Vmax' }] })
+    expect(l.steps[3].check).toBeNull()
+    expect(l.summary).toEqual(['One', 'Two'])
+    const md = fn.lessonMarkdown(l)
+    expect(md).toMatch(/^## 1\. 🔥 Flow$/m)
+    expect(md).toContain('$$\\Delta G = -RT \\ln K$$')
+    expect(md).toContain('Text. [1]')
   })
 })

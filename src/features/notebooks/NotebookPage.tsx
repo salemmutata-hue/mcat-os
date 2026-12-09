@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, Select, Spinner, Textarea } from '@/components/ui'
 import { categoryTitle } from '@/data/curriculum'
 import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
-import type { Activity, AudioLine, Citation, MindNode, QuizItem, StudyGuide, Notebook, NotebookItem, Resource, TeachMode } from '@/data/types'
+import type { Activity, AudioLine, Citation, Lesson, MindNode, QuizItem, StudyGuide, Notebook, NotebookItem, Resource, TeachMode } from '@/data/types'
 import { CategoryPicker } from '@/features/topics/CategoryPicker'
 import { cn } from '@/lib/cn'
 import { NotesPanel } from '@/features/canvas/NotesPanel'
@@ -15,6 +15,7 @@ import { Quiz } from './Quiz'
 import { StudyGuideView } from './StudyGuideView'
 import { MindMap } from './MindMap'
 import { FilledContext } from './general'
+import { LessonView } from './LessonView'
 import { askNotebook, groupByResource, hasText, type MapParent, MODE_LABELS, notebookRanges, type SourceRange } from './sources'
 import { outlineSubtopics, subjectTitle } from './subjects'
 
@@ -448,7 +449,7 @@ function NotCovered({ item }: { item: NotebookItem }) {
 }
 
 const STUDIO: { mode: Exclude<TeachMode, 'chat'>; label: string; hint: string; icon: typeof FileText }[] = [
-  { mode: 'explain', label: 'Teach me', hint: 'A step-by-step lesson with an example and self-check questions.', icon: GraduationCap },
+  { mode: 'explain', label: 'Teach me', hint: 'An interactive step-through lesson with pictures and quick checks.', icon: GraduationCap },
   { mode: 'study_guide', label: 'Study guide', hint: 'Colourful idea cards, flip-cards for terms, and a self-test.', icon: FileText },
   { mode: 'mind_map', label: 'Mind map', hint: 'How the ideas connect, branch by branch, with pages.', icon: Network },
   { mode: 'audio_script', label: 'Audio lesson', hint: 'Two hosts talk it through; listen on the go.', icon: AudioLines },
@@ -591,7 +592,7 @@ function ReaderOverlay({
   step: string | null
   error: string | null
 }) {
-  const d = (item.data ?? {}) as { nodes?: MindNode[]; lines?: AudioLine[]; guide?: StudyGuide; activity?: Activity; quiz?: QuizItem[]; filled?: boolean } & MapData
+  const d = (item.data ?? {}) as { nodes?: MindNode[]; lines?: AudioLine[]; guide?: StudyGuide; activity?: Activity; quiz?: QuizItem[]; filled?: boolean; lesson?: Lesson } & MapData
   const filled = d.filled === true
   // Deeper maps made from this one, by the box they zoom into.
   const children = new Map<number, NotebookItem>()
@@ -615,6 +616,7 @@ function ReaderOverlay({
   const isAudio = item.kind === 'audio_script' && Array.isArray(d.lines) && d.lines.length > 0
   const isGuide = item.kind === 'study_guide' && Boolean(d.guide)
   const isGames = item.kind === 'activity' && Boolean(d.activity)
+  const isLesson = item.kind === 'explain' && Boolean(d.lesson?.steps?.length)
   const hint = isMap && !outline
     ? 'Tap a box to see what it means and open its branch; tap a page to read it.'
     : isAudio
@@ -638,13 +640,13 @@ function ReaderOverlay({
           <span className="px-1.5 font-medium text-ink" aria-current="page">{d.nodes?.[0]?.label ?? item.title}</span>
         </nav>
       )}
-      {(isMap || isGuide || isGames) && (
+      {(isMap || isGuide || isGames || isLesson) && (
         <div className="mb-3 flex gap-2 text-sm">
-          <button className={cn('rounded-md px-2 py-1', !outline ? 'bg-primary-soft font-medium text-primary' : 'text-muted')} onClick={() => setOutline(false)}>{isMap ? 'Map' : isGames ? 'Play' : 'Cards'}</button>
+          <button className={cn('rounded-md px-2 py-1', !outline ? 'bg-primary-soft font-medium text-primary' : 'text-muted')} onClick={() => setOutline(false)}>{isMap ? 'Map' : isGames ? 'Play' : isLesson ? 'Lesson' : 'Cards'}</button>
           <button className={cn('rounded-md px-2 py-1', outline ? 'bg-primary-soft font-medium text-primary' : 'text-muted')} onClick={() => setOutline(true)}>{isGames ? 'Answer key' : 'Outline'}</button>
         </div>
       )}
-      {outline || !(isMap || isAudio || isGuide || isGames) ? (
+      {outline || !(isMap || isAudio || isGuide || isGames || isLesson) ? (
         <>
           <Markdown text={item.body} citations={item.citations} onCite={onCite} />
           {item.kind === 'explain' && d.quiz && d.quiz.length > 0 && <div className="mt-4"><Quiz items={d.quiz} citations={item.citations} onCite={onCite} /></div>}
@@ -669,6 +671,8 @@ function ReaderOverlay({
         </>
       ) : isAudio ? (
         <AudioLesson item={item} citations={item.citations} onCite={onCite} />
+      ) : isLesson ? (
+        <LessonView lesson={d.lesson!} citations={item.citations} onCite={onCite} />
       ) : isGuide ? (
         <StudyGuideView guide={d.guide!} citations={item.citations} onCite={onCite} />
       ) : (

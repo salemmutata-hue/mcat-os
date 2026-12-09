@@ -195,6 +195,7 @@ export async function askNotebook(
       : opts.mode === 'audio_script' ? { lines: result.lines ?? [] }
       : opts.mode === 'study_guide' && result.guide ? { guide: result.guide }
       : opts.mode === 'activity' && result.activity ? { activity: result.activity }
+      : opts.mode === 'explain' && result.lesson?.steps.length ? { lesson: result.lesson, quiz: result.lesson.quiz }
       : opts.mode === 'explain' && result.quiz?.length ? { quiz: result.quiz }
       : {}
     saved.push(await repo.createNotebookItem({ notebook_id: opts.notebook.id, kind: opts.mode, title: title.slice(0, 300), body, citations, data: { ...data, ...extra }, model: result.model }))

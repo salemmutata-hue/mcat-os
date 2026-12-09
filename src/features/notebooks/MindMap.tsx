@@ -1,5 +1,7 @@
 import { Maximize, Minus, Plus, ZoomIn } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { hasMath, mathToText } from '@/lib/math'
+import { MathText } from './MathText'
 import { Spinner } from '@/components/ui'
 import type { Citation, MindNode } from '@/data/types'
 import { cn } from '@/lib/cn'
@@ -15,7 +17,7 @@ const SCALES = [0.5, 0.65, 0.8, 1, 1.25, 1.5, 2]
  * "Zoom into" builds (or opens) a deeper map of one box.
  */
 export function MindMap({
-  nodes,
+  nodes: rawNodes,
   citations,
   onCite,
   filled = false,
@@ -35,6 +37,8 @@ export function MindMap({
   /** Progress text while a deeper map is being made. */
   zooming?: string | null
 }) {
+  // Boxes are drawn in SVG, so formulas in labels become readable text (ΔG°).
+  const nodes = useMemo(() => rawNodes.map((n) => (hasMath(n.label) ? { ...n, label: mathToText(n.label) } : n)), [rawNodes])
   const [collapsed, setCollapsed] = useState(() => initialCollapsed(nodes))
   const [selected, setSelected] = useState<number | null>(null)
   const [scaleIx, setScaleIx] = useState(3)
@@ -146,7 +150,7 @@ export function MindMap({
     {sel ? (
       <section aria-label={`About ${sel.label}`} className={cn('rounded-xl border-l-4 p-3', st ? cn(st.soft, st.border) : 'border-primary bg-primary-soft')}>
         <p className={cn('font-semibold', st ? st.ink : 'text-primary')}>{sel.label}</p>
-        {sel.note ? <p className="mt-1 text-sm text-ink">{sel.note}</p> : <p className="mt-1 text-sm text-muted">Tap a page below to read what your book says.</p>}
+        {sel.note ? <p className="mt-1 text-sm text-ink"><MathText text={sel.note} /></p> : <p className="mt-1 text-sm text-muted">Tap a page below to read what your book says.</p>}
         {isGeneral(sel) ? (
           <p className="mt-1.5 inline-block rounded-full border border-dashed border-tint-2 bg-tint-2-soft px-2 text-xs leading-5 text-tint-2">🌐 General MCAT knowledge, not from your pages</p>
         ) : (
