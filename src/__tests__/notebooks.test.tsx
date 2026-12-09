@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import aiFunction from '../../supabase/functions/ai/index.ts?raw'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { DataProvider } from '@/data/DataProvider'
@@ -45,6 +45,20 @@ class FakeRepo extends LocalRepository {
   override async teach(request: TeachRequest): Promise<TeachResult> {
     this.teachRequests.push(request)
     const n = request.sources.find((s) => s.text.includes('Competitive'))?.n ?? 1
+    if (request.mode === 'audio_script') {
+      return {
+        model: 'gemini-3.5-flash-lite',
+        title: 'Inhibitors, out loud',
+        body: `**Sam:** Competitive inhibitors raise Km. [${n}]\n\n**Riley:** And Vmax?`,
+        cited: [n],
+        not_covered: '',
+        lines: [
+          { speaker: 'A', text: 'Competitive inhibitors raise Km.', sources: [n] },
+          { speaker: 'B', text: 'And Vmax?', sources: [] },
+          { speaker: 'A', text: 'It stays the same.', sources: [n] },
+        ],
+      }
+    }
     if (request.mode === 'mind_map') {
       return {
         model: 'gemini-3.5-flash-lite',
@@ -259,5 +273,57 @@ describe('mind maps', () => {
     expect(within(dialog).getByText('Km rises')).toBeInTheDocument()
     const [item] = (await repo.listNotebookItems(nb.id)).filter((i) => i.kind === 'mind_map')
     expect((item.data as { nodes: unknown[] }).nodes).toHaveLength(4)
+  })
+
+  it('makes an audio lesson and reads it aloud with two voices', async () => {
+    const spoken: { text: string; voice: string | undefined; onend: (() => void) | null }[] = []
+    class Utterance {
+      text: string
+      voice?: { name: string }
+      lang = ''
+      pitch = 1
+      rate = 1
+      onend: (() => void) | null = null
+      onerror: (() => void) | null = null
+      constructor(text: string) {
+        this.text = text
+      }
+    }
+    const voices = [
+      { name: 'Ava', lang: 'en-US', default: true, localService: true },
+      { name: 'Tom', lang: 'en-US', default: false, localService: true },
+    ]
+    const synth = {
+      getVoices: () => voices,
+      speak: (u: Utterance) => spoken.push({ text: u.text, voice: u.voice?.name, onend: u.onend }),
+      cancel: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }
+    vi.stubGlobal('speechSynthesis', synth)
+    vi.stubGlobal('SpeechSynthesisUtterance', Utterance)
+    try {
+      const repo = new FakeRepo()
+      await readBook(repo, 'Kaplan Biochemistry')
+      const nb = await repo.createNotebook({ title: 'Biochemistry', subject: 'biochem', category_codes: ['1A'] })
+      renderAt(repo, `/notebooks/${nb.id}`)
+      fireEvent.change(await screen.findByLabelText('Topic'), { target: { value: 'enzyme inhibitors' } })
+      fireEvent.click(screen.getByRole('button', { name: /Audio lesson/ }))
+      const dialog = await screen.findByRole('dialog', { name: 'Inhibitors, out loud' })
+      expect(within(dialog).getByText('And Vmax?')).toBeInTheDocument()
+      fireEvent.click(within(dialog).getByRole('button', { name: /Play/ }))
+      expect(spoken.map((s) => s.text)).toEqual(['Competitive inhibitors raise Km.'])
+      act(() => spoken[0].onend?.())
+      expect(spoken[1]).toMatchObject({ text: 'And Vmax?', voice: 'Tom' })
+      expect(spoken[0].voice).toBe('Ava')
+      fireEvent.click(within(dialog).getByRole('button', { name: /Pause/ }))
+      act(() => spoken[1].onend?.())
+      expect(spoken).toHaveLength(2)
+      expect(within(dialog).getAllByRole('button', { name: /^Source \d+, page \d+$/ }).length).toBeGreaterThan(0)
+      const [item] = (await repo.listNotebookItems(nb.id)).filter((i) => i.kind === 'audio_script')
+      expect((item.data as { lines: unknown[] }).lines).toHaveLength(3)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

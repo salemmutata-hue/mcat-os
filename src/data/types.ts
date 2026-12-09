@@ -436,7 +436,14 @@ export interface NotebookItem {
 
 export type NewNotebookItem = Pick<NotebookItem, 'notebook_id' | 'kind' | 'body'> & Partial<Pick<NotebookItem, 'title' | 'citations' | 'data' | 'model' | 'pinned'>>
 
-export type TeachMode = 'chat' | 'explain' | 'study_guide' | 'mind_map'
+export type TeachMode = 'chat' | 'explain' | 'study_guide' | 'mind_map' | 'audio_script'
+
+/** One turn of an audio lesson: host A (Sam) explains, host B (Riley) asks. */
+export interface AudioLine {
+  speaker: 'A' | 'B'
+  text: string
+  sources: number[]
+}
 
 /** One node of a mind map; `sources` are the [n] numbers of the pages that support it. The root has parent -1. */
 export interface MindNode {
@@ -475,6 +482,8 @@ export interface TeachResult {
   not_covered: string
   /** Mind maps only. */
   nodes?: MindNode[]
+  /** Audio lessons only. */
+  lines?: AudioLine[]
 }
 
 /** Pages start..end of one resource. */

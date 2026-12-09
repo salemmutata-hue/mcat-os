@@ -108,7 +108,9 @@ plus the question and the last few chat turns. Gemini must answer only from
 those pages and mark each claim [n]; the function drops markers that point to
 pages it was not sent. At paid prices one answer costs roughly one cent
 (about 20k input + 1.5k output tokens). Salem moved to paid Gemini ($30
-prepay, auto-reload off) on 2026-12-09.
+prepay, auto-reload off) on 2026-12-09. Audio lessons (`mode: audio_script`)
+return a two-host script as lines; the browser reads them aloud with the Web
+Speech API (`speechSynthesis`), so there is no text-to-speech service or cost.
 
 Disconnect: delete the `ai` function or the secret; Read & tag then shows a
 "not set up" error and nothing else changes.

@@ -4,11 +4,12 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, Select, Spinner, Textarea } from '@/components/ui'
 import { categoryTitle } from '@/data/curriculum'
 import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
-import type { Citation, MindNode, Notebook, NotebookItem, Resource, TeachMode } from '@/data/types'
+import type { AudioLine, Citation, MindNode, Notebook, NotebookItem, Resource, TeachMode } from '@/data/types'
 import { CategoryPicker } from '@/features/topics/CategoryPicker'
 import { cn } from '@/lib/cn'
 import { NotesPanel } from '@/features/canvas/NotesPanel'
 import { Markdown } from './Markdown'
+import { AudioPlayer } from './AudioPlayer'
 import { MindMap } from './MindMap'
 import { askNotebook, groupByResource, hasText, MODE_LABELS, notebookRanges, type SourceRange } from './sources'
 import { outlineSubtopics, subjectTitle } from './subjects'
@@ -398,16 +399,13 @@ const STUDIO: { mode: Exclude<TeachMode, 'chat'>; label: string; hint: string; i
   { mode: 'explain', label: 'Teach me', hint: 'A step-by-step lesson with an example and self-check questions.', icon: GraduationCap },
   { mode: 'study_guide', label: 'Study guide', hint: 'Key ideas, terms, how they connect, and a self-test.', icon: FileText },
   { mode: 'mind_map', label: 'Mind map', hint: 'How the ideas connect, branch by branch, with pages.', icon: Network },
-]
-
-const COMING: { label: string; hint: string; icon: typeof FileText }[] = [
-  { label: 'Audio overview', hint: 'A spoken lesson you can listen to.', icon: AudioLines },
+  { mode: 'audio_script', label: 'Audio lesson', hint: 'Two hosts talk it through; listen on the go.', icon: AudioLines },
 ]
 
 function StudioPanel({ notebook, items, busy, step, onMake, onOpen }: { notebook: Notebook; items: NotebookItem[]; busy: boolean; step: string | null; onMake: (mode: TeachMode, prompt: string) => Promise<boolean>; onOpen: (i: NotebookItem) => void }) {
   const [topic, setTopic] = useState(notebook.title.replace(/^\d+[A-Z]\s+/, ''))
   const [making, setMaking] = useState<TeachMode | null>(null)
-  const saved = items.filter((i) => i.kind === 'explain' || i.kind === 'study_guide' || i.kind === 'mind_map' || (i.kind === 'answer' && i.pinned)).reverse()
+  const saved = items.filter((i) => i.kind === 'explain' || i.kind === 'study_guide' || i.kind === 'mind_map' || i.kind === 'audio_script' || (i.kind === 'answer' && i.pinned)).reverse()
   const remove = useMutation((r, id: string) => r.deleteNotebookItem(id))
 
   return (
@@ -434,17 +432,6 @@ function StudioPanel({ notebook, items, busy, step, onMake, onOpen }: { notebook
           ))}
         </div>
         {making && <p className="flex items-center gap-2 text-sm text-muted"><Spinner /> {step}</p>}
-        <div className="space-y-1">
-          {COMING.map((c) => (
-            <div key={c.label} className="flex items-start gap-2 rounded-lg border border-dashed border-line p-2 opacity-80">
-              <c.icon className="mt-0.5 size-4 text-muted" aria-hidden />
-              <div>
-                <p className="text-sm text-ink">{c.label} <Badge>Coming next</Badge></p>
-                <p className="text-xs text-muted">{c.hint}</p>
-              </div>
-            </div>
-          ))}
-        </div>
 
         <div>
           <p className="mb-1 text-xs font-medium text-muted">Saved in this notebook</p>
@@ -526,6 +513,8 @@ function ReaderOverlay({ item, onClose, onCite }: { item: NotebookItem; onClose:
   const nodes = (item.data as { nodes?: MindNode[] } | null)?.nodes
   const [outline, setOutline] = useState(false)
   const isMap = item.kind === 'mind_map' && Array.isArray(nodes) && nodes.length > 0
+  const lines = (item.data as { lines?: AudioLine[] } | null)?.lines
+  const isAudio = item.kind === 'audio_script' && Array.isArray(lines) && lines.length > 0
   return (
     <Overlay title={item.title ?? MODE_LABELS[item.kind as TeachMode] ?? 'Saved answer'} onClose={onClose} wide={item.kind === 'mind_map'}>
       {isMap && (
@@ -534,9 +523,15 @@ function ReaderOverlay({ item, onClose, onCite }: { item: NotebookItem; onClose:
           <button className={cn('rounded-md px-2 py-1', outline ? 'bg-primary-soft font-medium text-primary' : 'text-muted')} onClick={() => setOutline(true)}>Outline</button>
         </div>
       )}
-      {isMap && !outline ? <MindMap nodes={nodes} citations={item.citations} onCite={onCite} /> : <Markdown text={item.body} citations={item.citations} onCite={onCite} />}
+      {isMap && !outline ? (
+        <MindMap nodes={nodes} citations={item.citations} onCite={onCite} />
+      ) : isAudio ? (
+        <AudioPlayer lines={lines} citations={item.citations} onCite={onCite} />
+      ) : (
+        <Markdown text={item.body} citations={item.citations} onCite={onCite} />
+      )}
       <div className="mt-3"><NotCovered item={item} /></div>
-      <p className="mt-3 text-xs text-muted">Made from your sources{item.model ? ` by ${item.model}` : ''}. {isMap && !outline ? 'Tap a box to read its page; tap the round buttons to open or close branches.' : 'Tap a number to check the page.'}</p>
+      <p className="mt-3 text-xs text-muted">Made from your sources{item.model ? ` by ${item.model}` : ''}. {isMap && !outline ? 'Tap a box to read its page; tap the round buttons to open or close branches.' : isAudio ? "Read aloud by your device's built-in voice (free). Tap a line to jump to it, or a page to check it." : 'Tap a number to check the page.'}</p>
     </Overlay>
   )
 }

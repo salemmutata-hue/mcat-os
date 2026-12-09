@@ -122,6 +122,7 @@ export const MODE_LABELS: Record<TeachMode, string> = {
   explain: 'Explanation',
   study_guide: 'Study guide',
   mind_map: 'Mind map',
+  audio_script: 'Audio lesson',
 }
 
 /**
@@ -169,7 +170,7 @@ export async function askNotebook(
     saved.push(await repo.createNotebookItem({ notebook_id: opts.notebook.id, kind: 'answer', body, citations, data, model: result.model }))
   } else {
     const title = result.title || `${MODE_LABELS[opts.mode]}: ${prompt}`
-    const extra = opts.mode === 'mind_map' ? { nodes: result.nodes ?? [] } : {}
+    const extra = opts.mode === 'mind_map' ? { nodes: result.nodes ?? [] } : opts.mode === 'audio_script' ? { lines: result.lines ?? [] } : {}
     saved.push(await repo.createNotebookItem({ notebook_id: opts.notebook.id, kind: opts.mode, title: title.slice(0, 300), body, citations, data: { ...data, ...extra }, model: result.model }))
   }
   return saved
