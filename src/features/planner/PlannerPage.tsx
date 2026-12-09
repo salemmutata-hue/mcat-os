@@ -1,5 +1,5 @@
 import { CalendarArrowDown, CalendarRange, ChevronLeft, ChevronRight, ListChecks, Plus } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useMemo, useState } from 'react'
 import { Alert, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner } from '@/components/ui'
 import { useMutation, useRepoQuery } from '@/data/DataProvider'
@@ -19,7 +19,9 @@ type View = 'day' | 'week' | 'month'
 export function PlannerPage() {
   const today = todayKey()
   const [view, setView] = useState<View>('day')
-  const [day, setDay] = useState(today)
+  const [params] = useSearchParams()
+  const asked = params.get('day')
+  const [day, setDay] = useState(asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : today)
   const [adding, setAdding] = useState<string | null>(null) // date to add for
   const [editing, setEditing] = useState<StudyTask | null>(null)
   const [catchingUp, setCatchingUp] = useState(false)

@@ -5,6 +5,9 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Sidebar "Goals & Milestones" and "Calendar" now open real pages (they
+  still showed "Not built yet"): your goals with countdowns, and the study
+  month with goal flags plus Google Calendar sync and the .ics download.
 - Dashboard: "Week ahead" (planned time for the next 7 days with goal
   flags) and "Quick links" (favourite and recently opened resources) replace
   two out-of-date placeholders.

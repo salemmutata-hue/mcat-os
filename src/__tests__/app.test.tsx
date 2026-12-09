@@ -113,4 +113,15 @@ describe('study log', () => {
     expect(await screen.findByText('75%')).toBeInTheDocument()
     expect(screen.getByText(/Based on only 20 questions/)).toBeInTheDocument()
   })
+
+  it('opens the real Goals & Milestones and Calendar pages, not placeholders', async () => {
+    const goals = renderApp('/goals')
+    expect(await screen.findByRole('button', { name: /Add a goal/ })).toBeInTheDocument()
+    expect(screen.queryByText('Not built yet')).not.toBeInTheDocument()
+    goals.unmount()
+    renderApp('/calendar')
+    expect(await screen.findByText('Sync with Google Calendar')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next month' })).toBeInTheDocument()
+    expect(screen.queryByText('Not built yet')).not.toBeInTheDocument()
+  })
 })
