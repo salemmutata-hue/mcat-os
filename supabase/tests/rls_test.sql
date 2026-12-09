@@ -453,6 +453,42 @@ do $$ begin
   assert (select count(*) from public.notebook_items) = 1, 'subtopic items are kept';
 end $$;
 
+-- ---- Canvas notes ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+insert into public.canvas_notes (notebook_id, title, layout, paper)
+  select id, 'Enzymes by hand', 'portrait', 'lined' from public.notebooks where title = 'Enzymes';
+do $$ begin
+  assert (select count(*) from public.canvas_notes) = 1, 'A sees own canvas note';
+  assert (select content->>'version' from public.canvas_notes limit 1) = '1', 'content has a default';
+  update public.canvas_notes set content = '{"version":1,"pages":[{"w":816,"h":1056}],"strokes":[{"id":"s","points":[1,2,0.5]}],"texts":[],"images":[]}';
+  begin
+    update public.canvas_notes set layout = 'spiral';
+    raise exception 'expected layout check';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.canvas_notes set content = '[]';
+    raise exception 'expected content check';
+  exception when check_violation then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare a_nb uuid; n int; begin
+  assert (select count(*) from public.canvas_notes) = 0, 'B cannot read A''s canvas notes';
+  update public.canvas_notes set title = 'hacked';
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot change A''s canvas notes';
+  reset role;
+  select id into a_nb from public.notebooks where title = 'Enzymes';
+  set role authenticated;
+  begin
+    insert into public.canvas_notes (notebook_id, title) values (a_nb, 'sneaky');
+    raise exception 'expected ownership error';
+  exception when raise_exception then
+    if sqlerrm not like '%does not belong%' then raise; end if;
+  end;
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -488,6 +524,7 @@ do $$ begin
   assert (select count(*) from public.bank_questions) = 0, 'bank questions cascade on user delete';
   assert (select count(*) from public.notebooks) = 0, 'notebooks cascade on user delete';
   assert (select count(*) from public.notebook_items) = 0, 'notebook items cascade on user delete';
+  assert (select count(*) from public.canvas_notes) = 0, 'canvas notes cascade on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

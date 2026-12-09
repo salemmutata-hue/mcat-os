@@ -39,9 +39,10 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
 - Notebooks (built, not yet verified live): subject and subtopic notebooks,
   sources from tagged chapters and added files, chat / Teach me / study guide
   answered only from your pages with tappable page citations. Needs migration
-  001100 and the updated `ai` function. Mind maps, audio overviews and the
-  handwriting canvas are next.
-- Tests: 123 Vitest tests (logic + UI flows) and database RLS tests pass.
+  001100 and the updated `ai` function. Handwritten notes (pen, highlighter,
+  text, pictures, paged or endless paper, PDF import) built; mind maps and
+  audio overviews are next.
+- Tests: 130 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
@@ -58,6 +59,8 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
   the `ai` function redeployed before the notebook tutor works live.
 
 - Optional: add `OPENAI_API_KEY` in Supabase secrets to use OpenAI (Settings → AI provider).
+
+- **Migration 001200 (handwritten notes)** must be run in the Supabase SQL editor.
 
 ## Not verified yet
 - Live Supabase end-to-end (cloud development sandbox cannot reach

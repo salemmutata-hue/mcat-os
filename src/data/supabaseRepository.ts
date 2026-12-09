@@ -4,8 +4,8 @@ import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareTasks } from './localRepository'
 import { getAiProvider } from '@/lib/aiProvider'
 import { compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit } from './types'
-import { validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary } from './types'
+import { validateCanvasNote, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Supabase-backed storage. Every table has Row Level Security so a user can
@@ -576,6 +576,9 @@ export class SupabaseRepository implements Repository {
   }
 
   async deleteNotebook(id: string) {
+    // Remove the pictures of its handwritten notes first (the rows go with the notebook).
+    const { data: notes } = await this.sb.from('canvas_notes').select('id').eq('notebook_id', id)
+    for (const n of (notes ?? []) as { id: string }[]) await this.deleteCanvasNote(n.id)
     const { error } = await this.sb.from('notebooks').delete().eq('id', id)
     if (error) throw wrap(error, 'delete the notebook')
   }
@@ -644,6 +647,67 @@ export class SupabaseRepository implements Repository {
     return data as PageHit[]
   }
 
+  async listCanvasNotes(notebookId: string) {
+    const { data, error } = await this.sb.from('canvas_notes').select(CANVAS_SUMMARY).eq('notebook_id', notebookId).order('updated_at', { ascending: false })
+    if (error) throw wrap(error, 'load your handwritten notes')
+    return data as CanvasNoteSummary[]
+  }
+
+  async getCanvasNote(id: string) {
+    const { data, error } = await this.sb.from('canvas_notes').select('*').eq('id', id).single()
+    if (error) throw wrap(error, 'open the note')
+    return data as CanvasNote
+  }
+
+  async createCanvasNote(note: Parameters<Repository['createCanvasNote']>[0]) {
+    const err = validateCanvasNote(note)
+    if (err) throw new RepositoryError(err)
+    const row = { notebook_id: note.notebook_id, title: note.title.trim(), layout: note.layout, paper: note.paper, user_id: this.userId, ...(note.content ? { content: note.content } : {}) }
+    const { data, error } = await this.sb.from('canvas_notes').insert(row).select('*').single()
+    if (error) throw wrap(error, 'create the note')
+    return data as CanvasNote
+  }
+
+  async updateCanvasNote(id: string, update: Parameters<Repository['updateCanvasNote']>[1]) {
+    const err = validateCanvasNote(update)
+    if (err) throw new RepositoryError(err)
+    const fields = { ...update, ...(update.title !== undefined ? { title: update.title.trim() } : {}) }
+    const { error } = await this.sb.from('canvas_notes').update(fields).eq('id', id)
+    if (error) throw wrap(error, 'save the note')
+  }
+
+  async deleteCanvasNote(id: string) {
+    const folder = `${this.userId}/canvas/${id}`
+    const { data: files } = await this.sb.storage.from(BUCKET).list(folder, { limit: 1000 })
+    if (files?.length) {
+      const { error: rmError } = await this.sb.storage.from(BUCKET).remove(files.map((f) => `${folder}/${f.name}`))
+      if (rmError) throw new RepositoryError(`Could not delete the note's pictures: ${rmError.message}.`, { cause: rmError })
+    }
+    const { error } = await this.sb.from('canvas_notes').delete().eq('id', id)
+    if (error) throw wrap(error, 'delete the note')
+  }
+
+  async uploadCanvasImage(noteId: string, image: Blob) {
+    if (image.size > 20 * 1024 * 1024) throw new RepositoryError('That picture is larger than 20 MB.')
+    const ext = image.type === 'image/png' ? 'png' : image.type === 'image/webp' ? 'webp' : image.type === 'image/gif' ? 'gif' : 'jpg'
+    const path = `${this.userId}/canvas/${noteId}/${newId()}.${ext}`
+    const { error } = await this.sb.storage.from(BUCKET).upload(path, image, { contentType: image.type || 'image/jpeg', upsert: false })
+    if (error) throw new RepositoryError(`Could not upload the picture: ${error.message}.`, { cause: error })
+    return `storage:${path}`
+  }
+
+  async canvasImageUrls(refs: string[]) {
+    const out = new Map<string, string>()
+    const paths = [...new Set(refs.filter((r) => r.startsWith('storage:')).map((r) => r.slice(8)))]
+    for (const r of refs) if (!r.startsWith('storage:')) out.set(r, r)
+    for (let i = 0; i < paths.length; i += 100) {
+      const { data, error } = await this.sb.storage.from(BUCKET).createSignedUrls(paths.slice(i, i + 100), 60 * 60)
+      if (error) throw new RepositoryError(`Could not load the note's pictures: ${error.message}.`, { cause: error })
+      for (const d of data ?? []) if (d.signedUrl && d.path) out.set(`storage:${d.path}`, d.signedUrl)
+    }
+    return out
+  }
+
   async aiStatus() {
     const r = (await this.invokeAi({ action: 'ping' })) as { model?: string; providers?: AiStatus['providers']; models?: AiStatus['models'] }
     // An older `ai` function only knows Gemini.
@@ -684,11 +748,11 @@ export class SupabaseRepository implements Repository {
       if (error) throw wrap(error, `export ${table.replace('_', ' ')}`)
       return data
     }
-    const [notebooks, notebookSources, notebookItems] = await Promise.all([notebookRows('notebooks'), notebookRows('notebook_sources'), notebookRows('notebook_items')])
+    const [notebooks, notebookSources, notebookItems, canvasNotes] = await Promise.all([notebookRows('notebooks'), notebookRows('notebook_sources'), notebookRows('notebook_items'), notebookRows('canvas_notes')])
     return {
       profile, tasks, sessions, topics, notes, attempts, mistakes, resources,
       practice_sets: practiceSets, practice_questions: practiceQuestions as PracticeQuestion[], bank_questions: bankQuestions,
-      notebooks: notebooks as Notebook[], notebook_sources: notebookSources as NotebookSource[], notebook_items: notebookItems as NotebookItem[],
+      notebooks: notebooks as Notebook[], notebook_sources: notebookSources as NotebookSource[], notebook_items: notebookItems as NotebookItem[], canvas_notes: canvasNotes as CanvasNote[],
     }
   }
 }
@@ -704,6 +768,7 @@ function wrap(error: PostgrestError, action: string) {
 }
 
 const BUCKET = 'resources'
+const CANVAS_SUMMARY = 'id, user_id, notebook_id, title, layout, paper, created_at, updated_at'
 const TOPIC_SELECT = '*, topic_categories(category_code)'
 type TopicRow = Omit<Topic, 'category_codes'> & { topic_categories: { category_code: string }[] | null }
 

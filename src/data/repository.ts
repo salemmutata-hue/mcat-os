@@ -27,7 +27,7 @@ import type {
   StudySession,
   StudySessionUpdate,
   StudyTask,
-  StudyTaskUpdate, GenerateRequest, GenerateResult, NewPracticeQuestion, NewPracticeSet, PracticeAnswer, PracticeQuestion, PracticeSet, PracticeSetUpdate, BankQuestion, BankQuestionSummary, ExtractRequest, ExtractResult, NewBankQuestion, NewNotebook, NewNotebookItem, NewNotebookSource, Notebook, NotebookItem, NotebookSource, NotebookUpdate, TeachRequest, TeachResult, PageRange, PageHit } from './types'
+  StudyTaskUpdate, GenerateRequest, GenerateResult, NewPracticeQuestion, NewPracticeSet, PracticeAnswer, PracticeQuestion, PracticeSet, PracticeSetUpdate, BankQuestion, BankQuestionSummary, ExtractRequest, ExtractResult, NewBankQuestion, NewNotebook, NewNotebookItem, NewNotebookSource, Notebook, NotebookItem, NotebookSource, NotebookUpdate, TeachRequest, TeachResult, PageRange, PageHit, CanvasNote, CanvasNoteSummary, CanvasNoteUpdate, NewCanvasNote } from './types'
 
 /**
  * The single interface the UI uses for persistence. There are two
@@ -136,6 +136,18 @@ export interface Repository {
   deleteNotebookItem(id: string): Promise<void>
   /** The pages inside the given ranges that best match the words of a question (best first). */
   searchPages(ranges: PageRange[], query: string, limit?: number): Promise<PageHit[]>
+  /** Handwritten notes of a notebook, newest first, without their drawings (use getCanvasNote). */
+  listCanvasNotes(notebookId: string): Promise<CanvasNoteSummary[]>
+  getCanvasNote(id: string): Promise<CanvasNote>
+  createCanvasNote(note: NewCanvasNote): Promise<CanvasNote>
+  updateCanvasNote(id: string, update: CanvasNoteUpdate): Promise<void>
+  /** Deletes the note and its pictures. */
+  deleteCanvasNote(id: string): Promise<void>
+  /** Stores a picture for a note privately and returns a reference to put in the note. */
+  uploadCanvasImage(noteId: string, image: Blob): Promise<string>
+  /** Viewable links for picture references (private links last an hour). */
+  canvasImageUrls(refs: string[]): Promise<Map<string, string>>
+
   /** Which AI providers have a key on the server, and their models. */
   aiStatus(): Promise<AiStatus>
   /** Asks the AI (server side) to teach from the given pages of the user's own material, citing them. */
@@ -160,6 +172,7 @@ export interface ExportData {
   notebooks?: Notebook[]
   notebook_sources?: NotebookSource[]
   notebook_items?: NotebookItem[]
+  canvas_notes?: CanvasNote[]
 }
 
 export interface AiStatus {
