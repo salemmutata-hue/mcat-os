@@ -48,7 +48,9 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
   colourful clickable mind maps, Games (match/order/sort; migration 001400),
   optional expressive Gemini voices for audio lessons (`speak` action).
   Link chips inside handwritten notes (book + page, topic, note, web link).
-- Tests: 157 Vitest tests (logic + UI flows) and database RLS tests pass.
+  Mind map drill-down (deeper maps per box, trail, zoom) and optional
+  "Fill gaps" with clearly marked general knowledge (needs `ai` redeploy).
+- Tests: 163 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).

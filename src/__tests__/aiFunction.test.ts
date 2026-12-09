@@ -14,6 +14,9 @@ interface Mod {
   cleanActivity(raw: unknown, valid: Set<number>): { match: { left: string; right: string; sources: number[] }[]; order: { name: string; steps: string[]; sources: number[] } | null; sort: { name: string; items: string[]; sources: number[] }[] }
   ttsRequest(model: string, lines: { speaker: 'A' | 'B'; text: string }[]): Record<string, unknown>
   findAudio(json: unknown): string | null
+  uncitedBeyond(body: string): string
+  teachPrompt(mode: string, notebook: string, prompt: string, history: { role: string; text: string }[], sources: { n: number; title: string; page: number; text: string }[], fill?: { on: boolean; cats: string[] }): string
+  FILL_MODES: Set<string>
 }
 const PATH = '../../supabase/functions/ai/index.ts'
 let fn: Mod
@@ -141,5 +144,35 @@ describe('ai function: visual study material', () => {
     expect(fn.findAudio({ steps: [{ content: [{ type: 'text', text: 'x' }, { type: 'audio', mime_type: 'audio/l16', data: 'QUJD' }] }] })).toBe('QUJD')
     expect(fn.findAudio({ output_audio: { mimeType: 'audio/wav', data: 'WFla' } })).toBe('WFla')
     expect(fn.findAudio({ nothing: true })).toBeNull()
+  })
+})
+
+describe('ai function: fill gaps', () => {
+  const src = [{ n: 1, title: 'Kaplan', page: 12, text: 'Glycolysis makes 2 ATP.' }]
+
+  it('stays sources-only unless the student turns filling on', () => {
+    const strict = fn.teachPrompt('chat', 'Biochem', 'What is glycolysis?', [], src)
+    expect(strict).toMatch(/teach ONLY from the numbered sources/)
+    expect(strict).toMatch(/Do not add facts/)
+    expect(strict).not.toMatch(/Beyond your sources/)
+  })
+
+  it('lets the AI fill gaps from the AAMC outline, marked and never cited', () => {
+    const chat = fn.teachPrompt('chat', 'Biochem', 'What is glycolysis?', [], src, { on: true, cats: ['1D', 'zz'] })
+    expect(chat).toMatch(/1D: Principles of bioenergetics and fuel molecule metabolism/)
+    expect(chat).toMatch(/## Beyond your sources/)
+    expect(chat).toMatch(/Never attach a source number to general knowledge/)
+    expect(chat).not.toMatch(/teach ONLY/)
+    const map = fn.teachPrompt('mind_map', 'Biochem', 'Metabolism', [], [], { on: true, cats: [] })
+    expect(map).toMatch(/empty "sources" list/)
+    expect(map).toMatch(/Prefer ideas the sources teach/)
+    expect(map).toMatch(/none matched/)
+    expect([...fn.FILL_MODES].sort()).toEqual(['chat', 'explain', 'mind_map', 'study_guide'])
+  })
+
+  it('removes page markers from the general-knowledge part only', () => {
+    const body = 'Glycolysis makes 2 ATP [1].\n\n## Beyond your sources\n- The liver also stores glycogen [1][2].'
+    expect(fn.uncitedBeyond(body)).toBe('Glycolysis makes 2 ATP [1].\n\n## Beyond your sources\n- The liver also stores glycogen.')
+    expect(fn.uncitedBeyond('No extra part [1].')).toBe('No extra part [1].')
   })
 })

@@ -39,7 +39,8 @@ export const nodeHeight = (lines: number, pages = false) => lines * LINE_H + 14 
  * column further right, children stacked and centred on their parent.
  * Collapsed nodes hide their children.
  */
-export function layoutMindMap(nodes: MindNode[], collapsed: Set<number>): { placed: PlacedNode[]; width: number; height: number } {
+/** `tagged` marks boxes that get a second, small line (a page count, or a general-knowledge tag). */
+export function layoutMindMap(nodes: MindNode[], collapsed: Set<number>, tagged: (n: MindNode) => boolean = (n) => n.sources.length > 0): { placed: PlacedNode[]; width: number; height: number } {
   const root = nodes[0]
   if (!root) return { placed: [], width: 0, height: 0 }
   const kids = new Map<number, MindNode[]>()
@@ -48,7 +49,7 @@ export function layoutMindMap(nodes: MindNode[], collapsed: Set<number>): { plac
   let cursor = 0
   const place = (n: MindNode, depth: number): number => {
     const lines = wrapLabel(n.label)
-    const h = nodeHeight(lines.length, n.sources.length > 0)
+    const h = nodeHeight(lines.length, tagged(n))
     const children = kids.get(n.id) ?? []
     const isCollapsed = collapsed.has(n.id)
     let y: number
