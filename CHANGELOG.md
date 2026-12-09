@@ -8,6 +8,9 @@ versions follow [SemVer](https://semver.org/).
 - Study Planner month view: whole weeks with done/total, planned time and
   coloured dots per task type for each day; missed days in red, finished
   days in green; tap a day to open it.
+- Performance Analytics "Week by week": raw percent for each of the last 8
+  weeks (with the number of answers), a table by exam section, and the
+  change between the last two weeks with 10+ answers.
 - CARS Trainer (/cars): start 1–9 passages from your own CARS question
   files (whole passages kept together, new ones first) or AI-written
   original passages (labelled), then tutor mode or timed. Tracks passages
