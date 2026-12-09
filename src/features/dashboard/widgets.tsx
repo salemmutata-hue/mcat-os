@@ -1,10 +1,8 @@
 import {
   Activity,
   CalendarClock,
-  ClipboardCheck,
   Flame,
   Layers,
-  Lightbulb,
   ListChecks,
   Target,
   TrendingUp,
@@ -13,7 +11,7 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Badge, Button, Card, CardBody, CardHeader, EmptyState, Stat } from '@/components/ui'
+import { Button, Card, CardBody, CardHeader, EmptyState, Stat } from '@/components/ui'
 import { ACTIVITY_TYPES, labelOf, MISTAKE_TYPES, SUBJECTS } from '@/data/catalog'
 import type { Mistake, Profile, QuestionAttempt, StudySession, StudyTask, StudyTaskUpdate, Topic } from '@/data/types'
 import { categoryTitle } from '@/data/curriculum'
@@ -21,7 +19,7 @@ import { attemptSummary, mistakePatterns, mistakesDue, MIN_ATTEMPTS_FOR_INSIGHT,
 import { addDays, daysUntil, formatLongDate, formatMinutes, parseDateKey } from '@/lib/dates'
 import { cn } from '@/lib/cn'
 import { TaskRow } from '@/features/planner/TaskRow'
-import { QuickLinksCard, WeekStripCard } from './DashboardCards'
+import { CoachCard, ExamReviewsCard, QuickLinksCard, WeekStripCard } from './DashboardCards'
 import { countdown, kindOf, upcoming } from '@/features/planner/milestones'
 import { useRepoQuery } from '@/data/DataProvider'
 import { countsOf, studyable } from '@/features/flashcards/decks'
@@ -91,18 +89,8 @@ function NextGoalStat({ today }: { today: string }) {
   )
 }
 
-function Planned({ icon, title, children, phase }: { icon: ReactNode; title: string; children: ReactNode; phase: number }) {
-  return (
-    <Card className="h-full">
-      <CardHeader title={title} icon={icon} action={<Badge>Phase {phase}</Badge>} />
-      <CardBody className="pt-0">
-        <p className="text-sm text-muted">{children}</p>
-      </CardBody>
-    </Card>
-  )
-}
-
 export const WIDGETS: WidgetDef[] = [
+  { id: 'coach', title: 'Your coach today', span: 3, render: () => <CoachCard /> },
   {
     id: 'exam',
     title: 'Exam countdown and goals',
@@ -292,7 +280,7 @@ export const WIDGETS: WidgetDef[] = [
     },
   },
   { id: 'flashcards', title: 'Flashcards due', span: 1, render: () => <FlashcardsDue /> },
-  { id: 'reviews', title: 'Pending exam reviews', span: 1, render: () => <Planned phase={8} icon={<ClipboardCheck className="size-4" />} title="Pending exam reviews">Appears once you complete practice exams in the simulator.</Planned> },
+  { id: 'reviews', title: 'Exam reviews', span: 1, render: () => <ExamReviewsCard /> },
   {
     id: 'topics',
     title: 'Strongest and weakest topics',
@@ -351,6 +339,5 @@ export const WIDGETS: WidgetDef[] = [
     },
   },
   { id: 'calendar', title: 'Week ahead', span: 1, render: ({ tasks, today }) => <WeekStripCard tasks={tasks} today={today} /> },
-  { id: 'recommendations', title: 'Daily recommendations', span: 1, render: () => <Planned phase={7} icon={<Lightbulb className="size-4" />} title="Daily recommendations">AI recommendations are not enabled. They will be based only on your real study history.</Planned> },
   { id: 'links', title: 'Quick links', span: 1, render: () => <QuickLinksCard /> },
 ]
