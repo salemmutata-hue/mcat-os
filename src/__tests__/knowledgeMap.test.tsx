@@ -7,6 +7,7 @@ import { LocalRepository } from '@/data/localRepository'
 import { CONTENT_CATEGORIES, sectionOfCategory } from '@/data/curriculum'
 import type { Group } from '@/features/analytics/analysis'
 import { areaInfo, layoutSection, leadsTo, PREREQS, rootCauses, shoreUp } from '@/features/knowledge-map/map'
+import { orderAreas } from '@/features/planner/schedule'
 import { KnowledgeMapPage } from '@/features/knowledge-map/KnowledgeMapPage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
@@ -22,6 +23,16 @@ describe('Knowledge Map', () => {
       for (const n of nodes) for (const p of PREREQS[n.code]) if (sectionOfCategory(p) === s) expect(at.get(p)!.col).toBeLessThan(n.col)
     }
     expect(leadsTo('1A')).toEqual(expect.arrayContaining(['1B', '1D', '2A']))
+  })
+
+  it('orders a review schedule groundwork-first within each section, mixing sections', () => {
+    const all = CONTENT_CATEGORIES.map((c) => c.code)
+    const order = orderAreas(all, 'roadmap')
+    expect(order).toHaveLength(all.length)
+    for (const c of order) for (const p of PREREQS[c]) if (sectionOfCategory(p) === sectionOfCategory(c)) expect(order.indexOf(p)).toBeLessThan(order.indexOf(c))
+    expect(order.slice(0, 3).map(sectionOfCategory)).toEqual(['bb', 'cp', 'ps'])
+    // Unpicked (e.g. already learned) groundwork doesn't hold an area back.
+    expect(orderAreas(['1B', '1C'], 'roadmap')).toEqual(['1B', '1C'])
   })
 
   it('judges an area only with enough answers, and finds shaky groundwork under weak areas', () => {

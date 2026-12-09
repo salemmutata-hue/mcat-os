@@ -62,7 +62,7 @@ function Builder({ data }: { data: Data }) {
     daysOff: saved?.daysOff.filter((d) => d >= todayKey()) ?? [],
     pagesPerHour: 20,
     codes: CONTENT_CATEGORIES.map((c) => c.code).filter((c) => !learned.has(c)),
-    order: 'mixed',
+    order: 'roadmap',
     publisher: publishers[0]?.id ?? 'any',
     cars: true,
     flashcards: true,
@@ -189,6 +189,7 @@ function Builder({ data }: { data: Data }) {
             <Field label="Order">
               {(id) => (
                 <Select id={id} value={opts.order} onChange={(e) => set({ order: e.target.value as ScheduleOptions['order'] })}>
+                  <option value="roadmap">Road map: groundwork first (Knowledge Map), sections mixed</option>
                   <option value="mixed">Mix sections (Bio, Chem/Phys, Psych/Soc in turn)</option>
                   <option value="section">One section at a time</option>
                 </Select>

@@ -6,6 +6,7 @@ import { categoryTitle, CONTENT_CATEGORIES, type SectionId } from '@/data/curric
 import { useRepoQuery } from '@/data/DataProvider'
 import { analyse, pct } from '@/features/analytics/analysis'
 import { cn } from '@/lib/cn'
+import { orderAreas } from '@/features/planner/schedule'
 import { areaInfo, type AreaInfo, type AreaStatus, layoutSection, leadsTo, prereqsOf, rootCauses, shoreUp } from './map'
 
 const STATUS: Record<AreaStatus, { label: string; emoji: string; box: string; chip: string }> = {
@@ -46,6 +47,7 @@ export function KnowledgeMapPage() {
   const groups = [...a.areas, ...a.fewAreas]
   const info = new Map(CONTENT_CATEGORIES.map((c) => [c.code, areaInfo(c.code, groups, q.data!.topics)]))
   const roots = rootCauses(info)
+  const road = orderAreas(CONTENT_CATEGORIES.map((c) => c.code), 'roadmap')
   const counts = Object.fromEntries((Object.keys(STATUS) as AreaStatus[]).map((s) => [s, [...info.values()].filter((i) => i.status === s).length]))
 
   return (
@@ -62,6 +64,29 @@ export function KnowledgeMapPage() {
           </li>
         ))}
       </ul>
+
+      <Card className="mb-4">
+        <CardHeader
+          title="Your road map"
+          description="The order to review content in: groundwork first within each section, sections mixed. The review schedule builder and the AI Study Coach use this order. Areas you've learned are skipped."
+          action={<Link to="/planner/review-schedule" className="text-xs font-medium text-primary hover:underline">Build a schedule</Link>}
+        />
+        <CardBody className="pt-0">
+          <ol className="flex flex-wrap gap-1.5" aria-label="Road map">
+            {road.map((c, i) => {
+              const st = STATUS[info.get(c)!.status]
+              const done = info.get(c)!.status === 'learned' || info.get(c)!.status === 'learned-strong'
+              return (
+                <li key={c}>
+                  <button onClick={() => setPicked(c)} title={categoryTitle(c)} className={cn('rounded-full px-2.5 py-1 text-xs font-medium', st.chip, done && 'line-through opacity-60')}>
+                    <span className="mr-1 opacity-70">{i + 1}.</span>{c}
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+        </CardBody>
+      </Card>
 
       {roots.length > 0 && (
         <Card className="mb-4">
