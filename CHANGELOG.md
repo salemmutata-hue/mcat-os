@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- AI Tutor page (sidebar, was "Not built yet"): ask anything and get an
+  answer only from the books you have read, with page citations. Search all
+  books or one subject, and pick a style (just answer, explain simply, MCAT
+  depth, step by step, quiz me back, analogy). Chats are saved in an
+  "AI Tutor (whole library)" notebook.
 - Google Calendar sync can give each task a time: blocks are placed in your
   free time (between hours you choose, with 10-minute breaks) instead of a
   stack of all-day events. Tasks that don't fit stay all-day.
