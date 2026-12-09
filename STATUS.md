@@ -36,6 +36,8 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
 - Subjects & Topics shows library coverage per AAMC area, flags thin areas
   and can add topics from the library.
 - Timed test mode and Exam Review (missed/unsure questions, redo sets).
+- Flashcards (FSRS): decks, study with flip and ratings, cards from missed
+  questions, Anki text import/export, dashboard due count. Needs migration 001600.
   Needs migration 001000 and the updated `ai` function.
 - Notebooks (built, not yet verified live): subject and subtopic notebooks,
   sources from tagged chapters and added files, chat / Teach me / study guide
@@ -54,7 +56,7 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
   Link chips open a side-by-side or pop-up preview (Expand for full).
   Mind map drill-down (deeper maps per box, trail, zoom) and optional
   "Fill gaps" with clearly marked general knowledge (needs `ai` redeploy).
-- Tests: 172 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Tests: 188 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).

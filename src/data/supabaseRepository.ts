@@ -3,9 +3,9 @@ import { newId } from '@/lib/id'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareTasks } from './localRepository'
 import { getAiProvider } from '@/lib/aiProvider'
-import { compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
-import { validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
+import type { Flashcard, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
+import { validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Supabase-backed storage. Every table has Row Level Security so a user can
@@ -802,6 +802,87 @@ export class SupabaseRepository implements Repository {
     return (await this.invokeAi({ action: 'teach', ...request })) as TeachResult
   }
 
+  private flashcardError(error: PostgrestError, action: string) {
+    if (/PGRST205|42P01/.test(`${error.code}`) || /flashcard/.test(error.message ?? '') && error.code === 'PGRST204') {
+      return new RepositoryError('Flashcards are not set up yet: run the newest migration (flashcards) in the Supabase SQL editor.', { cause: error })
+    }
+    return wrap(error, action)
+  }
+
+  async listFlashcards() {
+    const out: Flashcard[] = []
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await this.sb.from('flashcards').select('*').order('created_at').order('id').range(from, from + 999)
+      if (error) throw this.flashcardError(error, 'load your flashcards')
+      out.push(...(data as Flashcard[]))
+      if (data.length < 1000) break
+    }
+    return out
+  }
+
+  async createFlashcards(cards: Parameters<Repository['createFlashcards']>[0]) {
+    for (const c of cards) {
+      const err = validateFlashcard(c)
+      if (err) throw new RepositoryError(err)
+    }
+    const out: Flashcard[] = []
+    for (let i = 0; i < cards.length; i += 500) {
+      const rows = cards.slice(i, i + 500).map((c) => ({ ...flashcardDefaults(c), user_id: this.userId }))
+      const { data, error } = await this.sb.from('flashcards').insert(rows).select()
+      if (error) throw this.flashcardError(error, 'save the cards')
+      out.push(...(data as Flashcard[]))
+    }
+    return out
+  }
+
+  async updateFlashcard(id: string, update: Parameters<Repository['updateFlashcard']>[1]) {
+    const err = validateFlashcard(update)
+    if (err) throw new RepositoryError(err)
+    const fields = { ...update }
+    if (fields.front !== undefined) fields.front = fields.front.trim()
+    if (fields.back !== undefined) fields.back = fields.back.trim()
+    if (fields.deck !== undefined) fields.deck = fields.deck.trim()
+    const { data, error } = await this.sb.from('flashcards').update(fields).eq('id', id).select().single()
+    if (error) throw this.flashcardError(error, 'update the card')
+    return data as Flashcard
+  }
+
+  async deleteFlashcards(ids: string[]) {
+    for (let i = 0; i < ids.length; i += 200) {
+      const { error } = await this.sb.from('flashcards').delete().in('id', ids.slice(i, i + 200))
+      if (error) throw this.flashcardError(error, 'delete the cards')
+    }
+  }
+
+  async reviewFlashcard(id: string, schedule: FlashcardSchedule, log: Parameters<Repository['reviewFlashcard']>[2]) {
+    const { data: review, error: logError } = await this.sb.from('flashcard_reviews').insert({ ...log, card_id: id, user_id: this.userId }).select().single()
+    if (logError) throw this.flashcardError(logError, 'save the review')
+    const { data, error } = await this.sb.from('flashcards').update(schedule).eq('id', id).select().single()
+    if (error) throw this.flashcardError(error, 'save the review')
+    return { card: data as Flashcard, review: review as FlashcardReview }
+  }
+
+  async undoFlashcardReview(id: string, reviewId: string, before: FlashcardSchedule) {
+    const { data, error } = await this.sb.from('flashcards').update(before).eq('id', id).select().single()
+    if (error) throw this.flashcardError(error, 'undo the review')
+    const { error: delError } = await this.sb.from('flashcard_reviews').delete().eq('id', reviewId)
+    if (delError) throw this.flashcardError(delError, 'undo the review')
+    return data as Flashcard
+  }
+
+  async listFlashcardReviews(since?: string) {
+    const out: FlashcardReview[] = []
+    for (let from = 0; ; from += 1000) {
+      let q = this.sb.from('flashcard_reviews').select('*')
+      if (since) q = q.gte('review', since)
+      const { data, error } = await q.order('review', { ascending: false }).order('id').range(from, from + 999)
+      if (error) throw this.flashcardError(error, 'load your reviews')
+      out.push(...(data as FlashcardReview[]))
+      if (data.length < 1000) break
+    }
+    return out
+  }
+
   async exportAll() {
     const { data: practiceQuestions, error: pqError } = await this.sb.from('practice_questions').select('*').order('created_at')
     if (pqError) throw wrap(pqError, 'export practice questions')
@@ -833,10 +914,12 @@ export class SupabaseRepository implements Repository {
       return data
     }
     const [notebooks, notebookSources, notebookItems, canvasNotes, noteResources] = await Promise.all([notebookRows('notebooks'), notebookRows('notebook_sources'), notebookRows('notebook_items'), notebookRows('canvas_notes'), notebookRows('note_resources')])
+    const [flashcards, flashcardReviews] = await Promise.all([notebookRows('flashcards'), notebookRows('flashcard_reviews')])
     return {
       profile, tasks, sessions, topics, notes, attempts, mistakes, resources,
       practice_sets: practiceSets, practice_questions: practiceQuestions as PracticeQuestion[], bank_questions: bankQuestions,
       notebooks: notebooks as Notebook[], notebook_sources: notebookSources as NotebookSource[], notebook_items: notebookItems as NotebookItem[], canvas_notes: canvasNotes as CanvasNote[], note_resources: noteResources as NoteResource[],
+      flashcards: flashcards as Flashcard[], flashcard_reviews: flashcardReviews as FlashcardReview[],
     }
   }
 }

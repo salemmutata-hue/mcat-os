@@ -1,5 +1,5 @@
 import { LearnedBar, LearnedButton, LearnedCheck, learnedCount } from './LearnedCheck'
-import { ArrowLeft, BookOpen, Library, ListPlus, Clock, Layers, NotebookPen, Pencil, Plus, Sparkles, Target, Trash2, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, BookOpen, Library, ListPlus, Clock, NotebookPen, Pencil, Plus, Sparkles, Target, Trash2, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner, Stat } from '@/components/ui'
@@ -20,6 +20,7 @@ import { ResourceRow } from '@/features/resources/ResourceRow'
 import { NotesPanel } from '@/features/canvas/NotesPanel'
 import { useNoteIndex } from '@/features/notes/noteIndex'
 import { KIND_LABEL, TopicForm } from './TopicForm'
+import { TopicFlashcards } from '@/features/flashcards/TopicFlashcards'
 
 export function TopicWorkspacePage() {
   const { topicId = '' } = useParams()
@@ -256,13 +257,14 @@ export function TopicWorkspacePage() {
             </CardBody>
           </Card>
 
+          <TopicFlashcards topicId={topicId!} />
+
           <Card>
             <CardHeader title="Coming to this workspace" icon={<Sparkles className="size-4" />} />
             <CardBody className="pt-0">
               <EmptyState compact title="Not built yet">
                 <ul className="space-y-1 text-left">
                   <li className="flex gap-2"><BookOpen className="size-3.5 shrink-0" /> Practice questions written from your materials (next)</li>
-                  <li className="flex gap-2"><Layers className="size-3.5 shrink-0" /> Flashcards and stored questions (phase 5)</li>
                   <li className="flex gap-2"><Sparkles className="size-3.5 shrink-0" /> AI tutor grounded in your sources (phase 7)</li>
                 </ul>
               </EmptyState>

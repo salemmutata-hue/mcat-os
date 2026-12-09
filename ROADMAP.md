@@ -54,7 +54,10 @@ propose → user approves → write to a dedicated MCAT calendar).
 ## Phase 5 — Questions and flashcards
 Already done: manual attempt logging with confidence (first release);
 question bank imported from the user's own question files, with tutor-mode
-practice sets (raw % only).
+practice sets (raw % only). Timed test mode and Exam Review (PR 32).
+Flashcards with FSRS, cards from missed questions, Anki plain-text import
+and export (PR "flashcards"). Still to do: .apkg import with review history,
+AI-written cards from read chapters, retention statistics.
 Question bank (manual + import), attempts with confidence/guessing/time, tutor
 and timed quizzes, full attempt review. Flashcards with FSRS, Anki import and
 export (preserving progress), cards from mistakes.

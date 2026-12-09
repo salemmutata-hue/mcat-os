@@ -1,6 +1,6 @@
 import { MCAT_SCORE_MAX, MCAT_SCORE_MIN, RESOURCE_KINDS, SUBJECTS } from './catalog'
 import { ALL_CATEGORY_CODES } from './curriculum'
-import type { NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
+import type { NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
 
 /** Validation shared by the UI and both storage backends. Returns an error message or null. */
 
@@ -160,5 +160,22 @@ export function validateNotebookItem(i: NewNotebookItem): string | null {
   if (!i.body.trim()) return 'The entry is empty.'
   if (i.body.length > 100000) return 'The entry is too long (100,000 characters max).'
   if (i.title && i.title.length > 300) return 'Title is too long.'
+  return null
+}
+
+const FLASHCARD_SOURCES = new Set(['manual', 'mistake', 'anki', 'ai'])
+
+export function validateFlashcard(c: Partial<NewFlashcard>): string | null {
+  if (c.front !== undefined && !c.front.trim()) return 'Write something on the front of the card.'
+  if (c.back !== undefined && !c.back.trim()) return 'Write the answer on the back of the card.'
+  if (c.front && c.front.length > 5000) return 'The front is too long (5,000 characters max).'
+  if (c.back && c.back.length > 10000) return 'The back is too long (10,000 characters max).'
+  if (c.deck !== undefined && !c.deck.trim()) return 'Give the deck a name.'
+  if (c.deck && c.deck.trim().length > 120) return 'Deck name is too long (120 characters max).'
+  if (c.subject != null && !NOTEBOOK_SUBJECTS.has(c.subject)) return 'Unknown subject.'
+  if (c.category_code != null && !ALL_CATEGORY_CODES.includes(c.category_code)) return 'Unknown AAMC category.'
+  if (c.source !== undefined && !FLASHCARD_SOURCES.has(c.source)) return 'Unknown card source.'
+  if (c.source_ref && c.source_ref.length > 300) return 'Source reference is too long.'
+  if (c.tags && c.tags.length > 30) return 'Too many tags (30 max).'
   return null
 }

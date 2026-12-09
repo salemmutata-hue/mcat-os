@@ -23,6 +23,8 @@ import { attemptSummary, mistakePatterns, mistakesDue, MIN_ATTEMPTS_FOR_INSIGHT,
 import { daysUntil, formatLongDate, formatMinutes, parseDateKey } from '@/lib/dates'
 import { cn } from '@/lib/cn'
 import { TaskRow } from '@/features/planner/TaskRow'
+import { useRepoQuery } from '@/data/DataProvider'
+import { dueQueue, newLeftToday, startOfDay } from '@/features/flashcards/schedule'
 import { questionTotals, studyStreak, todaysTasks, upcomingTasks, weekSummary } from './stats'
 
 export interface DashboardData {
@@ -42,6 +44,34 @@ export interface WidgetDef {
   /** Grid span on large screens. */
   span: 1 | 2 | 3
   render(d: DashboardData): ReactNode
+}
+
+/** Cards to study today; loads its own data so the dashboard doesn't wait for it. */
+function FlashcardsDue() {
+  const q = useRepoQuery('dashboard-flashcards', async (r) => {
+    const [cards, reviews] = await Promise.all([r.listFlashcards(), r.listFlashcardReviews(startOfDay(new Date()).toISOString())])
+    return { cards, reviews }
+  })
+  const due = q.data ? dueQueue(q.data.cards, new Date(), newLeftToday(q.data.reviews)) : null
+  return (
+    <Card className="h-full">
+      <CardHeader title="Flashcards due" icon={<Layers className="size-4" />} action={<Link to="/flashcards" className="text-xs font-medium text-primary hover:underline">Open</Link>} />
+      <CardBody className="pt-0">
+        {q.error && !q.data ? (
+          <p className="text-sm text-muted">{q.error.message}</p>
+        ) : !q.data ? (
+          <p className="text-sm text-muted">Loading…</p>
+        ) : q.data.cards.length === 0 ? (
+          <p className="text-sm text-muted">No flashcards yet. Add some, import from Anki, or make them from missed questions.</p>
+        ) : (
+          <>
+            <Stat label="To study now" value={due!.queue.length} sub={`${due!.fresh} new · ${due!.learning} learning · ${due!.review} reviews`} />
+            <p className="mt-2 text-xs text-muted">{q.data.reviews.length} reviewed today</p>
+          </>
+        )}
+      </CardBody>
+    </Card>
+  )
 }
 
 function Planned({ icon, title, children, phase }: { icon: ReactNode; title: string; children: ReactNode; phase: number }) {
@@ -244,7 +274,7 @@ export const WIDGETS: WidgetDef[] = [
       )
     },
   },
-  { id: 'flashcards', title: 'Flashcards due', span: 1, render: () => <Planned phase={5} icon={<Layers className="size-4" />} title="Flashcards due">No flashcards yet. Due counts appear once the flashcard module and Anki import are built.</Planned> },
+  { id: 'flashcards', title: 'Flashcards due', span: 1, render: () => <FlashcardsDue /> },
   { id: 'reviews', title: 'Pending exam reviews', span: 1, render: () => <Planned phase={8} icon={<ClipboardCheck className="size-4" />} title="Pending exam reviews">Appears once you complete practice exams in the simulator.</Planned> },
   {
     id: 'topics',

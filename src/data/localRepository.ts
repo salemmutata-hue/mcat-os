@@ -1,8 +1,8 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
-import { compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
-import type { CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
+import type { Flashcard, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -31,6 +31,8 @@ interface LocalDb {
   notebookItems: NotebookItem[]
   canvasNotes: CanvasNote[]
   noteResources: NoteResource[]
+  flashcards: Flashcard[]
+  flashcardReviews: FlashcardReview[]
 }
 
 function now() {
@@ -66,6 +68,8 @@ function emptyDb(): LocalDb {
     notebookItems: [],
     canvasNotes: [],
     noteResources: [],
+    flashcards: [],
+    flashcardReviews: [],
   }
 }
 
@@ -89,6 +93,8 @@ export class LocalRepository implements Repository {
       db.resources = db.resources.map((r) => ({ ...r, source: r.source ?? 'manual', external_id: r.external_id ?? null, folder_path: r.folder_path ?? null, mime_type: r.mime_type ?? null, subject: r.subject ?? null, storage_path: r.storage_path ?? null, size_bytes: r.size_bytes ?? null, checksum: r.checksum ?? null, text_status: r.text_status ?? 'none', text_error: r.text_error ?? null, page_count: r.page_count ?? null, text_read_at: r.text_read_at ?? null, bank_status: r.bank_status ?? 'none', bank_count: r.bank_count ?? 0, bank_error: r.bank_error ?? null }))
       db.canvasNotes = (db.canvasNotes ?? []).map((n) => ({ ...n, topic_id: n.topic_id ?? null }))
       db.noteResources = db.noteResources ?? []
+      db.flashcards = db.flashcards ?? []
+      db.flashcardReviews = db.flashcardReviews ?? []
       db.practiceSets = db.practiceSets.map((x) => ({ ...x, origin: x.origin ?? 'ai' }))
       return db
     } catch (cause) {
@@ -243,6 +249,7 @@ export class LocalRepository implements Repository {
     db.sessions = db.sessions.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
     db.resources = db.resources.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
     db.canvasNotes = db.canvasNotes.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
+    db.flashcards = db.flashcards.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
     this.write(db)
   }
 
@@ -768,9 +775,74 @@ export class LocalRepository implements Repository {
     throw new RepositoryError('Teaching from your sources needs the synced version of MCAT OS (signed in with Supabase).')
   }
 
+  async listFlashcards() {
+    return [...this.read().flashcards]
+  }
+
+  async createFlashcards(cards: Parameters<Repository['createFlashcards']>[0]) {
+    for (const c of cards) {
+      const err = validateFlashcard(c)
+      if (err) throw new RepositoryError(err)
+    }
+    const db = this.read()
+    const t = now()
+    const rows: Flashcard[] = cards.map((c) => ({ id: newId(), user_id: LOCAL_USER_ID, ...flashcardDefaults(c, t), topic_id: c.topic_id && db.topics.some((x) => x.id === c.topic_id) ? c.topic_id : null, created_at: t, updated_at: t }))
+    db.flashcards.push(...rows)
+    this.write(db)
+    return rows
+  }
+
+  async updateFlashcard(id: string, update: Parameters<Repository['updateFlashcard']>[1]) {
+    const err = validateFlashcard(update)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const i = db.flashcards.findIndex((c) => c.id === id)
+    if (i < 0) throw new RepositoryError('Card not found.')
+    const fields = { ...update }
+    if (fields.front !== undefined) fields.front = fields.front.trim()
+    if (fields.back !== undefined) fields.back = fields.back.trim()
+    if (fields.deck !== undefined) fields.deck = fields.deck.trim()
+    db.flashcards[i] = { ...db.flashcards[i], ...fields, updated_at: now() }
+    this.write(db)
+    return db.flashcards[i]
+  }
+
+  async deleteFlashcards(ids: string[]) {
+    const gone = new Set(ids)
+    const db = this.read()
+    db.flashcards = db.flashcards.filter((c) => !gone.has(c.id))
+    db.flashcardReviews = db.flashcardReviews.filter((r) => !gone.has(r.card_id))
+    this.write(db)
+  }
+
+  async reviewFlashcard(id: string, schedule: FlashcardSchedule, log: Parameters<Repository['reviewFlashcard']>[2]) {
+    const db = this.read()
+    const i = db.flashcards.findIndex((c) => c.id === id)
+    if (i < 0) throw new RepositoryError('Card not found.')
+    db.flashcards[i] = { ...db.flashcards[i], ...schedule, updated_at: now() }
+    const review: FlashcardReview = { ...log, id: newId(), user_id: LOCAL_USER_ID, card_id: id, created_at: now() }
+    db.flashcardReviews.push(review)
+    this.write(db)
+    return { card: db.flashcards[i], review }
+  }
+
+  async undoFlashcardReview(id: string, reviewId: string, before: FlashcardSchedule) {
+    const db = this.read()
+    const i = db.flashcards.findIndex((c) => c.id === id)
+    if (i < 0) throw new RepositoryError('Card not found.')
+    db.flashcards[i] = { ...db.flashcards[i], ...before, updated_at: now() }
+    db.flashcardReviews = db.flashcardReviews.filter((r) => r.id !== reviewId)
+    this.write(db)
+    return db.flashcards[i]
+  }
+
+  async listFlashcardReviews(since?: string) {
+    return this.read().flashcardReviews.filter((r) => !since || r.review >= since).sort((a, b) => b.review.localeCompare(a.review))
+  }
+
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews }
   }
 }
 

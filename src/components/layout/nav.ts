@@ -106,10 +106,10 @@ export const NAV_GROUPS: NavGroup[] = [
         path: '/flashcards',
         label: 'Flashcards',
         icon: Layers,
-        status: 'planned',
+        status: 'ready',
         phase: 5,
-        summary: 'Spaced repetition with an evidence-based scheduler (FSRS).',
-        upcoming: ['Anki deck import and export', 'Cards generated from your mistakes', 'Retention statistics'],
+        summary: 'Spaced repetition with an evidence-based scheduler (FSRS), Anki import and export, and cards from missed questions.',
+        upcoming: ['Anki package (.apkg) import with review history', 'AI-written cards from your read chapters', 'Retention statistics'],
       },
       {
         path: '/tutor',
