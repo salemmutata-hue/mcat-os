@@ -48,7 +48,8 @@ No AI processing yet.
 ## Phase 4 — Planning and calendar
 Done: content review schedule generation (days, hours, rest days, reading
 pace, preferred books) with preview before adding to the planner;
-redistributing missed tasks (Catch up); month view; `.ics` export.
+redistributing missed tasks (Catch up); month view; weekly availability
+(study time per weekday, days off) and `.ics` export.
 Availability inputs (work, church, personal, rest days, preferred times),
 schedule generation, weekly/monthly views, redistributing missed tasks, goals
 and milestones, `.ics` export, then Google Calendar (read availability →

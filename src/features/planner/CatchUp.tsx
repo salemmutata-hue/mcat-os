@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Field, Select } from '@/components/ui'
 import { useData } from '@/data/DataProvider'
 import type { StudyTask } from '@/data/types'
+import { loadAvailability, restDaysOf } from '@/lib/availability'
 import { cn } from '@/lib/cn'
 import { formatMinutes, parseDateKey } from '@/lib/dates'
 import { defaultDailyMinutes, isRepeating, overdueTasks, planCatchUp, type CatchUpOptions } from './catchup'
@@ -15,9 +16,11 @@ const SHOWN = 40
 /** Reschedules missed tasks: into free time, or by pushing the whole plan back. Shows every move before saving. */
 export function CatchUp({ tasks, today, onClose }: { tasks: StudyTask[]; today: string; onClose: () => void }) {
   const { repo, invalidate } = useData()
+  const [saved] = useState(() => loadAvailability())
   const [opts, setOpts] = useState<CatchUpOptions>(() => ({
     today,
-    restDays: [0],
+    restDays: saved ? restDaysOf(saved.week) : [0],
+    daysOff: saved?.daysOff ?? [],
     mode: 'fit',
     minutesPerDay: defaultDailyMinutes(tasks, today),
     skipRepeating: true,

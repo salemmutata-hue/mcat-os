@@ -8,6 +8,10 @@ versions follow [SemVer](https://semver.org/).
 - Study Planner "Add to calendar": download tasks in a date range as an
   .ics file (all-day events with time and reading notes) for Google, Apple
   or Outlook calendars. Nothing is sent anywhere; no Google sign-in.
+- Your usual week: in the content review schedule, set different study time
+  for each weekday (work, church, classes) and add single days off. Each day
+  gets only what fits; days the daily flashcards and CARS would fill are left
+  free. Saved in this browser and used by Catch up too (days off skipped).
 - Study Planner month view: whole weeks with done/total, planned time and
   coloured dots per task type for each day; missed days in red, finished
   days in green; tap a day to open it.

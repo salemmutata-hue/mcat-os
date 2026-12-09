@@ -1,13 +1,15 @@
 import { ArrowLeft, BookOpen, CalendarPlus, Coffee } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Spinner, Stat } from '@/components/ui'
 import { EXAM_SECTIONS, labelOf, TASK_TYPES } from '@/data/catalog'
 import { CONTENT_CATEGORIES, sectionOfCategory } from '@/data/curriculum'
 import { useData, useRepoQuery } from '@/data/DataProvider'
 import type { Profile, Resource, ResourceSection, StudyTask, Topic } from '@/data/types'
+import { evenWeek, loadAvailability, restDaysOf, saveAvailability } from '@/lib/availability'
 import { cn } from '@/lib/cn'
 import { daysUntil, formatMinutes, parseDateKey, todayKey } from '@/lib/dates'
+import { DaysOff, WeekHours } from './Availability'
 import { buildSchedule, learnedCodes, publishersInLibrary, SCHEDULE_NOTE, type ScheduleOptions } from './schedule'
 
 interface Data {
@@ -49,11 +51,14 @@ function Builder({ data }: { data: Data }) {
   const learned = useMemo(() => learnedCodes(data.topics), [data.topics])
   const publishers = useMemo(() => publishersInLibrary(data.sections, data.resources), [data.sections, data.resources])
   const examIn = data.profile?.exam_date ? daysUntil(data.profile.exam_date) : null
+  const [saved] = useState(() => loadAvailability())
   const [opts, setOpts] = useState<ScheduleOptions>(() => ({
     start: todayKey(),
     days: 30,
-    restDays: [0],
-    minutesPerDay: 240,
+    restDays: saved ? restDaysOf(saved.week) : [0],
+    minutesPerDay: saved?.week.find((m) => m > 0) ?? 240,
+    weekMinutes: saved && new Set(saved.week.filter((m) => m > 0)).size > 1 ? saved.week : undefined,
+    daysOff: saved?.daysOff.filter((d) => d >= todayKey()) ?? [],
     pagesPerHour: 20,
     codes: CONTENT_CATEGORIES.map((c) => c.code).filter((c) => !learned.has(c)),
     order: 'mixed',
@@ -70,6 +75,12 @@ function Builder({ data }: { data: Data }) {
     setAdded(null)
     setOpts((o) => ({ ...o, ...patch }))
   }
+  const byDay = opts.weekMinutes != null
+  const week = opts.weekMinutes ?? evenWeek(opts.minutesPerDay, opts.restDays)
+  const weekKey = week.join()
+  const daysOffKey = (opts.daysOff ?? []).join()
+  // Remember your usual week for next time (and for Catch up).
+  useEffect(() => saveAvailability({ week: weekKey.split(',').map(Number), daysOff: daysOffKey ? daysOffKey.split(',') : [] }), [weekKey, daysOffKey])
   const schedule = useMemo(() => buildSchedule(opts, data.sections, data.resources, data.topics), [opts, data])
   const earlier = data.tasks.filter((t) => t.notes?.includes(SCHEDULE_NOTE) && t.scheduled_date && t.scheduled_date >= opts.start && (t.status === 'todo' || t.status === 'in_progress'))
   const tagged = new Set(data.sections.flatMap((s) => s.category_codes))
@@ -78,14 +89,13 @@ function Builder({ data }: { data: Data }) {
     const byDay = new Map<string, typeof schedule.tasks>()
     for (const t of schedule.tasks) byDay.set(t.task.scheduled_date, [...(byDay.get(t.task.scheduled_date) ?? []), t])
     const out: { label: string; days: [string, typeof schedule.tasks][] }[] = []
-    let i = 0
     for (const entry of byDay) {
-      const w = Math.floor(i++ / Math.max(1, 7 - opts.restDays.length))
+      const w = Math.floor((parseDateKey(entry[0]).getTime() - parseDateKey(opts.start).getTime()) / (7 * 86400000))
       if (!out[w]) out[w] = { label: `Week ${w + 1}`, days: [] }
       out[w].days.push(entry)
     }
-    return out
-  }, [schedule, opts.restDays.length])
+    return out.filter(Boolean)
+  }, [schedule, opts.start])
 
   function toggleRest(d: number) {
     set({ restDays: opts.restDays.includes(d) ? opts.restDays.filter((x) => x !== d) : [...opts.restDays, d].sort() })
@@ -133,13 +143,15 @@ function Builder({ data }: { data: Data }) {
                   </Select>
                 )}
               </Field>
-              <Field label="Study a day">
-                {(id) => (
-                  <Select id={id} value={opts.minutesPerDay} onChange={(e) => set({ minutesPerDay: Number(e.target.value) })}>
-                    {HOUR_CHOICES.map((h) => <option key={h} value={h * 60}>{formatMinutes(h * 60)}</option>)}
-                  </Select>
-                )}
-              </Field>
+              {!byDay && (
+                <Field label="Study a day">
+                  {(id) => (
+                    <Select id={id} value={opts.minutesPerDay} onChange={(e) => set({ minutesPerDay: Number(e.target.value) })}>
+                      {(HOUR_CHOICES.includes(opts.minutesPerDay / 60) ? HOUR_CHOICES : [...HOUR_CHOICES, opts.minutesPerDay / 60].sort((a, b) => a - b)).map((h) => <option key={h} value={h * 60}>{formatMinutes(h * 60)}</option>)}
+                    </Select>
+                  )}
+                </Field>
+              )}
               <Field label="Reading pace">
                 {(id) => (
                   <Select id={id} value={opts.pagesPerHour} onChange={(e) => set({ pagesPerHour: Number(e.target.value) })}>
@@ -148,16 +160,30 @@ function Builder({ data }: { data: Data }) {
                 )}
               </Field>
             </div>
-            <div>
-              <p className="mb-1.5 text-sm font-medium text-ink">Rest days</p>
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Rest days">
-                {WEEKDAYS.map((w, i) => (
-                  <button key={w} type="button" aria-pressed={opts.restDays.includes(i)} onClick={() => toggleRest(i)} className={cn('h-8 rounded-full border px-3 text-xs font-medium', opts.restDays.includes(i) ? 'border-accent bg-accent/15 text-accent' : 'border-line text-muted hover:bg-surface-2')}>
-                    {w}
-                  </button>
-                ))}
+            <label className="flex items-center gap-2 text-sm text-ink">
+              <input
+                type="checkbox"
+                className="size-4 accent-[var(--color-primary)]"
+                checked={byDay}
+                onChange={(e) => (e.target.checked ? set({ weekMinutes: week }) : set({ weekMinutes: undefined, restDays: restDaysOf(week), minutesPerDay: Math.max(...week, 60) }))}
+              />
+              Different hours on different days (work, church, classes)
+            </label>
+            {byDay ? (
+              <WeekHours week={week} onChange={(w) => set({ weekMinutes: w, restDays: restDaysOf(w) })} />
+            ) : (
+              <div>
+                <p className="mb-1.5 text-sm font-medium text-ink">Rest days</p>
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Rest days">
+                  {WEEKDAYS.map((w, i) => (
+                    <button key={w} type="button" aria-pressed={opts.restDays.includes(i)} onClick={() => toggleRest(i)} className={cn('h-8 rounded-full border px-3 text-xs font-medium', opts.restDays.includes(i) ? 'border-accent bg-accent/15 text-accent' : 'border-line text-muted hover:bg-surface-2')}>
+                      {w}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
+            <DaysOff days={opts.daysOff ?? []} min={opts.start} onChange={(d) => set({ daysOff: d })} />
             <Field label="Order">
               {(id) => (
                 <Select id={id} value={opts.order} onChange={(e) => set({ order: e.target.value as ScheduleOptions['order'] })}>
@@ -223,7 +249,7 @@ function Builder({ data }: { data: Data }) {
         <CardHeader title="Your schedule" icon={<CalendarPlus className="size-4" />} description={`${fmtDay(opts.start)} to ${fmtDay(schedule.windowEnd)}. Reading first, then 10 questions when an area is done.`} />
         <CardBody className="space-y-4 pt-0">
           {schedule.dailyContentMinutes < 15 ? (
-            <Alert tone="error">The daily flashcards and CARS take up all of your study time. Study longer each day, or turn one of them off.</Alert>
+            <Alert tone="error">{week.every((m) => m === 0) ? 'Every day is a rest day. Give at least one day some study time.' : 'The daily flashcards and CARS take up all of your study time. Study longer each day, or turn one of them off.'}</Alert>
           ) : opts.codes.length === 0 ? (
             <p className="text-sm text-muted">Tick at least one area to build a schedule.</p>
           ) : (
@@ -236,8 +262,13 @@ function Builder({ data }: { data: Data }) {
               </div>
               {schedule.overflowDays > 0 && (
                 <Alert tone="warning">
-                  This needs {schedule.overflowDays} more study day{schedule.overflowDays === 1 ? '' : 's'} than fit by {fmtDay(schedule.windowEnd)}. Study longer each day, read faster, take fewer rest days, untick areas you know well, or give it more days.
+                  This needs {schedule.overflowDays} more study day{schedule.overflowDays === 1 ? '' : 's'} than fit by {fmtDay(schedule.windowEnd)}. Study longer each day, read faster, take fewer rest days or days off, untick areas you know well, or give it more days.
                 </Alert>
+              )}
+              {schedule.shortDays > 0 && (
+                <p className="text-xs text-muted">
+                  {schedule.shortDays} short day{schedule.shortDays === 1 ? ' is' : 's are'} left free: the daily flashcards and CARS would fill {schedule.shortDays === 1 ? 'it' : 'them'} with no time left for reading.
+                </p>
               )}
               {schedule.noReading.length > 0 && (
                 <Alert tone="info">
