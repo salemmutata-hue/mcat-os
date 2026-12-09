@@ -22,6 +22,7 @@ import { PracticeSetPage } from '@/features/practice-sets/PracticeSetPage'
 import { PracticeSetsPage } from '@/features/practice-sets/PracticeSetsPage'
 import { ResourcesPage } from '@/features/resources/ResourcesPage'
 import { PlannerPage } from '@/features/planner/PlannerPage'
+import { AnalyticsPage } from '@/features/analytics/AnalyticsPage'
 import { StudyLogPage } from '@/features/sessions/StudyLogPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
@@ -42,6 +43,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/exam-review': <ReviewPage />,
   '/flashcards': <FlashcardsPage />,
   '/exam-simulator': <ExamSimulatorPage />,
+  '/analytics': <AnalyticsPage />,
 }
 
 export function AppRoutes() {

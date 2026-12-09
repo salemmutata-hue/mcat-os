@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Performance Analytics (`/analytics`): what kinds of questions you keep
+  missing, for all practice or one exam (`?exam=<id>`). Shows sure-but-wrong,
+  unsure, slow (over 1.5× AAMC pace) and rushed misses; miss rate by section,
+  reasoning skill and passage vs stand-alone; and AAMC areas ranked worst
+  first (5+ answers to be ranked; the rest listed apart, with counts).
+- Study plan from the analysis: tick weak areas and get a redo of misses plus,
+  per area, content review (citing read chapters tagged to it), flashcards and
+  10 practice questions (CARS: passages), spread over 3–14 days, then add the
+  ticked tasks to the Study Planner. Exam results link to it. No migration.
 - Exam Simulator can fill short sections with AI-written questions: science
   sections from chapters you've read (citing pages, via the practice-set
   writer), CARS with original humanities/social-science passages (new `ai`

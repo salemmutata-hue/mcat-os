@@ -187,9 +187,8 @@ export const NAV_GROUPS: NavGroup[] = [
         path: '/analytics',
         label: 'Performance Analytics',
         icon: BarChart3,
-        status: 'planned',
-        phase: 6,
-        summary: 'Trends from your real study data, with the number of observations behind every insight.',
+        status: 'ready',
+        summary: 'What kinds of questions you keep missing, with the number of answers behind every insight, and a study plan from it.',
       },
       {
         path: '/coach',
