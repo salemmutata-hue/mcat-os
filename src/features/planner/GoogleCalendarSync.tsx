@@ -3,13 +3,47 @@ import { useState } from 'react'
 import { Alert, Button, Select } from '@/components/ui'
 import type { StudyTask } from '@/data/types'
 import { env } from '@/lib/env'
-import { formatMinutes } from '@/lib/dates'
-import { applySync, busyTimes, CALENDAR_NAME, connectCalendar, currentToken, ensureCalendar, freeByWeekday, lastSync, listEvents, planSync, type SyncPlan } from '@/lib/googleCalendar'
+import { formatMinutes, parseDateKey } from '@/lib/dates'
+import { applySync, type Busy, CALENDAR_NAME, connectCalendar, currentToken, ensureCalendar, freeByWeekday, lastSync, listCalendars, listEvents, placeTasks, planSync, readBusy, syncable, type SyncPlan } from '@/lib/googleCalendar'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong with Google Calendar.')
 
 async function token(): Promise<string> {
   return currentToken() ?? (await connectCalendar(env.googleClientId!))
+}
+
+interface BusyRead {
+  busy: Busy[]
+  /** Names of the calendars read, or null when only the main calendar could be read (older sign-in). */
+  calendars: string[] | null
+  failed: number
+}
+
+/** Busy times from every calendar you show in Google Calendar (falls back to the main one). */
+async function busyFromAll(tok: string, from: string, days: number): Promise<BusyRead> {
+  const cals = await listCalendars(tok)
+  const { busy, failed } = await readBusy(tok, from, days, fetch, cals?.length ? cals.map((c) => c.id) : ['primary'])
+  return { busy, calendars: cals?.length ? cals.map((c) => c.name) : null, failed: failed.length }
+}
+
+const WINDOW_KEY = 'mcat-os:gcal-window'
+const TIMED_KEY = 'mcat-os:gcal-timed'
+
+function loadWindow(): [number, number] {
+  const m = /^(\d+)-(\d+)$/.exec(localStorage.getItem(WINDOW_KEY) ?? '')
+  const a = m ? Number(m[1]) : 8
+  const b = m ? Number(m[2]) : 22
+  return a >= 0 && b <= 24 && b > a ? [a, b] : [8, 22]
+}
+
+function BusyNote({ read }: { read: BusyRead }) {
+  return (
+    <p className="text-[11px] text-muted">
+      {read.calendars ? `Checked ${read.calendars.length} calendar${read.calendars.length === 1 ? '' : 's'}: ${read.calendars.join(', ')}.` : 'Checked your main calendar only. Connect again to include your other calendars.'}
+      {read.failed > 0 && ` ${read.failed} could not be read.`}
+      {read.busy.length === 0 && ' Google reported no busy time. Events set to "Show as: Free", and all-day events, never count as busy.'}
+    </p>
+  )
 }
 
 /** Puts planner tasks into a separate "MCAT OS study plan" Google calendar, after showing what will change. */
@@ -19,7 +53,10 @@ export function GoogleCalendarSync({ tasks, from, to, skipFinished }: { tasks: S
   const [plan, setPlan] = useState<{ plan: SyncPlan; calId: string; tok: string; key: string } | null>(null)
   const [progress, setProgress] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
-  const key = `${from}|${to}|${skipFinished}`
+  const [timed, setTimed] = useState(() => localStorage.getItem(TIMED_KEY) !== '0')
+  const [win, setWin] = useState(loadWindow)
+  const [placed, setPlaced] = useState<{ read: BusyRead; timed: number; allDay: number } | null>(null)
+  const key = `${from}|${to}|${skipFinished}|${timed}|${win.join('-')}`
   const last = lastSync()
   if (!env.googleClientId) return null
 
@@ -31,7 +68,15 @@ export function GoogleCalendarSync({ tasks, from, to, skipFinished }: { tasks: S
       const tok = await token()
       const calId = await ensureCalendar(tok)
       const existing = await listEvents(tok, calId, from, to)
-      setPlan({ plan: planSync(tasks, existing, from, to, skipFinished), calId, tok, key })
+      let slots
+      if (timed) {
+        const days = Math.round((parseDateKey(to).getTime() - parseDateKey(from).getTime()) / 86_400_000) + 1
+        const read = await busyFromAll(tok, from, days)
+        const list = syncable(tasks, from, to, skipFinished)
+        slots = placeTasks(list, read.busy, win[0], win[1])
+        setPlaced({ read, timed: slots.size, allDay: list.length - slots.size })
+      } else setPlaced(null)
+      setPlan({ plan: planSync(tasks, existing, from, to, skipFinished, slots), calId, tok, key })
     } catch (e) {
       setError(message(e))
     } finally {
@@ -64,11 +109,46 @@ export function GoogleCalendarSync({ tasks, from, to, skipFinished }: { tasks: S
         <CalendarCheck className="size-4 text-primary" /> Sync with Google Calendar
       </p>
       <p className="text-xs text-muted">
-        Uses its own calendar, "{CALENDAR_NAME}", so your other calendars are never touched. Tasks become all-day events marked as free. You see every change before it is made.
+        Uses its own calendar, "{CALENDAR_NAME}", so your other calendars are never touched. You see every change before it is made.
         {last && ` Last synced ${new Date(last).toLocaleString()}.`}
       </p>
+      <label className="flex items-start gap-2 text-sm text-ink">
+        <input type="checkbox" className="mt-1" checked={timed} onChange={(e) => {
+          setTimed(e.target.checked)
+          localStorage.setItem(TIMED_KEY, e.target.checked ? '1' : '0')
+        }} />
+        <span>Give tasks times in my free time <span className="block text-xs text-muted">Each task gets a block around your busy times, with short breaks. Off: tasks are all-day events marked as free.</span></span>
+      </label>
+      {timed && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          Between
+          <Select aria-label="Study from" className="h-8! w-auto! px-2! py-1! text-xs!" value={win[0]} onChange={(e) => {
+            const w: [number, number] = [Number(e.target.value), Math.max(win[1], Number(e.target.value) + 1)]
+            setWin(w)
+            localStorage.setItem(WINDOW_KEY, w.join('-'))
+          }}>
+            {HOURS.map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
+          </Select>
+          and
+          <Select aria-label="Study until" className="h-8! w-auto! px-2! py-1! text-xs!" value={win[1]} onChange={(e) => {
+            const w: [number, number] = [win[0], Number(e.target.value)]
+            setWin(w)
+            localStorage.setItem(WINDOW_KEY, w.join('-'))
+          }}>
+            {HOURS.filter((h) => h > win[0]).concat(24).map((h) => <option key={h} value={h}>{h === 24 ? 'Midnight' : hourLabel(h)}</option>)}
+          </Select>
+        </div>
+      )}
       {error && <Alert tone="error">{error}</Alert>}
       {done && <Alert tone="success">{done}</Alert>}
+      {p && placed && (
+        <div className="space-y-1">
+          <p className="text-xs text-ink">
+            {placed.timed} task{placed.timed === 1 ? '' : 's'} got a time{placed.allDay > 0 ? `; ${placed.allDay} didn't fit in your free time that day and stay all-day` : ''}.
+          </p>
+          <BusyNote read={placed.read} />
+        </div>
+      )}
       {p ? (
         changes === 0 ? (
           <Alert tone="info">Your calendar already matches these {p.unchanged} task{p.unchanged === 1 ? '' : 's'}. Nothing to change.</Alert>
@@ -104,7 +184,7 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 export function FreeTimeFromGoogle({ start, onUse }: { start: string; onUse(week: number[]): void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [found, setFound] = useState<{ busy: Awaited<ReturnType<typeof busyTimes>>; days: number } | null>(null)
+  const [found, setFound] = useState<(BusyRead & { days: number }) | null>(null)
   const [from, setFrom] = useState(8)
   const [until, setUntil] = useState(22)
   const [share, setShare] = useState(0.5)
@@ -116,7 +196,7 @@ export function FreeTimeFromGoogle({ start, onUse }: { start: string; onUse(week
     setError(null)
     try {
       const tok = await token()
-      setFound({ busy: await busyTimes(tok, start, DAYS), days: DAYS })
+      setFound({ ...(await busyFromAll(tok, start, DAYS)), days: DAYS })
     } catch (e) {
       setError(message(e))
     } finally {
@@ -134,7 +214,7 @@ export function FreeTimeFromGoogle({ start, onUse }: { start: string; onUse(week
           <Button type="button" variant="secondary" size="sm" onClick={() => void read()} loading={busy} disabled={busy}>
             <CalendarSearch className="size-4" /> Check my Google Calendar
           </Button>
-          <p className="text-xs text-muted">Reads only when you are busy over the next 4 weeks (no event names or details), then suggests hours for each weekday. Nothing is saved until you use them.</p>
+          <p className="text-xs text-muted">Reads only when you are busy over the next 4 weeks, from every calendar you show (no event names or details), then suggests hours for each weekday. Nothing is saved until you use them.</p>
         </>
       ) : (
         <>
@@ -169,6 +249,7 @@ export function FreeTimeFromGoogle({ start, onUse }: { start: string; onUse(week
             ))}
           </ul>
           <p className="text-[11px] text-muted">Grey: free on average. Green: suggested study time (capped at 12h).</p>
+          <BusyNote read={found} />
           <div className="flex gap-2">
             <Button type="button" size="sm" onClick={() => onUse(study!)} disabled={study!.every((m) => m === 0)}>Use these hours</Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setFound(null)}>Close</Button>

@@ -10,6 +10,9 @@ versions follow [SemVer](https://semver.org/).
   books or one subject, and pick a style (just answer, explain simply, MCAT
   depth, step by step, quiz me back, analogy). Chats are saved in an
   "AI Tutor (whole library)" notebook.
+- Google Calendar sync can give each task a time: blocks are placed in your
+  free time (between hours you choose, with 10-minute breaks) instead of a
+  stack of all-day events. Tasks that don't fit stay all-day.
 - Sidebar "Goals & Milestones" and "Calendar" now open real pages (they
   still showed "Not built yet"): your goals with countdowns, and the study
   month with goal flags plus Google Calendar sync and the .ics download.
@@ -22,6 +25,9 @@ versions follow [SemVer](https://semver.org/).
   busy times (no event details) to suggest study hours per weekday. Narrow
   scopes only: calendar.app.created and calendar.freebusy.
 ### Fixed
+- "Check my Google Calendar" read only the main calendar and could report
+  no busy time at all. It now reads busy times from every calendar you show,
+  says which calendars it checked, and explains when Google reports none.
 - .ics export: semicolons in task titles are now escaped.
 - Goals and milestones (migration 002000): dated goals such as full-lengths,
   finishing content review or a target score, with countdowns on the Study
