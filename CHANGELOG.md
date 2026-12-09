@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Voice typing: a mic button next to the AI Tutor and notebook question box,
+  the daily check-in answers, typed notes and the Mistake Notebook form. Tap
+  to talk, tap again to stop. It uses the browser's free speech-to-text
+  (Chrome and Safari may send the audio to Google or Apple to do this) and
+  is hidden in browsers without it. No AI cost, no new package.
 - AI Study Coach: "Your week" for this week or last (Monday–Sunday): days
   studied, planned tasks done, Study Log time, questions and raw percent,
   flashcard reviews, areas checked off and check-in moods, each compared

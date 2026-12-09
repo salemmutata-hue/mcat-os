@@ -1,12 +1,13 @@
 import { ArrowLeft, AudioLines, BookOpen, Gamepad2, ExternalLink, FileText, GraduationCap, Lightbulb, ListTree, MessageSquare, Network, Pin, Plus, Send, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, Select, Spinner, Textarea } from '@/components/ui'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, MicButton, Select, Spinner, Textarea } from '@/components/ui'
 import { categoryTitle } from '@/data/curriculum'
 import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { Activity, AudioLine, Citation, Lesson, MindNode, QuizItem, StudyGuide, Notebook, NotebookItem, Resource, TeachMode } from '@/data/types'
 import { CategoryPicker } from '@/features/topics/CategoryPicker'
 import { cn } from '@/lib/cn'
+import { appendSpeech } from '@/lib/dictation'
 import { NotesPanel } from '@/features/canvas/NotesPanel'
 import { Markdown } from './Markdown'
 import { AudioLesson } from './AudioPlayer'
@@ -425,6 +426,7 @@ export function ChatPanel(props: {
             style={{ minHeight: '2.5rem', height: '2.5rem' }}
             rows={1}
           />
+          <MicButton onText={(t) => setText((prev) => appendSpeech(prev, t).slice(0, 2000))} label="Ask by voice" />
           <Button type="submit" disabled={!text.trim() || props.busy} aria-label="Send">
             <Send className="size-4" aria-hidden />
           </Button>
