@@ -1,3 +1,4 @@
+import { prereqsOf } from '@/features/knowledge-map/map'
 import type { SubjectId } from '@/data/catalog'
 import { CONTENT_CATEGORIES, categoryTitle, sectionOfCategory, type SectionId } from '@/data/curriculum'
 import type { Resource, ResourceSection, Topic } from '@/data/types'
@@ -35,7 +36,8 @@ export interface ScheduleOptions {
   /** AAMC content categories to cover (CARS is handled by `cars`). */
   codes: string[]
   /** mixed = rotate Bio/Biochem, Chem/Phys and Psych/Soc; section = one section at a time. */
-  order: 'mixed' | 'section'
+  /** roadmap = groundwork first (Knowledge Map prerequisites), sections mixed. */
+  order: 'roadmap' | 'mixed' | 'section'
   /** Preferred books; 'any' = the book with the most pages on each area. */
   publisher: PublisherId | 'other' | 'any'
   /** A daily CARS block. */
@@ -96,11 +98,43 @@ export function learnedCodes(topics: TopicRef[]): Set<string> {
 
 const SECTION_ORDER: SectionId[] = ['bb', 'cp', 'ps']
 
-/** The areas in study order: AAMC order, either one section after another or rotating between them. */
+/** Groundwork first: picks, in turn from each section, the first area (AAMC order) whose picked prerequisites are done. */
+export function roadmapOrder(wanted: string[]): string[] {
+  const left = [...wanted]
+  const out: string[] = []
+  let turn = 0
+  while (left.length) {
+    // Groundwork in the same section must come first; links across sections only break ties.
+    const ready = left.filter((c) => prereqsOf(c).every((p) => !left.includes(p) || sectionOfCategory(p) !== sectionOfCategory(c)))
+    // A cycle can't happen with the built-in list; fall back to AAMC order if it ever does.
+    const pool = ready.length ? ready : left
+    let pick: string | undefined
+    const soft = (c: string) => prereqsOf(c).filter((p) => left.includes(p)).length
+    for (let k = 0; k < SECTION_ORDER.length && !pick; k++) {
+      const inSection = pool.filter((c) => sectionOfCategory(c) === SECTION_ORDER[(turn + k) % SECTION_ORDER.length])
+      pick = [...inSection].sort((a, b) => soft(a) - soft(b))[0]
+    }
+    pick ??= pool[0]
+    turn = (SECTION_ORDER.indexOf(sectionOfCategory(pick) as SectionId) + 1) % SECTION_ORDER.length
+    out.push(pick)
+    left.splice(left.indexOf(pick), 1)
+  }
+  return out
+}
+
+/**
+ * The areas in study order. roadmap: an area comes only after the areas it
+ * builds on in the same section (Knowledge Map), rotating between sections;
+ * within a section, areas whose cross-section groundwork is done go first.
+ * Prerequisites you didn't pick (e.g. already learned) count as done.
+ * section: AAMC order, one section after another. mixed: AAMC order,
+ * rotating between sections.
+ */
 export function orderAreas(codes: string[], order: ScheduleOptions['order']): string[] {
   const wanted = CONTENT_CATEGORIES.map((c) => c.code).filter((c) => codes.includes(c))
   const lists = SECTION_ORDER.map((s) => wanted.filter((c) => sectionOfCategory(c) === s))
   if (order === 'section') return lists.flat()
+  if (order === 'roadmap') return roadmapOrder(wanted)
   const out: string[] = []
   for (let i = 0; out.length < wanted.length; i++) for (const l of lists) if (l[i]) out.push(l[i])
   return out

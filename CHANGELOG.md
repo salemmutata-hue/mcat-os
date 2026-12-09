@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Road map from the Knowledge Map: the review schedule builder has a new
+  default order, "Road map: groundwork first" (an area comes after what it
+  builds on in its section, sections mixed); the AI Study Coach shows "Next
+  on your road map"; and the Knowledge Map lists the numbered road map with
+  a link to build a schedule in that order.
 - Knowledge Map page (the last sidebar placeholder): all 31 AAMC areas per
   section with arrows from groundwork to what builds on it (usual prep-book
   order, labelled as general guidance), coloured by your status from your

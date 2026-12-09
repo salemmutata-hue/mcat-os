@@ -1,9 +1,10 @@
-import { CONTENT_CATEGORIES } from '@/data/curriculum'
+import { categoryTitle, CONTENT_CATEGORIES } from '@/data/curriculum'
+import { prereqsOf } from '@/features/knowledge-map/map'
 import type { Milestone, StudyTask, Topic } from '@/data/types'
 import type { Diagnosis } from '@/features/analytics/diagnose'
 import { overdueTasks } from '@/features/planner/catchup'
 import { countdown, kindOf, upcoming } from '@/features/planner/milestones'
-import { learnedCodes } from '@/features/planner/schedule'
+import { learnedCodes, orderAreas } from '@/features/planner/schedule'
 import { addDays, parseDateKey, toDateKey } from '@/lib/dates'
 
 /** One thing to do today, with why and where. */
@@ -54,7 +55,8 @@ export function buildBriefing(input: BriefingInput): Briefing {
   const todays = tasks.filter((t) => t.scheduled_date === today && t.status !== 'skipped')
   const yest = tasks.filter((t) => t.scheduled_date === yesterday && t.status !== 'skipped')
   const overdue = overdueTasks(tasks, today).length
-  const learned = learnedCodes(input.topics as Topic[]).size
+  const learnedSet = learnedCodes(input.topics as Topic[])
+  const learned = learnedSet.size
   const total = CONTENT_CATEGORIES.length
   const daysToExam = input.examDate ? dayDiff(today, input.examDate) : null
   const goal = upcoming(input.milestones, today)[0] ?? null
@@ -75,6 +77,20 @@ export function buildBriefing(input: BriefingInput): Briefing {
     steps.push({ id: 'today', emoji: '✅', title: `Do today's ${left.length} task${left.length === 1 ? '' : 's'}`, why: `${left.slice(0, 2).map((t) => t.title).join(' · ')}${left.length > 2 ? ` and ${left.length - 2} more` : ''}${minutes ? ` (about ${Math.round(minutes / 6) / 10}h)` : ''}.`, to: `/planner?day=${today}`, action: 'Open today', tint: 2 })
   }
   if (input.dueCards) steps.push({ id: 'cards', emoji: '🃏', title: `Review ${input.dueCards} due flashcard${input.dueCards === 1 ? '' : 's'}`, why: 'Due cards are the ones you are about to forget; skipping them costs the most.', to: '/flashcards', action: 'Study cards', tint: 3 })
+  const next = orderAreas(CONTENT_CATEGORIES.map((c) => c.code), 'roadmap').find((c) => !learnedSet.has(c))
+  if (next) {
+    const pre = prereqsOf(next)
+    const done = pre.filter((p) => learnedSet.has(p))
+    steps.push({
+      id: 'roadmap',
+      emoji: '🧭',
+      title: `Next on your road map: ${next} ${categoryTitle(next)}`,
+      why: pre.length === 0 ? 'A starting point: it builds on nothing else.' : done.length === pre.length ? `Its groundwork (${pre.join(', ')}) is checked off.` : `Builds on ${pre.join(', ')}${done.length ? ` (${done.join(', ')} done)` : ''}. Check areas off in Subjects & Topics as you learn them.`,
+      to: '/knowledge-map',
+      action: 'See the map',
+      tint: 1,
+    })
+  }
   for (const f of input.findings.filter((x) => x.weight === 'high').slice(0, 2)) {
     steps.push({ id: `finding-${f.id}`, emoji: f.emoji, title: f.title, why: f.evidence, to: f.action?.to ?? '/analytics', action: f.action?.label ?? 'See why', tint: 5 })
   }
