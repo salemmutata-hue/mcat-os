@@ -7,12 +7,21 @@ export interface WidgetLayout {
   hidden: string[]
 }
 
-/** Reconciles a saved layout with the current widget list (new widgets appear at the end, removed ones drop out). */
+/**
+ * Reconciles a saved layout with the current widget list: removed widgets drop
+ * out, and a new widget goes in front of the first saved widget that comes
+ * after it in the default order (so a new top widget appears at the top).
+ */
 export function reconcileLayout(saved: WidgetLayout | null, ids: string[]): WidgetLayout {
   if (!saved) return { order: ids, hidden: [] }
-  const known = saved.order.filter((id) => ids.includes(id))
-  const added = ids.filter((id) => !known.includes(id))
-  return { order: [...known, ...added], hidden: saved.hidden.filter((id) => ids.includes(id)) }
+  const order = saved.order.filter((id) => ids.includes(id))
+  ids.forEach((id, i) => {
+    if (order.includes(id)) return
+    const after = ids.slice(i + 1).map((n) => order.indexOf(n)).filter((at) => at >= 0)
+    if (after.length) order.splice(Math.min(...after), 0, id)
+    else order.push(id)
+  })
+  return { order, hidden: saved.hidden.filter((id) => ids.includes(id)) }
 }
 
 /** Dashboard widget order and visibility, saved in this browser. */

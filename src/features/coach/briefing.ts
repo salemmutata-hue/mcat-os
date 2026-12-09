@@ -109,3 +109,8 @@ export function buildBriefing(input: BriefingInput): Briefing {
     steps,
   }
 }
+
+/** "Days to your MCAT" line. */
+export function examLine(days: number | null): string {
+  return days == null ? 'No exam date yet' : days < 0 ? 'Your exam date has passed' : days === 0 ? 'Exam day. You’ve got this.' : `${days} day${days === 1 ? '' : 's'} to your MCAT`
+}

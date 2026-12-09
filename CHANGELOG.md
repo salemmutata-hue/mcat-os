@@ -10,6 +10,10 @@ versions follow [SemVer](https://semver.org/).
   builds on in its section, sections mixed); the AI Study Coach shows "Next
   on your road map"; and the Knowledge Map lists the numbered road map with
   a link to build a schedule in that order.
+- Dashboard: "Your coach today" at the top (countdown, phase and the first
+  three steps from the AI Study Coach), and a real "Exam reviews" card in
+  place of an old placeholder. A new widget now appears at its default place
+  in a saved layout instead of at the bottom.
 - Knowledge Map page (the last sidebar placeholder): all 31 AAMC areas per
   section with arrows from groundwork to what builds on it (usual prep-book
   order, labelled as general guidance), coloured by your status from your
@@ -42,6 +46,10 @@ versions follow [SemVer](https://semver.org/).
   busy times (no event details) to suggest study hours per weekday. Narrow
   scopes only: calendar.app.created and calendar.freebusy.
 ### Fixed
+- AI Tutor / notebook search timed out on a whole library ("canceling
+  statement due to statement timeout"). Pages now keep their search words in
+  an indexed column (migration 002100), so searching 25+ books takes well
+  under a second.
 - "Check my Google Calendar" read only the main calendar and could report
   no busy time at all. It now reads busy times from every calendar you show,
   says which calendars it checked, and explains when Google reports none.

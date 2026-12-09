@@ -118,6 +118,8 @@ describe('todaysTasks', () => {
 describe('widget layout', () => {
   it('adds new widgets and drops removed ones', () => {
     expect(reconcileLayout({ order: ['b', 'gone', 'a'], hidden: ['gone', 'a'] }, ['a', 'b', 'c'])).toEqual({ order: ['b', 'a', 'c'], hidden: ['a'] })
+    // A new first widget lands at the top of a saved layout, not the bottom.
+    expect(reconcileLayout({ order: ['b', 'a'], hidden: [] }, ['coach', 'a', 'b']).order).toEqual(['coach', 'b', 'a'])
   })
 })
 

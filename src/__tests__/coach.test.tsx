@@ -74,3 +74,26 @@ describe('AI Study Coach briefing', () => {
     expect(screen.getByRole('link', { name: /Open today/ })).toHaveAttribute('href', `/planner?day=${todayKey()}`)
   })
 })
+
+describe('Coach on the Dashboard', () => {
+  it('shows today’s first steps at the top of the dashboard', async () => {
+    const { DashboardPage } = await import('@/features/dashboard/DashboardPage')
+    const repo = new LocalRepository()
+    await repo.createTask({ title: 'Read 4B', task_type: 'content_review', scheduled_date: todayKey(), estimated_minutes: 45 })
+    render(
+      <ThemeProvider>
+        <AuthProvider>
+          <DataProvider repository={repo}>
+            <MemoryRouter>
+              <DashboardPage />
+            </MemoryRouter>
+          </DataProvider>
+        </AuthProvider>
+      </ThemeProvider>,
+    )
+    expect(await screen.findByText('Your coach today')).toBeInTheDocument()
+    expect(await screen.findByText('Set your exam date')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Full briefing' })).toHaveAttribute('href', '/coach')
+    expect(await screen.findByText(/No finished exams yet/)).toBeInTheDocument()
+  })
+})
