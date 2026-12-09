@@ -234,6 +234,24 @@ export interface Repository {
    * erases this browser's data. Cannot be undone.
    */
   deleteAccount(onStep?: (label: string) => void): Promise<void>
+
+  /**
+   * Clears the chosen kinds of study records (for starting fresh after
+   * testing). Books, notes, notebooks, flashcards, topics and question
+   * files are never touched. Cannot be undone.
+   */
+  resetData(parts: ResetPart[], onStep?: (label: string) => void): Promise<void>
+}
+
+/** What "Reset my test data" can clear. */
+export type ResetPart = 'tasks' | 'sessions' | 'answers' | 'attempts' | 'learned' | 'goals'
+
+/** Removes this browser's saved timed-test drafts and exam break timers (they belong to the answers being cleared). */
+export function clearAnswerDrafts(storage: Storage = localStorage) {
+  for (let i = storage.length - 1; i >= 0; i--) {
+    const k = storage.key(i)
+    if (k && (k.startsWith('mcat-os:test:') || k.startsWith('mcat-os:exam-break:'))) storage.removeItem(k)
+  }
 }
 
 export interface ExportData {

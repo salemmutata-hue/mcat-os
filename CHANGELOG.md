@@ -5,6 +5,10 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Settings → "Reset my test data": tick what to clear (study plan, study
+  log, answers to sets/tests/exams, logged questions and Mistake Notebook,
+  learned check-offs, goals), type RESET, and only those are cleared. Books,
+  notes, notebooks, flashcards, topics and question files are never touched.
 - Road map from the Knowledge Map: the review schedule builder has a new
   default order, "Road map: groundwork first" (an area comes after what it
   builds on in its section, sections mixed); the AI Study Coach shows "Next

@@ -11,7 +11,7 @@ import { IntegrationsList, type IntegrationInfo } from './IntegrationsList'
 import { ProfileForm } from './ProfileForm'
 import { AiProviderCard } from './AiProviderCard'
 import { AiUsageCard } from './AiUsageCard'
-import { DataCard, DeleteAccountCard } from './DataCards'
+import { DataCard, DeleteAccountCard, ResetDataCard } from './DataCards'
 
 export function SettingsPage() {
   const profileQ = useRepoQuery('profile', (r) => r.getProfile())
@@ -81,6 +81,7 @@ export function SettingsPage() {
           {mode === 'supabase' && <AiUsageCard />}
           {mode === 'supabase' && user && <AccountCard email={user.email} />}
           <DataCard local={mode === 'local'} />
+          <ResetDataCard />
           <DeleteAccountCard local={mode === 'local'} />
         </div>
       </div>

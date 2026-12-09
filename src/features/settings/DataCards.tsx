@@ -1,8 +1,9 @@
-import { Download, Trash2 } from 'lucide-react'
+import { Download, RotateCcw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Alert, Button, Card, CardBody, CardHeader, Field, Input, Select } from '@/components/ui'
 import { useData } from '@/data/DataProvider'
+import type { ResetPart } from '@/data/repository'
 import { BACKUP_CHOICES, backupEvery, downloadJson, lastExport, markExported, setBackupEvery } from '@/lib/backup'
 
 /** Exports everything as JSON, with a reminder to do it regularly. */
@@ -92,6 +93,72 @@ export function DeleteAccountCard({ local }: { local: boolean }) {
             {step && <p className="text-sm text-muted" role="status">{step}</p>}
           </>
         )}
+        {error && <Alert tone="error">{error}</Alert>}
+      </CardBody>
+    </Card>
+  )
+}
+
+const RESET_PARTS: { id: ResetPart; label: string; hint: string }[] = [
+  { id: 'tasks', label: 'Study plan', hint: 'Every planner task, including schedules you built.' },
+  { id: 'sessions', label: 'Study log', hint: 'Every logged study session and timer.' },
+  { id: 'answers', label: 'Answers to practice sets, timed tests and exams', hint: 'The questions stay; your answers, scores and exams are cleared, and sets reopen.' },
+  { id: 'attempts', label: 'Logged questions and Mistake Notebook', hint: 'Questions you logged by hand and every mistake entry.' },
+  { id: 'learned', label: 'Learned check-offs', hint: 'Topics go back to not learned. The topics themselves stay.' },
+  { id: 'goals', label: 'Goals and milestones', hint: 'Every goal and its countdown.' },
+]
+
+/** Clears chosen study records after testing, after typing RESET. Books, notes, notebooks and flashcards are never touched. */
+export function ResetDataCard() {
+  const { repo, invalidate } = useData()
+  const [picked, setPicked] = useState<ResetPart[]>([])
+  const [typed, setTyped] = useState('')
+  const [step, setStep] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState<string | null>(null)
+
+  async function reset() {
+    setError(null)
+    setDone(null)
+    setStep('Starting…')
+    try {
+      await repo.resetData(picked, setStep)
+      invalidate()
+      setDone(`Cleared: ${RESET_PARTS.filter((p) => picked.includes(p.id)).map((p) => p.label.toLowerCase()).join(', ')}.`)
+      setPicked([])
+      setTyped('')
+    } catch (e) {
+      setError(`${e instanceof Error ? e.message : 'Could not reset.'} Anything listed before the error was already cleared.`)
+    } finally {
+      setStep(null)
+    }
+  }
+
+  return (
+    <Card className="border-accent/40">
+      <CardHeader title="Reset my test data" description="Start fresh after trying things out. Pick what to clear. Your books, notes, notebooks, flashcards, topics and question files are never touched. This cannot be undone, so export your data first if you may want it." />
+      <CardBody className="space-y-3">
+        <fieldset className="space-y-2">
+          <legend className="sr-only">What to clear</legend>
+          {RESET_PARTS.map((p) => (
+            <label key={p.id} className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1" checked={picked.includes(p.id)} disabled={Boolean(step)} onChange={(e) => setPicked(e.target.checked ? [...picked, p.id] : picked.filter((x) => x !== p.id))} />
+              <span><span className="font-medium text-ink">{p.label}</span><span className="block text-xs text-muted">{p.hint}</span></span>
+            </label>
+          ))}
+        </fieldset>
+        {picked.length > 0 && (
+          <>
+            <Field label="Type RESET to confirm">
+              {(id) => <Input id={id} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />}
+            </Field>
+            <Button variant="danger" onClick={() => void reset()} disabled={typed !== 'RESET' || Boolean(step)} loading={Boolean(step)}>
+              <RotateCcw className="size-4" /> Clear {picked.length} thing{picked.length === 1 ? '' : 's'}
+            </Button>
+          </>
+        )}
+        {step && <p className="text-sm text-muted" role="status">{step}</p>}
+        {done && <Alert tone="success">{done}</Alert>}
         {error && <Alert tone="error">{error}</Alert>}
       </CardBody>
     </Card>
