@@ -5,6 +5,14 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Handwritten notes in notebooks (GoodNotes-style, our own design): pages
+  in portrait or landscape, or an endless whiteboard; blank, lined, grid or
+  dotted paper; pen with Apple Pencil pressure, highlighter, eraser, typed
+  text, pictures (move and resize), undo/redo, zoom, pinch and "draw with
+  Apple Pencil only" so fingers scroll. Saves automatically. "Import a PDF to
+  write on" turns any PDF (for example a GoodNotes export) into pages. Needs
+  migration 001200. New dependency: `perfect-freehand` (MIT, ~3 kB) for
+  pressure-sensitive ink.
 - OpenAI as a second AI provider: Settings → AI provider switches every AI
   feature between Gemini and OpenAI and shows which keys the server has.
   Needs the `OPENAI_API_KEY` secret (optional `OPENAI_MODEL`, default

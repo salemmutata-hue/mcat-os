@@ -481,3 +481,68 @@ export interface PageHit {
   text: string
   rank: number
 }
+
+export type CanvasLayout = 'infinite' | 'portrait' | 'landscape'
+export type CanvasPaper = 'blank' | 'lined' | 'grid' | 'dotted'
+
+/** A pen or highlighter stroke. `points` is flat: x, y, pressure, x, y, pressure… in canvas units. */
+export interface CanvasStroke {
+  id: string
+  tool: 'pen' | 'highlighter'
+  color: string
+  size: number
+  points: number[]
+}
+
+export interface CanvasText {
+  id: string
+  x: number
+  y: number
+  w: number
+  text: string
+  size: number
+  color: string
+}
+
+/** A picture; `src` is a storage reference from `uploadCanvasImage`. */
+export interface CanvasImage {
+  id: string
+  x: number
+  y: number
+  w: number
+  h: number
+  src: string
+}
+
+/** A sheet of paper (paged layouts); `bg` is an imported PDF page picture. */
+export interface CanvasPage {
+  w: number
+  h: number
+  bg?: string
+}
+
+export interface CanvasContent {
+  version: 1
+  pages: CanvasPage[]
+  strokes: CanvasStroke[]
+  texts: CanvasText[]
+  images: CanvasImage[]
+}
+
+/** Mirrors `canvas_notes`: handwritten notes in a notebook. */
+export interface CanvasNote {
+  id: string
+  user_id: string
+  notebook_id: string
+  title: string
+  layout: CanvasLayout
+  paper: CanvasPaper
+  content: CanvasContent
+  created_at: string
+  updated_at: string
+}
+
+export type NewCanvasNote = Pick<CanvasNote, 'notebook_id' | 'title' | 'layout' | 'paper'> & { content?: CanvasContent }
+export type CanvasNoteUpdate = Partial<Pick<CanvasNote, 'title' | 'paper' | 'content'>>
+
+export type CanvasNoteSummary = Omit<CanvasNote, 'content'>

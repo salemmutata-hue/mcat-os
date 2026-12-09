@@ -73,6 +73,10 @@
   --app-accent-soft: #f7efdb;
   --app-danger: #a33a2c;
   --app-danger-soft: #fbeae6;
+  /* Note paper stays paper-coloured in both themes so ink colours read the same. */
+  --app-paper: #fffdf8;
+  --app-paper-line: #d9e2ec;
+  --app-desk: #ece7da;
   color-scheme: light;
 }
 
@@ -90,6 +94,9 @@
   --app-accent-soft: #2a2516;
   --app-danger: #f0907f;
   --app-danger-soft: #3a1d18;
+  --app-paper: #fbf8f1;
+  --app-paper-line: #cfd8e3;
+  --app-desk: #0b110e;
   color-scheme: dark;
 }
 

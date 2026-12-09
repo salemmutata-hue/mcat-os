@@ -1,8 +1,8 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import { compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
-import type { Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { CanvasNote, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateCanvasNote, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -29,6 +29,7 @@ interface LocalDb {
   notebooks: Notebook[]
   notebookSources: NotebookSource[]
   notebookItems: NotebookItem[]
+  canvasNotes: CanvasNote[]
 }
 
 function now() {
@@ -62,6 +63,7 @@ function emptyDb(): LocalDb {
     notebooks: [],
     notebookSources: [],
     notebookItems: [],
+    canvasNotes: [],
   }
 }
 
@@ -83,6 +85,7 @@ export class LocalRepository implements Repository {
       db.sessions = db.sessions.map((s) => ({ ...s, topic_id: s.topic_id ?? null }))
       // Resources saved before Drive import existed lack these fields.
       db.resources = db.resources.map((r) => ({ ...r, source: r.source ?? 'manual', external_id: r.external_id ?? null, folder_path: r.folder_path ?? null, mime_type: r.mime_type ?? null, subject: r.subject ?? null, storage_path: r.storage_path ?? null, size_bytes: r.size_bytes ?? null, checksum: r.checksum ?? null, text_status: r.text_status ?? 'none', text_error: r.text_error ?? null, page_count: r.page_count ?? null, text_read_at: r.text_read_at ?? null, bank_status: r.bank_status ?? 'none', bank_count: r.bank_count ?? 0, bank_error: r.bank_error ?? null }))
+      db.canvasNotes = db.canvasNotes ?? []
       db.practiceSets = db.practiceSets.map((x) => ({ ...x, origin: x.origin ?? 'ai' }))
       return db
     } catch (cause) {
@@ -635,6 +638,65 @@ export class LocalRepository implements Repository {
     return []
   }
 
+  async listCanvasNotes(notebookId: string) {
+    return this.read()
+      .canvasNotes.filter((n) => n.notebook_id === notebookId)
+      .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+      .map(({ content: _content, ...rest }) => rest)
+  }
+
+  async getCanvasNote(id: string) {
+    const note = this.read().canvasNotes.find((n) => n.id === id)
+    if (!note) throw new RepositoryError('Note not found.')
+    return note
+  }
+
+  async createCanvasNote(note: Parameters<Repository['createCanvasNote']>[0]) {
+    const err = validateCanvasNote(note)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    if (!db.notebooks.some((n) => n.id === note.notebook_id)) throw new RepositoryError('Notebook not found.')
+    const t = now()
+    const row: CanvasNote = {
+      id: newId(), user_id: LOCAL_USER_ID, notebook_id: note.notebook_id, title: note.title.trim(), layout: note.layout, paper: note.paper,
+      content: note.content ?? { version: 1, pages: [], strokes: [], texts: [], images: [] }, created_at: t, updated_at: t,
+    }
+    db.canvasNotes.push(row)
+    this.write(db)
+    return row
+  }
+
+  async updateCanvasNote(id: string, update: Parameters<Repository['updateCanvasNote']>[1]) {
+    const err = validateCanvasNote(update)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const i = db.canvasNotes.findIndex((n) => n.id === id)
+    if (i < 0) throw new RepositoryError('Note not found.')
+    db.canvasNotes[i] = { ...db.canvasNotes[i], ...update, ...(update.title !== undefined ? { title: update.title.trim() } : {}), updated_at: now() }
+    this.write(db)
+  }
+
+  async deleteCanvasNote(id: string) {
+    const db = this.read()
+    db.canvasNotes = db.canvasNotes.filter((n) => n.id !== id)
+    this.write(db)
+  }
+
+  /** Local mode keeps pictures inside the note as data links, so they are limited to 2 MB each. */
+  async uploadCanvasImage(_noteId: string, image: Blob) {
+    if (image.size > 2 * 1024 * 1024) throw new RepositoryError('In local mode pictures can be at most 2 MB. Sign in to add bigger ones.')
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result))
+      reader.onerror = () => reject(new RepositoryError('Could not read the picture.'))
+      reader.readAsDataURL(image)
+    })
+  }
+
+  async canvasImageUrls(refs: string[]) {
+    return new Map(refs.map((r) => [r, r]))
+  }
+
   async aiStatus(): Promise<Awaited<ReturnType<Repository['aiStatus']>>> {
     return { providers: { gemini: false, openai: false }, models: { gemini: null, openai: null } }
   }
@@ -645,7 +707,7 @@ export class LocalRepository implements Repository {
 
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes }
   }
 }
 

@@ -138,6 +138,14 @@ export function validateNotebookSource(s: NewNotebookSource): string | null {
   return null
 }
 
+export function validateCanvasNote(n: { title?: string; layout?: string; paper?: string }): string | null {
+  if (n.title !== undefined && !n.title.trim()) return 'Give the note a name.'
+  if (n.title && n.title.length > 200) return 'Name is too long (200 characters max).'
+  if (n.layout !== undefined && !['infinite', 'portrait', 'landscape'].includes(n.layout)) return 'Unknown page layout.'
+  if (n.paper !== undefined && !['blank', 'lined', 'grid', 'dotted'].includes(n.paper)) return 'Unknown paper.'
+  return null
+}
+
 const ITEM_KINDS = new Set(['question', 'answer', 'explain', 'study_guide', 'mind_map', 'audio_script'])
 
 export function validateNotebookItem(i: NewNotebookItem): string | null {

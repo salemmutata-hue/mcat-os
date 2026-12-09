@@ -8,6 +8,7 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { ModulePlaceholder } from '@/features/modules/ModulePlaceholder'
 import { NotFound } from '@/features/modules/NotFound'
+import { CanvasNotePage } from '@/features/canvas/CanvasNotePage'
 import { NotebookPage } from '@/features/notebooks/NotebookPage'
 import { NotebooksPage } from '@/features/notebooks/NotebooksPage'
 import { NotesPage } from '@/features/notes/NotesPage'
@@ -49,6 +50,7 @@ export function AppRoutes() {
           <Route path="subjects/:topicId" element={<TopicWorkspacePage />} />
           <Route path="practice/:setId" element={<PracticeSetPage />} />
           <Route path="notebooks/:notebookId" element={<NotebookPage />} />
+          <Route path="notebooks/:notebookId/notes/:noteId" element={<CanvasNotePage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Route>

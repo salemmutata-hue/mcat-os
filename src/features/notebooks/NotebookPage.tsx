@@ -1,4 +1,4 @@
-import { ArrowLeft, AudioLines, BookOpen, ExternalLink, FileText, GraduationCap, Lightbulb, ListTree, MessageSquare, Network, PenTool, Pin, Plus, Send, Trash2, X } from 'lucide-react'
+import { ArrowLeft, AudioLines, BookOpen, ExternalLink, FileText, GraduationCap, Lightbulb, ListTree, MessageSquare, Network, Pin, Plus, Send, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, Select, Spinner, Textarea } from '@/components/ui'
@@ -7,6 +7,7 @@ import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { Citation, Notebook, NotebookItem, Resource, TeachMode } from '@/data/types'
 import { CategoryPicker } from '@/features/topics/CategoryPicker'
 import { cn } from '@/lib/cn'
+import { NotesPanel } from '@/features/canvas/NotesPanel'
 import { Markdown } from './Markdown'
 import { askNotebook, groupByResource, hasText, MODE_LABELS, notebookRanges, type SourceRange } from './sources'
 import { outlineSubtopics, subjectTitle } from './subjects'
@@ -127,6 +128,7 @@ export function NotebookPage({ sleep }: { sleep?: (ms: number) => Promise<void> 
         </div>
 
         <div className={cn('space-y-4', tab !== 'studio' && 'hidden lg:block')}>
+          <NotesPanel notebookId={notebook.id} />
           <StudioPanel notebook={notebook} items={items} busy={busy} step={step} onMake={ask} onOpen={setReading} />
           <NotebookSettings notebook={notebook} onDeleted={() => navigate(parent ? `/notebooks/${parent.id}` : '/notebooks')} />
         </div>
@@ -399,7 +401,6 @@ const STUDIO: { mode: Exclude<TeachMode, 'chat'>; label: string; hint: string; i
 const COMING: { label: string; hint: string; icon: typeof FileText }[] = [
   { label: 'Mind map', hint: 'A map of how the ideas connect, built from your sources.', icon: Network },
   { label: 'Audio overview', hint: 'A spoken lesson you can listen to.', icon: AudioLines },
-  { label: 'Handwritten notes', hint: 'Typing, pictures and Apple Pencil on an endless or paged canvas.', icon: PenTool },
 ]
 
 function StudioPanel({ notebook, items, busy, step, onMake, onOpen }: { notebook: Notebook; items: NotebookItem[]; busy: boolean; step: string | null; onMake: (mode: TeachMode, prompt: string) => Promise<boolean>; onOpen: (i: NotebookItem) => void }) {
