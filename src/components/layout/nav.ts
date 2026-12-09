@@ -51,7 +51,7 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: ListChecks,
         status: 'ready',
         summary: 'Plan study tasks with subject, topic, priority and time estimates.',
-        upcoming: ['Generated study schedule from your exam date and availability', 'Redistributing missed tasks', 'Weekly and monthly views'],
+        upcoming: ['Redistributing missed tasks', 'Monthly view', 'Google Calendar'],
       },
       {
         path: '/study-log',

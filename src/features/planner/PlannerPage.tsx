@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight, ListChecks, Plus } from 'lucide-react'
+import { CalendarRange, ChevronLeft, ChevronRight, ListChecks, Plus } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useMemo, useState } from 'react'
 import { Alert, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner } from '@/components/ui'
 import { useMutation, useRepoQuery } from '@/data/DataProvider'
@@ -62,11 +63,16 @@ export function PlannerPage() {
     <>
       <PageHeader
         title="Study Planner"
-        description="Plan what you will study each day. Automatic schedule generation comes in a later phase."
+        description="Plan what you will study each day, or build a content review schedule from the AAMC outline and your books."
         actions={
+          <>
+          <Link to="/planner/review-schedule" className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-2">
+            <CalendarRange className="size-4" /> Build a review schedule
+          </Link>
           <Button onClick={() => { setEditing(null); setAdding(day) }}>
             <Plus className="size-4" /> New task
           </Button>
+          </>
         }
       />
 
