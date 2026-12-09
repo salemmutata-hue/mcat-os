@@ -698,6 +698,35 @@ do $$ declare n int; begin
   end;
 end $$;
 
+-- ---- Daily check-ins (reflections) ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ begin
+  insert into public.reflections (day, mood, learned) values ('2027-01-05', 4, 'Glycolysis steps');
+  insert into public.reflections (day, mood, confused) values ('2027-01-05', 2, 'x')
+    on conflict (user_id, day) do update set mood = excluded.mood, confused = excluded.confused;
+  assert (select count(*) from public.reflections) = 1, 'one check-in per day';
+  assert (select mood from public.reflections) = 2, 'upsert updates the day';
+  begin
+    insert into public.reflections (day, mood) values ('2027-01-06', 9);
+    raise exception 'expected mood check';
+  exception when check_violation then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare n int; begin
+  assert (select count(*) from public.reflections) = 0, 'B cannot read A''s check-ins';
+  update public.reflections set mood = 1;
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot change A''s check-ins';
+  insert into public.reflections (day, mood) values ('2027-01-05', 3);
+  assert (select count(*) from public.reflections) = 1, 'B has their own check-in for the same day';
+  begin
+    insert into public.reflections (user_id, day) values ('11111111-1111-1111-1111-111111111111', '2027-01-07');
+    raise exception 'expected RLS error';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -767,6 +796,7 @@ do $$ begin
   assert (select count(*) from public.flashcard_reviews) = 0, 'flashcard reviews cascade on user delete';
   assert (select count(*) from public.flashcard_decks) = 0, 'flashcard decks cascade on user delete';
   assert (select count(*) from public.milestones) = 0, 'milestones cascade on user delete';
+  assert (select count(*) from public.reflections) = 0, 'check-ins cascade on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

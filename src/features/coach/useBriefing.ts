@@ -4,7 +4,8 @@ import { diagnose, type Diagnosis } from '@/features/analytics/diagnose'
 import { dueReviews } from '@/features/flashcards/decks'
 import { learnedCodes } from '@/features/planner/schedule'
 import { matchesFilter, reviewItems } from '@/features/review/review'
-import { todayKey } from '@/lib/dates'
+import { addDays, parseDateKey, toDateKey, todayKey } from '@/lib/dates'
+import type { Reflection } from '@/data/types'
 import { buildBriefing } from './briefing'
 
 /** Loads your records and works out today's briefing (shared by the Coach page and the Dashboard). */
@@ -12,18 +13,20 @@ export function useBriefing() {
   const today = todayKey()
   const q = useRepoQuery('coach', async (r) => {
     const since = new Date(Date.now() - 31 * 86400000).toISOString()
-    const [profile, tasks, topics, milestones, cards, reviews, answered] = await Promise.all([
+    const [profile, tasks, topics, milestones, cards, reviews, answered, reflections] = await Promise.all([
       r.getProfile(), r.listTasks(), r.listTopics(), r.listMilestones().catch(() => []),
       r.listFlashcards().catch(() => []), r.listFlashcardReviews(since).catch(() => []), r.listAnsweredPracticeQuestions(),
+      // Before migration 002200 there is no reflections table: brief without check-ins.
+      r.listReflections(toDateKey(addDays(parseDateKey(today), -30))).catch(() => []),
     ])
-    return { profile, tasks, topics, milestones, cards, reviews, answered }
+    return { profile, tasks, topics, milestones, cards, reviews, answered, reflections }
   })
-  if (!q.data) return { loading: q.loading, error: q.error, briefing: null, findings: [] as Diagnosis[] }
+  if (!q.data) return { loading: q.loading, error: q.error, briefing: null, findings: [] as Diagnosis[], reflections: [] as Reflection[] }
   const d = q.data
   const dueCards = dueReviews(d.cards).length
   const analysis = analyse(d.answered)
   const missedNow = reviewItems(d.answered).filter((i) => matchesFilter(i, 'missed')).length
   const findings = analysis.answered ? diagnose({ analysis, learned: learnedCodes(d.topics), missedNow, tasks: d.tasks, reviews: d.reviews, dueCards, today }) : []
-  const briefing = buildBriefing({ today, examDate: d.profile?.exam_date ?? null, tasks: d.tasks, topics: d.topics, milestones: d.milestones, dueCards, findings })
-  return { loading: q.loading, error: q.error, briefing, findings }
+  const briefing = buildBriefing({ today, examDate: d.profile?.exam_date ?? null, tasks: d.tasks, topics: d.topics, milestones: d.milestones, dueCards, findings, reflections: d.reflections })
+  return { loading: q.loading, error: q.error, briefing, findings, reflections: d.reflections }
 }

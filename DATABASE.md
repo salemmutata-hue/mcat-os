@@ -241,6 +241,11 @@ sections' practice questions (raw percent only).
 due_date, target_score (score goals only, 472–528), notes, done_at,
 created_at, updated_at`. Per-user RLS.
 
+### `reflections` (daily check-ins)
+`id, user_id, day (unique per user), mood (1–5 or null), learned, confused,
+to_review, focus (each ≤2000 chars), created_at, updated_at`. Per-user RLS.
+Saved with upsert on (user_id, day).
+
 ## Migration history
 | File | Summary |
 | --- | --- |
@@ -263,6 +268,7 @@ created_at, updated_at`. Per-user RLS.
 | `20261209001900_delete_account.sql` | delete_my_account(): security definer; deletes the caller's auth.users row, which cascades to every table (the app removes Storage files first). Execute granted to authenticated only. |
 | `20261209002000_milestones.sql` | milestones (dated goals with countdowns) |
 | `20261209002100_page_search_index.sql` | resource_pages.tsv (stored search words) + GIN index; faster search_pages() |
+| `20261209002200_reflections.sql` | reflections (daily check-ins for the coach) |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 

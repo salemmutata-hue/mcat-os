@@ -340,6 +340,8 @@ export function ChatPanel(props: {
   example?: string
   /** Empty-state text when nothing readable is available. */
   unreadableHint?: string
+  /** Text to start the question box with (not sent until you press Ask). */
+  initialText?: string
   items: NotebookItem[]
   readable: boolean
   busy: boolean
@@ -349,7 +351,7 @@ export function ChatPanel(props: {
   onAsk: (text: string) => Promise<boolean>
   onCite: (c: Citation) => void
 }) {
-  const [text, setText] = useState('')
+  const [text, setText] = useState(props.initialText ?? '')
   const end = useRef<HTMLDivElement>(null)
   const chat = props.items.filter((i) => i.kind === 'question' || i.kind === 'answer')
   const pin = useMutation((r, i: NotebookItem) => r.updateNotebookItem(i.id, { pinned: !i.pinned }))

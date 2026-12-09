@@ -1,6 +1,6 @@
 import { MCAT_SCORE_MAX, MCAT_SCORE_MIN, RESOURCE_KINDS, SUBJECTS } from './catalog'
 import { ALL_CATEGORY_CODES } from './curriculum'
-import type { NewMilestone, NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
+import type { NewReflection, NewMilestone, NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
 
 /** Validation shared by the UI and both storage backends. Returns an error message or null. */
 
@@ -211,5 +211,15 @@ export function validateExam(e: NewExam): string | null {
   if (e.sections.length === 0 || e.sections.length > 4) return 'An exam has one to four sections.'
   if (e.sections.some((s) => !EXAM_SECTIONS.has(s)) || new Set(e.sections).size !== e.sections.length) return 'Unknown or repeated section.'
   if (e.set_ids.length !== e.sections.length) return 'Each section needs its questions.'
+  return null
+}
+
+const REFLECTION_FIELDS = ['learned', 'confused', 'to_review', 'focus'] as const
+
+export function validateReflection(r: NewReflection): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.day)) return 'Pick a day.'
+  if (r.mood != null && (!Number.isInteger(r.mood) || r.mood < 1 || r.mood > 5)) return 'Pick how you felt from the five faces.'
+  if (REFLECTION_FIELDS.some((f) => (r[f]?.length ?? 0) > 2000)) return 'Each answer can be up to 2000 characters.'
+  if (r.mood == null && REFLECTION_FIELDS.every((f) => !r[f]?.trim())) return 'Pick how you felt or write at least one answer.'
   return null
 }

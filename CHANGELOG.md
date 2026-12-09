@@ -5,6 +5,14 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- AI Study Coach: a 2-minute daily check-in (how today felt as one of five
+  faces, what you learned, what confused you, what to review, tomorrow's
+  focus), saved once per day (migration 002200, table `reflections`). The
+  next briefing turns it into steps: your focus, "Clear up" and "Review"
+  (opening the AI Tutor with the question filled in, not sent), and asks
+  for today's check-in until it's done. "Add review to tomorrow's plan"
+  makes a 30-minute task. A coloured two-week strip and earlier check-ins
+  to read back or delete. Included in export and in "Reset my test data".
 - Settings → "Reset my test data": tick what to clear (study plan, study
   log, answers to sets/tests/exams, logged questions and Mistake Notebook,
   learned check-offs, goals), type RESET, and only those are cleared. Books,

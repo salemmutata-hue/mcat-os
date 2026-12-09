@@ -1,6 +1,6 @@
 import { categoryTitle, CONTENT_CATEGORIES } from '@/data/curriculum'
 import { prereqsOf } from '@/features/knowledge-map/map'
-import type { Milestone, StudyTask, Topic } from '@/data/types'
+import type { Milestone, Reflection, StudyTask, Topic } from '@/data/types'
 import type { Diagnosis } from '@/features/analytics/diagnose'
 import { overdueTasks } from '@/features/planner/catchup'
 import { countdown, kindOf, upcoming } from '@/features/planner/milestones'
@@ -28,6 +28,9 @@ export interface Briefing {
   dueCards: number
   learned: { areas: number; total: number }
   nextGoal: { title: string; when: string; emoji: string } | null
+  /** Your most recent check-in before today (within the last 3 days), if any. */
+  lastCheckIn: Reflection | null
+  checkedInToday: boolean
   steps: CoachStep[]
 }
 
@@ -39,6 +42,19 @@ export interface BriefingInput {
   milestones: Milestone[]
   dueCards: number
   findings: Diagnosis[]
+  /** Recent daily check-ins (any order). */
+  reflections?: Reflection[]
+}
+
+/** Shortens a check-in answer for a one-line step title. */
+export function clip(text: string, max = 70): string {
+  const one = text.replace(/\s+/g, ' ').trim()
+  return one.length <= max ? one : `${one.slice(0, max - 1).trimEnd()}…`
+}
+
+/** "yesterday" / "on Monday" for a past check-in. */
+function checkInDay(day: string, today: string): string {
+  return dayDiff(day, today) === 1 ? 'yesterday' : `on ${parseDateKey(day).toLocaleDateString(undefined, { weekday: 'long' })}`
 }
 
 const open = (t: StudyTask) => t.status !== 'done' && t.status !== 'skipped'
@@ -60,6 +76,9 @@ export function buildBriefing(input: BriefingInput): Briefing {
   const total = CONTENT_CATEGORIES.length
   const daysToExam = input.examDate ? dayDiff(today, input.examDate) : null
   const goal = upcoming(input.milestones, today)[0] ?? null
+  const reflections = input.reflections ?? []
+  const checkedInToday = reflections.some((r) => r.day === today)
+  const lastCheckIn = [...reflections].filter((r) => r.day < today && dayDiff(r.day, today) <= 3).sort((a, b) => b.day.localeCompare(a.day))[0] ?? null
 
   let phase: Briefing['phase'] = null
   if (daysToExam != null && daysToExam >= 0) {
@@ -70,6 +89,7 @@ export function buildBriefing(input: BriefingInput): Briefing {
 
   const steps: CoachStep[] = []
   if (!input.examDate) steps.push({ id: 'exam', emoji: '📅', title: 'Set your exam date', why: 'Countdowns, phases and schedules all work from it.', to: '/settings', action: 'Open Settings', tint: 1 })
+  if (lastCheckIn?.focus) steps.push({ id: 'focus', emoji: '🎯', title: `Your focus: ${clip(lastCheckIn.focus)}`, why: `You chose this in your check-in ${checkInDay(lastCheckIn.day, today)}.`, to: `/planner?day=${today}`, action: 'Open today', tint: 1 })
   if (overdue) steps.push({ id: 'catchup', emoji: '🧹', title: `Catch up on ${overdue} missed task${overdue === 1 ? '' : 's'}`, why: 'Fit them into your next free days so the plan stays honest.', to: '/planner', action: 'Open Catch up', tint: 4 })
   const left = todays.filter(open)
   if (left.length) {
@@ -91,6 +111,8 @@ export function buildBriefing(input: BriefingInput): Briefing {
       tint: 1,
     })
   }
+  if (lastCheckIn?.confused) steps.push({ id: 'confused', emoji: '🤔', title: `Clear up: ${clip(lastCheckIn.confused)}`, why: 'You said this confused you. The AI Tutor explains it from your own books, with pages.', to: `/tutor?ask=${encodeURIComponent(`Explain this, it confused me: ${lastCheckIn.confused.slice(0, 800)}`)}`, action: 'Ask the tutor', tint: 4 })
+  if (lastCheckIn?.to_review) steps.push({ id: 'to-review', emoji: '🔁', title: `Review: ${clip(lastCheckIn.to_review)}`, why: `You flagged this to review ${checkInDay(lastCheckIn.day, today)}. The tutor can quiz you on it from your books.`, to: `/tutor?ask=${encodeURIComponent(`Quiz me on: ${lastCheckIn.to_review.slice(0, 800)}`)}`, action: 'Quiz me', tint: 3 })
   for (const f of input.findings.filter((x) => x.weight === 'high').slice(0, 2)) {
     steps.push({ id: `finding-${f.id}`, emoji: f.emoji, title: f.title, why: f.evidence, to: f.action?.to ?? '/analytics', action: f.action?.label ?? 'See why', tint: 5 })
   }
@@ -106,7 +128,9 @@ export function buildBriefing(input: BriefingInput): Briefing {
     dueCards: input.dueCards,
     learned: { areas: learned, total },
     nextGoal: goal ? { title: goal.title, when: countdown(goal.due_date, today), emoji: kindOf(goal.kind).emoji } : null,
-    steps,
+    lastCheckIn,
+    checkedInToday,
+    steps: checkedInToday ? steps : [...steps, { id: 'checkin', emoji: '📝', title: 'Do your 2-minute check-in', why: 'How you felt, what stuck and what didn’t. Tomorrow’s briefing is built from it.', to: '/coach#check-in', action: 'Check in', tint: 6 }],
   }
 }
 

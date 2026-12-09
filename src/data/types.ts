@@ -817,3 +817,21 @@ export interface Milestone {
 
 export type NewMilestone = Pick<Milestone, 'title' | 'kind' | 'due_date'> & Partial<Pick<Milestone, 'target_score' | 'notes'>>
 export type MilestoneUpdate = Partial<Pick<Milestone, 'title' | 'kind' | 'due_date' | 'target_score' | 'notes' | 'done_at'>>
+
+/** Mirrors `reflections`: one daily check-in for the AI Study Coach. */
+export interface Reflection {
+  id: string
+  user_id: string
+  day: string // YYYY-MM-DD
+  /** 1 = rough … 5 = great; null when skipped. */
+  mood: number | null
+  learned: string | null
+  confused: string | null
+  to_review: string | null
+  /** What to focus on next (usually tomorrow). */
+  focus: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type NewReflection = Pick<Reflection, 'day'> & Partial<Pick<Reflection, 'mood' | 'learned' | 'confused' | 'to_review' | 'focus'>>

@@ -1,11 +1,11 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
-import { compareMilestones, compareTasks } from './localRepository'
+import { cleanReflection, compareMilestones, compareTasks } from './localRepository'
 import { getAiProvider } from '@/lib/aiProvider'
 import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, clearAnswerDrafts, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, flashcardMediaKey, inDeck, MAX_UPLOAD_BYTES, mediaType, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
-import { validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
+import { validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Supabase-backed storage. Every table has Row Level Security so a user can
@@ -1019,6 +1019,33 @@ export class SupabaseRepository implements Repository {
     if (error) throw this.milestoneError(error, 'delete the goal')
   }
 
+  private reflectionError(error: PostgrestError, action: string) {
+    if (/PGRST205|42P01/.test(`${error.code}`)) return new RepositoryError('Daily check-ins are not set up yet: run the newest migration (reflections) in the Supabase SQL editor.', { cause: error })
+    return wrap(error, action)
+  }
+
+  async listReflections(sinceDay?: string) {
+    let q = this.sb.from('reflections').select('*').order('day', { ascending: false }).limit(1000)
+    if (sinceDay) q = q.gte('day', sinceDay)
+    const { data, error } = await q
+    if (error) throw this.reflectionError(error, 'load your check-ins')
+    return data as Reflection[]
+  }
+
+  async saveReflection(r: Parameters<Repository['saveReflection']>[0]) {
+    const clean = cleanReflection(r)
+    const err = validateReflection(clean)
+    if (err) throw new RepositoryError(err)
+    const { data, error } = await this.sb.from('reflections').upsert({ ...clean, user_id: this.userId }, { onConflict: 'user_id,day' }).select().single()
+    if (error) throw this.reflectionError(error, 'save your check-in')
+    return data as Reflection
+  }
+
+  async deleteReflection(id: string) {
+    const { error } = await this.sb.from('reflections').delete().eq('id', id)
+    if (error) throw this.reflectionError(error, 'delete the check-in')
+  }
+
   async exportAll() {
     const { data: practiceQuestions, error: pqError } = await this.sb.from('practice_questions').select('*').order('created_at')
     if (pqError) throw wrap(pqError, 'export practice questions')
@@ -1050,12 +1077,12 @@ export class SupabaseRepository implements Repository {
       return data
     }
     const [notebooks, notebookSources, notebookItems, canvasNotes, noteResources] = await Promise.all([notebookRows('notebooks'), notebookRows('notebook_sources'), notebookRows('notebook_items'), notebookRows('canvas_notes'), notebookRows('note_resources')])
-    const [flashcards, flashcardReviews, flashcardDecks, exams, milestones] = await Promise.all([notebookRows('flashcards'), notebookRows('flashcard_reviews'), notebookRows('flashcard_decks'), notebookRows('exams'), notebookRows('milestones')])
+    const [flashcards, flashcardReviews, flashcardDecks, exams, milestones, reflections] = await Promise.all([notebookRows('flashcards'), notebookRows('flashcard_reviews'), notebookRows('flashcard_decks'), notebookRows('exams'), notebookRows('milestones'), notebookRows('reflections')])
     return {
       profile, tasks, sessions, topics, notes, attempts, mistakes, resources,
       practice_sets: practiceSets, practice_questions: practiceQuestions as PracticeQuestion[], bank_questions: bankQuestions,
       notebooks: notebooks as Notebook[], notebook_sources: notebookSources as NotebookSource[], notebook_items: notebookItems as NotebookItem[], canvas_notes: canvasNotes as CanvasNote[], note_resources: noteResources as NoteResource[],
-      flashcards: flashcards as Flashcard[], flashcard_reviews: flashcardReviews as FlashcardReview[], flashcard_decks: flashcardDecks as FlashcardDeck[], exams: exams as Exam[], milestones: milestones as Milestone[],
+      flashcards: flashcards as Flashcard[], flashcard_reviews: flashcardReviews as FlashcardReview[], flashcard_decks: flashcardDecks as FlashcardDeck[], exams: exams as Exam[], milestones: milestones as Milestone[], reflections: reflections as Reflection[],
     }
   }
 
@@ -1097,6 +1124,7 @@ export class SupabaseRepository implements Repository {
     }
     if (parts.includes('learned')) await run('Clearing learned check-offs…', this.sb.from('topics').update({ learned_at: null }).eq('user_id', uid).not('learned_at', 'is', null))
     if (parts.includes('goals')) await run('Removing goals…', this.sb.from('milestones').delete().eq('user_id', uid))
+    if (parts.includes('reflections')) await run('Removing daily check-ins…', this.sb.from('reflections').delete().eq('user_id', uid))
     onStep('Done')
   }
 

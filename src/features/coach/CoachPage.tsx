@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom'
 import { Alert, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner, Stat } from '@/components/ui'
 import { tint } from '@/features/notebooks/tints'
 import { cn } from '@/lib/cn'
-import { formatMinutes } from '@/lib/dates'
+import { formatMinutes, todayKey } from '@/lib/dates'
 import { examLine, type CoachStep } from './briefing'
+import { CheckInCard, CheckInHistory } from './CheckIn'
 import { useBriefing } from './useBriefing'
 
 /** The ordered steps, as coloured rows with a link each. */
@@ -32,7 +33,7 @@ export function FocusSteps({ steps }: { steps: CoachStep[] }) {
 
 /** AI Study Coach: a daily briefing and next steps, from your real planner, cards, goals and answers. */
 export function CoachPage() {
-  const { loading, error, briefing: b, findings } = useBriefing()
+  const { loading, error, briefing: b, findings, reflections } = useBriefing()
   if (loading && !b) return <Spinner label="Getting your briefing" />
   if (error && !b) return <Alert tone="error" title="Couldn't load your briefing">{error.message}</Alert>
   if (!b) return null
@@ -80,6 +81,11 @@ export function CoachPage() {
           {findings.length} finding{findings.length === 1 ? '' : 's'} from your answers. See all of them under <Link to="/analytics" className="text-primary hover:underline">Performance Analytics → Why am I stuck?</Link>
         </p>
       )}
+
+      <div className="mt-4 space-y-4">
+        <CheckInCard today={todayKey()} reflections={reflections} />
+        <CheckInHistory today={todayKey()} reflections={reflections} />
+      </div>
     </>
   )
 }

@@ -67,6 +67,12 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
   Link chips open a side-by-side or pop-up preview (Expand for full).
   Mind map drill-down (deeper maps per box, trail, zoom) and optional
   "Fill gaps" with clearly marked general knowledge (needs `ai` redeploy).
+- AI Tutor (/tutor, whole library), AI Study Coach (/coach and on the
+  Dashboard), Knowledge Map with a road map that orders the review schedule,
+  Goals and Calendar pages, Settings → "Reset my test data".
+- Daily check-in on the Coach page (mood, learned, confused, review, focus;
+  one per day) feeds the next day's briefing and can add the review to
+  tomorrow's plan. Needs migration 002200 (reflections).
 - Tests: 199 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
@@ -86,6 +92,9 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
 - Optional: add `OPENAI_API_KEY` in Supabase secrets to use OpenAI (Settings → AI provider).
 
 - **Migration 001200 (handwritten notes)** must be run in the Supabase SQL editor.
+
+- **Migration 002200 (daily check-ins)** must be run in the Supabase SQL
+  editor before check-ins save on the live app.
 
 ## Not verified yet
 - Live Supabase end-to-end (cloud development sandbox cannot reach

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import { Alert, PageHeader, Select, Spinner } from '@/components/ui'
 import { useData, useRepoQuery } from '@/data/DataProvider'
@@ -15,6 +15,7 @@ const STYLE_KEY = 'mcat-os:tutor-style'
 /** AI Tutor: ask anything, answered only from the books you have read (with page citations), in the explanation style you pick. */
 export function TutorPage({ sleep }: { sleep?: (ms: number) => Promise<void> }) {
   const { repo, invalidate } = useData()
+  const [params] = useSearchParams()
   const q = useRepoQuery('tutor', async (r) => {
     const [notebooks, sections, resources] = await Promise.all([r.listNotebooks(), r.listSections(), r.listResources()])
     const notebook = findTutorNotebook(notebooks)
@@ -128,6 +129,7 @@ export function TutorPage({ sleep }: { sleep?: (ms: number) => Promise<void> }) 
         error={error}
         onAsk={ask}
         onCite={setCite}
+        initialText={params.get('ask')?.slice(0, 1000) ?? undefined}
         description="Answers use only your read books. Tap a number to see the page."
         example='For example: "Why does a competitive inhibitor raise Km but not Vmax?" Pick "Quiz me back" to be taught with questions.'
         unreadableHint="Run Read & tag on your books in the Library first, then ask."
