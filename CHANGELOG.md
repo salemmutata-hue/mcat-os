@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- AI Study Coach page (sidebar, was "Not built yet"): a daily briefing with
+  days to the exam, your phase (content review, practice, final week), next
+  goal, today/yesterday tasks, cards due and areas learned, then "Today's
+  focus" steps in order (catch up, today's tasks, due cards, top findings
+  from your answers, plan the week), each saying what it is based on and
+  linking to the page. Rule-based from your own records; no AI cost.
 - AI Tutor page (sidebar, was "Not built yet"): ask anything and get an
   answer only from the books you have read, with page citations. Search all
   books or one subject, and pick a style (just answer, explain simply, MCAT

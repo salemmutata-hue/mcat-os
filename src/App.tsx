@@ -27,6 +27,7 @@ import { CarsPage } from '@/features/cars/CarsPage'
 import { CalendarPage } from '@/features/planner/CalendarPage'
 import { GoalsPage } from '@/features/planner/GoalsPage'
 import { TutorPage } from '@/features/tutor/TutorPage'
+import { CoachPage } from '@/features/coach/CoachPage'
 import { ReviewSchedulePage } from '@/features/planner/ReviewSchedulePage'
 import { StudyLogPage } from '@/features/sessions/StudyLogPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
@@ -42,6 +43,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/notes': <NotesPage />,
   '/notebooks': <NotebooksPage />,
   '/tutor': <TutorPage />,
+  '/coach': <CoachPage />,
   '/questions': <QuestionBankPage />,
   '/practice': <PracticeSetsPage />,
   '/mistakes': <MistakeNotebookPage />,
