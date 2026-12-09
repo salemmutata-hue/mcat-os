@@ -5,6 +5,9 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Study Planner month view: whole weeks with done/total, planned time and
+  coloured dots per task type for each day; missed days in red, finished
+  days in green; tap a day to open it.
 - Settings: delete your account (migration 001900, `delete_my_account()`):
   uploaded files are removed first, then every row, after typing DELETE.
   Local mode can erase this browser's data. Export now shows when you last
