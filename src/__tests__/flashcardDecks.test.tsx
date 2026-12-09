@@ -176,3 +176,42 @@ describe('deck list', () => {
     await waitFor(async () => expect((await repo.listFlashcardDecks())[0]).toMatchObject({ name: 'CARS', target_date: '2030-01-01' }))
   })
 })
+
+describe('hard cards and AI help', () => {
+  it('groups cards you keep missing and plans a review', async () => {
+    const { hardGroups, planForGroup, extraWithHelp } = await import('@/features/flashcards/trends')
+    const cards = [
+      card('a', { category_code: '1A', lapses: 4, front: 'Which amino acid is basic?\n\n[image:storage:x]' }),
+      card('b', { category_code: '1A', lapses: 0 }),
+      card('c', { deck: 'Psych::Memory', lapses: 1 }),
+      card('d', { lapses: 5, category_code: '1A' }),
+    ]
+    const reviews = [review({ card_id: 'c', rating: 1, review: iso(-2) }), review({ card_id: 'c', rating: 1, review: iso(-1) }), review({ card_id: 'b', rating: 1, review: iso(-40) }), review({ card_id: 'b', rating: 1, review: iso(-3) })]
+    const groups = hardGroups(cards, reviews, AT)
+    expect(groups.map((g) => [g.key, g.cards.map((c) => c.id), g.lapses])).toEqual([['cat:1A', ['a', 'd'], 9], ['deck:Psych::Memory', ['c'], 1]])
+    expect(groups[1]).toMatchObject({ label: 'Psych › Memory', againsRecent: 2 })
+    const [review1, drill] = planForGroup(groups[0], AT)
+    expect(review1).toMatchObject({ task_type: 'content_review', priority: 'high', scheduled_date: '2026-12-09' })
+    expect(review1.title).toMatch(/^Review 1A · /)
+    expect(review1.notes).toContain('• Which amino acid is basic?')
+    expect(drill).toMatchObject({ task_type: 'flashcards', scheduled_date: '2026-12-10' })
+    expect(extraWithHelp('Old note', 'mnemonic', 'HAL')).toBe('Old note\n\n💡 AI mnemonic (AI-written, general knowledge):\nHAL')
+    expect(extraWithHelp(null, 'explain', 'Because')).toBe('🤖 AI explanation (AI-written, general knowledge):\nBecause')
+  })
+
+  it('asks AI for a mnemonic while studying and adds it to the card', async () => {
+    const repo = new LocalRepository()
+    await repo.createFlashcards([{ front: 'Basic amino acids?', back: 'His, Arg, Lys', deck: 'Bio' }])
+    repo.cardHelp = async () => ({ model: 'test', text: 'HAL is basic' })
+    renderPage(repo)
+    fireEvent.click(await screen.findByRole('button', { name: /Study all/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Show answer' }))
+    fireEvent.click(screen.getByText(/Still fuzzy\?/))
+    fireEvent.click(screen.getByRole('button', { name: /Make a mnemonic/ }))
+    expect(await screen.findByText('HAL is basic')).toBeInTheDocument()
+    expect(screen.getByText(/written by AI from general knowledge/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Add to card/ }))
+    await waitFor(async () => expect((await repo.listFlashcards())[0].extra).toContain('💡 AI mnemonic (AI-written, general knowledge):\nHAL is basic'))
+    expect(await screen.findByText(/Added to the card's Extra note/)).toBeInTheDocument()
+  })
+})

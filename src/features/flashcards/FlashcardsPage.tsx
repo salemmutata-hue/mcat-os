@@ -20,6 +20,7 @@ import { reviewsPerDay, streak, todaySummary, trueRetention } from './stats'
 import { StudySession } from './StudySession'
 import { AiCards } from './AiCards'
 import { ApkgImport } from './ApkgImport'
+import { HardCards } from './HardCards'
 import { cardPreview } from './cardMedia'
 
 const ALL = '__all__'
@@ -74,6 +75,7 @@ export function FlashcardsPage() {
           )}
           <DeckList tree={tree} studyCards={studyCards} reviews={reviews} onStudy={setStudying} onImport={() => importRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
           <TodayAndHeatmap reviews={reviews} addons={addons} />
+          <HardCards cards={cards} reviews={reviews} />
           {addons.retention && <RetentionTable reviews={reviews} />}
           <Browse cards={cards} decks={decks} topics={topics} />
         </div>

@@ -6,6 +6,7 @@ import type { Flashcard, FlashcardSchedule } from '@/data/types'
 import { cn } from '@/lib/cn'
 import type { Addons } from './addons'
 import { Confetti, StudyCat } from './AddonVisuals'
+import { CardHelp } from './CardHelp'
 import { CardText } from './CardText'
 import { dueQueue, previewIntervals, rate, RATINGS, scheduleOf, type CardRating } from './schedule'
 
@@ -208,6 +209,12 @@ export function StudySession({ cards: initial, title, onExit, contextOf, addons 
               </button>
             ))}
           </div>
+          )}
+          {flipped && (
+            <details key={`help-${card.id}`} className="mt-3 rounded-xl border border-line p-3" open={card.lapses >= 2 || undefined}>
+              <summary className="cursor-pointer text-sm font-medium text-ink">Still fuzzy? Ask AI to explain it or make a mnemonic</summary>
+              <div className="mt-2"><CardHelp card={card} onSaved={(u) => setCards((cs) => cs.map((c) => (c.id === u.id ? { ...c, extra: u.extra } : c)))} /></div>
+            </details>
           )}
           <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted">
             <span>Keys: Space flips · 1 Again · 2 Hard · 3 Good · 4 Easy · Z undo</span>

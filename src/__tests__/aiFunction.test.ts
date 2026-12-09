@@ -24,6 +24,8 @@ interface Mod {
   cleanCars(raw: unknown): { passage: string; passage_title: string | null; stem: string; options: string[]; answer: number; category_codes: string[]; cited_pages: number[] }[]
   carsPrompt(theme: string): string
   cardsPrompt(codes: string[], title: string, pages: { page: number; text: string }[], count: number): string
+  cardHelpPrompt(mode: 'explain' | 'mnemonic', front: string, back: string, lapses: number): string
+  cleanCardHelp(parsed: unknown): string
 }
 const PATH = '../../supabase/functions/ai/index.ts'
 let fn: Mod
@@ -269,5 +271,18 @@ describe('ai function: CARS', () => {
     expect(out[0]).toMatchObject({ passage, passage_title: 'On ruins', cited_pages: [] })
     expect(fn.cleanCars({ passage: 'too short', questions: [q({})] })).toEqual([])
     expect(fn.carsPrompt('the ethics of museums')).toMatch(/the ethics of museums/)
+  })
+})
+
+describe('ai function: card help', () => {
+  it('asks for an explanation or a mnemonic and keeps only the text', () => {
+    const p = fn.cardHelpPrompt('mnemonic', 'Which enzyme?', 'PFK-1', 4)
+    expect(p).toContain('forgotten 4 times')
+    expect(p).toContain('memory aids')
+    expect(p).toContain('<card_back>\nPFK-1\n</card_back>')
+    expect(fn.cardHelpPrompt('explain', 'Q', 'A', 0)).toContain('most common confusion')
+    expect(fn.cleanCardHelp({ text: '  Hi  ' })).toBe('Hi')
+    expect(fn.cleanCardHelp({ text: 'x'.repeat(5000) })).toHaveLength(3000)
+    expect(fn.cleanCardHelp(null)).toBe('')
   })
 })
