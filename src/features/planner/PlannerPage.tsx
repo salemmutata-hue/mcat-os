@@ -1,4 +1,4 @@
-import { CalendarRange, ChevronLeft, ChevronRight, ListChecks, Plus } from 'lucide-react'
+import { CalendarArrowDown, CalendarRange, ChevronLeft, ChevronRight, ListChecks, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useMemo, useState } from 'react'
 import { Alert, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner } from '@/components/ui'
@@ -6,6 +6,7 @@ import { useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { NewStudyTask, StudyTask, StudyTaskUpdate } from '@/data/types'
 import { addDays, formatLongDate, formatMinutes, parseDateKey, startOfWeek, toDateKey, todayKey } from '@/lib/dates'
 import { cn } from '@/lib/cn'
+import { CalendarExport } from './CalendarExport'
 import { CatchUp } from './CatchUp'
 import { shiftMonth } from './month'
 import { MonthView } from './MonthView'
@@ -21,6 +22,7 @@ export function PlannerPage() {
   const [adding, setAdding] = useState<string | null>(null) // date to add for
   const [editing, setEditing] = useState<StudyTask | null>(null)
   const [catchingUp, setCatchingUp] = useState(false)
+  const [exporting, setExporting] = useState(false)
 
   const tasksQ = useRepoQuery('tasks:all', (r) => r.listTasks())
   const topicsQ = useRepoQuery('topics', (r) => r.listTopics())
@@ -72,6 +74,9 @@ export function PlannerPage() {
         description="Plan what you will study each day, or build a content review schedule from the AAMC outline and your books."
         actions={
           <>
+          <Button variant="secondary" onClick={() => setExporting((x) => !x)} aria-expanded={exporting}>
+            <CalendarArrowDown className="size-4" /> Add to calendar
+          </Button>
           <Link to="/planner/review-schedule" className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-2">
             <CalendarRange className="size-4" /> Build a review schedule
           </Link>
@@ -116,6 +121,7 @@ export function PlannerPage() {
           </span>
         </Alert>
       )}
+      {exporting && <CalendarExport tasks={all} today={today} onClose={() => setExporting(false)} />}
       {catchingUp && <CatchUp tasks={all} today={today} onClose={() => setCatchingUp(false)} />}
 
       {tasksQ.error && <Alert tone="error" title="Could not load tasks" className="mb-4">{tasksQ.error.message}</Alert>}
