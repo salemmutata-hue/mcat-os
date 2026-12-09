@@ -32,7 +32,7 @@ _Last updated: 2026-12-08 (v0.1.0 + unreleased Phase 2–5 work)_
   reader for question files (题目/答案 pairing, answer keys, check marks),
   Gemini fallback with a cost estimate, practice sets from those questions.
   Needs migration 001000 and the updated `ai` function.
-- Tests: 97 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Tests: 99 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).

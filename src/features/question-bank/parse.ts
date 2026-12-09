@@ -43,12 +43,18 @@ const WATERMARK = /微信\s*[\w-]+/g
 const INLINE_SPLIT = /(?:^|\s)[(（]?([A-J])\s*[.)）]\s+/g
 const QID = /Question\s*(?:Id|ID|id)\s*[:#：]?\s*(\d{2,9})/
 const QWORD = /^(?:Question|QUESTION)\s*#?\s*(\d{1,4})\b[.):]?\s*(.*)$/
-const QNUM = /^(?:Q\s*)?(\d{1,3})\s*[.)、:]\s*(\S.*)$/
+const QNUM = /^(?:Q\s*)?(\d{1,4})\s*[.)、:]\s*(\S.*)$/
 const QCN = /^第\s*(\d{1,4})\s*题\s*[.:：、]?\s*(.*)$/
 const NOISE = /^(?:(?:page\s*)?\d{1,4}(?:\s*(?:of|\/)\s*\d{1,4})?|Item\s+\d+\s+of\s+\d+.*|Previous|Next|Mark|Full Screen|Tutorial|Lab Values|Calculator|Notes|Feedback|Suspend|End Block)$/i
 /** "1. B  2. C  3. A" or "12 D" lines in an answer key. */
-const KEY_LINE = /^(?:\s*\d{1,3}\s*[.):\-–]?\s*[A-J]\b[.,;]?\s*)+$/
-const KEY_PAIR = /(\d{1,3})\s*[.):\-–]?\s*([A-J])\b/g
+const KEY_LINE = /^(?:\s*\d{1,4}\s*[.):\-–]?\s*[A-J]\b[.,;]?\s*)+$/
+const KEY_PAIR = /(\d{1,4})\s*[.):\-–]?\s*([A-J])\b/g
+/** "Answer Key", "Answers and Explanations", "Solutions", "答案"… on a line of their own. */
+const ANSWER_HEADING = /^(?:chapter\s*\d+\s*[:.-]?\s*)?(?:answer\s*keys?|answers?(?:\s+(?:and|&)\s+explanations?)?|answers?\s+to\s+.{1,60}|answer\s+explanations?|solutions?|explanations?|参考答案|答案(?:与解析)?)\s*$/i
+/** In an answer section: "12. C The enzyme…", "12 (C)", "12. C." */
+const KEY_ENTRY = /^(\d{1,4})\s*[.):]?\s*[(（]?([A-J])[)）]?(?=$|[\s.:,;—–-])[.:,;—–-]?\s*(.*)$/
+/** In an answer section: "12. The correct answer is C…" */
+const KEY_ENTRY_TEXT = /^(\d{1,4})\s*[.):]\s*(.*)$/
 const NO_PASSAGE = /(?:not|n't)\s+(?:based on|refer to|related to)\s+(?:a|any)\s+(?:descriptive\s+)?passage|independent of any passage|discrete question/i
 const ANSWER_PATTERNS: RegExp[] = [
   /(?:[Cc]orrect\s+[Aa]nswer|CORRECT\s+ANSWER|[Aa]nswer|ANSWER|答案|正确答案)\s*(?:is|was|[:：=\-–])?\s*(?:[Cc]hoice\s*)?[(（]?([A-J])[)）]?(?![A-Za-z])/,
@@ -81,17 +87,76 @@ function toLines(pages: string[]): Line[] {
   return out
 }
 
-/** Pulls "1. B 2. C" answer-key lines out of the text. */
-function takeAnswerKey(lines: Line[]): { lines: Line[]; key: Map<number, number> } {
-  const key = new Map<number, number>()
+export interface KeyEntry {
+  answer: number
+  explanation: string | null
+}
+
+/**
+ * Pulls answer keys out of the text: "1. B 2. C" lines anywhere, and numbered
+ * entries ("12. C The enzyme…") in an answer section at the back of a book or
+ * after each chapter. An "entry" that turns out to be a question (it is followed
+ * by A, B… choices) is put back.
+ */
+function takeAnswerKey(lines: Line[]): { lines: Line[]; key: Map<number, KeyEntry> } {
+  const key = new Map<number, KeyEntry>()
   const rest: Line[] = []
+  let inKey = false
+  let pending: { n: number; answer: number | null; first: string; lines: Line[] } | null = null
+  const flush = () => {
+    if (!pending) return
+    const body = [pending.first, ...pending.lines.slice(1).map((l) => l.text)].join('\n').trim()
+    const answer = pending.answer ?? findAnswer(body)
+    if (answer != null && answer >= 0) key.set(pending.n, { answer, explanation: body ? clip(body, 20000) : null })
+    else rest.push(...pending.lines)
+    pending = null
+  }
+  const looksLikeQuestion = (ls: Line[]) => {
+    let next = 0
+    for (const l of ls) {
+      const m = OPTION_START.exec(l.text)
+      if (m && m[2] === LETTERS[next]) next++
+      if (next >= 2) return true
+    }
+    return false
+  }
   for (const l of lines) {
     if (l.text && KEY_LINE.test(l.text)) {
-      for (const m of l.text.matchAll(KEY_PAIR)) key.set(Number(m[1]), LETTERS.indexOf(m[2]))
+      for (const m of l.text.matchAll(KEY_PAIR)) key.set(Number(m[1]), { answer: LETTERS.indexOf(m[2]), explanation: null })
+      continue
+    }
+    if (l.text && ANSWER_HEADING.test(l.text)) {
+      flush()
+      inKey = true
+      rest.push(l)
+      continue
+    }
+    if (!inKey) {
+      rest.push(l)
+      continue
+    }
+    const entry = l.text ? KEY_ENTRY.exec(l.text) : null
+    const textEntry = !entry && l.text ? KEY_ENTRY_TEXT.exec(l.text) : null
+    if (entry || textEntry) {
+      flush()
+      pending = entry
+        ? { n: Number(entry[1]), answer: LETTERS.indexOf(entry[2]), first: entry[3], lines: [l] }
+        : { n: Number(textEntry![1]), answer: null, first: textEntry![2], lines: [l] }
+      continue
+    }
+    if (pending) {
+      pending.lines.push(l)
+      if (looksLikeQuestion(pending.lines)) {
+        // These were questions after all (e.g. "Answer Key" in a table of contents).
+        rest.push(...pending.lines)
+        pending = null
+        inKey = false
+      } else if (pending.lines.length > 60) flush()
       continue
     }
     rest.push(l)
   }
+  flush()
   return { lines: rest, key }
 }
 
@@ -341,11 +406,12 @@ export function parseQuestions(pages: string[]): ParsedQuestion[] {
     const marked = runs[runOf[idx]].marked
     const found = marked ?? findAnswer(post)
     q.answer = found != null && found < q.options.length ? found : null
-    if (q.answer == null && q.number != null && key.has(q.number)) {
-      const a = key.get(q.number)!
-      q.answer = a < q.options.length ? a : null
-    }
     q.explanation = post && hasAnswerMarker(post) ? cleanExplanation(post) : null
+    const k = q.number != null ? key.get(q.number) : undefined
+    if (q.answer == null && k && k.answer < q.options.length) {
+      q.answer = k.answer
+      q.explanation = q.explanation ?? k.explanation
+    }
   })
   return out
 }
@@ -363,7 +429,7 @@ export function answerKeyOf(q: Pick<ParsedQuestion, 'qid' | 'number' | 'stem'>):
 export function parseAnswers(pages: string[]): Map<string, ParsedAnswer> {
   const { lines, key } = takeAnswerKey(toLines(pages))
   const out = new Map<string, ParsedAnswer>()
-  for (const [n, a] of key) out.set(`n:${n}`, { answer: a, explanation: null })
+  for (const [n, a] of key) out.set(`n:${n}`, { answer: a.answer, explanation: a.explanation })
   // Full questions with answers count too.
   for (const q of parseQuestions(pages)) {
     const k = answerKeyOf(q)
@@ -408,18 +474,26 @@ export function mergeAnswers(questions: ParsedQuestion[], answers: Map<string, P
   return { merged, matched }
 }
 
-const PAIR_WORDS = /题目|答案|解析|questions?|answers?|answer key|key|solutions?|explanations?/gi
+const PAIR_WORDS = /\(\s*Q\s*&\s*A\s*\)|\(\s*Q\s*\)|\bQ\s*&\s*A\b|题目|答案|解析|questions?|answers?|answer key|\bkey\b|solutions?|explanations?/gi
 
-/** Title without its "questions"/"answers" words, for pairing 题目 and 答案 files. */
+/** Title without its "questions"/"answers" words and counts, for matching 题目/答案/(Q)/(Q&A) copies of one set. */
 export function pairKey(title: string): string {
   return title
     .replace(/\.[a-z0-9]{2,4}$/i, '')
+    .replace(/[【[][^】\]]*[】\]]/g, ' ')
     .replace(PAIR_WORDS, ' ')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '')
 }
 
-/** True when a file looks like the answers half of a pair. */
+/** True when a file is the answers half of a set: 答案, (Q&A), "answers", "answer key"… */
 export function isAnswerFile(title: string): boolean {
-  return /答案|解析|answers?\b|answer key|solutions?\b|explanations?\b/i.test(title)
+  const t = title.replace(/[【[][^】\]]*[】\]]/g, ' ')
+  return /答案|解析|\(\s*Q\s*&\s*A\s*\)|\bQ\s*&\s*A\b|answers?\b|answer key|solutions?\b|explanations?\b/i.test(t)
+}
+
+/** True when a file is the questions-only half of a set: 题目 or "(Q)". */
+export function isQuestionsOnlyFile(title: string): boolean {
+  const t = title.replace(/[【[][^】\]]*[】\]]/g, ' ')
+  return !isAnswerFile(title) && /题目|\(\s*Q\s*\)/.test(t)
 }

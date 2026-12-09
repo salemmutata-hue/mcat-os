@@ -62,10 +62,33 @@ describe('importing question files', () => {
     expect(out).toMatchObject({ count: 2, answered: 2, status: 'imported' })
     const bank = await repo.getBankQuestions((await repo.listBankSummaries()).map((s) => s.id))
     expect(bank.map((b) => b.answer)).toEqual([0, 2])
-    expect(bank[0]).toMatchObject({ resource_id: q.id, answer_resource_id: a.id, category_codes: ['3B'], source_pages: [1], parsed_by: 'parser' })
+    // The 答案 file holds the whole questions with their answers, so it is the source.
+    expect(bank[0]).toMatchObject({ resource_id: a.id, category_codes: ['3B'], source_pages: [1], parsed_by: 'parser' })
     const files = await repo.listResources()
-    expect(files.find((r) => r.id === q.id)).toMatchObject({ bank_status: 'imported', bank_count: 2 })
-    expect(files.find((r) => r.id === a.id)?.bank_status).toBe('paired')
+    expect(files.find((r) => r.id === a.id)).toMatchObject({ bank_status: 'imported', bank_count: 2 })
+    expect(files.find((r) => r.id === q.id)?.bank_status).toBe('paired')
+  })
+
+  it('matches 题目/答案/(Q)/(Q&A) copies of one set, skips duplicates and flags sets with no answers file', async () => {
+    const repo = new FakeRepo()
+    const q1 = await addFile(repo, '1.题目Demographics and Social Structure 【题目55】.pdf', [page('Which?', ['a', 'b', 'c', 'd'])])
+    const a1 = await addFile(repo, '1.答案Demographics and Social Structure 【题目55】.pdf', [page('Which?', ['a', 'b', 'c', 'd'], 3)])
+    const q2 = await addFile(repo, '1. (Q) Demographics and Social Structure 【55】', [page('Which?', ['a', 'b', 'c', 'd'])])
+    const a2 = await addFile(repo, '1. (Q&A) Demographics and Social Structure 【55】', [page('Which?', ['a', 'b', 'c', 'd'], 3)])
+    await addFile(repo, '1. (Q) Electrostatics and Circuits 【题目82】', [page('Which circuit?', ['a', 'b', 'c', 'd'])])
+    const groups = groupQuestionFiles(await repo.listResources())
+    expect(groups).toHaveLength(2)
+    const demo = groups.find((g) => g.duplicates.length)!
+    expect([demo.questions.id, demo.answers?.id, ...demo.duplicates.map((d) => d.id)].sort()).toEqual([q1.id, a1.id, q2.id, a2.id].sort())
+    expect(demo.missingAnswers).toBe(false)
+    expect(groups.find((g) => g.questions.title.includes('Electrostatics'))?.missingAnswers).toBe(true)
+
+    // A duplicate that was imported earlier is cleared so the set is in the bank once.
+    await repo.saveBankQuestions(demo.duplicates[0].id, [{ question_ref: null, passage: null, stem: 'old', options: ['a', 'b', 'c', 'd'], answer: null, explanation: null, source_pages: [1], category_codes: [], parsed_by: 'parser', answer_resource_id: null }])
+    await importWithReader(demo, repo)
+    const bank = await repo.listBankSummaries()
+    expect(bank).toHaveLength(1)
+    expect(bank[0].answer).toBe(3)
   })
 
   it('says so when the reader finds nothing, and Gemini copies questions without inventing answers', async () => {
@@ -113,7 +136,7 @@ describe('importing question files', () => {
 describe('Question Bank page', () => {
   it('reads files for free, then practises them labelled with the source file', async () => {
     const repo = new FakeRepo()
-    const { q } = await addUWorldPair(repo)
+    const { a } = await addUWorldPair(repo)
     render(
       <ThemeProvider>
         <AuthProvider>
@@ -128,7 +151,7 @@ describe('Question Bank page', () => {
         </AuthProvider>
       </ThemeProvider>,
     )
-    fireEvent.click(await screen.findByRole('button', { name: /Read 1 new file \(free\)/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Read 1 new set \(free\)/ }))
     expect(await screen.findByText('2 questions')).toBeInTheDocument()
     expect(await screen.findByText(/2 of 2 imported questions can be practised/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Start 2 questions/ }))
@@ -136,7 +159,7 @@ describe('Question Bank page', () => {
     const set = (await repo.listPracticeSets())[0]
     expect(set.origin).toBe('files')
     const questions = await repo.listPracticeQuestions(set.id)
-    expect(questions.every((x) => x.resource_id === q.id && x.bank_question_id)).toBe(true)
+    expect(questions.every((x) => x.resource_id === a.id && x.bank_question_id)).toBe(true)
     expect(questions[0].explanation).toBe('Your file has no explanation for this question.')
   })
 

@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Question files are matched by set: 题目, 答案, (Q) and (Q&A) copies of one
+  set are grouped, renamed copies are skipped as duplicates (their questions
+  are removed so nothing is doubled), and sets with no answers file are flagged.
+  When the answers file holds the full questions, it is used as the source.
+- Answer keys at the back of books (or after each chapter), e.g. "Answer Key …
+  12. C The enzyme…", are read and matched to question numbers, with their
+  explanations. Question numbers up to 9999.
 - Question Bank from your own files: reads the questions in question files
   (UWorld 题目/答案 exports, Examkrackers, practice exams…) in the browser for
   free, pairs each 题目 file with its 答案 file, and takes answers from answer

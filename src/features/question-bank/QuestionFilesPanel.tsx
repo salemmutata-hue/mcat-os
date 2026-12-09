@@ -4,7 +4,7 @@ import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Spinner }
 import { useData, useRepoQuery } from '@/data/DataProvider'
 import type { Resource } from '@/data/types'
 import { guessPublisher, publisherName } from '@/features/resources/publisher'
-import { estimateExtractCost, groupQuestionFiles, importWithAi, importWithReader, unreadQuestionFiles, type FileGroup } from './importFiles'
+import { bankHolder, estimateExtractCost, groupQuestionFiles, importWithAi, importWithReader, unreadQuestionFiles, type FileGroup } from './importFiles'
 
 function statusBadge(r: Resource) {
   switch (r.bank_status) {
@@ -32,9 +32,12 @@ export function QuestionFilesPanel() {
   const resources = resourcesQ.data ?? []
   const groups = groupQuestionFiles(resources)
   const unread = unreadQuestionFiles(resources)
-  const fresh = groups.filter((g) => g.questions.bank_status === 'none')
-  const needAi = groups.filter((g) => g.questions.bank_status === 'failed' || g.questions.bank_status === 'partial')
-  const total = groups.reduce((n, g) => n + g.questions.bank_count + (g.answers?.bank_count ?? 0), 0)
+  const fresh = groups.filter((g) => bankHolder(g).bank_status === 'none')
+  const needAi = groups.filter((g) => bankHolder(g).bank_status === 'failed' || bankHolder(g).bank_status === 'partial')
+  const total = groups.reduce((n, g) => n + bankHolder(g).bank_count, 0)
+  const pairedSets = groups.filter((g) => g.answers).length
+  const missing = groups.filter((g) => g.missingAnswers)
+  const dupCount = groups.reduce((n, g) => n + g.duplicates.length, 0)
 
   async function readWithReader(list: FileGroup[]) {
     setError(null)
@@ -103,16 +106,23 @@ export function QuestionFilesPanel() {
         ) : (
           <>
             <p className="text-sm text-muted">
-              {groups.length} question file{groups.length === 1 ? '' : 's'} · {total} questions imported so far.
+              {groups.length} question set{groups.length === 1 ? '' : 's'} · {total} questions imported so far · {pairedSets} matched with an answers file
+              {missing.length > 0 && ` · ${missing.length} missing an answers file`}
+              {dupCount > 0 && ` · ${dupCount} duplicate cop${dupCount === 1 ? 'y' : 'ies'} skipped`}.
               {unread.length > 0 && ` ${unread.length} more question file${unread.length === 1 ? ' has' : 's have'} no readable text yet (not read, or scanned images).`}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => void readWithReader(fresh)} disabled={Boolean(step) || fresh.length === 0}>
-                <FileSearch className="size-4" /> Read {fresh.length} new file{fresh.length === 1 ? '' : 's'} (free)
+                <FileSearch className="size-4" /> Read {fresh.length} new set{fresh.length === 1 ? '' : 's'} (free)
               </Button>
+              {groups.length > fresh.length && (
+                <Button variant="secondary" onClick={() => void readWithReader(groups)} disabled={Boolean(step)}>
+                  Read all {groups.length} again (free)
+                </Button>
+              )}
               {needAi.length > 0 && (
                 <Button variant="secondary" onClick={() => void askAi(needAi)} disabled={Boolean(step) || repo.kind !== 'supabase'}>
-                  <Sparkles className="size-4" /> Try Gemini on {needAi.length} file{needAi.length === 1 ? '' : 's'} the reader missed
+                  <Sparkles className="size-4" /> Try Gemini on {needAi.length} set{needAi.length === 1 ? '' : 's'} the reader missed
                 </Button>
               )}
             </div>
@@ -133,21 +143,26 @@ export function QuestionFilesPanel() {
             <ul className="divide-y divide-line">
               {groups.map((g) => {
                 const pub = guessPublisher(g.questions)
+                const holder = bankHolder(g)
                 return (
                   <li key={g.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
                     <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
                       <p className="truncate text-sm font-medium text-ink">{g.questions.title}</p>
                       <p className="text-xs text-muted sm:truncate">
                         {pub ? publisherName(pub) : 'Other'}
-                        {g.answers && ` · answers from ${g.answers.title}`}
-                        {g.questions.bank_error && ` · ${g.questions.bank_error}`}
+                        {g.answers && ` · answers file: ${g.answers.title}`}
+                        {holder.bank_error && ` · ${holder.bank_error}`}
                       </p>
+                      {g.missingAnswers && <p className="text-xs text-danger">No answers file (答案 / Q&amp;A) found for this set.</p>}
+                      {g.duplicates.length > 0 && (
+                        <p className="text-xs text-muted sm:truncate">Duplicate, skipped: {g.duplicates.map((d) => d.title).join(' · ')}</p>
+                      )}
                     </div>
-                    {statusBadge(g.questions)}
+                    {statusBadge(holder)}
                     <Button size="sm" variant="ghost" disabled={Boolean(step)} onClick={() => void readWithReader([g])}>
-                      {g.questions.bank_status === 'none' ? 'Read' : 'Read again'}
+                      {holder.bank_status === 'none' ? 'Read' : 'Read again'}
                     </Button>
-                    {(g.questions.bank_status === 'failed' || g.questions.bank_status === 'partial') && repo.kind === 'supabase' && (
+                    {(holder.bank_status === 'failed' || holder.bank_status === 'partial') && repo.kind === 'supabase' && (
                       <Button size="sm" variant="ghost" disabled={Boolean(step)} onClick={() => void askAi([g])}>Try Gemini</Button>
                     )}
                   </li>
