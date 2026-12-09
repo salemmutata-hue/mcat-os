@@ -436,7 +436,15 @@ export interface NotebookItem {
 
 export type NewNotebookItem = Pick<NotebookItem, 'notebook_id' | 'kind' | 'body'> & Partial<Pick<NotebookItem, 'title' | 'citations' | 'data' | 'model' | 'pinned'>>
 
-export type TeachMode = 'chat' | 'explain' | 'study_guide'
+export type TeachMode = 'chat' | 'explain' | 'study_guide' | 'mind_map'
+
+/** One node of a mind map; `sources` are the [n] numbers of the pages that support it. The root has parent -1. */
+export interface MindNode {
+  id: number
+  parent: number
+  label: string
+  sources: number[]
+}
 
 /** One page of the user's own material sent to the AI, numbered [n]. */
 export interface TeachSource {
@@ -465,6 +473,8 @@ export interface TeachResult {
   cited: number[]
   /** What the sources did not cover (empty when everything was covered). */
   not_covered: string
+  /** Mind maps only. */
+  nodes?: MindNode[]
 }
 
 /** Pages start..end of one resource. */

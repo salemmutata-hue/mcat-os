@@ -5,6 +5,10 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Mind maps in notebooks (Studio → Mind map): a branching map of a topic
+  built only from your sources, with branches you can open and close, the
+  page under each idea (tap to read it), and an outline view. Needs the
+  updated `ai` function.
 - Handwritten notes in notebooks (GoodNotes-style, our own design): pages
   in portrait or landscape, or an endless whiteboard; blank, lined, grid or
   dotted paper; pen with Apple Pencil pressure, highlighter, eraser, typed

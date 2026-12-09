@@ -4,11 +4,12 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, Select, Spinner, Textarea } from '@/components/ui'
 import { categoryTitle } from '@/data/curriculum'
 import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
-import type { Citation, Notebook, NotebookItem, Resource, TeachMode } from '@/data/types'
+import type { Citation, MindNode, Notebook, NotebookItem, Resource, TeachMode } from '@/data/types'
 import { CategoryPicker } from '@/features/topics/CategoryPicker'
 import { cn } from '@/lib/cn'
 import { NotesPanel } from '@/features/canvas/NotesPanel'
 import { Markdown } from './Markdown'
+import { MindMap } from './MindMap'
 import { askNotebook, groupByResource, hasText, MODE_LABELS, notebookRanges, type SourceRange } from './sources'
 import { outlineSubtopics, subjectTitle } from './subjects'
 
@@ -396,17 +397,17 @@ function NotCovered({ item }: { item: NotebookItem }) {
 const STUDIO: { mode: Exclude<TeachMode, 'chat'>; label: string; hint: string; icon: typeof FileText }[] = [
   { mode: 'explain', label: 'Teach me', hint: 'A step-by-step lesson with an example and self-check questions.', icon: GraduationCap },
   { mode: 'study_guide', label: 'Study guide', hint: 'Key ideas, terms, how they connect, and a self-test.', icon: FileText },
+  { mode: 'mind_map', label: 'Mind map', hint: 'How the ideas connect, branch by branch, with pages.', icon: Network },
 ]
 
 const COMING: { label: string; hint: string; icon: typeof FileText }[] = [
-  { label: 'Mind map', hint: 'A map of how the ideas connect, built from your sources.', icon: Network },
   { label: 'Audio overview', hint: 'A spoken lesson you can listen to.', icon: AudioLines },
 ]
 
 function StudioPanel({ notebook, items, busy, step, onMake, onOpen }: { notebook: Notebook; items: NotebookItem[]; busy: boolean; step: string | null; onMake: (mode: TeachMode, prompt: string) => Promise<boolean>; onOpen: (i: NotebookItem) => void }) {
   const [topic, setTopic] = useState(notebook.title.replace(/^\d+[A-Z]\s+/, ''))
   const [making, setMaking] = useState<TeachMode | null>(null)
-  const saved = items.filter((i) => i.kind === 'explain' || i.kind === 'study_guide' || (i.kind === 'answer' && i.pinned)).reverse()
+  const saved = items.filter((i) => i.kind === 'explain' || i.kind === 'study_guide' || i.kind === 'mind_map' || (i.kind === 'answer' && i.pinned)).reverse()
   const remove = useMutation((r, id: string) => r.deleteNotebookItem(id))
 
   return (
@@ -502,7 +503,7 @@ function NotebookSettings({ notebook, onDeleted }: { notebook: Notebook; onDelet
   )
 }
 
-function Overlay({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+function Overlay({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -510,7 +511,7 @@ function Overlay({ title, onClose, children }: { title: string; onClose: () => v
   }, [onClose])
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-6" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-t-2xl border border-line bg-surface shadow-xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={cn('flex max-h-[90vh] w-full flex-col', wide ? 'max-w-6xl' : 'max-w-3xl', 'rounded-t-2xl border border-line bg-surface shadow-xl sm:rounded-2xl')} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-3">
           <h2 className="font-serif text-lg font-semibold text-ink">{title}</h2>
           <button onClick={onClose} className="text-muted hover:text-ink" aria-label="Close"><X className="size-5" aria-hidden /></button>
@@ -522,11 +523,20 @@ function Overlay({ title, onClose, children }: { title: string; onClose: () => v
 }
 
 function ReaderOverlay({ item, onClose, onCite }: { item: NotebookItem; onClose: () => void; onCite: (c: Citation) => void }) {
+  const nodes = (item.data as { nodes?: MindNode[] } | null)?.nodes
+  const [outline, setOutline] = useState(false)
+  const isMap = item.kind === 'mind_map' && Array.isArray(nodes) && nodes.length > 0
   return (
-    <Overlay title={item.title ?? MODE_LABELS[item.kind as TeachMode] ?? 'Saved answer'} onClose={onClose}>
-      <Markdown text={item.body} citations={item.citations} onCite={onCite} />
+    <Overlay title={item.title ?? MODE_LABELS[item.kind as TeachMode] ?? 'Saved answer'} onClose={onClose} wide={item.kind === 'mind_map'}>
+      {isMap && (
+        <div className="mb-3 flex gap-2 text-sm">
+          <button className={cn('rounded-md px-2 py-1', !outline ? 'bg-primary-soft font-medium text-primary' : 'text-muted')} onClick={() => setOutline(false)}>Map</button>
+          <button className={cn('rounded-md px-2 py-1', outline ? 'bg-primary-soft font-medium text-primary' : 'text-muted')} onClick={() => setOutline(true)}>Outline</button>
+        </div>
+      )}
+      {isMap && !outline ? <MindMap nodes={nodes} citations={item.citations} onCite={onCite} /> : <Markdown text={item.body} citations={item.citations} onCite={onCite} />}
       <div className="mt-3"><NotCovered item={item} /></div>
-      <p className="mt-3 text-xs text-muted">Made from your sources{item.model ? ` by ${item.model}` : ''}. Tap a number to check the page.</p>
+      <p className="mt-3 text-xs text-muted">Made from your sources{item.model ? ` by ${item.model}` : ''}. {isMap && !outline ? 'Tap a box to read its page; tap the round buttons to open or close branches.' : 'Tap a number to check the page.'}</p>
     </Overlay>
   )
 }

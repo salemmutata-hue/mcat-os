@@ -71,7 +71,7 @@ so MCAT OS has its own): [x] subject/subtopic notebooks with sources,
 [x] grounded chat, "Teach me" and study guides with page citations
 (full-text page search, not yet pgvector), [x] notes canvas (typing,
 pictures, Apple Pencil; endless, paged portrait/landscape, blank; PDF import),
-[ ] mind maps, [ ] audio overviews.
+[x] mind maps, [ ] audio overviews.
 Edge Functions holding keys, usage limits and cost dashboard, document
 extraction + chunking + pgvector retrieval with citations, AI tutor (modes,
 Socratic), AI coach and daily reflection, voice input and reasoning review.

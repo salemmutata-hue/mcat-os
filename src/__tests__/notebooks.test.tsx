@@ -12,6 +12,7 @@ import { Markdown } from '@/features/notebooks/Markdown'
 import { NotebookPage } from '@/features/notebooks/NotebookPage'
 import { NotebooksPage } from '@/features/notebooks/NotebooksPage'
 import { askNotebook, cleanCitations, gatherSources, notebookRanges } from '@/features/notebooks/sources'
+import { initialCollapsed, layoutMindMap, wrapLabel } from '@/features/notebooks/mindMapLayout'
 import { missingSubjectNotebooks, NOTEBOOK_SUBJECTS, outlineSubtopics } from '@/features/notebooks/subjects'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
@@ -44,6 +45,21 @@ class FakeRepo extends LocalRepository {
   override async teach(request: TeachRequest): Promise<TeachResult> {
     this.teachRequests.push(request)
     const n = request.sources.find((s) => s.text.includes('Competitive'))?.n ?? 1
+    if (request.mode === 'mind_map') {
+      return {
+        model: 'gemini-3.5-flash-lite',
+        title: 'Enzyme inhibition map',
+        body: `## Inhibition\n- Competitive [${n}]\n  - Km rises [${n}]\n- Noncompetitive`,
+        cited: [n],
+        not_covered: '',
+        nodes: [
+          { id: 0, parent: -1, label: 'Inhibition', sources: [] },
+          { id: 1, parent: 0, label: 'Competitive', sources: [n] },
+          { id: 2, parent: 1, label: 'Km rises', sources: [n] },
+          { id: 3, parent: 0, label: 'Noncompetitive', sources: [] },
+        ],
+      }
+    }
     return {
       model: 'gemini-3.5-flash-lite',
       title: 'Enzyme inhibition',
@@ -205,5 +221,43 @@ describe('notebook pages', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Add 2 from the AAMC outline' }))
     await waitFor(async () => expect((await repo.listNotebooks()).filter((n) => n.parent_id === nb.id)).toHaveLength(2))
+  })
+})
+
+describe('mind maps', () => {
+  const nodes = [
+    { id: 0, parent: -1, label: 'Enzymes', sources: [] },
+    { id: 1, parent: 0, label: 'Inhibition', sources: [1] },
+    { id: 2, parent: 1, label: 'Competitive', sources: [1] },
+    { id: 3, parent: 1, label: 'Noncompetitive', sources: [] },
+    { id: 4, parent: 0, label: 'Kinetics', sources: [] },
+  ]
+
+  it('lays branches out left to right, centring parents on their children', () => {
+    const { placed } = layoutMindMap(nodes, new Set())
+    const at = (id: number) => placed.find((p) => p.node.id === id)!
+    expect(at(2).x).toBeGreaterThan(at(1).x)
+    expect(at(1).y).toBeCloseTo((at(2).y + at(3).y) / 2)
+    expect(layoutMindMap(nodes, new Set([1])).placed.map((p) => p.node.id)).not.toContain(2)
+    expect(initialCollapsed(nodes, 1)).toEqual(new Set([1]))
+    expect(wrapLabel('Structure and function of proteins and their constituent amino acids', 20).length).toBeLessThanOrEqual(3)
+  })
+
+  it('makes a mind map in the studio and opens its branches', async () => {
+    const repo = new FakeRepo()
+    await readBook(repo, 'Kaplan Biochemistry')
+    const nb = await repo.createNotebook({ title: 'Biochemistry', subject: 'biochem', category_codes: ['1A'] })
+    renderAt(repo, `/notebooks/${nb.id}`)
+    fireEvent.change(await screen.findByLabelText('Topic'), { target: { value: 'enzyme inhibitors' } })
+    fireEvent.click(screen.getByRole('button', { name: /Mind map/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Enzyme inhibition map' })
+    expect(within(dialog).getByRole('tree', { name: 'Mind map' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('treeitem', { name: 'Km rises' })).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close Competitive' }))
+    expect(within(dialog).queryByRole('treeitem', { name: 'Km rises' })).toBeNull()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Outline' }))
+    expect(within(dialog).getByText('Km rises')).toBeInTheDocument()
+    const [item] = (await repo.listNotebookItems(nb.id)).filter((i) => i.kind === 'mind_map')
+    expect((item.data as { nodes: unknown[] }).nodes).toHaveLength(4)
   })
 })
