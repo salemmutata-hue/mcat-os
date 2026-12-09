@@ -90,6 +90,20 @@ describe('question file reader', () => {
     expect(q[0].answer).toBeNull()
   })
 
+  it('reads an answer key with explanations at the back of a book (contents page mentions it too)', () => {
+    const pages = [
+      'Contents\nChapter 1 Amino Acids and Proteins\nQuestions 1–42\nAnswer Key',
+      'Chapter 1 Amino Acids and Proteins\n1. A researcher heats a protein. Which bond breaks first?\n(A) Peptide\n(B) Hydrogen\n(C) Disulfide\n(D) Covalent\n2. Which amino acid is achiral?\n(A) Alanine\n(B) Glycine\n(C) Serine\n(D) Valine',
+      'Answer Key\nChapter 1: Amino Acids and Proteins\n1. B Hydrogen bonds are the weakest\ninteractions listed, so they break first.\n2. (B) Glycine has two hydrogens on its alpha carbon.',
+    ]
+    const q = parseQuestions(pages)
+    expect(q.map((x) => x.stem)).toEqual(['A researcher heats a protein. Which bond breaks first?', 'Which amino acid is achiral?'])
+    expect(q.map((x) => x.answer)).toEqual([1, 1])
+    expect(q[0].explanation).toContain('weakest\ninteractions')
+    expect(q[1].explanation).toContain('two hydrogens')
+    expect(q[1].explanation).not.toContain('Hydrogen bonds')
+  })
+
   it('pairs 题目 and 答案 files by name', () => {
     expect(pairKey('UWorld Bio 题目.pdf')).toBe(pairKey('UWorld Bio 答案.pdf'))
     expect(pairKey('Chem Questions')).toBe(pairKey('Chem Answers'))

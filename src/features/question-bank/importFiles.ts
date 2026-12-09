@@ -3,16 +3,34 @@ import { AiLimitError, type Repository } from '@/data/repository'
 import type { BankQuestionSummary, NewBankQuestion, NewPracticeQuestion, PracticeSet, Resource, ResourceSection } from '@/data/types'
 import { MODEL_PRICES } from '@/features/settings/aiCost'
 import { isQuestionFile } from '@/features/practice-sets/generate'
-import { isAnswerFile, mergeAnswers, pairKey, parseAnswers, parseQuestions, type ParsedAnswer, type ParsedQuestion } from './parse'
+import { isAnswerFile, isQuestionsOnlyFile, mergeAnswers, pairKey, parseAnswers, parseQuestions, type ParsedAnswer, type ParsedQuestion } from './parse'
 
-/** A question file, with its separate answers file when there is one (UWorld 题目 + 答案). */
+/** A question file, with its separate answers file when there is one (UWorld 题目 + 答案, (Q) + (Q&A)). */
 export interface FileGroup {
   key: string
   questions: Resource
   answers: Resource | null
+  /** Other copies of the same set (renamed or re-uploaded); skipped so questions aren't doubled. */
+  duplicates: Resource[]
+  /** A questions-only file (题目 / (Q)) with no answers file found for its set. */
+  missingAnswers: boolean
 }
 
-/** Files whose text was read and that look like question banks, answer keys or practice exams, paired by name. */
+const BANK_RANK: Record<Resource['bank_status'], number> = { imported: 4, partial: 3, paired: 2, failed: 1, none: 0 }
+
+/** The copy to keep: already imported first, then the one with more pages, then the oldest. */
+function pickPrimary(files: Resource[]): { primary: Resource; rest: Resource[] } {
+  const sorted = [...files].sort(
+    (a, b) => BANK_RANK[b.bank_status] - BANK_RANK[a.bank_status] || (b.page_count ?? 0) - (a.page_count ?? 0) || a.created_at.localeCompare(b.created_at),
+  )
+  return { primary: sorted[0], rest: sorted.slice(1) }
+}
+
+/**
+ * Files whose text was read and that look like question banks, answer keys or
+ * practice exams, matched by set: 题目/(Q) questions with their 答案/(Q&A)
+ * answers, extra copies of the same set marked as duplicates.
+ */
 export function groupQuestionFiles(resources: Resource[]): FileGroup[] {
   const files = resources.filter((r) => isQuestionFile(r) && (r.text_status === 'read' || r.text_status === 'tagged'))
   const byKey = new Map<string, { q: Resource[]; a: Resource[] }>()
@@ -24,11 +42,19 @@ export function groupQuestionFiles(resources: Resource[]): FileGroup[] {
   }
   const out: FileGroup[] = []
   for (const [key, g] of byKey) {
-    // Pair only when it is one questions file with one answers file; otherwise import each on its own.
-    if (g.q.length === 1 && g.a.length === 1) out.push({ key, questions: g.q[0], answers: g.a[0] })
-    else for (const r of [...g.q, ...g.a]) out.push({ key: `${key}:${r.id}`, questions: r, answers: null })
+    const q = g.q.length ? pickPrimary(g.q) : null
+    const a = g.a.length ? pickPrimary(g.a) : null
+    const duplicates = [...(q?.rest ?? []), ...(a?.rest ?? [])]
+    if (q) out.push({ key, questions: q.primary, answers: a?.primary ?? null, duplicates, missingAnswers: !a && isQuestionsOnlyFile(q.primary.title) })
+    else if (a) out.push({ key, questions: a.primary, answers: null, duplicates, missingAnswers: false })
   }
-  return out.sort((a, b) => a.questions.title.localeCompare(b.questions.title))
+  return out.sort((x, y) => x.questions.title.localeCompare(y.questions.title))
+}
+
+/** The file of a group that holds its imported questions (the answers file when it had the full questions). */
+export function bankHolder(g: FileGroup): Resource {
+  if (g.answers && BANK_RANK[g.answers.bank_status] > BANK_RANK[g.questions.bank_status] && g.answers.bank_status !== 'paired') return g.answers
+  return g.questions
 }
 
 /** Files that look like question files but have no readable text (scanned) or have not been read yet. */
@@ -78,29 +104,48 @@ async function finish(repo: Repository, resource: Resource, rows: NewBankQuestio
   return { resourceId: resource.id, count, answered, status, message }
 }
 
+/** Clears questions saved from duplicate copies, so each set is in the bank once. */
+async function clearDuplicates(repo: Repository, group: FileGroup) {
+  for (const d of group.duplicates) {
+    await repo.saveBankQuestions(d.id, [])
+    await repo.updateResource(d.id, { bank_status: 'none', bank_count: 0, bank_error: null })
+  }
+}
+
 /** Reads one question file (and its answers file) in the browser, with no AI, and saves its questions. */
 export async function importWithReader(group: FileGroup, repo: Repository): Promise<ImportOutcome> {
   const pages = await repo.listPages(group.questions.id)
   let source = group.questions
+  let other: Resource | null = null
   let questions = parseQuestions(pages)
   let paired: Resource | null = null
   if (group.answers) {
     const answerPages = await repo.listPages(group.answers.id)
-    if (questions.length === 0) {
-      // Some exports put the whole question in the answers file.
-      const full = parseQuestions(answerPages)
-      if (full.length) {
-        source = group.answers
-        questions = full
-      }
+    const full = parseQuestions(answerPages)
+    const fullAnswered = full.filter((x) => x.answer != null).length
+    const answered = (xs: ParsedQuestion[]) => xs.filter((x) => x.answer != null).length
+    const merged = mergeAnswers(questions, parseAnswers(answerPages)).merged
+    if (full.length && fullAnswered >= answered(merged)) {
+      // The answers file has the whole questions with their answers (e.g. a (Q&A) export): use it.
+      source = group.answers
+      other = group.questions
+      questions = full
     } else {
-      questions = mergeAnswers(questions, parseAnswers(answerPages)).merged
+      questions = merged
       paired = group.answers
     }
   }
-  const sections = await repo.listSections({ resourceId: source.id })
+  let sections = await repo.listSections({ resourceId: source.id })
+  // Copies of one set share their page layout, so the other file's topic labels fit too.
+  const twin = source === group.questions ? group.answers : group.questions
+  if (sections.length === 0 && twin) sections = await repo.listSections({ resourceId: twin.id })
   const outcome = await finish(repo, source, toRows(questions, sections, 'parser', paired?.id ?? null), paired, 'The reader could not find questions in this file. You can try reading it with Gemini.')
-  if (source !== group.questions) await repo.updateResource(group.questions.id, { bank_status: 'paired', bank_count: 0, bank_error: null })
+  if (paired) await repo.saveBankQuestions(paired.id, [])
+  if (other) {
+    await repo.saveBankQuestions(other.id, [])
+    await repo.updateResource(other.id, { bank_status: 'paired', bank_count: 0, bank_error: null })
+  }
+  await clearDuplicates(repo, group)
   return outcome
 }
 
@@ -208,6 +253,7 @@ export async function importWithAi(group: FileGroup, deps: AiDeps, onStep: (text
   }
   const sections = await repo.listSections({ resourceId: group.questions.id })
   const outcome = await finish(repo, group.questions, toRows(merged, sections, 'ai', paired?.id ?? null), paired, 'Gemini found no multiple-choice questions in this file.')
+  await clearDuplicates(repo, group)
   if (stopped) {
     await repo.updateResource(group.questions.id, { bank_status: 'partial', bank_error: `${stopped} Run it again to read the rest.` })
     return { ...outcome, status: 'partial', message: stopped }
