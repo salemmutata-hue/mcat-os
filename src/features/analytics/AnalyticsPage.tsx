@@ -1,10 +1,13 @@
-import { BarChart3, CalendarPlus, Gauge, Snail, Target, Zap, type LucideIcon } from 'lucide-react'
+import { BarChart3, CalendarPlus, Gauge, Lightbulb, Snail, Target, Zap, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Select, Spinner, Stat } from '@/components/ui'
 import { labelOf, TASK_TYPES } from '@/data/catalog'
 import { useData, useRepoQuery } from '@/data/DataProvider'
-import type { Exam, PracticeQuestion, Resource, ResourceSection, Topic } from '@/data/types'
+import type { Exam, Flashcard, FlashcardReview, PracticeQuestion, Resource, ResourceSection, StudyTask, Topic } from '@/data/types'
+import { dueReviews } from '@/features/flashcards/decks'
+import { learnedCodes } from '@/features/planner/schedule'
+import { diagnose, type Diagnosis } from './diagnose'
 import { matchesFilter, reviewItems } from '@/features/review/review'
 import { cn } from '@/lib/cn'
 import { parseDateKey, todayKey } from '@/lib/dates'
@@ -24,6 +27,9 @@ interface Data {
   sections: ResourceSection[]
   resources: Resource[]
   topics: Topic[]
+  tasks: StudyTask[]
+  cards: Flashcard[]
+  reviews: FlashcardReview[]
 }
 
 const examDate = (e: Exam) => new Date(e.completed_at ?? e.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
@@ -32,8 +38,12 @@ const examDate = (e: Exam) => new Date(e.completed_at ?? e.created_at).toLocaleD
 export function AnalyticsPage() {
   const [params, setParams] = useSearchParams()
   const q = useRepoQuery('analytics', async (r): Promise<Data> => {
-    const [answered, exams, sections, resources, topics] = await Promise.all([r.listAnsweredPracticeQuestions(), r.listExams(), r.listSections(), r.listResources(), r.listTopics()])
-    return { answered, exams, sections, resources, topics }
+    const since = new Date(Date.now() - 31 * 86400000).toISOString()
+    const [answered, exams, sections, resources, topics, tasks, cards, reviews] = await Promise.all([
+      r.listAnsweredPracticeQuestions(), r.listExams(), r.listSections(), r.listResources(), r.listTopics(),
+      r.listTasks(), r.listFlashcards().catch(() => []), r.listFlashcardReviews(since).catch(() => []),
+    ])
+    return { answered, exams, sections, resources, topics, tasks, cards, reviews }
   })
   if (q.loading && !q.data) return <Spinner label="Loading your answers" />
   if (q.error) return <Alert tone="error">{q.error.message}</Alert>
@@ -84,6 +94,10 @@ function Analysis({ data, exam }: { data: Data; exam: Exam | null }) {
         <Stat label="Right, but guessed" value={a.luckyRight} sub="Review these too" />
       </div>
 
+      <Stuck
+        findings={diagnose({ analysis: a, learned: learnedCodes(data.topics), missedNow, tasks: data.tasks, reviews: data.reviews, dueCards: dueReviews(data.cards).length, today: todayKey() })}
+      />
+
       <Card>
         <CardHeader title="How you miss" description="Confidence and time on each wrong answer." />
         <CardBody className="grid gap-3 pt-0 sm:grid-cols-2">
@@ -114,6 +128,38 @@ function Analysis({ data, exam }: { data: Data; exam: Exam | null }) {
 
       <Planner data={data} areas={a.areas} fewAreas={a.fewAreas} missedNow={missedNow} scope={scope} />
     </div>
+  )
+}
+
+const WEIGHT_TINT: Record<Diagnosis['weight'], string> = { high: 'bg-tint-1-soft', medium: 'bg-tint-2-soft', low: 'bg-tint-5-soft' }
+
+/** "Why am I stuck?": rule-based findings with the numbers behind each. */
+function Stuck({ findings }: { findings: Diagnosis[] }) {
+  return (
+    <Card>
+      <CardHeader title="Why am I stuck?" icon={<Lightbulb className="size-4" />} description="Simple rules over your answers, planner and flashcards. Each finding shows the numbers it is based on." />
+      <CardBody className="pt-0">
+        {findings.length === 0 ? (
+          <p className="text-sm text-muted">Nothing stands out yet. Findings appear once there is enough data behind them (for example 5+ answers in an area, or 10+ passage and stand-alone answers).</p>
+        ) : (
+          <ul className="grid gap-3 md:grid-cols-2">
+            {findings.map((f) => (
+              <li key={f.id} className="flex gap-3 rounded-xl border border-line p-3">
+                <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-xl text-xl', WEIGHT_TINT[f.weight])} aria-hidden>{f.emoji}</span>
+                <div className="min-w-0 space-y-1">
+                  <p className="text-sm font-semibold text-ink">
+                    {f.title} {f.weight === 'high' && <Badge tone="danger">Biggest effect</Badge>}
+                  </p>
+                  <p className="text-xs font-medium text-muted">{f.evidence}</p>
+                  <p className="text-sm text-ink">{f.advice}</p>
+                  {f.action && <Link to={f.action.to} className="inline-block text-sm font-medium text-primary hover:underline">{f.action.label} →</Link>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardBody>
+    </Card>
   )
 }
 

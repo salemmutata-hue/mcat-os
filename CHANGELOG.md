@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Performance Analytics "Why am I stuck?": simple rules over your answers,
+  planner and flashcards (weak areas not reviewed yet, reviewed but still
+  missed, sure-but-wrong, passages vs stand-alone, data questions, rushing,
+  slow misses, misses not redone, card retention and backlog, unfinished
+  plan, missing confidence ratings). Each finding shows the counts behind
+  it and a next step, and only appears with enough data.
 - Study Planner "Catch up": when tasks from earlier days are unfinished,
   either fit them (in order) into the first days that still have room under
   a daily limit, or push the whole plan back by the study days missed so
