@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- AI-written flashcards: on Flashcards, pick an AAMC area and part of a read
+  chapter (up to 15 pages), and the AI writes up to 25 cards from those
+  pages only, each answer ending with the book and page. Review them, leave
+  any out, and save to a deck. Question files are never used. Needs the
+  updated `ai` function (new `generate_cards` action).
 - Flashcards with spaced repetition (FSRS, the scheduler Anki uses): decks,
   typed cards linked to a topic, a flip card to study with Again / Hard /
   Good / Easy (each showing when the card comes back), keyboard keys and

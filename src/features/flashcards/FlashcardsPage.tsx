@@ -12,6 +12,7 @@ import { parseAnkiText, toAnkiText, type AnkiParse } from './anki'
 import { cardFromQuestion, questionsWithoutCards } from './fromMistakes'
 import { dueQueue, newLeftToday, startOfDay } from './schedule'
 import { StudySession } from './StudySession'
+import { AiCards } from './AiCards'
 
 const TINTS = ['bg-tint-1', 'bg-tint-2', 'bg-tint-3', 'bg-tint-4', 'bg-tint-5', 'bg-tint-6']
 const ALL = '__all__'
@@ -61,6 +62,7 @@ export function FlashcardsPage() {
           <Browse cards={cards} topics={topics} />
         </div>
         <div className="space-y-4 lg:col-span-2">
+          <AiCards cards={cards} topic={topic} />
           <AddCard cards={cards} topics={topics} topic={topic} />
           <FromMistakes cards={cards} missed={missed} />
           <AnkiCard cards={cards} />
@@ -84,7 +86,7 @@ function Decks({ cards, newLeft, topic, onStudy }: { cards: Flashcard[]; newLeft
       <CardBody className="space-y-3 pt-0">
         {cards.length === 0 ? (
           <EmptyState icon={<Layers className="size-6" />} title="No flashcards yet">
-            Type a card on the right, turn missed questions into cards, or import an Anki text file.
+            Have AI write cards from a chapter you've read, type your own, turn missed questions into cards, or import an Anki text file.
           </EmptyState>
         ) : (
           <>

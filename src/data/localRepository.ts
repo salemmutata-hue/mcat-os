@@ -531,6 +531,10 @@ export class LocalRepository implements Repository {
     return row
   }
 
+  async generateCards(_request: Parameters<Repository['generateCards']>[0]): Promise<Awaited<ReturnType<Repository['generateCards']>>> {
+    throw new RepositoryError('Writing cards with AI needs the synced version of MCAT OS (signed in with Supabase).')
+  }
+
   async generateQuestions(_request: Parameters<Repository['generateQuestions']>[0]): Promise<Awaited<ReturnType<Repository['generateQuestions']>>> {
     throw new RepositoryError('Writing questions with AI needs the synced version of MCAT OS (signed in with Supabase).')
   }
