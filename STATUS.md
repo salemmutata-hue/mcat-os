@@ -44,7 +44,10 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
   audio lessons (read aloud by the device's voices) built. iPad feedback round 1:
   strict Pencil-only mode, partial eraser, note ↔ topic/book links,
   handwritten notes in Personal notes and topic pages (migration 001300).
-- Tests: 141 Vitest tests (logic + UI flows) and database RLS tests pass.
+  Visual round: colourful study guides (flip-cards, tap-to-reveal self-test),
+  colourful clickable mind maps, Games (match/order/sort; migration 001400),
+  optional expressive Gemini voices for audio lessons (`speak` action).
+- Tests: 153 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).

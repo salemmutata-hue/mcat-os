@@ -78,3 +78,18 @@ export function initialCollapsed(nodes: MindNode[], depth = 2): Set<number> {
   for (const n of nodes) if ((level.get(n.id) ?? 0) >= depth && nodes.some((c) => c.parent === n.id && c.id !== n.id)) out.add(n.id)
   return out
 }
+
+/** For each node, the index of the main branch (child of the root) it sits under; -1 for the root. */
+export function branchIndex(nodes: MindNode[]): Map<number, number> {
+  const out = new Map<number, number>()
+  const root = nodes[0]
+  if (!root) return out
+  out.set(root.id, -1)
+  const firsts = nodes.filter((n) => n.parent === root.id && n.id !== root.id)
+  const walk = (id: number, b: number) => {
+    out.set(id, b)
+    for (const n of nodes) if (n.parent === id && !out.has(n.id)) walk(n.id, b)
+  }
+  firsts.forEach((n, i) => walk(n.id, i))
+  return out
+}

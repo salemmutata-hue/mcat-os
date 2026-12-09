@@ -749,6 +749,14 @@ export class LocalRepository implements Repository {
     return { providers: { gemini: false, openai: false }, models: { gemini: null, openai: null } }
   }
 
+  async speakLines(_lines: Parameters<Repository['speakLines']>[0]): Promise<Awaited<ReturnType<Repository['speakLines']>>> {
+    throw new RepositoryError('Expressive voices need the synced version of MCAT OS (signed in with Supabase).')
+  }
+
+  async saveLessonAudio(_notebookId: string, _itemId: string, _wav: Blob): Promise<string> {
+    throw new RepositoryError('Recordings need the synced version of MCAT OS (signed in with Supabase).')
+  }
+
   async teach(_request: Parameters<Repository['teach']>[0]): Promise<Awaited<ReturnType<Repository['teach']>>> {
     throw new RepositoryError('Teaching from your sources needs the synced version of MCAT OS (signed in with Supabase).')
   }

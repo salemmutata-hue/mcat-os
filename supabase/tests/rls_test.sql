@@ -192,6 +192,8 @@ do $$ begin
     raise exception 'expected kind check';
   exception when check_violation then null;
   end;
+  insert into public.notebook_items (notebook_id, kind, body) select id, 'activity', 'games' from public.notebooks limit 1;
+  delete from public.notebook_items where kind = 'activity';
 end $$;
 
 do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;

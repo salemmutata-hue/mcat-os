@@ -409,7 +409,7 @@ export interface NotebookSource {
 
 export type NewNotebookSource = Pick<NotebookSource, 'notebook_id' | 'resource_id'> & Partial<Pick<NotebookSource, 'start_page' | 'end_page'>>
 
-export type NotebookItemKind = 'question' | 'answer' | 'explain' | 'study_guide' | 'mind_map' | 'audio_script'
+export type NotebookItemKind = 'question' | 'answer' | 'explain' | 'study_guide' | 'mind_map' | 'audio_script' | 'activity'
 
 /** One [n] marker in an answer: the resource page it points to. */
 export interface Citation {
@@ -436,7 +436,48 @@ export interface NotebookItem {
 
 export type NewNotebookItem = Pick<NotebookItem, 'notebook_id' | 'kind' | 'body'> & Partial<Pick<NotebookItem, 'title' | 'citations' | 'data' | 'model' | 'pinned'>>
 
-export type TeachMode = 'chat' | 'explain' | 'study_guide' | 'mind_map' | 'audio_script'
+export type TeachMode = 'chat' | 'explain' | 'study_guide' | 'mind_map' | 'audio_script' | 'activity'
+
+/** A self-check question; the answer stays hidden until the student taps. `sources` are [n] numbers. */
+export interface QuizItem {
+  question: string
+  answer: string
+  explanation: string
+  sources: number[]
+}
+
+/** A structured, visual study guide. */
+export interface StudyGuide {
+  ideas: { emoji: string; heading: string; text: string; sources: number[] }[]
+  terms: { term: string; definition: string; sources: number[] }[]
+  processes: { name: string; steps: string[]; sources: number[] }[]
+  quiz: QuizItem[]
+}
+
+/** A recorded (expressive-voice) version of an audio lesson, stored privately. */
+export interface LessonAudio {
+  /** `storage:<path>` of a 16-bit mono WAV. */
+  ref: string
+  seconds: number
+  /** Start time (seconds) of each line, estimated from text length within each recorded part. */
+  marks: number[]
+  model: string
+}
+
+/** One recorded part of an audio lesson (raw 16-bit PCM, base64). */
+export interface SpokenAudio {
+  model: string
+  audio: string
+  sample_rate: number
+  seconds: number
+}
+
+/** Practice games made from the sources: match pairs, put steps in order, sort into groups. */
+export interface Activity {
+  match: { left: string; right: string; sources: number[] }[]
+  order: { name: string; steps: string[]; sources: number[] } | null
+  sort: { name: string; items: string[]; sources: number[] }[]
+}
 
 /** One turn of an audio lesson: host A (Sam) explains, host B (Riley) asks. */
 export interface AudioLine {
@@ -451,6 +492,8 @@ export interface MindNode {
   parent: number
   label: string
   sources: number[]
+  /** One sentence explaining the node, from the sources (newer maps only). */
+  note?: string
 }
 
 /** One page of the user's own material sent to the AI, numbered [n]. */
@@ -484,6 +527,12 @@ export interface TeachResult {
   nodes?: MindNode[]
   /** Audio lessons only. */
   lines?: AudioLine[]
+  /** Study guides only. */
+  guide?: StudyGuide
+  /** Games only. */
+  activity?: Activity
+  /** Teach me: self-check questions. */
+  quiz?: QuizItem[]
 }
 
 /** Pages start..end of one resource. */

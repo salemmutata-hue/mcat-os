@@ -5,6 +5,19 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Visual, interactive study material (Salem is a visual learner):
+  - Study guides are colourful: emoji idea cards, flip-cards for key terms,
+    numbered process steps, and a self-test whose answers stay hidden until
+    you tap "Show answer" (with an explanation and a "did you get it?" tally).
+  - "Teach me" ends with the same tap-to-reveal self-check.
+  - Mind maps get a colour per branch. Tap any box to see a short explanation
+    and its pages, and to open its branch.
+  - New Studio "Games": match terms to meanings, put a process in order, and
+    sort items into groups (tap, or drag on a computer). Needs migration 001400.
+  - Audio lessons: "Make it expressive" records the lesson once with lively
+    Gemini voices (two hosts, about 9¢ for 7 minutes), saved privately so
+    replays are free. Device voices stay free.
+  - New colour tokens `tint-1`…`tint-6` for categorical colour.
 - Handwritten notes outside notebooks: Personal notes and each topic page
   have their own handwritten notes (same Apple Pencil canvas, PDF import).
 - Note links: a note (handwritten or typed) can be general or for a topic,

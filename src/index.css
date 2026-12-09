@@ -56,6 +56,20 @@
   --color-danger: var(--app-danger);
   --color-danger-soft: var(--app-danger-soft);
 
+  /* Six study tints for colourful, categorical material (mind-map branches, cards, games). */
+  --color-tint-1: var(--app-tint-1);
+  --color-tint-1-soft: var(--app-tint-1-soft);
+  --color-tint-2: var(--app-tint-2);
+  --color-tint-2-soft: var(--app-tint-2-soft);
+  --color-tint-3: var(--app-tint-3);
+  --color-tint-3-soft: var(--app-tint-3-soft);
+  --color-tint-4: var(--app-tint-4);
+  --color-tint-4-soft: var(--app-tint-4-soft);
+  --color-tint-5: var(--app-tint-5);
+  --color-tint-5-soft: var(--app-tint-5-soft);
+  --color-tint-6: var(--app-tint-6);
+  --color-tint-6-soft: var(--app-tint-6-soft);
+
   --radius-card: 0.875rem;
 }
 
@@ -77,6 +91,18 @@
   --app-paper: #fffdf8;
   --app-paper-line: #d9e2ec;
   --app-desk: #ece7da;
+  --app-tint-1: #2563eb;
+  --app-tint-1-soft: #e8f0ff;
+  --app-tint-2: #7c3aed;
+  --app-tint-2-soft: #f1eaff;
+  --app-tint-3: #db2777;
+  --app-tint-3-soft: #fde8f2;
+  --app-tint-4: #c2410c;
+  --app-tint-4-soft: #fff0e5;
+  --app-tint-5: #0f766e;
+  --app-tint-5-soft: #e3f6f3;
+  --app-tint-6: #a16207;
+  --app-tint-6-soft: #fdf5d8;
   color-scheme: light;
 }
 
@@ -97,6 +123,18 @@
   --app-paper: #fbf8f1;
   --app-paper-line: #cfd8e3;
   --app-desk: #0b110e;
+  --app-tint-1: #8ab4ff;
+  --app-tint-1-soft: #16233d;
+  --app-tint-2: #c4a5ff;
+  --app-tint-2-soft: #241a3a;
+  --app-tint-3: #f9a8d4;
+  --app-tint-3-soft: #3a1a2a;
+  --app-tint-4: #fdba74;
+  --app-tint-4-soft: #3a2416;
+  --app-tint-5: #5eead4;
+  --app-tint-5-soft: #11302c;
+  --app-tint-6: #fcd34d;
+  --app-tint-6-soft: #352b10;
   color-scheme: dark;
 }
 

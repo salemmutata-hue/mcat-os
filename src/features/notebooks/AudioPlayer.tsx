@@ -1,7 +1,10 @@
-import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
+import { Pause, Play, SkipBack, SkipForward, Sparkles, Volume2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, Button, Select } from '@/components/ui'
-import type { AudioLine, Citation } from '@/data/types'
+import { Alert, Button, Select, Spinner } from '@/components/ui'
+import { useData, useRepoQuery } from '@/data/DataProvider'
+import type { AudioLine, Citation, LessonAudio, NotebookItem } from '@/data/types'
+import { estimateRecording, recordLesson } from './lessonAudio'
+import { SourceChips } from './SourceChips'
 import { cn } from '@/lib/cn'
 
 export const HOST_NAMES: Record<AudioLine['speaker'], string> = { A: 'Sam', B: 'Riley' }
@@ -33,7 +36,6 @@ export function AudioPlayer({ lines, citations, onCite }: { lines: AudioLine[]; 
   const [rate, setRate] = useState(1)
   // Each speak() gets a token, so the end event of a cancelled line doesn't advance playback.
   const token = useRef(0)
-  const listRef = useRef<HTMLOListElement>(null)
 
   useEffect(() => {
     if (!supported) return
@@ -87,11 +89,6 @@ export function AudioPlayer({ lines, citations, onCite }: { lines: AudioLine[]; 
     setPlaying(false)
   }
 
-  useEffect(() => {
-    listRef.current?.querySelector<HTMLElement>(`[data-line="${index}"]`)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
-  }, [index])
-
-  const byN = new Map(citations.map((c) => [c.n, c]))
 
   return (
     <div className="space-y-3">
@@ -126,37 +123,159 @@ export function AudioPlayer({ lines, citations, onCite }: { lines: AudioLine[]; 
           </label>
         </div>
       )}
-      <ol ref={listRef} className="space-y-1.5">
-        {lines.map((line, i) => (
-          <li key={i} data-line={i}>
+      <LineList lines={lines} index={index} active={playing || index > 0} onJump={supported ? speak : undefined} citations={citations} onCite={onCite} />
+    </div>
+  )
+}
+
+/** The lesson's lines, two hosts as chat bubbles; the current line is highlighted and kept in view. */
+function LineList({ lines, index, active, onJump, citations, onCite }: { lines: AudioLine[]; index: number; active: boolean; onJump?: (i: number) => void; citations: Citation[]; onCite: (c: Citation) => void }) {
+  const listRef = useRef<HTMLOListElement>(null)
+  useEffect(() => {
+    if (active) listRef.current?.querySelector<HTMLElement>(`[data-line="${index}"]`)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+  }, [index, active])
+  return (
+    <ol ref={listRef} className="space-y-1.5">
+      {lines.map((line, i) => {
+        const current = active && i === index
+        return (
+          <li key={i} data-line={i} className={cn('flex', line.speaker === 'B' ? 'justify-end' : 'justify-start')}>
             <div
               className={cn(
-                'rounded-lg px-2 py-1.5 text-sm',
-                i === index && (playing || index > 0) ? 'bg-primary-soft' : '',
-                line.speaker === 'B' ? 'ml-6' : 'mr-6',
+                'max-w-[85%] rounded-2xl px-3 py-2 text-sm transition-shadow',
+                line.speaker === 'A' ? 'rounded-bl-sm bg-tint-1-soft' : 'rounded-br-sm bg-tint-3-soft',
+                current && 'ring-2 ring-primary',
               )}
-              aria-current={i === index && playing ? 'true' : undefined}
+              aria-current={current ? 'true' : undefined}
             >
-              <button className="w-full text-left" onClick={() => (supported ? speak(i) : undefined)} disabled={!supported}>
-                <span className={cn('mr-1 font-semibold', line.speaker === 'A' ? 'text-primary' : 'text-accent')}>{HOST_NAMES[line.speaker]}:</span>
+              <button className="w-full text-left" onClick={() => onJump?.(i)} disabled={!onJump}>
+                <span className={cn('mr-1 font-semibold', line.speaker === 'A' ? 'text-tint-1' : 'text-tint-3')}>{HOST_NAMES[line.speaker]}:</span>
                 <span className="text-ink">{line.text}</span>
               </button>
-              {line.sources.length > 0 && (
-                <span className="mt-0.5 flex flex-wrap gap-1">
-                  {line.sources.map((n) => {
-                    const c = byN.get(n)
-                    return c ? (
-                      <button key={n} onClick={() => onCite(c)} className="rounded bg-surface px-1 text-xs text-muted hover:text-primary" aria-label={`Source ${n}, page ${c.page}`}>
-                        p. {c.page}
-                      </button>
-                    ) : null
-                  })}
-                </span>
-              )}
+              <SourceChips className="mt-0.5" sources={line.sources} citations={citations} onCite={onCite} />
             </div>
           </li>
-        ))}
-      </ol>
+        )
+      })}
+    </ol>
+  )
+}
+
+const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+
+/** Plays a saved expressive-voice recording, highlighting the line being spoken. */
+function RecordedPlayer({ audio, lines, citations, onCite }: { audio: LessonAudio; lines: AudioLine[]; citations: Citation[]; onCite: (c: Citation) => void }) {
+  const url = useRepoQuery(`lesson-audio:${audio.ref}`, async (r) => (await r.canvasImageUrls([audio.ref])).get(audio.ref) ?? null)
+  const el = useRef<HTMLAudioElement>(null)
+  const [playing, setPlaying] = useState(false)
+  const [time, setTime] = useState(0)
+  const [rate, setRate] = useState(1)
+  const index = Math.max(0, audio.marks.reduce((found, m, i) => (m <= time + 0.05 ? i : found), 0))
+  const seek = (i: number) => {
+    const a = el.current
+    if (!a) return
+    a.currentTime = audio.marks[Math.max(0, Math.min(lines.length - 1, i))] ?? 0
+    setTime(a.currentTime)
+    void a.play().catch(() => setPlaying(false))
+  }
+  if (url.error) return <Alert tone="error">{url.error.message}</Alert>
+  if (!url.data) return <Spinner label="Loading the recording" />
+  return (
+    <div className="space-y-3">
+      <audio
+        ref={el}
+        src={url.data}
+        preload="metadata"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
+        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => { e.currentTarget.playbackRate = rate }}
+      />
+      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface-2 p-2">
+        <Button size="sm" variant="ghost" aria-label="Previous line" disabled={index === 0} onClick={() => seek(index - 1)}><SkipBack className="size-4" aria-hidden /></Button>
+        {playing ? (
+          <Button size="sm" onClick={() => el.current?.pause()}><Pause className="size-4" aria-hidden /> Pause</Button>
+        ) : (
+          <Button size="sm" onClick={() => void el.current?.play().catch(() => setPlaying(false))}><Play className="size-4" aria-hidden /> {time > 0 ? 'Resume' : 'Play'}</Button>
+        )}
+        <Button size="sm" variant="ghost" aria-label="Next line" disabled={index >= lines.length - 1} onClick={() => seek(index + 1)}><SkipForward className="size-4" aria-hidden /></Button>
+        <span className="text-xs text-muted">{fmt(time)} / {fmt(audio.seconds)}</span>
+        <label className="ml-auto flex items-center gap-1 text-xs text-muted">
+          Speed
+          <Select aria-label="Speed" className="h-8 w-20" value={String(rate)} onChange={(e) => { const r = Number(e.target.value); setRate(r); if (el.current) el.current.playbackRate = r }}>
+            {RATES.map((r) => <option key={r} value={r}>{r}×</option>)}
+          </Select>
+        </label>
+      </div>
+      <LineList lines={lines} index={index} active={playing || time > 0} onJump={seek} citations={citations} onCite={onCite} />
+    </div>
+  )
+}
+
+/**
+ * An audio lesson: free device voices by default; "Make it expressive" records it
+ * once with lively AI voices (a few cents, from the Gemini balance), saved for free replays.
+ */
+export function AudioLesson({ item, citations, onCite, sleep }: { item: NotebookItem; citations: Citation[]; onCite: (c: Citation) => void; sleep?: (ms: number) => Promise<void> }) {
+  const { repo, invalidate } = useData()
+  const [current, setCurrent] = useState(item)
+  const data = (current.data ?? {}) as { lines?: AudioLine[]; audio?: LessonAudio }
+  const lines = data.lines ?? []
+  const [mode, setMode] = useState<'expressive' | 'device'>(data.audio ? 'expressive' : 'device')
+  const [step, setStep] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [confirm, setConfirm] = useState(false)
+  const est = estimateRecording(lines)
+
+  async function record() {
+    setError(null)
+    setConfirm(false)
+    setStep('Starting…')
+    try {
+      const saved = await recordLesson(repo, current, lines, setStep, sleep)
+      setCurrent(saved)
+      setMode('expressive')
+      invalidate()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setStep(null)
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      {data.audio ? (
+        <div className="flex rounded-lg border border-line p-0.5 text-sm" role="group" aria-label="Voices">
+          {(['expressive', 'device'] as const).map((m) => (
+            <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)} className={cn('flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5', mode === m ? 'bg-primary text-primary-ink' : 'text-ink hover:bg-surface-2')}>
+              {m === 'expressive' ? <><Sparkles className="size-4" aria-hidden /> Expressive voices</> : <><Volume2 className="size-4" aria-hidden /> Device voices</>}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-xl border border-dashed border-primary/40 bg-primary-soft p-3 text-sm">
+          <p className="flex items-center gap-1.5 font-medium text-ink"><Sparkles className="size-4 text-accent" aria-hidden /> Make it expressive</p>
+          <p className="mt-1 text-muted">Record this lesson once with lively AI voices that have personality (Google Gemini). About {est.cents}¢ for this ~{est.minutes}-minute lesson, from your Gemini balance. It's saved, so replays are free.</p>
+          {step ? (
+            <p className="mt-2 flex items-center gap-2 text-muted"><Spinner /> {step}</p>
+          ) : confirm ? (
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button size="sm" onClick={record}>Record for about {est.cents}¢</Button>
+              <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>Not now</Button>
+            </div>
+          ) : (
+            <Button size="sm" className="mt-2" onClick={() => setConfirm(true)}><Sparkles className="size-4" aria-hidden /> Make it expressive</Button>
+          )}
+        </div>
+      )}
+      {error && <Alert tone="error">{error}</Alert>}
+      {mode === 'expressive' && data.audio ? (
+        <RecordedPlayer audio={data.audio} lines={lines} citations={citations} onCite={onCite} />
+      ) : (
+        <AudioPlayer lines={lines} citations={citations} onCite={onCite} />
+      )}
     </div>
   )
 }
