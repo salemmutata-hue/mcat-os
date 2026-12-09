@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Study Planner "Catch up": when tasks from earlier days are unfinished,
+  either fit them (in order) into the first days that still have room under
+  a daily limit, or push the whole plan back by the study days missed so
+  order and spacing stay the same. Rest days are kept free; missed
+  flashcard/CARS blocks can be skipped. Every move is previewed first.
 - Content review schedule (Study Planner → Build a review schedule): spreads
   the AAMC content areas over the days you choose (start, days, hours a day,
   reading pace, rest days, mixed or one section at a time, preferred
