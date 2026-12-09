@@ -52,7 +52,7 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: ListChecks,
         status: 'ready',
         summary: 'Plan study tasks with subject, topic, priority and time estimates.',
-        upcoming: ['Monthly view', 'Google Calendar'],
+        upcoming: ['Google Calendar'],
       },
       {
         path: '/study-log',

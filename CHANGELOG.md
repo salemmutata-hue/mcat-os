@@ -5,6 +5,9 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Study Planner month view: whole weeks with done/total, planned time and
+  coloured dots per task type for each day; missed days in red, finished
+  days in green; tap a day to open it.
 - CARS Trainer (/cars): start 1–9 passages from your own CARS question
   files (whole passages kept together, new ones first) or AI-written
   original passages (labelled), then tutor mode or timed. Tracks passages

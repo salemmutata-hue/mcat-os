@@ -96,3 +96,35 @@ describe('Planner catch up', () => {
     })
   })
 })
+
+describe('month view', () => {
+  it('lays out whole weeks, Monday first, and moves by month', async () => {
+    const { monthGrid, shiftMonth } = await import('@/features/planner/month')
+    const g = monthGrid('2026-12-15')
+    expect(g[0]).toBe('2026-11-30')
+    expect(g.at(-1)).toBe('2027-01-03')
+    expect(g.length % 7).toBe(0)
+    expect(shiftMonth('2027-01-31', 1)).toBe('2027-02-28')
+    expect(shiftMonth('2026-12-15', -1)).toBe('2026-11-15')
+  })
+
+  it('shows a month and opens a day', async () => {
+    const repo = new LocalRepository()
+    await repo.createTask({ title: 'Read 1A', scheduled_date: todayKey(), task_type: 'content_review' })
+    render(
+      <ThemeProvider>
+        <AuthProvider>
+          <DataProvider repository={repo}>
+            <MemoryRouter>
+              <PlannerPage />
+            </MemoryRouter>
+          </DataProvider>
+        </AuthProvider>
+      </ThemeProvider>,
+    )
+    fireEvent.click(await screen.findByRole('tab', { name: 'month' }))
+    const cell = await screen.findByRole('button', { name: /: 0 of 1 done$/ })
+    fireEvent.click(cell)
+    expect(await screen.findByText('Read 1A')).toBeInTheDocument()
+  })
+})

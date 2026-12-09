@@ -11,7 +11,7 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
   question totals/accuracy (from logged sessions), upcoming tasks, recent
   activity; widgets can be hidden and reordered. Modules not built yet show
   honest placeholders.
-- Study Planner: day and week views, add/edit/complete/delete tasks, topic links,
+- Study Planner: day, week and month views, add/edit/complete/delete tasks, topic links,
   overdue handling, minutes logged per task. Content review schedule builder
   (/planner/review-schedule) from the AAMC outline and your tagged books.
   "Catch up" reschedules missed tasks (fit into free time or push the plan back).
