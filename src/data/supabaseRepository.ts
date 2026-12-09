@@ -517,6 +517,10 @@ export class SupabaseRepository implements Repository {
     return data as PracticeQuestion
   }
 
+  async generateCars(request: Parameters<Repository['generateCars']>[0]) {
+    return (await this.invokeAi({ action: 'generate_cars', ...request })) as GenerateResult
+  }
+
   async generateCards(request: Parameters<Repository['generateCards']>[0]) {
     return (await this.invokeAi({ action: 'generate_cards', ...request })) as CardResult
   }

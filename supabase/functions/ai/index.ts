@@ -117,6 +117,57 @@ Source: ${title}
 ${body}`
 }
 
+const CARS_CODES = ['CARS-1', 'CARS-2', 'CARS-3']
+const CARS_SKILL_TEXT = 'CARS-1: Foundations of Comprehension (main idea, meaning of words and claims in context); CARS-2: Reasoning Within the Text (how parts of the argument relate, what supports a claim); CARS-3: Reasoning Beyond the Text (applying or extrapolating the ideas to new situations, how new information would affect the argument)'
+
+/** Prompt for one original CARS passage with questions (no sources: CARS tests reading, not content). */
+export function carsPrompt(theme: string) {
+  return `You write ORIGINAL practice material in the style of the AAMC MCAT Critical Analysis and Reasoning Skills (CARS) section for one student.
+
+Write one passage of 500-600 words on this humanities or social science theme: ${theme}.
+- Write it like CARS passages: an author with a point of view and an argument (not a neutral encyclopedia summary), some nuance or a counter-position, moderately complex prose, no headings or bullet points.
+- It must be your own writing. Do not copy or closely paraphrase any published text, and do not attribute invented quotations to real people.
+
+Then write 6 questions about the passage:
+- Each has exactly 4 answer choices, one clearly best supported by the passage, with plausible distractors. Do not label choices with letters.
+- Tag each with one skill code: ${CARS_SKILL_TEXT}. Use about 2 of each.
+- Answering must need only the passage, not outside knowledge.
+- The explanation says why the correct answer is best and why each other choice is wrong, pointing to the relevant part of the passage, in 2-6 sentences.`
+}
+
+export const CARS_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    passage_title: { type: 'STRING' },
+    passage: { type: 'STRING' },
+    questions: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: { stem: { type: 'STRING' }, options: { type: 'ARRAY', items: { type: 'STRING' } }, answer: { type: 'INTEGER' }, explanation: { type: 'STRING' }, code: { type: 'STRING' } },
+        required: ['stem', 'options', 'answer', 'explanation', 'code'],
+      },
+    },
+  },
+  required: ['passage_title', 'passage', 'questions'],
+}
+
+/** Keeps only well-formed CARS questions; all share the passage. */
+export function cleanCars(parsed: unknown) {
+  const g = (parsed ?? {}) as { passage_title?: unknown; passage?: unknown; questions?: Record<string, unknown>[] }
+  const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+  const passage = str(g.passage, 20000)
+  if (passage.split(/\s+/).length < 250) return []
+  const title = str(g.passage_title, 300) || null
+  return (Array.isArray(g.questions) ? g.questions : [])
+    .map((q) => {
+      const options = Array.isArray(q.options) ? q.options.map((o) => str(o, 1000)) : []
+      const code = typeof q.code === 'string' && CARS_CODES.includes(q.code) ? q.code : 'CARS-2'
+      return { question_type: 'passage', passage_title: title, passage, stem: str(q.stem, 5000), options, answer: Number(q.answer), explanation: str(q.explanation, 10000), skill: null, category_codes: [code], cited_pages: [] as number[] }
+    })
+    .filter((q) => q.stem && q.explanation && q.options.length === 4 && q.options.every(Boolean) && new Set(q.options).size === 4 && Number.isInteger(q.answer) && q.answer >= 0 && q.answer <= 3)
+}
+
 /** Flashcards per request: enough to cover a chapter part, small enough for one reply. */
 const MAX_CARDS = 25
 
@@ -1043,6 +1094,10 @@ Deno.serve(async (req) => {
     const count = Math.min(MAX_CARDS, Math.max(1, Math.floor(Number((payload as { count?: unknown }).count) || 15)))
     prompt = cardsPrompt(allowed, String(payload.source?.title ?? 'Study material').slice(0, 200), pages, count)
     schema = CARDS_SCHEMA
+  } else if (payload.action === 'generate_cars') {
+    const theme = String((payload as { theme?: unknown }).theme ?? '').trim().slice(0, 200) || 'a debate in the history of ideas'
+    prompt = carsPrompt(theme)
+    schema = CARS_SCHEMA
   } else if (payload.action === 'extract_questions') {
     const pages = (payload.pages ?? []).filter((p) => Number.isInteger(p?.page) && typeof p?.text === 'string' && p.text.trim()).slice(0, MAX_EXTRACT_PAGES)
     if (pages.length === 0) return reply(400, { error: 'No saved text for these pages.' })
@@ -1189,6 +1244,12 @@ Deno.serve(async (req) => {
       })
       .filter((q) => q.stem && q.options.length >= 2)
     // An empty list is a real answer here (pages without questions).
+    return reply(200, { model, questions, usage: tokens })
+  }
+
+  if (payload.action === 'generate_cars') {
+    const questions = cleanCars(parsed)
+    if (questions.length === 0) return reply(502, { error: `${NAME} could not write a usable CARS passage. Try again.` })
     return reply(200, { model, questions, usage: tokens })
   }
 

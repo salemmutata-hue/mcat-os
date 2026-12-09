@@ -125,6 +125,8 @@ export interface Repository {
   generateQuestions(request: GenerateRequest): Promise<GenerateResult>
   /** Asks the AI (server side) to write flashcards from the given pages of the user's own book. */
   generateCards(request: CardRequest): Promise<CardResult>
+  /** Asks the AI (server side) for one original CARS passage with questions on a theme. */
+  generateCars(request: { theme: string }): Promise<GenerateResult>
 
   /** Replaces the Question Bank questions read from one question file. */
   saveBankQuestions(resourceId: string, questions: NewBankQuestion[]): Promise<void>

@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Exam Simulator can fill short sections with AI-written questions: science
+  sections from chapters you've read (citing pages, via the practice-set
+  writer), CARS with original humanities/social-science passages (new `ai`
+  action `generate_cars`). Each question says whether it came from your
+  files or was AI-written; anything that couldn't be filled is listed.
+  Needs the updated `ai` function.
 - Exam Simulator: full-length (or half-length) exams built from your own
   question files, sorted into Chem/Phys, CARS, Bio/Biochem and Psych/Soc by
   their AAMC tags or file name. Sections run in AAMC order as timed tests at
