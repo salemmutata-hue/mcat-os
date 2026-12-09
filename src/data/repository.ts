@@ -203,6 +203,10 @@ export interface Repository {
   renameFlashcardDeck(from: string, to: string): Promise<number>
   /** Deletes a deck, the decks nested under it, and all their cards and review history; returns how many cards went. */
   deleteFlashcardDeck(name: string): Promise<number>
+  /** Adds review history (e.g. from an Anki package) to existing cards; returns how many were saved. */
+  importFlashcardReviews(reviews: (NewFlashcardReview & { card_id: string })[]): Promise<number>
+  /** Stores a flashcard picture or sound privately and returns a `storage:` reference (view it via canvasImageUrls). */
+  uploadFlashcardMedia(name: string, data: Blob): Promise<string>
   /** Pushes these cards' due dates back by `days` (from now when already overdue); returns how many moved. */
   postponeFlashcards(ids: string[], days: number): Promise<number>
 
@@ -455,6 +459,19 @@ export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 
 export const DEFAULT_DECK = 'My cards'
 
+/** A storage-safe file name for a flashcard media file: a short hash of the original name plus its safe characters. */
+export function flashcardMediaKey(name: string): string {
+  let h = 0x811c9dc5
+  for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 0x01000193) >>> 0
+  const safe = name.normalize('NFKD').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(-80) || 'file'
+  return `${h.toString(16).padStart(8, '0')}-${safe}`
+}
+
+export function mediaType(name: string): string {
+  const ext = name.split('.').pop()?.toLowerCase() ?? ''
+  return ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', bmp: 'image/bmp', mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', oga: 'audio/ogg', wav: 'audio/wav', webm: 'audio/webm', flac: 'audio/flac' } as Record<string, string>)[ext] ?? 'application/octet-stream'
+}
+
 /** Anki separates nested deck names with "::". */
 export const DECK_SEPARATOR = '::'
 
@@ -480,7 +497,7 @@ export function flashcardDefaults(c: NewFlashcard, at = new Date().toISOString()
     source: c.source ?? 'manual',
     source_ref: c.source_ref ?? null,
     tags: [...new Set((c.tags ?? []).map((t) => t.trim()).filter(Boolean))],
-    suspended: false,
+    suspended: c.suspended ?? false,
     context: c.context?.trim() || null,
     extra: c.extra?.trim() || null,
     due: c.due ?? at,

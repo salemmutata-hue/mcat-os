@@ -12,7 +12,7 @@ Status of each external service and how to set it up. The app's
 | Google Calendar, YouTube | Planned | Free APIs |
 | OpenAI API | Planned — needs Salem's approval (paid, usage-based) | Paid |
 | Speech-to-text / text-to-speech | Planned — needs approval if paid | TBD |
-| Anki / AnkiConnect | Planned | Free |
+| Anki (.apkg and plain-text import, text export) | Ready (no AnkiConnect sync) | Free |
 
 ## Supabase
 

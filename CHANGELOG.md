@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Anki package import (.apkg/.colpkg, both the older and the current
+  zstd format), read in the browser with sql.js: cards (including cloze),
+  nested decks, tags, suspended cards, scheduling (Anki's FSRS values, or an
+  estimate from SM-2 interval and ease) and review history (so streak,
+  heatmap and true retention carry over). Pictures and sounds are uploaded
+  privately (optional, with the size shown first) and shown on cards.
+  Importing the same package again skips cards already imported. New
+  dependencies: sql.js, fflate, fzstd.
+- Cards have a "Show answer" button, and pictures and sounds on cards.
 - Anki-style flashcard decks (migration 001800): a deck list with New, Learn
   and Due per deck and nested decks ("A::B"); per-deck options to rename,
   set a finish-by date (new cards a day spread to fit) or new cards a day,

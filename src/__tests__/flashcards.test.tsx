@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { beforeEach, describe, expect, it } from 'vitest'
+import initSqlJs from 'sql.js'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { DataProvider } from '@/data/DataProvider'
 import { LocalRepository } from '@/data/localRepository'
@@ -10,6 +11,8 @@ import { FlashcardsPage } from '@/features/flashcards/FlashcardsPage'
 import { cardFromQuestion, questionsWithoutCards } from '@/features/flashcards/fromMistakes'
 import { dueQueue, formatInterval, newLeftToday, newSchedule, previewIntervals, rate } from '@/features/flashcards/schedule'
 import { ThemeProvider } from '@/theme/ThemeProvider'
+
+vi.mock('@/features/flashcards/apkg', async (orig) => ({ ...(await orig<typeof import('@/features/flashcards/apkg')>()), loadSql: () => initSqlJs() }))
 
 beforeEach(() => localStorage.clear())
 
@@ -140,12 +143,11 @@ describe('Flashcards page', () => {
     expect(await repo.listFlashcards()).toHaveLength(1)
 
     fireEvent.click(screen.getByRole('button', { name: /Study all/ }))
-    const front = await screen.findByRole('button', { name: /Card front/ })
+    const front = await screen.findByRole('group', { name: /Card front/ })
     expect(within(front).getAllByText('Km of a competitive inhibitor?').length).toBeGreaterThan(0)
-    const good = screen.getByRole('button', { name: /Good/ })
-    expect(good).toBeDisabled()
-    expect(good).toHaveTextContent('10m')
+    expect(screen.queryByRole('button', { name: /Good/ })).not.toBeInTheDocument()
     fireEvent.click(front)
+    expect(screen.getByRole('button', { name: /Good/ })).toHaveTextContent('10m')
     fireEvent.click(screen.getByRole('button', { name: /Easy/ }))
     expect(await screen.findByText('All done for now!')).toBeInTheDocument()
     let [saved] = await repo.listFlashcards()
@@ -153,7 +155,7 @@ describe('Flashcards page', () => {
     expect(await repo.listFlashcardReviews()).toHaveLength(1)
 
     fireEvent.click(screen.getByRole('button', { name: /Undo/ }))
-    await screen.findByRole('button', { name: /Card back/ })
+    await screen.findByRole('group', { name: /Card back/ })
     ;[saved] = await repo.listFlashcards()
     expect(saved.state).toBe(0)
     expect(await repo.listFlashcardReviews()).toHaveLength(0)
@@ -179,10 +181,10 @@ describe('Flashcards page', () => {
     expect(cards.map((c) => c.deck).sort()).toEqual(['Missed questions', 'Physics', 'Physics'])
   })
 
-  it('explains how to export an .apkg as text', async () => {
+  it('says so when an .apkg file cannot be read', async () => {
     renderPage(new LocalRepository())
     const file = new File(['x'], 'deck.apkg')
     fireEvent.change(await screen.findByLabelText('Anki file'), { target: { files: [file] } })
-    expect(await screen.findByText(/Notes in Plain Text/, { selector: '[role=alert] *, [role=alert]' })).toBeInTheDocument()
+    expect(await screen.findByText(/Could not read this Anki package/, { selector: '[role=alert] *, [role=alert]' })).toBeInTheDocument()
   })
 })

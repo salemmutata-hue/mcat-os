@@ -3,7 +3,7 @@ import { newId } from '@/lib/id'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareTasks } from './localRepository'
 import { getAiProvider } from '@/lib/aiProvider'
-import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, inDeck, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
+import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, flashcardMediaKey, inDeck, MAX_UPLOAD_BYTES, mediaType, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
 import type { Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
 import { validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
@@ -927,6 +927,25 @@ export class SupabaseRepository implements Repository {
       if (error) throw this.deckError(error, 'delete the deck')
     }
     return ids.length
+  }
+
+  async importFlashcardReviews(reviews: Parameters<Repository['importFlashcardReviews']>[0]) {
+    let n = 0
+    for (let i = 0; i < reviews.length; i += 1000) {
+      const rows = reviews.slice(i, i + 1000).map((r) => ({ ...r, user_id: this.userId }))
+      const { error } = await this.sb.from('flashcard_reviews').insert(rows)
+      if (error) throw this.flashcardError(error, 'save the review history')
+      n += rows.length
+    }
+    return n
+  }
+
+  async uploadFlashcardMedia(name: string, data: Blob) {
+    if (data.size > 50 * 1024 * 1024) throw new RepositoryError(`"${name}" is larger than 50 MB.`)
+    const path = `${this.userId}/flashcards/${flashcardMediaKey(name)}`
+    const { error } = await this.sb.storage.from(BUCKET).upload(path, data, { contentType: mediaType(name), upsert: true })
+    if (error) throw new RepositoryError(`Could not upload "${name}": ${error.message}.`, { cause: error })
+    return `storage:${path}`
   }
 
   async postponeFlashcards(ids: string[], days: number) {
