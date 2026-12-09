@@ -193,9 +193,9 @@ export const NAV_GROUPS: NavGroup[] = [
         path: '/coach',
         label: 'AI Study Coach',
         icon: Compass,
-        status: 'planned',
+        status: 'ready',
         phase: 7,
-        summary: 'Daily briefings and schedule suggestions grounded in your actual progress.',
+        summary: 'A daily briefing and next steps worked out from your real planner, flashcards, goals and answers.',
       },
       {
         path: '/goals',

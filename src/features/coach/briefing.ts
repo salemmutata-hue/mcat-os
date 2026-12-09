@@ -1,0 +1,95 @@
+import { CONTENT_CATEGORIES } from '@/data/curriculum'
+import type { Milestone, StudyTask, Topic } from '@/data/types'
+import type { Diagnosis } from '@/features/analytics/diagnose'
+import { overdueTasks } from '@/features/planner/catchup'
+import { countdown, kindOf, upcoming } from '@/features/planner/milestones'
+import { learnedCodes } from '@/features/planner/schedule'
+import { addDays, parseDateKey, toDateKey } from '@/lib/dates'
+
+/** One thing to do today, with why and where. */
+export interface CoachStep {
+  id: string
+  emoji: string
+  title: string
+  why: string
+  to: string
+  action: string
+  tint: number
+}
+
+export interface Briefing {
+  /** Days until the exam; null when no exam date is set. */
+  daysToExam: number | null
+  phase: { name: string; detail: string } | null
+  today: { count: number; minutes: number; done: number }
+  yesterday: { planned: number; done: number }
+  overdue: number
+  dueCards: number
+  learned: { areas: number; total: number }
+  nextGoal: { title: string; when: string; emoji: string } | null
+  steps: CoachStep[]
+}
+
+export interface BriefingInput {
+  today: string
+  examDate: string | null
+  tasks: StudyTask[]
+  topics: Pick<Topic, 'category_codes' | 'learned_at'>[]
+  milestones: Milestone[]
+  dueCards: number
+  findings: Diagnosis[]
+}
+
+const open = (t: StudyTask) => t.status !== 'done' && t.status !== 'skipped'
+const dayDiff = (a: string, b: string) => Math.round((parseDateKey(b).getTime() - parseDateKey(a).getTime()) / 86_400_000)
+
+/**
+ * The daily briefing: simple rules over your own planner, flashcards, goals,
+ * checked-off topics and answers. Nothing is invented: every line counts
+ * real records, and with no records it says so.
+ */
+export function buildBriefing(input: BriefingInput): Briefing {
+  const { today, tasks } = input
+  const yesterday = toDateKey(addDays(parseDateKey(today), -1))
+  const todays = tasks.filter((t) => t.scheduled_date === today && t.status !== 'skipped')
+  const yest = tasks.filter((t) => t.scheduled_date === yesterday && t.status !== 'skipped')
+  const overdue = overdueTasks(tasks, today).length
+  const learned = learnedCodes(input.topics as Topic[]).size
+  const total = CONTENT_CATEGORIES.length
+  const daysToExam = input.examDate ? dayDiff(today, input.examDate) : null
+  const goal = upcoming(input.milestones, today)[0] ?? null
+
+  let phase: Briefing['phase'] = null
+  if (daysToExam != null && daysToExam >= 0) {
+    if (daysToExam <= 7) phase = { name: 'Final week', detail: 'Light review, sleep and one last full-length at most. No new content.' }
+    else if (daysToExam <= 70 || learned >= total) phase = { name: 'Practice phase', detail: 'Full-lengths, question blocks and reviewing every miss matter most now.' }
+    else phase = { name: 'Content review', detail: `${learned} of ${total} AAMC areas checked off. Read, then do a few questions on each area.` }
+  }
+
+  const steps: CoachStep[] = []
+  if (!input.examDate) steps.push({ id: 'exam', emoji: '📅', title: 'Set your exam date', why: 'Countdowns, phases and schedules all work from it.', to: '/settings', action: 'Open Settings', tint: 1 })
+  if (overdue) steps.push({ id: 'catchup', emoji: '🧹', title: `Catch up on ${overdue} missed task${overdue === 1 ? '' : 's'}`, why: 'Fit them into your next free days so the plan stays honest.', to: '/planner', action: 'Open Catch up', tint: 4 })
+  const left = todays.filter(open)
+  if (left.length) {
+    const minutes = left.reduce((s, t) => s + (t.estimated_minutes ?? 0), 0)
+    steps.push({ id: 'today', emoji: '✅', title: `Do today's ${left.length} task${left.length === 1 ? '' : 's'}`, why: `${left.slice(0, 2).map((t) => t.title).join(' · ')}${left.length > 2 ? ` and ${left.length - 2} more` : ''}${minutes ? ` (about ${Math.round(minutes / 6) / 10}h)` : ''}.`, to: `/planner?day=${today}`, action: 'Open today', tint: 2 })
+  }
+  if (input.dueCards) steps.push({ id: 'cards', emoji: '🃏', title: `Review ${input.dueCards} due flashcard${input.dueCards === 1 ? '' : 's'}`, why: 'Due cards are the ones you are about to forget; skipping them costs the most.', to: '/flashcards', action: 'Study cards', tint: 3 })
+  for (const f of input.findings.filter((x) => x.weight === 'high').slice(0, 2)) {
+    steps.push({ id: `finding-${f.id}`, emoji: f.emoji, title: f.title, why: f.evidence, to: f.action?.to ?? '/analytics', action: f.action?.label ?? 'See why', tint: 5 })
+  }
+  const nextWeek = tasks.filter((t) => t.scheduled_date && t.scheduled_date >= today && t.scheduled_date <= toDateKey(addDays(parseDateKey(today), 6)) && open(t))
+  if (!nextWeek.length) steps.push({ id: 'plan', emoji: '🗺️', title: 'Nothing planned for the next 7 days', why: 'Build a content review schedule from your own books, or add tasks.', to: '/planner/review-schedule', action: 'Build a schedule', tint: 6 })
+
+  return {
+    daysToExam,
+    phase,
+    today: { count: todays.length, minutes: todays.reduce((s, t) => s + (t.estimated_minutes ?? 0), 0), done: todays.filter((t) => t.status === 'done').length },
+    yesterday: { planned: yest.length, done: yest.filter((t) => t.status === 'done').length },
+    overdue,
+    dueCards: input.dueCards,
+    learned: { areas: learned, total },
+    nextGoal: goal ? { title: goal.title, when: countdown(goal.due_date, today), emoji: kindOf(goal.kind).emoji } : null,
+    steps,
+  }
+}

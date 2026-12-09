@@ -36,9 +36,9 @@ describe('app shell', () => {
     const user = userEvent.setup()
     renderApp('/')
     const nav = await screen.findByRole('complementary', { name: 'Main navigation' })
-    await user.click(within(nav).getByRole('link', { name: /AI Study Coach/ }))
+    await user.click(within(nav).getByRole('link', { name: /Knowledge Map/ }))
     expect(await screen.findByText('Not built yet')).toBeInTheDocument()
-    expect(screen.getByText('Planned for phase 7')).toBeInTheDocument()
+    expect(screen.getByText('Planned for phase 9')).toBeInTheDocument()
   })
 
   it('shows not found for unknown routes', async () => {
