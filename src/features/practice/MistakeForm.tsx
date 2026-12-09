@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Alert, Button, Field, Input, Select, Textarea } from '@/components/ui'
+import { Alert, Button, Field, Input, Select, MicButton, Textarea } from '@/components/ui'
+import { appendSpeech } from '@/lib/dictation'
 import { MISTAKE_TYPES, type MistakeType } from '@/data/catalog'
 import type { NewMistake, Topic } from '@/data/types'
 import { validateMistake } from '@/data/validation'
@@ -58,8 +59,22 @@ export function MistakeForm({
         </Field>
         <Field label="Review on">{(id) => <Input id={id} type="date" value={reviewOn} onChange={(e) => setReviewOn(e.target.value)} />}</Field>
       </div>
-      <Field label="What went wrong">{(id) => <Textarea id={id} rows={2} value={description} placeholder="e.g. Thought adding acid would raise the pH" onChange={(e) => setDescription(e.target.value)} />}</Field>
-      <Field label="Lesson / correct thinking" hint="Optional">{(id) => <Textarea id={id} rows={2} value={lesson} onChange={(e) => setLesson(e.target.value)} />}</Field>
+      <Field label="What went wrong">
+        {(id) => (
+          <div className="flex items-start gap-2">
+            <Textarea id={id} rows={2} value={description} placeholder="e.g. Thought adding acid would raise the pH" onChange={(e) => setDescription(e.target.value)} />
+            <MicButton label="Say what went wrong" onText={(t) => setDescription((d) => appendSpeech(d, t))} />
+          </div>
+        )}
+      </Field>
+      <Field label="Lesson / correct thinking" hint="Optional">
+        {(id) => (
+          <div className="flex items-start gap-2">
+            <Textarea id={id} rows={2} value={lesson} onChange={(e) => setLesson(e.target.value)} />
+            <MicButton label="Say the lesson" onText={(t) => setLesson((d) => appendSpeech(d, t))} />
+          </div>
+        )}
+      </Field>
       {(error || serverError) && <Alert tone="error">{error || serverError}</Alert>}
       <div className="flex justify-end gap-2">
         {onCancel && <Button variant="ghost" onClick={onCancel}>Skip</Button>}

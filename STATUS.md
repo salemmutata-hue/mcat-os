@@ -73,6 +73,8 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
 - Daily check-in on the Coach page (mood, learned, confused, review, focus;
   one per day) feeds the next day's briefing and can add the review to
   tomorrow's plan. Migration 002200 (reflections) has been run.
+- Voice typing (browser speech-to-text) in the tutor, check-in, notes and
+  Mistake Notebook.
 - Weekly summary on the Coach page (this week or last vs the week before,
   rule-based tips for next week).
 - Tests: 199 Vitest tests (logic + UI flows) and database RLS tests pass.

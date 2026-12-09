@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Alert, Button, Field, Input, Select, Textarea } from '@/components/ui'
+import { Alert, Button, Field, Input, MicButton, Select, Textarea } from '@/components/ui'
+import { appendSpeech } from '@/lib/dictation'
 import type { NewNote, Note, Topic } from '@/data/types'
 import { validateNote } from '@/data/validation'
 
@@ -40,7 +41,14 @@ export function NoteEditor({
   return (
     <form onSubmit={submit} className="space-y-3" noValidate>
       <Field label="Title">{(id) => <Input id={id} value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />}</Field>
-      <Field label="Note">{(id) => <Textarea id={id} rows={6} value={body} onChange={(e) => setBody(e.target.value)} />}</Field>
+      <Field label="Note">
+        {(id) => (
+          <div className="flex items-start gap-2">
+            <Textarea id={id} rows={6} value={body} onChange={(e) => setBody(e.target.value)} />
+            <MicButton label="Dictate the note" onText={(t) => setBody((b) => appendSpeech(b, t))} />
+          </div>
+        )}
+      </Field>
       {!fixedTopicId && topics && (
         <Field label="Topic">
           {(id) => (

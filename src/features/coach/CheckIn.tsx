@@ -1,11 +1,12 @@
 import { CalendarPlus, NotebookPen, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Button, Card, CardBody, CardHeader, Field, Textarea } from '@/components/ui'
+import { Alert, Button, Card, CardBody, CardHeader, Field, MicButton, Textarea } from '@/components/ui'
 import { useMutation } from '@/data/DataProvider'
 import type { NewReflection, Reflection } from '@/data/types'
 import { tint } from '@/features/notebooks/tints'
 import { cn } from '@/lib/cn'
 import { addDays, parseDateKey, toDateKey } from '@/lib/dates'
+import { appendSpeech } from '@/lib/dictation'
 import { clip } from './briefing'
 import { MOODS, moodOf } from './moods'
 
@@ -96,15 +97,18 @@ export function CheckInCard({ today, reflections }: { today: string; reflections
             {QUESTIONS.map((q, i) => (
               <Field key={q.key} label={<span><span aria-hidden>{q.emoji} </span>{q.label}</span>}>
                 {(id) => (
-                  <Textarea
-                    id={id}
-                    rows={2}
-                    maxLength={2000}
-                    value={answers[q.key]}
-                    placeholder={q.placeholder}
-                    className={cn('border-l-4', tint(i).border)}
-                    onChange={(e) => setAnswers((a) => ({ ...a, [q.key]: e.target.value }))}
-                  />
+                  <div className="flex items-start gap-2">
+                    <Textarea
+                      id={id}
+                      rows={2}
+                      maxLength={2000}
+                      value={answers[q.key]}
+                      placeholder={q.placeholder}
+                      className={cn('border-l-4', tint(i).border)}
+                      onChange={(e) => setAnswers((a) => ({ ...a, [q.key]: e.target.value }))}
+                    />
+                    <MicButton label={`Say: ${q.label}`} onText={(t) => setAnswers((a) => ({ ...a, [q.key]: appendSpeech(a[q.key], t).slice(0, 2000) }))} />
+                  </div>
                 )}
               </Field>
             ))}

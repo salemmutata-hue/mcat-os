@@ -12,7 +12,7 @@ Status of each external service and how to set it up. The app's
 | Google Calendar | Sync to a dedicated calendar + busy times (scopes `calendar.app.created`, `calendar.freebusy`, `calendar.calendarlist.readonly`); same Client ID as Drive | Free |
 | YouTube | Planned | Free API |
 | OpenAI API | Planned — needs Salem's approval (paid, usage-based) | Paid |
-| Speech-to-text / text-to-speech | Planned — needs approval if paid | TBD |
+| Speech-to-text / text-to-speech | Built: browser speech-to-text (voice typing) and device voices are free; expressive Gemini voices are opt-in and priced | Web Speech API; Gemini TTS via `ai` |
 | Anki (.apkg and plain-text import, text export) | Ready (no AnkiConnect sync) | Free |
 
 ## Google Calendar
