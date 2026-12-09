@@ -547,6 +547,51 @@ do $$ begin
   assert (select count(*) from public.note_resources) = 0, 'links go when their resource is deleted';
 end $$;
 
+-- ---- Flashcards ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ declare t uuid; c uuid; begin
+  select id into t from public.topics where name = 'Buffers';
+  insert into public.flashcards (deck, front, back, topic_id, category_code) values ('Gen chem', 'pKa of a buffer?', 'pH = pKa when [A-] = [HA]', t, '5A') returning id into c;
+  insert into public.flashcard_reviews (card_id, rating, state, due) values (c, 3, 0, now());
+  update public.flashcards set state = 1, reps = 1, due = now() + interval '10 minutes', last_review = now() where id = c;
+  assert (select count(*) from public.flashcards) = 1, 'A sees own flashcards';
+  assert (select count(*) from public.flashcard_reviews) = 1, 'A sees own reviews';
+  begin
+    insert into public.flashcard_reviews (card_id, rating, state, due) values (c, 5, 0, now());
+    raise exception 'expected rating check';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.flashcards (front, back, source) values ('x', 'y', 'stolen');
+    raise exception 'expected source check';
+  exception when check_violation then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare a_card uuid; a_t uuid; n int; begin
+  assert (select count(*) from public.flashcards) = 0, 'B cannot read A''s flashcards';
+  assert (select count(*) from public.flashcard_reviews) = 0, 'B cannot read A''s reviews';
+  update public.flashcards set back = 'hacked';
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot change A''s flashcards';
+  reset role;
+  select id into a_card from public.flashcards where front = 'pKa of a buffer?';
+  select id into a_t from public.topics where name = 'Buffers';
+  set role authenticated;
+  begin
+    insert into public.flashcard_reviews (card_id, rating, state, due) values (a_card, 1, 0, now());
+    raise exception 'expected ownership error (card)';
+  exception when raise_exception then
+    if sqlerrm not like '%does not belong%' then raise; end if;
+  end;
+  begin
+    insert into public.flashcards (front, back, topic_id) values ('x', 'y', a_t);
+    raise exception 'expected ownership error (topic)';
+  exception when raise_exception then
+    if sqlerrm not like '%does not belong%' then raise; end if;
+  end;
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -584,6 +629,8 @@ do $$ begin
   assert (select count(*) from public.notebook_items) = 0, 'notebook items cascade on user delete';
   assert (select count(*) from public.canvas_notes) = 0, 'canvas notes cascade on user delete';
   assert (select count(*) from public.note_resources) = 0, 'note links cascade on user delete';
+  assert (select count(*) from public.flashcards) = 0, 'flashcards cascade on user delete';
+  assert (select count(*) from public.flashcard_reviews) = 0, 'flashcard reviews cascade on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

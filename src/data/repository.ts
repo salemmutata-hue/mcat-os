@@ -1,4 +1,10 @@
 import type {
+  Flashcard,
+  FlashcardReview,
+  FlashcardSchedule,
+  FlashcardUpdate,
+  NewFlashcard,
+  NewFlashcardReview,
   AiUsage,
   NewResource,
   NewResourceSection,
@@ -166,6 +172,19 @@ export interface Repository {
   /** Asks the AI (server side) to teach from the given pages of the user's own material, citing them. */
   teach(request: TeachRequest): Promise<TeachResult>
 
+  /** All flashcards, oldest first. */
+  listFlashcards(): Promise<Flashcard[]>
+  /** Adds many cards at once (typed, made from mistakes, or imported). Returns them in the same order. */
+  createFlashcards(cards: NewFlashcard[]): Promise<Flashcard[]>
+  updateFlashcard(id: string, update: FlashcardUpdate): Promise<Flashcard>
+  deleteFlashcards(ids: string[]): Promise<void>
+  /** Saves a review: the card's new schedule and the log row. */
+  reviewFlashcard(id: string, schedule: FlashcardSchedule, log: NewFlashcardReview): Promise<{ card: Flashcard; review: FlashcardReview }>
+  /** Puts a card back as it was before its latest review (undo), removing that review. */
+  undoFlashcardReview(id: string, reviewId: string, before: FlashcardSchedule): Promise<Flashcard>
+  /** Review history, newest first. */
+  listFlashcardReviews(since?: string): Promise<FlashcardReview[]>
+
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
 }
@@ -187,6 +206,8 @@ export interface ExportData {
   notebook_items?: NotebookItem[]
   canvas_notes?: CanvasNote[]
   note_resources?: NoteResource[]
+  flashcards?: Flashcard[]
+  flashcard_reviews?: FlashcardReview[]
 }
 
 export interface AiStatus {
@@ -404,3 +425,31 @@ export function cleanSections(sections: NewResourceSection[], knownCodes: readon
 }
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+
+export const DEFAULT_DECK = 'My cards'
+
+/** Full row fields for a new card: a fresh FSRS schedule unless one is given (e.g. from an Anki import). */
+export function flashcardDefaults(c: NewFlashcard, at = new Date().toISOString()): Omit<Flashcard, 'id' | 'user_id' | 'created_at' | 'updated_at'> {
+  return {
+    deck: c.deck?.trim() || DEFAULT_DECK,
+    front: c.front.trim(),
+    back: c.back.trim(),
+    subject: c.subject ?? null,
+    category_code: c.category_code ?? null,
+    topic_id: c.topic_id ?? null,
+    source: c.source ?? 'manual',
+    source_ref: c.source_ref ?? null,
+    tags: [...new Set((c.tags ?? []).map((t) => t.trim()).filter(Boolean))],
+    suspended: false,
+    due: c.due ?? at,
+    stability: c.stability ?? 0,
+    difficulty: c.difficulty ?? 0,
+    elapsed_days: c.elapsed_days ?? 0,
+    scheduled_days: c.scheduled_days ?? 0,
+    learning_steps: c.learning_steps ?? 0,
+    reps: c.reps ?? 0,
+    lapses: c.lapses ?? 0,
+    state: c.state ?? 0,
+    last_review: c.last_review ?? null,
+  }
+}

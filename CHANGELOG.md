@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Flashcards with spaced repetition (FSRS, the scheduler Anki uses): decks,
+  typed cards linked to a topic, a flip card to study with Again / Hard /
+  Good / Easy (each showing when the card comes back), keyboard keys and
+  undo, 20 new cards a day, paused cards, browse/edit/delete. Cards from
+  missed questions (question and choices on the front, answer and
+  explanation on the back). Anki "Notes in Plain Text" or CSV import and an
+  export Anki can import. Dashboard "Flashcards due" and a flashcard box on
+  each topic page. Needs migration 001600 (supabase-flashcards.sql).
+  New dependency: `ts-fsrs` (the reference FSRS scheduler, MIT, no network).
 - "Teach me" is now an interactive lesson: one small step at a time, each
   with a picture (a tappable flow, a cycle, a side-by-side comparison, or a
   formula with each symbol explained) and a quick multiple-choice check with

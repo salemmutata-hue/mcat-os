@@ -683,3 +683,64 @@ export interface NoteResource {
 export type NewNoteResource = Pick<NoteResource, 'resource_id'> & Partial<Pick<NoteResource, 'canvas_note_id' | 'note_id' | 'page'>>
 
 export type CanvasNoteSummary = Omit<CanvasNote, 'content'>
+
+export type FlashcardSource = 'manual' | 'mistake' | 'anki' | 'ai'
+
+/** FSRS scheduling state of a card (field names follow the ts-fsrs library). 0 new, 1 learning, 2 review, 3 relearning. */
+export interface FlashcardSchedule {
+  due: string
+  stability: number
+  difficulty: number
+  elapsed_days: number
+  scheduled_days: number
+  learning_steps: number
+  reps: number
+  lapses: number
+  state: 0 | 1 | 2 | 3
+  last_review: string | null
+}
+
+/** Mirrors `flashcards`: one card with its own spaced-repetition schedule. */
+export interface Flashcard extends FlashcardSchedule {
+  id: string
+  user_id: string
+  deck: string
+  front: string
+  back: string
+  subject: NotebookSubject | null
+  category_code: string | null
+  topic_id: string | null
+  source: FlashcardSource
+  /** What the card was made from, e.g. the practice question id of a missed question. */
+  source_ref: string | null
+  tags: string[]
+  suspended: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type NewFlashcard = Pick<Flashcard, 'front' | 'back'> &
+  Partial<Pick<Flashcard, 'deck' | 'subject' | 'category_code' | 'topic_id' | 'source' | 'source_ref' | 'tags'>> &
+  Partial<FlashcardSchedule>
+export type FlashcardUpdate = Partial<Pick<Flashcard, 'deck' | 'front' | 'back' | 'subject' | 'category_code' | 'topic_id' | 'tags' | 'suspended'>>
+
+/** Mirrors `flashcard_reviews`: one rating, with the card's state before it. */
+export interface FlashcardReview {
+  id: string
+  user_id: string
+  card_id: string
+  rating: 1 | 2 | 3 | 4
+  state: 0 | 1 | 2 | 3
+  due: string
+  stability: number
+  difficulty: number
+  elapsed_days: number
+  last_elapsed_days: number
+  scheduled_days: number
+  learning_steps: number
+  duration_ms: number | null
+  review: string
+  created_at: string
+}
+
+export type NewFlashcardReview = Omit<FlashcardReview, 'id' | 'user_id' | 'card_id' | 'created_at'>

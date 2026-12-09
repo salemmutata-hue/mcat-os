@@ -204,6 +204,21 @@ under `<user id>/canvas/<note id>/`, referenced as `storage:<path>`.
 A trigger checks the note and resource belong to the same user. The Resource
 Library and topic pages list the notes linked to each resource.
 
+### `flashcards` (spaced repetition)
+`id, user_id, deck (1–120 chars, default 'My cards'), front (≤5,000), back
+(≤10,000), subject, category_code, topic_id (set null on topic delete),
+source ('manual' | 'mistake' | 'anki' | 'ai'), source_ref (e.g.
+'practice:<id>' or 'bank:<id>' for a missed question), tags, suspended,
+FSRS state: due, stability, difficulty, elapsed_days, scheduled_days,
+learning_steps, reps, lapses, state (0 new, 1 learning, 2 review, 3
+relearning), last_review, created_at, updated_at`. Field names follow the
+ts-fsrs library. A trigger checks the topic belongs to the same user.
+
+### `flashcard_reviews` (one row per rating)
+`id, user_id, card_id (cascade), rating 1–4 (Again, Hard, Good, Easy), state
+and FSRS values before the review, duration_ms, review (time), created_at`.
+No updates; undo deletes the row and restores the card.
+
 ## Migration history
 | File | Summary |
 | --- | --- |
@@ -220,11 +235,11 @@ Library and topic pages list the notes linked to each resource.
 | `20261209001200_canvas_notes.sql` | canvas_notes (handwritten notes) |
 | `20261209001400_notebook_activities.sql` | notebook_items.kind allows 'activity' (games) |
 | `20261209001500_topic_learned.sql` | topics.learned_at (check off topics as learned) |
+| `20261209001600_flashcards.sql` | flashcards, flashcard_reviews (FSRS spaced repetition) |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 
 ## Planned tables (not created yet)
 `concept_links` / prerequisites (Phase 9) · `resource_topics` (many topics per resource) (Phase 3) ·
-`questions` with stored content, linked to attempts (Phase 5) · `flashcards`,
-`card_reviews` (Phase 5) · `exams`, `exam_attempts` (Phase 8) ·
+`questions` with stored content, linked to attempts (Phase 5) · `exams`, `exam_attempts` (Phase 8) ·
 `document_chunks` with pgvector (Phase 7).
