@@ -16,12 +16,15 @@ import { WhereToRead } from '@/features/reading/WhereToRead'
 import { BulkAddForm } from '@/features/resources/BulkAddForm'
 import { ResourceForm } from '@/features/resources/ResourceForm'
 import { ResourceRow } from '@/features/resources/ResourceRow'
+import { NotesPanel } from '@/features/canvas/NotesPanel'
+import { useNoteIndex } from '@/features/notes/noteIndex'
 import { KIND_LABEL, TopicForm } from './TopicForm'
 
 export function TopicWorkspacePage() {
   const { topicId = '' } = useParams()
   const navigate = useNavigate()
   const topicsQ = useRepoQuery('topics', (r) => r.listTopics())
+  const noteIndex = useNoteIndex()
   const notesQ = useRepoQuery(`notes:${topicId}`, (r) => r.listNotes({ topicId }))
   const resourcesQ = useRepoQuery(`resources:${topicId}`, (r) => r.listResources({ topicId }))
   const tasksQ = useRepoQuery('tasks:all', (r) => r.listTasks())
@@ -135,6 +138,8 @@ export function TopicWorkspacePage() {
             </CardBody>
           </Card>
 
+          <NotesPanel scope={{ topicId: topic.id }} description="Handwritten notes for this topic, from any notebook or Personal notes." />
+
           <Card>
             <CardHeader
               title="Resources"
@@ -165,7 +170,7 @@ export function TopicWorkspacePage() {
                 <p className="text-sm text-muted">No resources linked yet. Paste a Google Drive, YouTube or web link for this topic.</p>
               ) : (
                 <ul className="space-y-2">
-                  {resources.map((r) => <ResourceRow key={r.id} resource={r} onUpdate={async (id, u) => Boolean(await updateResource.run(id, u))} onDelete={(id) => deleteResource.run(id)} />)}
+                  {resources.map((r) => <ResourceRow key={r.id} resource={r} notes={noteIndex.byResource.get(r.id)} onUpdate={async (id, u) => Boolean(await updateResource.run(id, u))} onDelete={(id) => deleteResource.run(id)} />)}
                 </ul>
               )}
             </CardBody>

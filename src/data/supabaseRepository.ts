@@ -4,8 +4,8 @@ import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareTasks } from './localRepository'
 import { getAiProvider } from '@/lib/aiProvider'
 import { compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary } from './types'
-import { validateCanvasNote, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource } from './types'
+import { validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Supabase-backed storage. Every table has Row Level Security so a user can
@@ -647,10 +647,24 @@ export class SupabaseRepository implements Repository {
     return data as PageHit[]
   }
 
-  async listCanvasNotes(notebookId: string) {
-    const { data, error } = await this.sb.from('canvas_notes').select(CANVAS_SUMMARY).eq('notebook_id', notebookId).order('updated_at', { ascending: false })
+  /** Note summaries; before migration 001300 there is no topic_id column, so fall back to the old columns. */
+  private async canvasSummaries(notebookId?: string): Promise<CanvasNoteSummary[]> {
+    const run = (cols: string) => {
+      const q = this.sb.from('canvas_notes').select(cols)
+      return (notebookId ? q.eq('notebook_id', notebookId) : q).order('updated_at', { ascending: false })
+    }
+    let { data, error } = await run(CANVAS_SUMMARY)
+    if (error && error.code === '42703') ({ data, error } = await run(CANVAS_SUMMARY.replace(' topic_id,', '')))
     if (error) throw wrap(error, 'load your handwritten notes')
-    return data as CanvasNoteSummary[]
+    return (data as unknown as CanvasNoteSummary[]).map((n) => ({ ...n, topic_id: n.topic_id ?? null }))
+  }
+
+  async listCanvasNotes(notebookId: string) {
+    return this.canvasSummaries(notebookId)
+  }
+
+  async listAllCanvasNotes() {
+    return this.canvasSummaries()
   }
 
   async getCanvasNote(id: string) {
@@ -662,7 +676,7 @@ export class SupabaseRepository implements Repository {
   async createCanvasNote(note: Parameters<Repository['createCanvasNote']>[0]) {
     const err = validateCanvasNote(note)
     if (err) throw new RepositoryError(err)
-    const row = { notebook_id: note.notebook_id, title: note.title.trim(), layout: note.layout, paper: note.paper, user_id: this.userId, ...(note.content ? { content: note.content } : {}) }
+    const row = { notebook_id: note.notebook_id ?? null, ...(note.topic_id ? { topic_id: note.topic_id } : {}), title: note.title.trim(), layout: note.layout, paper: note.paper, user_id: this.userId, ...(note.content ? { content: note.content } : {}) }
     const { data, error } = await this.sb.from('canvas_notes').insert(row).select('*').single()
     if (error) throw wrap(error, 'create the note')
     return data as CanvasNote
@@ -685,6 +699,36 @@ export class SupabaseRepository implements Repository {
     }
     const { error } = await this.sb.from('canvas_notes').delete().eq('id', id)
     if (error) throw wrap(error, 'delete the note')
+  }
+
+  async listNoteResources() {
+    const { data, error } = await this.sb.from('note_resources').select('*').order('created_at')
+    if (error && /PGRST205|42P01/.test(`${error.code}`)) throw new RepositoryError('Note links are not set up yet: run the newest migration (note links) in the Supabase SQL editor.', { cause: error })
+    if (error) throw wrap(error, 'load your note links')
+    return data as NoteResource[]
+  }
+
+  async addNoteResource(link: Parameters<Repository['addNoteResource']>[0]) {
+    const err = validateNoteResource(link)
+    if (err) throw new RepositoryError(err)
+    const col = link.canvas_note_id ? 'canvas_note_id' : 'note_id'
+    const noteId = (link.canvas_note_id ?? link.note_id) as string
+    const { data: found, error: findError } = await this.sb.from('note_resources').select('*').eq(col, noteId).eq('resource_id', link.resource_id).maybeSingle()
+    if (findError) throw wrap(findError, 'link the note')
+    if (found) {
+      const { data, error } = await this.sb.from('note_resources').update({ page: link.page ?? null }).eq('id', (found as NoteResource).id).select('*').single()
+      if (error) throw wrap(error, 'link the note')
+      return data as NoteResource
+    }
+    const row = { [col]: noteId, resource_id: link.resource_id, page: link.page ?? null, user_id: this.userId }
+    const { data, error } = await this.sb.from('note_resources').insert(row).select('*').single()
+    if (error) throw wrap(error, 'link the note')
+    return data as NoteResource
+  }
+
+  async removeNoteResource(id: string) {
+    const { error } = await this.sb.from('note_resources').delete().eq('id', id)
+    if (error) throw wrap(error, 'remove the link')
   }
 
   async uploadCanvasImage(noteId: string, image: Blob) {
@@ -748,11 +792,11 @@ export class SupabaseRepository implements Repository {
       if (error) throw wrap(error, `export ${table.replace('_', ' ')}`)
       return data
     }
-    const [notebooks, notebookSources, notebookItems, canvasNotes] = await Promise.all([notebookRows('notebooks'), notebookRows('notebook_sources'), notebookRows('notebook_items'), notebookRows('canvas_notes')])
+    const [notebooks, notebookSources, notebookItems, canvasNotes, noteResources] = await Promise.all([notebookRows('notebooks'), notebookRows('notebook_sources'), notebookRows('notebook_items'), notebookRows('canvas_notes'), notebookRows('note_resources')])
     return {
       profile, tasks, sessions, topics, notes, attempts, mistakes, resources,
       practice_sets: practiceSets, practice_questions: practiceQuestions as PracticeQuestion[], bank_questions: bankQuestions,
-      notebooks: notebooks as Notebook[], notebook_sources: notebookSources as NotebookSource[], notebook_items: notebookItems as NotebookItem[], canvas_notes: canvasNotes as CanvasNote[],
+      notebooks: notebooks as Notebook[], notebook_sources: notebookSources as NotebookSource[], notebook_items: notebookItems as NotebookItem[], canvas_notes: canvasNotes as CanvasNote[], note_resources: noteResources as NoteResource[],
     }
   }
 }
@@ -768,7 +812,7 @@ function wrap(error: PostgrestError, action: string) {
 }
 
 const BUCKET = 'resources'
-const CANVAS_SUMMARY = 'id, user_id, notebook_id, title, layout, paper, created_at, updated_at'
+const CANVAS_SUMMARY = 'id, user_id, notebook_id, topic_id, title, layout, paper, created_at, updated_at'
 const TOPIC_SELECT = '*, topic_categories(category_code)'
 type TopicRow = Omit<Topic, 'category_codes'> & { topic_categories: { category_code: string }[] | null }
 

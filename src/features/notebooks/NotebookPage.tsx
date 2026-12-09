@@ -130,7 +130,7 @@ export function NotebookPage({ sleep }: { sleep?: (ms: number) => Promise<void> 
         </div>
 
         <div className={cn('space-y-4', tab !== 'studio' && 'hidden lg:block')}>
-          <NotesPanel notebookId={notebook.id} />
+          <NotesPanel scope={{ notebookId: notebook.id }} />
           <StudioPanel notebook={notebook} items={items} busy={busy} step={step} onMake={ask} onOpen={setReading} />
           <NotebookSettings notebook={notebook} onDeleted={() => navigate(parent ? `/notebooks/${parent.id}` : '/notebooks')} />
         </div>

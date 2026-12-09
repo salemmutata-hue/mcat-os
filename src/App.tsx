@@ -51,6 +51,7 @@ export function AppRoutes() {
           <Route path="practice/:setId" element={<PracticeSetPage />} />
           <Route path="notebooks/:notebookId" element={<NotebookPage />} />
           <Route path="notebooks/:notebookId/notes/:noteId" element={<CanvasNotePage />} />
+          <Route path="notes/handwritten/:noteId" element={<CanvasNotePage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Route>

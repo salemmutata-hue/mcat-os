@@ -186,13 +186,20 @@ Full-text search (English stemming, any word matches) over `resource_pages`
 inside the given page ranges, best first, at most 40. `security invoker`, so
 RLS limits it to the caller's own pages; only `authenticated` may run it.
 
-### `canvas_notes` (handwritten notes in notebooks)
-`id, user_id, notebook_id (cascade), title (1–200), layout (infinite,
+### `canvas_notes` (handwritten notes)
+`id, user_id, notebook_id (cascade; null = in Personal notes), topic_id
+(set null; null = general note), title (1–200), layout (infinite,
 portrait, landscape), paper (blank, lined, grid, dotted), content jsonb
 ({version, pages [{w, h, bg?}], strokes [{id, tool, color, size, points:
 flat x,y,pressure}], texts, images}; ≤20 MB), created_at, updated_at`.
 Pictures and imported PDF pages are files in the private `resources` bucket
 under `<user id>/canvas/<note id>/`, referenced as `storage:<path>`.
+
+### `note_resources` (which book a note was written from)
+`id, user_id, canvas_note_id | note_id (exactly one; cascade), resource_id
+(cascade), page (optional), created_at`. One link per note and resource.
+A trigger checks the note and resource belong to the same user. The Resource
+Library and topic pages list the notes linked to each resource.
 
 ## Migration history
 | File | Summary |
@@ -208,6 +215,7 @@ under `<user id>/canvas/<note id>/`, referenced as `storage:<path>`.
 | `20261208001000_question_files.sql` | bank_questions; resources bank status; practice_sets.origin; practice_questions.bank_question_id |
 | `20261209001100_notebooks.sql` | notebooks, notebook_sources, notebook_items, search_pages() |
 | `20261209001200_canvas_notes.sql` | canvas_notes (handwritten notes) |
+| `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 
 ## Planned tables (not created yet)

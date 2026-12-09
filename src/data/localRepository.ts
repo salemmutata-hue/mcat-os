@@ -1,8 +1,8 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import { compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
-import type { CanvasNote, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateCanvasNote, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -30,6 +30,7 @@ interface LocalDb {
   notebookSources: NotebookSource[]
   notebookItems: NotebookItem[]
   canvasNotes: CanvasNote[]
+  noteResources: NoteResource[]
 }
 
 function now() {
@@ -64,6 +65,7 @@ function emptyDb(): LocalDb {
     notebookSources: [],
     notebookItems: [],
     canvasNotes: [],
+    noteResources: [],
   }
 }
 
@@ -85,7 +87,8 @@ export class LocalRepository implements Repository {
       db.sessions = db.sessions.map((s) => ({ ...s, topic_id: s.topic_id ?? null }))
       // Resources saved before Drive import existed lack these fields.
       db.resources = db.resources.map((r) => ({ ...r, source: r.source ?? 'manual', external_id: r.external_id ?? null, folder_path: r.folder_path ?? null, mime_type: r.mime_type ?? null, subject: r.subject ?? null, storage_path: r.storage_path ?? null, size_bytes: r.size_bytes ?? null, checksum: r.checksum ?? null, text_status: r.text_status ?? 'none', text_error: r.text_error ?? null, page_count: r.page_count ?? null, text_read_at: r.text_read_at ?? null, bank_status: r.bank_status ?? 'none', bank_count: r.bank_count ?? 0, bank_error: r.bank_error ?? null }))
-      db.canvasNotes = db.canvasNotes ?? []
+      db.canvasNotes = (db.canvasNotes ?? []).map((n) => ({ ...n, topic_id: n.topic_id ?? null }))
+      db.noteResources = db.noteResources ?? []
       db.practiceSets = db.practiceSets.map((x) => ({ ...x, origin: x.origin ?? 'ai' }))
       return db
     } catch (cause) {
@@ -238,6 +241,7 @@ export class LocalRepository implements Repository {
     db.tasks = db.tasks.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
     db.sessions = db.sessions.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
     db.resources = db.resources.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
+    db.canvasNotes = db.canvasNotes.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
     this.write(db)
   }
 
@@ -274,6 +278,7 @@ export class LocalRepository implements Repository {
   async deleteNote(id: string) {
     const db = this.read()
     db.notes = db.notes.filter((n) => n.id !== id)
+    db.noteResources = db.noteResources.filter((l) => l.note_id !== id)
     this.write(db)
   }
 
@@ -414,6 +419,7 @@ export class LocalRepository implements Repository {
     const db = this.read()
     db.resources = db.resources.filter((r) => r.id !== id)
     db.sections = db.sections.filter((s) => s.resource_id !== id)
+    db.noteResources = db.noteResources.filter((l) => l.resource_id !== id)
     const gone = new Set(db.bankQuestions.filter((q) => q.resource_id === id).map((q) => q.id))
     db.bankQuestions = db.bankQuestions.filter((q) => q.resource_id !== id).map((q) => (q.answer_resource_id === id ? { ...q, answer_resource_id: null } : q))
     db.practiceQuestions = db.practiceQuestions.map((q) => (q.bank_question_id && gone.has(q.bank_question_id) ? { ...q, bank_question_id: null } : q))
@@ -574,6 +580,9 @@ export class LocalRepository implements Repository {
     db.notebooks = db.notebooks.filter((n) => n.id !== id).map((n) => (n.parent_id === id ? { ...n, parent_id: null } : n))
     db.notebookSources = db.notebookSources.filter((s) => s.notebook_id !== id)
     db.notebookItems = db.notebookItems.filter((x) => x.notebook_id !== id)
+    const gone = new Set(db.canvasNotes.filter((n) => n.notebook_id === id).map((n) => n.id))
+    db.canvasNotes = db.canvasNotes.filter((n) => !gone.has(n.id))
+    db.noteResources = db.noteResources.filter((l) => !l.canvas_note_id || !gone.has(l.canvas_note_id))
     this.write(db)
   }
 
@@ -645,6 +654,13 @@ export class LocalRepository implements Repository {
       .map(({ content: _content, ...rest }) => rest)
   }
 
+  async listAllCanvasNotes() {
+    return this.read()
+      .canvasNotes.slice()
+      .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+      .map(({ content: _content, ...rest }) => rest)
+  }
+
   async getCanvasNote(id: string) {
     const note = this.read().canvasNotes.find((n) => n.id === id)
     if (!note) throw new RepositoryError('Note not found.')
@@ -655,10 +671,11 @@ export class LocalRepository implements Repository {
     const err = validateCanvasNote(note)
     if (err) throw new RepositoryError(err)
     const db = this.read()
-    if (!db.notebooks.some((n) => n.id === note.notebook_id)) throw new RepositoryError('Notebook not found.')
+    if (note.notebook_id && !db.notebooks.some((n) => n.id === note.notebook_id)) throw new RepositoryError('Notebook not found.')
+    if (note.topic_id && !db.topics.some((t) => t.id === note.topic_id)) throw new RepositoryError('Topic not found.')
     const t = now()
     const row: CanvasNote = {
-      id: newId(), user_id: LOCAL_USER_ID, notebook_id: note.notebook_id, title: note.title.trim(), layout: note.layout, paper: note.paper,
+      id: newId(), user_id: LOCAL_USER_ID, notebook_id: note.notebook_id ?? null, topic_id: note.topic_id ?? null, title: note.title.trim(), layout: note.layout, paper: note.paper,
       content: note.content ?? { version: 1, pages: [], strokes: [], texts: [], images: [] }, created_at: t, updated_at: t,
     }
     db.canvasNotes.push(row)
@@ -679,6 +696,37 @@ export class LocalRepository implements Repository {
   async deleteCanvasNote(id: string) {
     const db = this.read()
     db.canvasNotes = db.canvasNotes.filter((n) => n.id !== id)
+    db.noteResources = db.noteResources.filter((l) => l.canvas_note_id !== id)
+    this.write(db)
+  }
+
+  async listNoteResources() {
+    return this.read().noteResources.slice()
+  }
+
+  async addNoteResource(link: Parameters<Repository['addNoteResource']>[0]) {
+    const err = validateNoteResource(link)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    if (!db.resources.some((r) => r.id === link.resource_id)) throw new RepositoryError('Book or file not found.')
+    if (link.canvas_note_id && !db.canvasNotes.some((n) => n.id === link.canvas_note_id)) throw new RepositoryError('Note not found.')
+    if (link.note_id && !db.notes.some((n) => n.id === link.note_id)) throw new RepositoryError('Note not found.')
+    const same = (l: NoteResource) => l.resource_id === link.resource_id && (link.canvas_note_id ? l.canvas_note_id === link.canvas_note_id : l.note_id === link.note_id)
+    const existing = db.noteResources.find(same)
+    if (existing) {
+      existing.page = link.page ?? null
+      this.write(db)
+      return existing
+    }
+    const row: NoteResource = { id: newId(), user_id: LOCAL_USER_ID, canvas_note_id: link.canvas_note_id ?? null, note_id: link.note_id ?? null, resource_id: link.resource_id, page: link.page ?? null, created_at: now() }
+    db.noteResources.push(row)
+    this.write(db)
+    return row
+  }
+
+  async removeNoteResource(id: string) {
+    const db = this.read()
+    db.noteResources = db.noteResources.filter((l) => l.id !== id)
     this.write(db)
   }
 
@@ -707,7 +755,7 @@ export class LocalRepository implements Repository {
 
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources }
   }
 }
 

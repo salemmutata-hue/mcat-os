@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CanvasContent, CanvasImage, CanvasLayout, CanvasPaper, CanvasStroke, CanvasText } from '@/data/types'
 import { newId } from '@/lib/id'
-import { erase, MAX_ZOOM, MIN_ZOOM, packPoints, pageOrigins, type View } from './model'
+import { erase, eraseParts, MAX_ZOOM, MIN_ZOOM, packPoints, pageOrigins, type View } from './model'
 import { hasPressure, strokePath } from './strokePath'
 
 export type Tool = 'pen' | 'highlighter' | 'eraser' | 'text' | 'select' | 'hand'
@@ -17,8 +17,10 @@ interface Props {
   tool: Tool
   color: string
   size: number
-  /** When true, only the Apple Pencil (or mouse) draws; fingers scroll and zoom. */
+  /** When true, only the Apple Pencil draws; fingers (and a mouse) scroll and zoom. */
   pencilOnly: boolean
+  /** 'stroke' removes whole strokes; 'partial' rubs out only what the eraser touches. */
+  eraserMode?: 'stroke' | 'partial'
   imageUrls: Map<string, string>
   view: View
   onView: (v: View) => void
@@ -42,6 +44,7 @@ export function NoteCanvas(p: Props) {
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const gesture = useRef<{ kind: 'pan' | 'pinch'; start: View; sx: number; sy: number; dist?: number; cx?: number; cy?: number } | null>(null)
   const drawing = useRef<number | null>(null)
+  const drawingPen = useRef(false)
   const [box, setBox] = useState({ w: 800, h: 600 })
 
   useLayoutEffect(() => {
@@ -101,7 +104,12 @@ export function NoteCanvas(p: Props) {
   function onPointerDown(e: React.PointerEvent<SVGSVGElement>) {
     const r = svgRef.current!.getBoundingClientRect()
     const local = { x: e.clientX - r.left, y: e.clientY - r.top }
-    const fingerNavigates = e.pointerType === 'touch' && (p.pencilOnly || p.tool === 'hand' || p.tool === 'select')
+    const isPen = e.pointerType === 'pen'
+    // Palm rejection: while the Pencil is writing, ignore any other touch.
+    if (drawing.current !== null && drawingPen.current && !isPen) return
+    // "Pencil only" is strict: anything that is not the Pencil scrolls and zooms.
+    const notPencil = p.pencilOnly && !isPen
+    const fingerNavigates = notPencil || (e.pointerType === 'touch' && (p.tool === 'hand' || p.tool === 'select'))
     if (fingerNavigates || p.tool === 'hand' || e.button === 1) {
       pointers.current.set(e.pointerId, local)
       svgRef.current!.setPointerCapture?.(e.pointerId)
@@ -116,6 +124,7 @@ export function NoteCanvas(p: Props) {
     if (drawing.current !== null || drag) return
     const w = toWorld(e.clientX, e.clientY)
     if (editing && p.tool !== 'text') setEditing(null)
+    drawingPen.current = isPen
 
     if (p.tool === 'pen' || p.tool === 'highlighter') {
       drawing.current = e.pointerId
@@ -124,7 +133,12 @@ export function NoteCanvas(p: Props) {
     } else if (p.tool === 'eraser') {
       drawing.current = e.pointerId
       svgRef.current!.setPointerCapture?.(e.pointerId)
-      setErasing(erase(p.content.strokes, w.x, w.y, ERASER_RADIUS / p.view.zoom))
+      if (p.eraserMode === 'partial') {
+        const strokes = eraseParts(p.content.strokes, w.x, w.y, ERASER_RADIUS / p.view.zoom, newId)
+        if (strokes !== p.content.strokes) p.onChange({ ...p.content, strokes }, true)
+      } else {
+        setErasing(erase(p.content.strokes, w.x, w.y, ERASER_RADIUS / p.view.zoom))
+      }
     } else if (p.tool === 'text') {
       const hit = elementAt(e.target)
       if (hit && p.content.texts.some((t) => t.id === hit)) {
@@ -180,6 +194,13 @@ export function NoteCanvas(p: Props) {
         pts.push(w.x, w.y, ev.pressure || 0.5)
       }
       setLive({ ...live, points: pts })
+    } else if (p.tool === 'eraser' && p.eraserMode === 'partial') {
+      let strokes = p.content.strokes
+      for (const ev of list) {
+        const w = toWorld(ev.clientX, ev.clientY)
+        strokes = eraseParts(strokes, w.x, w.y, ERASER_RADIUS / p.view.zoom, newId)
+      }
+      if (strokes !== p.content.strokes) p.onChange({ ...p.content, strokes }, true)
     } else if (p.tool === 'eraser') {
       const next = new Set(erasing)
       for (const ev of list) {
@@ -211,9 +232,13 @@ export function NoteCanvas(p: Props) {
     }
     if (drawing.current !== e.pointerId) return
     drawing.current = null
+    drawingPen.current = false
     if (live) {
       p.onChange({ ...p.content, strokes: [...p.content.strokes, { ...live, points: packPoints(live.points) }] })
       setLive(null)
+    } else if (p.tool === 'eraser' && p.eraserMode === 'partial') {
+      // Commit the rub-out as one undo step.
+      p.onChange(p.content)
     } else if (p.tool === 'eraser') {
       if (erasing.size) p.onChange({ ...p.content, strokes: p.content.strokes.filter((s) => !erasing.has(s.id)) })
       setErasing(new Set())

@@ -12,10 +12,12 @@ import { KindTidyPanel } from './KindTidyPanel'
 import { UploadForm } from './UploadForm'
 import { ResourceForm } from './ResourceForm'
 import { guessPublisher, PUBLISHERS } from './publisher'
+import { useNoteIndex } from '@/features/notes/noteIndex'
 import { ResourceRow } from './ResourceRow'
 
 export function ResourcesPage() {
   const resourcesQ = useRepoQuery('resources:all', (r) => r.listResources())
+  const noteIndex = useNoteIndex()
   const topicsQ = useRepoQuery('topics', (r) => r.listTopics())
   const create = useMutation((r, n: NewResource) => r.createResource(n))
   const update = useMutation((r, id: string, u: ResourceUpdate) => r.updateResource(id, u))
@@ -156,7 +158,7 @@ export function ResourcesPage() {
       ) : (
         <ul className="grid gap-3 lg:grid-cols-2">
           {resources.map((r) => (
-            <ResourceRow key={r.id} resource={r} topics={topics} showTopic onUpdate={async (id, u) => Boolean(await update.run(id, u))} onDelete={(id) => remove.run(id)} />
+            <ResourceRow key={r.id} resource={r} topics={topics} showTopic notes={noteIndex.byResource.get(r.id)} onUpdate={async (id, u) => Boolean(await update.run(id, u))} onDelete={(id) => remove.run(id)} />
           ))}
         </ul>
       )}

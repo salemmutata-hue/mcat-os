@@ -146,6 +146,13 @@ export function validateCanvasNote(n: { title?: string; layout?: string; paper?:
   return null
 }
 
+export function validateNoteResource(l: { canvas_note_id?: string | null; note_id?: string | null; resource_id?: string; page?: number | null }): string | null {
+  if (!l.resource_id) return 'Choose a book or file.'
+  if (Boolean(l.canvas_note_id) === Boolean(l.note_id)) return 'A link needs exactly one note.'
+  if (l.page != null && (!Number.isInteger(l.page) || l.page < 1 || l.page > 100000)) return 'Page must be a whole number from 1 to 100,000.'
+  return null
+}
+
 const ITEM_KINDS = new Set(['question', 'answer', 'explain', 'study_guide', 'mind_map', 'audio_script'])
 
 export function validateNotebookItem(i: NewNotebookItem): string | null {

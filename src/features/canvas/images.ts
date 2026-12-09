@@ -29,7 +29,7 @@ export async function prepareImage(file: Blob, maxSide = 2000): Promise<{ blob: 
 export async function importPdfAsNote(
   repo: Repository,
   file: File,
-  notebookId: string,
+  place: { notebook_id?: string | null; topic_id?: string | null },
   onStep: (label: string) => void = () => {},
 ): Promise<CanvasNote> {
   onStep('Opening the PDF…')
@@ -47,7 +47,7 @@ export async function importPdfAsNote(
   const first = (await doc.getPage(1)).getViewport({ scale: 1 })
   const layout = first.width > first.height ? 'landscape' : 'portrait'
   const title = file.name.replace(/\.pdf$/i, '').slice(0, 200) || 'Imported PDF'
-  const note = await repo.createCanvasNote({ notebook_id: notebookId, title, layout, paper: 'blank', content: emptyContent(layout, 0) })
+  const note = await repo.createCanvasNote({ ...place, title, layout, paper: 'blank', content: emptyContent(layout, 0) })
   const pages: CanvasPage[] = []
   try {
     for (let i = 1; i <= doc.numPages; i++) {

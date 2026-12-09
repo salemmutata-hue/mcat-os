@@ -489,6 +489,62 @@ do $$ declare a_nb uuid; n int; begin
   end;
 end $$;
 
+-- ---- Note links (personal handwritten notes, topics, resources) ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ declare t uuid; r uuid; c uuid; n uuid; begin
+  insert into public.topics (name) values ('Glycolysis links') returning id into t;
+  insert into public.resources (title, kind, url) values ('Link book', 'textbook', 'https://example.org/link') returning id into r;
+  insert into public.canvas_notes (title, topic_id) values ('Glycolysis by hand', t) returning id into c;
+  assert (select notebook_id from public.canvas_notes where id = c) is null, 'handwritten notes can live outside notebooks';
+  insert into public.notes (title, body, topic_id) values ('Glycolysis typed', 'x', t) returning id into n;
+  insert into public.note_resources (canvas_note_id, resource_id, page) values (c, r, 12);
+  insert into public.note_resources (note_id, resource_id) values (n, r);
+  begin
+    insert into public.note_resources (canvas_note_id, note_id, resource_id) values (c, n, r);
+    raise exception 'expected one-note check';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.note_resources (canvas_note_id, resource_id) values (c, r);
+    raise exception 'expected unique link';
+  exception when unique_violation then null;
+  end;
+  assert (select count(*) from public.note_resources where resource_id = r) = 2, 'A sees links from both note kinds';
+  delete from public.topics where id = t;
+  assert (select topic_id from public.canvas_notes where id = c) is null, 'deleting a topic keeps the note, unlinked';
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare a_res uuid; a_c uuid; a_t uuid; b_c uuid; n int; begin
+  assert (select count(*) from public.note_resources) = 0, 'B cannot read A''s note links';
+  delete from public.note_resources;
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot delete A''s note links';
+  reset role;
+  select id into a_res from public.resources where title = 'Link book';
+  select id into a_c from public.canvas_notes where title = 'Glycolysis by hand';
+  select id into a_t from public.topics where user_id = '11111111-1111-1111-1111-111111111111' limit 1;
+  set role authenticated;
+  insert into public.canvas_notes (title) values ('B note') returning id into b_c;
+  begin
+    insert into public.note_resources (canvas_note_id, resource_id) values (b_c, a_res);
+    raise exception 'expected ownership error (resource)';
+  exception when raise_exception then
+    if sqlerrm not like '%does not belong%' then raise; end if;
+  end;
+  begin
+    update public.canvas_notes set topic_id = a_t where id = b_c;
+    raise exception 'expected ownership error (topic)';
+  exception when raise_exception then
+    if sqlerrm not like '%does not belong%' and sqlerrm not like '%not found%' then raise; end if;
+  end;
+  delete from public.canvas_notes where id = b_c;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ begin
+  delete from public.resources where title = 'Link book';
+  assert (select count(*) from public.note_resources) = 0, 'links go when their resource is deleted';
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -525,6 +581,7 @@ do $$ begin
   assert (select count(*) from public.notebooks) = 0, 'notebooks cascade on user delete';
   assert (select count(*) from public.notebook_items) = 0, 'notebook items cascade on user delete';
   assert (select count(*) from public.canvas_notes) = 0, 'canvas notes cascade on user delete';
+  assert (select count(*) from public.note_resources) = 0, 'note links cascade on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

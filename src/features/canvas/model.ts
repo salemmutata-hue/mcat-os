@@ -83,6 +83,60 @@ export function erase(strokes: CanvasStroke[], x: number, y: number, radius: num
   return new Set(strokes.filter((s) => strokeHit(s, x, y, radius)).map((s) => s.id))
 }
 
+/** Adds points along long segments so a small eraser can't slip between them. */
+function densify(points: number[], step: number): number[] {
+  const out: number[] = []
+  for (let i = 0; i + 2 < points.length; i += 3) {
+    if (i > 0) {
+      const [ax, ay, ap] = [points[i - 3], points[i - 2], points[i - 1]]
+      const [bx, by, bp] = [points[i], points[i + 1], points[i + 2]]
+      const n = Math.floor(Math.hypot(bx - ax, by - ay) / step)
+      for (let k = 1; k < n; k++) {
+        const t = k / n
+        out.push(ax + (bx - ax) * t, ay + (by - ay) * t, ap + (bp - ap) * t)
+      }
+    }
+    out.push(points[i], points[i + 1], points[i + 2])
+  }
+  return out
+}
+
+/**
+ * Partial (pixel-style) eraser: removes only the parts of strokes under the
+ * eraser circle, splitting a stroke into pieces where needed. Returns the same
+ * array when nothing was touched.
+ */
+export function eraseParts(strokes: CanvasStroke[], x: number, y: number, radius: number, newId: () => string): CanvasStroke[] {
+  let changed = false
+  const out: CanvasStroke[] = []
+  for (const s of strokes) {
+    if (!strokeHit(s, x, y, radius)) {
+      out.push(s)
+      continue
+    }
+    changed = true
+    const r = radius + s.size / 2
+    const pts = densify(s.points, Math.max(0.5, radius / 2))
+    let piece: number[] = []
+    const pieces: number[][] = []
+    for (let i = 0; i + 2 < pts.length; i += 3) {
+      if (Math.hypot(pts[i] - x, pts[i + 1] - y) <= r) {
+        if (piece.length) pieces.push(piece)
+        piece = []
+      } else {
+        piece.push(pts[i], pts[i + 1], pts[i + 2])
+      }
+    }
+    if (piece.length) pieces.push(piece)
+    for (const [k, pc] of pieces.entries()) {
+      // A lone point left at the edge of the eraser is just a speck; drop it.
+      if (pc.length < 6 && s.points.length >= 6) continue
+      out.push({ ...s, id: k === 0 && pieces.length === 1 ? s.id : newId(), points: packPoints(pc) })
+    }
+  }
+  return changed ? out : strokes
+}
+
 /** Keeps at most `limit` snapshots for undo. */
 export function pushHistory<T>(stack: T[], item: T, limit = 100): T[] {
   const next = [...stack, item]
