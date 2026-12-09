@@ -33,13 +33,15 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
   Gemini fallback with a cost estimate, practice sets from those questions.
   Each incomplete set now says why, and whether its answers file needs
   reading or downloading again.
+- Subjects & Topics shows library coverage per AAMC area, flags thin areas
+  and can add topics from the library.
   Needs migration 001000 and the updated `ai` function.
 - Notebooks (built, not yet verified live): subject and subtopic notebooks,
   sources from tagged chapters and added files, chat / Teach me / study guide
   answered only from your pages with tappable page citations. Needs migration
   001100 and the updated `ai` function. Mind maps, audio overviews and the
   handwriting canvas are next.
-- Tests: 118 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Tests: 120 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).

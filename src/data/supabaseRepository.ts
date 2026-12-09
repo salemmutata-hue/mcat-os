@@ -390,12 +390,18 @@ export class SupabaseRepository implements Repository {
   }
 
   async listSections(filter?: Parameters<Repository['listSections']>[0]) {
-    let q = this.sb.from('resource_sections').select('*')
-    if (filter?.resourceId) q = q.eq('resource_id', filter.resourceId)
-    if (filter?.codes?.length) q = q.overlaps('category_codes', filter.codes)
-    const { data, error } = await q.order('resource_id').order('start_page').limit(10000)
-    if (error) throw wrap(error, 'load sections')
-    return data as ResourceSection[]
+    // Supabase returns at most 1,000 rows per request, so read in pages.
+    const out: ResourceSection[] = []
+    for (let from = 0; ; from += 1000) {
+      let q = this.sb.from('resource_sections').select('*')
+      if (filter?.resourceId) q = q.eq('resource_id', filter.resourceId)
+      if (filter?.codes?.length) q = q.overlaps('category_codes', filter.codes)
+      const { data, error } = await q.order('resource_id').order('start_page').order('id').range(from, from + 999)
+      if (error) throw wrap(error, 'load sections')
+      out.push(...(data as ResourceSection[]))
+      if (data.length < 1000) break
+    }
+    return out
   }
 
   async tagSections(sections: Parameters<Repository['tagSections']>[0]) {

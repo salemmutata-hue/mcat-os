@@ -1,6 +1,6 @@
 import { Play } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert, Button, Card, CardBody, CardHeader, Field, Select } from '@/components/ui'
 import { useData, useRepoQuery } from '@/data/DataProvider'
 import { guessPublisher, publisherName, type PublisherId } from '@/features/resources/publisher'
@@ -20,10 +20,13 @@ export function FilePracticeCard() {
     return { summaries, used: new Set(used), resources }
   })
   const [scope, setScope] = useState('all')
-  const [codes, setCodes] = useState<string[]>([])
+  // "/questions?codes=4A" (from Subjects & Topics) starts with those topics picked.
+  const [params] = useSearchParams()
+  const preset = (params.get('codes') ?? '').split(',').filter(Boolean)
+  const [codes, setCodes] = useState<string[]>(preset)
   const [size, setSize] = useState(10)
   const [unusedOnly, setUnusedOnly] = useState(true)
-  const [showTopics, setShowTopics] = useState(false)
+  const [showTopics, setShowTopics] = useState(preset.length > 0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
