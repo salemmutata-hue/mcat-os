@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Settings: delete your account (migration 001900, `delete_my_account()`):
+  uploaded files are removed first, then every row, after typing DELETE.
+  Local mode can erase this browser's data. Export now shows when you last
+  exported, reports errors, and can remind you on the Dashboard every 7, 14
+  or 30 days. The Anki integration now shows as available.
 - CARS Trainer (/cars): start 1–9 passages from your own CARS question
   files (whole passages kept together, new ones first) or AI-written
   original passages (labelled), then tutor mode or timed. Tracks passages
