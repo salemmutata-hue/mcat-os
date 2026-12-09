@@ -8,9 +8,9 @@ import type { PracticeQuestion } from '@/data/types'
 export const SCIENCE_SECONDS_PER_QUESTION = (95 * 60) / 59
 export const CARS_SECONDS_PER_QUESTION = (90 * 60) / 53
 
-/** Time allowed for a timed test of these questions, at the AAMC pace of their section. */
-export function timeLimitSeconds(questions: Pick<PracticeQuestion, 'category_codes'>[]): number {
-  const cars = questions.length > 0 && questions.every((q) => q.category_codes.length > 0 && q.category_codes.every((c) => c.startsWith('CARS')))
+/** Time allowed for a timed test of these questions, at the AAMC pace of their section (`carsSet`: a CARS set whose questions may have no CARS tag). */
+export function timeLimitSeconds(questions: Pick<PracticeQuestion, 'category_codes'>[], carsSet = false): number {
+  const cars = carsSet || questions.length > 0 && questions.every((q) => q.category_codes.length > 0 && q.category_codes.every((c) => c.startsWith('CARS')))
   return Math.round(questions.length * (cars ? CARS_SECONDS_PER_QUESTION : SCIENCE_SECONDS_PER_QUESTION))
 }
 

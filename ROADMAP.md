@@ -95,5 +95,7 @@ autosave); raw scores; Exam Review. AI-written questions fill short sections
 (CARS original passages). Still to do: remediation plan.
 
 ## Phase 9 — Knowledge map, CARS training, polish
+Done: CARS Trainer (passages from files or AI, pace per passage, skill and
+weekly tracking).
 Concept graph and prerequisite gaps, CARS-specific tracking and practice,
 adaptive learning engine refinements, account deletion flow, scheduled backups.

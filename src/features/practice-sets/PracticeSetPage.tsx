@@ -7,6 +7,7 @@ import { categoryTitle, sectionOfCategory } from '@/data/curriculum'
 import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { NewMistake, PracticeQuestion, PracticeSet, Resource } from '@/data/types'
 import { MistakeForm } from '@/features/practice/MistakeForm'
+import { isCarsSet } from '@/features/cars/cars'
 import { cn } from '@/lib/cn'
 import { LETTERS, setScore } from './generate'
 import { formatClock, loadDraft, newDraft, saveDraft, timeLimitSeconds, type TestDraft } from './testMode'
@@ -71,7 +72,7 @@ export function PracticeSetPage() {
 
   const fresh = score.answered === 0 && !done
   if (fresh && mode === 'choose') {
-    const limit = timeLimitSeconds(questions)
+    const limit = timeLimitSeconds(questions, isCarsSet(set))
     return (
       <>
         {header}

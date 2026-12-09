@@ -1,0 +1,211 @@
+import { BookOpenText, Clock, Play, Sparkles, TrendingUp } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Select, Spinner, Stat } from '@/components/ui'
+import { withAiRetry } from '@/data/aiRetry'
+import { useData, useRepoQuery } from '@/data/DataProvider'
+import type { NewPracticeQuestion, PracticeQuestion, PracticeSet } from '@/data/types'
+import { pct } from '@/features/analytics/analysis'
+import { CARS_THEMES } from '@/features/exam/exam'
+import { cn } from '@/lib/cn'
+import { parseDateKey } from '@/lib/dates'
+import { bankToPractice, carsAnswers, carsBankIds, carsStats, groupBankPassages, MINUTES_PER_PASSAGE, passageResults, pickPassages, type CarsPassage } from './cars'
+
+interface Data {
+  answered: PracticeQuestion[]
+  sets: PracticeSet[]
+  passages: CarsPassage[]
+  used: Set<string>
+}
+
+const COUNTS = [1, 2, 3, 5, 9]
+const SKILL_TINT = ['bg-tint-1', 'bg-tint-2', 'bg-tint-3']
+const fmtDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+
+/** CARS Trainer: passage practice from your own files or AI-written passages, with pace and skill tracking. */
+export function CarsPage({ rand }: { rand?: () => number }) {
+  const q = useRepoQuery('cars', async (r): Promise<Data> => {
+    const [answered, sets, summaries, resources, used] = await Promise.all([r.listAnsweredPracticeQuestions(), r.listPracticeSets(), r.listBankSummaries(), r.listResources(), r.listUsedBankQuestionIds()])
+    const ids = carsBankIds(summaries, resources)
+    const full = []
+    for (let i = 0; i < ids.length; i += 200) full.push(...(await r.getBankQuestions(ids.slice(i, i + 200))))
+    return { answered, sets, passages: groupBankPassages(full), used: new Set(used) }
+  })
+  return (
+    <>
+      <PageHeader title="CARS Trainer" description="Passage practice at AAMC pace (10 minutes a passage), from your own question files or AI-written original passages, with your accuracy by skill and your pace over time." />
+      {q.loading && !q.data ? <Spinner label="Loading your CARS practice" /> : q.error ? <Alert tone="error">{q.error.message}</Alert> : <Trainer data={q.data!} rand={rand} />}
+    </>
+  )
+}
+
+function Trainer({ data, rand }: { data: Data; rand?: () => number }) {
+  const { repo, invalidate } = useData()
+  const navigate = useNavigate()
+  const answers = carsAnswers(data.answered, data.sets)
+  const stats = carsStats(answers)
+  const recent = passageResults(answers).slice(-10).reverse()
+  const fresh = data.passages.filter((p) => p.questions.every((x) => !data.used.has(x.id))).length
+  const [count, setCount] = useState(3)
+  const [source, setSource] = useState<'files' | 'ai'>(data.passages.length ? 'files' : 'ai')
+  const [step, setStep] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const aiReady = repo.kind === 'supabase'
+
+  async function start() {
+    setError(null)
+    setStep('Starting…')
+    try {
+      let set: PracticeSet
+      if (source === 'files') {
+        const picked = pickPassages(data.passages, data.used, count, rand)
+        if (picked.length === 0) throw new Error('No CARS passages found in your question files.')
+        const questions = picked.flatMap(bankToPractice)
+        set = await repo.createPracticeSet({ title: `CARS · ${picked.length} passage${picked.length === 1 ? '' : 's'} from your files`, category_codes: [...new Set(questions.flatMap((x) => x.category_codes))], origin: 'files' }, questions)
+      } else {
+        const themes = [...CARS_THEMES].sort(() => (rand ?? Math.random)() - 0.5)
+        const questions: NewPracticeQuestion[] = []
+        let model: string | null = null
+        let written = 0
+        for (let i = 0; i < count; i++) {
+          setStep(`Writing passage ${i + 1} of ${count}…`)
+          try {
+            const r = await withAiRetry(() => repo.generateCars({ theme: themes[i % themes.length] }), { onStep: setStep })
+            model = r.model
+            questions.push(...r.questions.map((x) => ({ ...x, resource_id: null })))
+            written++
+          } catch (e) {
+            if (written === 0) throw e
+            setError(`Stopped after ${written} passage${written === 1 ? '' : 's'}: ${e instanceof Error ? e.message : String(e)}`)
+            break
+          }
+        }
+        set = await repo.createPracticeSet({ title: `CARS · ${written} AI-written passage${written === 1 ? '' : 's'}`, category_codes: [...new Set(questions.flatMap((x) => x.category_codes))], model, origin: 'ai' }, questions)
+      }
+      invalidate()
+      navigate(`/practice/${set.id}`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setStep(null)
+    }
+  }
+
+  const pace = stats.minutesPerPassage
+  const maxWeek = Math.max(1, ...stats.weeks.map((w) => w.n))
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat label="Passages done" value={stats.passages || null} sub={stats.questions ? `${stats.questions} questions` : undefined} emptyHint="None yet" />
+        <Stat label="Raw score" value={stats.questions ? pct(stats.correct / stats.questions) : null} sub={stats.questions ? `${stats.correct} of ${stats.questions} · raw %, not scaled` : undefined} emptyHint="No answers yet" />
+        <Stat label="Minutes a passage" value={pace == null ? null : pace.toFixed(1)} sub={pace == null ? undefined : `${pace > MINUTES_PER_PASSAGE + 1 ? 'Slower than' : pace < MINUTES_PER_PASSAGE - 3 ? 'Much faster than' : 'Near'} the 10-min pace · ${stats.timedPassages} timed`} emptyHint="Do a timed set" />
+        <Stat label="Passages in your files" value={data.passages.length || null} sub={data.passages.length ? `${fresh} not done yet` : undefined} emptyHint="None found" />
+      </div>
+
+      <div className="grid items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+        <Card>
+          <CardHeader title="Practise" icon={<Play className="size-4" />} description="You choose tutor mode or a timed test on the next screen." />
+          <CardBody className="space-y-4 pt-0">
+            <div role="radiogroup" aria-label="Passages from" className="grid gap-2 sm:grid-cols-2">
+              <label className={cn('flex cursor-pointer gap-2 rounded-lg border p-3 text-sm', source === 'files' ? 'border-primary bg-primary-soft' : 'border-line', !data.passages.length && 'opacity-60')}>
+                <input type="radio" name="cars-source" className="mt-0.5 accent-[var(--color-primary)]" checked={source === 'files'} disabled={!data.passages.length} onChange={() => setSource('files')} />
+                <span>
+                  <span className="block font-medium text-ink">📄 From my files</span>
+                  <span className="block text-xs text-muted">{data.passages.length ? `${data.passages.length} passages; new ones first.` : 'No CARS passages found yet. Import your CARS question files in the Question Bank.'}</span>
+                </span>
+              </label>
+              <label className={cn('flex cursor-pointer gap-2 rounded-lg border p-3 text-sm', source === 'ai' ? 'border-primary bg-primary-soft' : 'border-line', !aiReady && 'opacity-60')}>
+                <input type="radio" name="cars-source" className="mt-0.5 accent-[var(--color-primary)]" checked={source === 'ai'} disabled={!aiReady} onChange={() => setSource('ai')} />
+                <span>
+                  <span className="block font-medium text-ink"><Sparkles className="mr-1 inline size-3.5" />AI-written passages</span>
+                  <span className="block text-xs text-muted">{aiReady ? 'Original humanities and social science passages in AAMC style, labelled as AI-written. Uses a little of your AI credit.' : 'Needs the synced version (Supabase).'}</span>
+                </span>
+              </label>
+            </div>
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="text-sm font-medium text-ink">
+                Passages
+                <Select aria-label="Passages" className="mt-1 w-40" value={count} onChange={(e) => setCount(Number(e.target.value))}>
+                  {COUNTS.map((c) => <option key={c} value={c}>{c === 9 ? '9 (a full section)' : c}</option>)}
+                </Select>
+              </label>
+              <Button onClick={() => void start()} loading={Boolean(step)} disabled={Boolean(step) || (source === 'files' ? !data.passages.length : !aiReady)}>
+                <Play className="size-4" /> Start {count} passage{count === 1 ? '' : 's'}
+              </Button>
+            </div>
+            {step && <p className="text-sm text-muted" role="status">{step}</p>}
+            {error && <Alert tone="error">{error}</Alert>}
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader title="By CARS skill" icon={<BookOpenText className="size-4" />} description="Questions tagged with an AAMC CARS skill. Untagged ones count in the totals only." />
+          <CardBody className="space-y-3 pt-0">
+            {stats.bySkill.map((s, i) => (
+              <div key={s.code}>
+                <div className="flex items-baseline justify-between gap-2 text-sm">
+                  <span className="min-w-0 truncate text-ink">{s.title}</span>
+                  <span className="shrink-0 text-xs text-muted">{s.n ? `${s.correct}/${s.n} · ${pct(s.correct / s.n)}` : 'no answers'}</span>
+                </div>
+                <div className="mt-1 h-2 rounded-full bg-surface-2" role="img" aria-label={s.n ? `${pct(s.correct / s.n)} correct` : 'No answers'}>
+                  {s.n > 0 && <div className={cn('h-2 rounded-full', SKILL_TINT[i])} style={{ width: `${Math.max(2, (s.correct / s.n) * 100)}%` }} />}
+                </div>
+              </div>
+            ))}
+          </CardBody>
+        </Card>
+      </div>
+
+      {answers.length === 0 ? (
+        <Card>
+          <CardBody className="pt-5">
+            <EmptyState icon={<TrendingUp className="size-6" />} title="No CARS answers yet">
+              Do a passage above. Your pace and accuracy show up here, and in <Link to="/analytics" className="text-primary hover:underline">Performance Analytics</Link>.
+            </EmptyState>
+          </CardBody>
+        </Card>
+      ) : (
+        <div className="grid items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+          <Card>
+            <CardHeader title="Week by week" icon={<TrendingUp className="size-4" />} description="Raw percent correct each week (the number of questions is under each bar)." />
+            <CardBody className="pt-0">
+              <div className="flex h-40 items-end gap-2" role="list">
+                {stats.weeks.map((w) => (
+                  <div key={w.start} role="listitem" className="flex h-full flex-1 flex-col items-center gap-1" aria-label={`Week of ${w.start}: ${w.n ? pct(w.correct / w.n) : 'no answers'}`}>
+                    <span className="text-[11px] font-medium text-ink">{w.n ? pct(w.correct / w.n) : ''}</span>
+                    <div className="flex w-full flex-1 items-end rounded-md bg-surface-2">
+                      {w.n > 0 && <div className="w-full rounded-md bg-tint-4" style={{ height: `${Math.max(4, (w.correct / w.n) * 100)}%`, opacity: 0.5 + 0.5 * (w.n / maxWeek) }} />}
+                    </div>
+                    <span className="text-[10px] text-muted">{parseDateKey(w.start).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' })}</span>
+                    <span className="text-[10px] text-muted">{w.n || '–'}</span>
+                  </div>
+                ))}
+              </div>
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title="Recent passages" icon={<Clock className="size-4" />} />
+            <CardBody className="pt-0">
+              <ul className="divide-y divide-line">
+                {recent.map((p) => {
+                  const mins = p.seconds == null ? null : p.seconds / 60
+                  return (
+                    <li key={p.key} className="flex items-center justify-between gap-2 py-2 text-sm">
+                      <Link to={`/practice/${p.setId}`} className="min-w-0 truncate text-ink hover:text-primary">{data.sets.find((s) => s.id === p.setId)?.title ?? 'Practice set'}</Link>
+                      <span className="flex shrink-0 items-center gap-2 text-xs text-muted">
+                        {fmtDay(p.answeredAt)}
+                        <Badge tone={p.correct === p.questions ? 'primary' : p.correct / p.questions < 0.5 ? 'danger' : 'neutral'}>{p.correct}/{p.questions}</Badge>
+                        {mins != null && <span className={cn(mins > MINUTES_PER_PASSAGE + 2 && 'font-medium text-danger')}>{mins.toFixed(1)} min</span>}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </CardBody>
+          </Card>
+        </div>
+      )}
+    </div>
+  )
+}

@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- CARS Trainer (/cars): start 1–9 passages from your own CARS question
+  files (whole passages kept together, new ones first) or AI-written
+  original passages (labelled), then tutor mode or timed. Tracks passages
+  done, raw %, minutes per passage against the 10-minute AAMC pace,
+  accuracy by CARS skill, week-by-week raw % and recent passages. CARS sets
+  now always get CARS timing, even when their questions have no CARS tag.
 - Performance Analytics "Why am I stuck?": simple rules over your answers,
   planner and flashcards (weak areas not reviewed yet, reviewed but still
   missed, sure-but-wrong, passages vs stand-alone, data questions, rushing,

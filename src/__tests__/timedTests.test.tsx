@@ -38,6 +38,7 @@ describe('timed test helpers', () => {
   it('uses the AAMC pace, formats the clock, scores omitted as not correct and splits highlights', () => {
     expect(timeLimitSeconds(Array(59).fill({ category_codes: ['1A'] }))).toBe(95 * 60)
     expect(timeLimitSeconds(Array(53).fill({ category_codes: ['CARS-1'] }))).toBe(90 * 60)
+    expect(timeLimitSeconds(Array(53).fill({ category_codes: [] }), true)).toBe(90 * 60)
     expect(formatClock(3909)).toBe('1:05:09')
     expect(formatClock(247)).toBe('4:07')
     const d = { ...newDraft('s', 100), answers: { a: 1, b: 0 } }
