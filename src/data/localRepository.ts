@@ -1,6 +1,6 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
-import { flashcardDefaults, inDeck, renamedDeck, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
+import { flashcardDefaults, inDeck, renamedDeck, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, clearAnswerDrafts } from './repository'
 import type { Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
 import { validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
@@ -996,6 +996,27 @@ export class LocalRepository implements Repository {
 
   async deleteAccount() {
     this.storage.removeItem(KEY)
+  }
+
+  async resetData(parts: Parameters<Repository['resetData']>[0]) {
+    const db = this.read()
+    const t = now()
+    if (parts.includes('tasks')) db.tasks = []
+    if (parts.includes('sessions')) db.sessions = []
+    if (parts.includes('answers')) {
+      db.practiceQuestions = db.practiceQuestions.map((q) => ({ ...q, selected: null, confidence: null, is_correct: null, time_seconds: null, attempt_id: null, answered_at: null }))
+      db.practiceSets = db.practiceSets.map((s) => ({ ...s, status: 'in_progress', completed_at: null, updated_at: t }))
+      db.exams = []
+      clearAnswerDrafts(this.storage)
+    }
+    if (parts.includes('attempts')) {
+      db.attempts = []
+      db.mistakes = []
+      db.practiceQuestions = db.practiceQuestions.map((q) => ({ ...q, attempt_id: null }))
+    }
+    if (parts.includes('learned')) db.topics = db.topics.map((x) => (x.learned_at ? { ...x, learned_at: null, updated_at: t } : x))
+    if (parts.includes('goals')) db.milestones = []
+    this.write(db)
   }
 }
 

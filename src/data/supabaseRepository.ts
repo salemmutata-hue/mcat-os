@@ -3,7 +3,7 @@ import { newId } from '@/lib/id'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareMilestones, compareTasks } from './localRepository'
 import { getAiProvider } from '@/lib/aiProvider'
-import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, flashcardMediaKey, inDeck, MAX_UPLOAD_BYTES, mediaType, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
+import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, clearAnswerDrafts, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, flashcardMediaKey, inDeck, MAX_UPLOAD_BYTES, mediaType, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
 import type { Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
 import { validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
@@ -1074,6 +1074,30 @@ export class SupabaseRepository implements Repository {
       if (!data || data.length < 1000) break
     }
     return out
+  }
+
+  async resetData(parts: Parameters<Repository['resetData']>[0], onStep: (label: string) => void = () => {}) {
+    const uid = this.userId
+    const run = async (label: string, q: PromiseLike<{ error: PostgrestError | null }>) => {
+      onStep(label)
+      const { error } = await q
+      if (error) throw wrap(error, label.replace(/…$/, '').toLowerCase())
+    }
+    if (parts.includes('tasks')) await run('Clearing planner tasks…', this.sb.from('study_tasks').delete().eq('user_id', uid))
+    if (parts.includes('sessions')) await run('Clearing the study log…', this.sb.from('study_sessions').delete().eq('user_id', uid))
+    if (parts.includes('answers')) {
+      await run('Removing exams…', this.sb.from('exams').delete().eq('user_id', uid))
+      await run('Clearing answers…', this.sb.from('practice_questions').update({ selected: null, confidence: null, is_correct: null, time_seconds: null, attempt_id: null, answered_at: null }).eq('user_id', uid).not('answered_at', 'is', null))
+      await run('Reopening practice sets…', this.sb.from('practice_sets').update({ status: 'in_progress', completed_at: null }).eq('user_id', uid).eq('status', 'done'))
+      clearAnswerDrafts()
+    }
+    if (parts.includes('attempts')) {
+      await run('Clearing the Mistake Notebook…', this.sb.from('mistakes').delete().eq('user_id', uid))
+      await run('Clearing logged questions…', this.sb.from('question_attempts').delete().eq('user_id', uid))
+    }
+    if (parts.includes('learned')) await run('Clearing learned check-offs…', this.sb.from('topics').update({ learned_at: null }).eq('user_id', uid).not('learned_at', 'is', null))
+    if (parts.includes('goals')) await run('Removing goals…', this.sb.from('milestones').delete().eq('user_id', uid))
+    onStep('Done')
   }
 
   async deleteAccount(onStep: (label: string) => void = () => {}) {

@@ -5,6 +5,10 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Settings → "Reset my test data": tick what to clear (study plan, study
+  log, answers to sets/tests/exams, logged questions and Mistake Notebook,
+  learned check-offs, goals), type RESET, and only those are cleared. Books,
+  notes, notebooks, flashcards, topics and question files are never touched.
 - Dashboard: "Your coach today" at the top (countdown, phase and the first
   three steps from the AI Study Coach), and a real "Exam reviews" card in
   place of an old placeholder. A new widget now appears at its default place
