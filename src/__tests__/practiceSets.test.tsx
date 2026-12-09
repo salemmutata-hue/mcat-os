@@ -167,6 +167,7 @@ describe('practice sets page', () => {
     expect(screen.getByText('No practice sets yet')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Number of questions'), { target: { value: '5' } })
     fireEvent.click(screen.getByRole('button', { name: /Write 5 questions/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Tutor mode/ }))
     expect(await screen.findByText('Researchers measured…')).toBeInTheDocument()
     expect((await repo.listPracticeSets())[0].category_codes).toEqual(['1A'])
   })
@@ -179,6 +180,7 @@ describe('taking a practice set', () => {
     const { set } = await buildPracticeSet({ codes: ['1A'], size: 5, title: 'Enzymes' }, { repo })
     renderSet(repo, set.id)
 
+    fireEvent.click(await screen.findByRole('button', { name: /Tutor mode/ }))
     expect(await screen.findByText('Researchers measured…')).toBeInTheDocument()
     fireEvent.click(screen.getAllByRole('radio')[0])
     fireEvent.change(screen.getByLabelText('How sure are you?'), { target: { value: 'unsure' } })

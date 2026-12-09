@@ -1,7 +1,7 @@
-import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, XCircle } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, GraduationCap, Timer, XCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { Alert, Badge, Button, Card, CardBody, EmptyState, Field, PageHeader, Select, Spinner, Stat } from '@/components/ui'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, PageHeader, Select, Spinner, Stat } from '@/components/ui'
 import { CONFIDENCE_LEVELS, isConfident, type Confidence } from '@/data/catalog'
 import { categoryTitle, sectionOfCategory } from '@/data/curriculum'
 import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
@@ -9,6 +9,8 @@ import type { NewMistake, PracticeQuestion, PracticeSet, Resource } from '@/data
 import { MistakeForm } from '@/features/practice/MistakeForm'
 import { cn } from '@/lib/cn'
 import { LETTERS, setScore } from './generate'
+import { formatClock, loadDraft, newDraft, saveDraft, timeLimitSeconds, type TestDraft } from './testMode'
+import { TestView } from './TestView'
 
 const SKILL_NAMES: Record<number, string> = {
   1: 'Skill 1 · Knowledge of concepts',
@@ -34,6 +36,8 @@ export function PracticeSetPage() {
     return { set, questions, resources, refs }
   })
   const [index, setIndex] = useState<number | null>(null)
+  const [draft, setDraft] = useState<TestDraft | null>(() => loadDraft(setId))
+  const [mode, setMode] = useState<'choose' | 'tutor'>('choose')
 
   if (q.loading && !q.data) return <Spinner />
   if (q.error) return <Alert tone="error">{q.error.message}</Alert>
@@ -45,18 +49,65 @@ export function PracticeSetPage() {
   const current = index ?? (firstOpen === -1 ? 0 : firstOpen)
   const question = questions[current]
   const score = setScore(questions)
+  const done = set.status === 'done'
+  // A finished set scores out of every question: omitted ones are not correct.
+  const percent = done ? (score.total ? Math.round((score.correct / score.total) * 100) : null) : score.percent
+  const header = (
+    <PageHeader
+      title={set.title}
+      description={<>{fromFiles ? 'Questions from your own question files' : 'AI-written practice from your books'} · <Link to="/practice" className="text-primary hover:underline">All practice sets</Link></>}
+    />
+  )
+
+  if (draft) {
+    return (
+      <>
+        {header}
+        <TestView set={set} questions={questions} resources={resources} initial={draft} onDone={() => { setDraft(null); setMode('tutor'); setIndex(0) }} />
+      </>
+    )
+  }
+
+  const fresh = score.answered === 0 && !done
+  if (fresh && mode === 'choose') {
+    const limit = timeLimitSeconds(questions)
+    return (
+      <>
+        {header}
+        <Card>
+          <CardHeader title="How do you want to do this set?" description={`${questions.length} questions`} />
+          <CardBody className="grid gap-3 pt-0 sm:grid-cols-2">
+            <button onClick={() => setMode('tutor')} className="rounded-xl border border-line p-4 text-left hover:border-primary hover:bg-surface-2">
+              <GraduationCap className="mb-2 size-5 text-primary" />
+              <p className="font-semibold text-ink">Tutor mode</p>
+              <p className="mt-1 text-sm text-muted">See the answer and explanation after each question. No clock.</p>
+            </button>
+            <button
+              onClick={() => {
+                const d = newDraft(set.id, limit)
+                saveDraft(d)
+                setDraft(d)
+              }}
+              className="rounded-xl border border-line p-4 text-left hover:border-primary hover:bg-surface-2"
+            >
+              <Timer className="mb-2 size-5 text-primary" />
+              <p className="font-semibold text-ink">Timed test · {formatClock(limit)}</p>
+              <p className="mt-1 text-sm text-muted">Real exam pace (95 minutes per 59 science questions, 90 per 53 CARS). Flag, highlight and cross out; answers at the end.</p>
+            </button>
+          </CardBody>
+        </Card>
+      </>
+    )
+  }
 
   return (
     <>
-      <PageHeader
-        title={set.title}
-        description={<>{fromFiles ? 'Questions from your own question files' : 'AI-written practice from your books'} · <Link to="/practice" className="text-primary hover:underline">All practice sets</Link></>}
-      />
+      {header}
       {note && <Alert tone="warning" className="mb-4">{note}</Alert>}
       <div className="mb-4 grid grid-cols-3 gap-3">
-        <Stat label="Answered" value={`${score.answered} / ${score.total}`} />
+        <Stat label="Answered" value={`${score.answered} / ${score.total}`} sub={done && score.answered < score.total ? `${score.total - score.answered} omitted` : undefined} />
         <Stat label="Correct" value={score.answered ? score.correct : null} emptyHint="No answers yet" />
-        <Stat label="Raw score" value={score.percent === null ? null : `${score.percent}%`} sub="Raw percent only, not a scaled MCAT score" emptyHint="No answers yet" />
+        <Stat label="Raw score" value={percent === null ? null : `${percent}%`} sub={done ? 'Of all questions · raw percent, not a scaled MCAT score' : 'Raw percent only, not a scaled MCAT score'} emptyHint="No answers yet" />
       </div>
       <nav aria-label="Questions" className="mb-4 flex flex-wrap gap-1.5">
         {questions.map((x, i) => (
