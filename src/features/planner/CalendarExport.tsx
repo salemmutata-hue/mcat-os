@@ -7,7 +7,7 @@ import { GoogleCalendarSync } from './GoogleCalendarSync'
 import { tasksToIcs } from './ics'
 
 /** Downloads planner tasks in a date range as an .ics file for Google, Apple or Outlook calendars. */
-export function CalendarExport({ tasks, today, onClose }: { tasks: StudyTask[]; today: string; onClose(): void }) {
+export function CalendarExport({ tasks, today, onClose }: { tasks: StudyTask[]; today: string; onClose?(): void }) {
   const [from, setFrom] = useState(today)
   const [to, setTo] = useState(() => toDateKey(addDays(new Date(), 41)))
   const [done, setDone] = useState(false)
@@ -31,7 +31,7 @@ export function CalendarExport({ tasks, today, onClose }: { tasks: StudyTask[]; 
         title="Add to my calendar"
         icon={<CalendarArrowDown className="size-4" />}
         description="Sync your tasks to Google Calendar, or download them as an .ics file for any calendar app."
-        action={<Button variant="ghost" size="sm" onClick={onClose} aria-label="Close calendar export"><X className="size-4" /></Button>}
+        action={onClose && <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close calendar export"><X className="size-4" /></Button>}
       />
       <CardBody className="space-y-3 pt-0">
         <div className="grid grid-cols-2 gap-3 sm:max-w-md">

@@ -24,6 +24,8 @@ import { ResourcesPage } from '@/features/resources/ResourcesPage'
 import { PlannerPage } from '@/features/planner/PlannerPage'
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage'
 import { CarsPage } from '@/features/cars/CarsPage'
+import { CalendarPage } from '@/features/planner/CalendarPage'
+import { GoalsPage } from '@/features/planner/GoalsPage'
 import { ReviewSchedulePage } from '@/features/planner/ReviewSchedulePage'
 import { StudyLogPage } from '@/features/sessions/StudyLogPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
@@ -47,6 +49,8 @@ const BUILT: Record<string, React.ReactNode> = {
   '/exam-simulator': <ExamSimulatorPage />,
   '/analytics': <AnalyticsPage />,
   '/cars': <CarsPage />,
+  '/goals': <GoalsPage />,
+  '/calendar': <CalendarPage />,
 }
 
 export function AppRoutes() {
