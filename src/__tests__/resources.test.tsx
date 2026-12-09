@@ -122,12 +122,32 @@ describe('Google Drive import', () => {
     expect(parseFolderId('not a link')).toBeNull()
   })
 
+  it('suggests type fixes from names and folders, leaving notes and slides alone', async () => {
+    const { suggestKindChanges } = await import('@/features/resources/driveClassify')
+    const r = (id: string, title: string, kind: string, folder_path: string) => ({ id, title, kind, folder_path }) as import('@/data/types').Resource
+    const changes = suggestKindChanges([
+      r('a', 'UWorld MCAT Biology', 'question_bank', 'MCAT / MCAT Resources / Salem Mcat / MCAT Prep Books Uworld'),
+      r('b', '1. (Q&A) Humanities 【题目274】', 'question_bank', 'MCAT / QBANK 2025 Uworld / Critical Analysis'),
+      r('c', 'Untitled', 'pdf', 'MCAT / QBANK 2025 Uworld'),
+      r('d', 'My summary notes', 'notes', 'MCAT / QBANK 2025 Uworld'),
+    ])
+    expect(changes.map((c) => [c.resource.id, c.to])).toEqual([['a', 'textbook'], ['c', 'question_bank']])
+    expect(changes[0].reason).toMatch(/the name says book/)
+    expect(changes[1].reason).toBe('folder "QBANK 2025 Uworld" says question bank')
+  })
+
   it('guesses type and subject from names', async () => {
     const { guessKind, guessSubject, titleFromName } = await import('@/features/resources/driveClassify')
     expect(guessKind('Kaplan Biochemistry Review.pdf', [], 'application/pdf')).toBe('textbook')
     expect(guessKind('Block 3.pdf', ['UWorld'], 'application/pdf')).toBe('question_bank')
     expect(guessKind('AAMC FL 1.pdf', [], 'application/pdf')).toBe('practice_exam')
     expect(guessKind('random.pdf', [], 'application/pdf')).toBe('pdf')
+    // A publisher name alone doesn't decide: UWorld makes review books and question banks.
+    expect(guessKind('UWorld MCAT Biology.pdf', ['MCAT Prep Books Uworld'], 'application/pdf')).toBe('textbook')
+    expect(guessKind('1. (Q&A) Humanities 【题目274】.pdf', ['QBANK 2025 Uworld', 'Critical Analysis'], 'application/pdf')).toBe('question_bank')
+    expect(guessKind('Chapter 3.pdf', ['2025 uworld MCAT QBANK'], 'application/pdf')).toBe('question_bank')
+    expect(guessKind('Examkrackers 1001 Questions in Chemistry.pdf', [], 'application/pdf')).toBe('question_bank')
+    expect(guessKind('Kaplan MCAT Practice Tests.pdf', [], 'application/pdf')).toBe('practice_exam')
     expect(guessSubject('Chapter 2.pdf', 'Organic Chemistry')).toBe('orgo')
     expect(guessSubject('Kaplan Biochemistry.pdf')).toBe('biochem')
     expect(guessSubject('Kaplan Biology.pdf')).toBe('biology')

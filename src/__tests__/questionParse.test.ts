@@ -84,6 +84,52 @@ describe('question file reader', () => {
     expect(parseQuestions(['Pick one?\n○ A. one\n○ B. two\n○ C. three\n○ D. four'])[0].answer).toBeNull()
   })
 
+  it('reads a UWorld Q&A export: answer from the choices its explanation rules out, id from QID, page-break repeats', () => {
+    const block = (qid: string, stem: string, opts: string[], wrong: string[]) =>
+      `A study followed 500 adults for ten years to see how neighbourhood income relates to clinic visits. Visits were counted every year and compared across income groups. Results are shown in Figure 1.
+Figure 1 Clinic visits per year by neighbourhood
+income group
+${stem}
+${opts.join('\n')}
+Correct
+70% answered correctly
+Explanation:
+Some teaching text about the topic, including a list:
+1. First point of the list.
+2. Second point.
+${wrong.map((w) => `(Choice ${w}) This choice is wrong because of a reason.`).join('\n')}
+Educational objective:
+A summary sentence.
+Time spent:0 sec QID:${qid}
+Subject:
+Behavioral Sciences
+System:
+Demographics and Social Structure
+`
+    const text =
+      block('500001', 'Which design does the study use?', ['A. Cross-sectional [6%]', 'B. Longitudinal [6%]', 'C. Case study [6%]', '', 'C. Case study [6%]', 'D. Randomized trial [79%]'], ['A', 'C', 'D']) +
+      '\n' +
+      block('500002', 'Which outcome is most likely if Neighbourhood A is more\ngentrified than Neighbourhood B?', ['A. Rents are lower in Neighbourhood A.', '[4%]', 'B. Residents stayed longer in Neighbourhood A than in Neighbourhood', 'B. [4%]', 'C. More residents were displaced from A. [90%]', 'D. The tax base of A is smaller. [1%]'], ['A', 'B', 'D'])
+    const q = parseQuestions([text])
+    expect(q.map((x) => x.ref)).toEqual(['Question Id: 500001', 'Question Id: 500002'])
+    expect(q[0].options).toEqual(['Cross-sectional', 'Longitudinal', 'Case study', 'Randomized trial'])
+    expect(q[0].answer).toBe(1)
+    expect(q[0].stem).toBe('Which design does the study use?')
+    expect(q[0].passage).toContain('Figure 1 Clinic visits')
+    expect(q[0].explanation).toMatch(/^Some teaching text/)
+    expect(q[0].explanation).not.toContain('QID')
+    expect(q[1].options[1]).toBe('Residents stayed longer in Neighbourhood A than in Neighbourhood B.')
+    expect(q[1].answer).toBe(2)
+    expect(q[1].stem).toBe('Which outcome is most likely if Neighbourhood A is more\ngentrified than Neighbourhood B?')
+
+    // The questions-only copy has no QID or explanations: it is matched by wording or choices.
+    const questionsOnly = parseQuestions([
+      'A study followed 500 adults for ten years. Results are shown in Figure 1. More text so this is long enough to be a passage, with details about methods and the groups compared over the decade of follow-up.\nFigure 1 Clinic visits per year by neighbourhood\nincome group\nWhich design does the study use?\nA. Cross-sectional\nB. Longitudinal\nC. Case study\nD. Randomized trial',
+    ])
+    expect(questionsOnly[0].stem).toBe('Which design does the study use?')
+    expect(mergeAnswers(questionsOnly, parseAnswers([text])).merged[0].answer).toBe(1)
+  })
+
   it('never guesses the answer from user percentages', () => {
     const q = parseQuestions(['Which is right?\nA. one [10%]\nB. two [70%]\nC. three [10%]\nD. four [10%]'])
     expect(q[0].options).toEqual(['one', 'two', 'three', 'four'])

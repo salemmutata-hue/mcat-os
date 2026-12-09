@@ -58,6 +58,7 @@ describe('choosing sources', () => {
     expect(isTeachingSource(res('c', '5.题目Metabolic Reactions'))).toBe(false)
     expect(isTeachingSource(res('d', 'Notes', 'question_bank'))).toBe(false)
     expect(isTeachingSource(res('e', 'AAMC FL 1', 'practice_exam'))).toBe(false)
+    expect(isTeachingSource(res('e2', '1. (Q) Demographics and Social Structure 【55】', 'pdf'))).toBe(false)
     expect(isTeachingSource({ ...res('f', 'Chapter 3'), folder_path: '2025 uworld MCAT QBANK' })).toBe(false)
   })
 

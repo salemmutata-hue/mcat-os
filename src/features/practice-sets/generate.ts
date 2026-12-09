@@ -7,7 +7,7 @@ export const QUESTIONS_PER_CALL = 5
 export const SET_SIZES = [5, 10, 15, 20] as const
 
 /** Names that mark question files: question bank exports (题目 = questions, 答案 = answers), answer keys, practice exams. */
-const QUESTION_CUE = /q-?bank|question|题目|答案|answer|section bank|full[- ]?length|practice (exam|test)|sample test|\bblock\b|\bfl\s?\d/i
+const QUESTION_CUE = /\(\s*Q\s*(?:&\s*A)?\s*\)|q-?bank|question|题目|答案|answer|section bank|full[- ]?length|practice (exam|test)|sample test|\bblock\b|\bfl\s?\d/i
 /** Names that mark review books, even from a question-bank company (e.g. "UWorld MCAT Biology"). */
 const BOOK_CUE = /biology|biochem|chemistry|physics|psych|sociolog|behavioral|review|textbook|\bbook|chapter|\bch\.?\s?\d|study (pkg|package|guide)/i
 

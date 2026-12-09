@@ -5,6 +5,17 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- UWorld Q&A exports (答案 / (Q&A)) now give their answers: the answer is the
+  one choice the explanation doesn't rule out as "(Choice X)", the question id
+  comes from "QID:", and explanations are saved. Questions-only copies are
+  matched to them by wording or by their answer choices. Handles "[34%]" on
+  its own line, choices repeated across a page break, and figure captions.
+- "Sort file types" in the Library: suggests type fixes from file names and
+  folders (e.g. "MCAT Prep Books Uworld" → Textbook, QBANK folders, 题目/答案
+  and (Q)/(Q&A) files → Question bank), shown for review before applying.
+### Changed
+- New imports no longer treat a publisher name (UWorld) as meaning "question
+  bank"; review books from any publisher are typed as textbooks.
 - Question files are matched by set: 题目, 答案, (Q) and (Q&A) copies of one
   set are grouped, renamed copies are skipped as duplicates (their questions
   are removed so nothing is doubled), and sets with no answers file are flagged.
