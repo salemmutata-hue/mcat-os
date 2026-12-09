@@ -635,6 +635,10 @@ export class LocalRepository implements Repository {
     return []
   }
 
+  async aiStatus(): Promise<Awaited<ReturnType<Repository['aiStatus']>>> {
+    return { providers: { gemini: false, openai: false }, models: { gemini: null, openai: null } }
+  }
+
   async teach(_request: Parameters<Repository['teach']>[0]): Promise<Awaited<ReturnType<Repository['teach']>>> {
     throw new RepositoryError('Teaching from your sources needs the synced version of MCAT OS (signed in with Supabase).')
   }

@@ -9,6 +9,7 @@ import { env } from '@/lib/env'
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider'
 import { IntegrationsList, type IntegrationInfo } from './IntegrationsList'
 import { ProfileForm } from './ProfileForm'
+import { AiProviderCard } from './AiProviderCard'
 import { AiUsageCard } from './AiUsageCard'
 
 export function SettingsPage() {
@@ -87,6 +88,7 @@ export function SettingsPage() {
 
         <div className="space-y-6">
           <AppearanceCard />
+          {mode === 'supabase' && <AiProviderCard />}
           {mode === 'supabase' && <AiUsageCard />}
           {mode === 'supabase' && user && <AccountCard email={user.email} />}
           <Card>

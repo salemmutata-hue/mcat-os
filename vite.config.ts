@@ -16,5 +16,7 @@ export default defineConfig({
     css: false,
     // Tests always run in local mode, even if .env.local has Supabase keys.
     env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '' },
+    // The `ai` Edge Function (Deno) imports Supabase from JSR; tests load its pure helpers with a stub.
+    alias: { 'jsr:@supabase/supabase-js@2': fileURLToPath(new URL('./test/stubs/supabase-jsr.ts', import.meta.url)) },
   },
 })

@@ -2,7 +2,8 @@ import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareTasks } from './localRepository'
-import { compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, cleanSections, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
+import { getAiProvider } from '@/lib/aiProvider'
+import { compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
 import type { AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit } from './types'
 import { validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
@@ -410,7 +411,7 @@ export class SupabaseRepository implements Repository {
 
   /** Calls the `ai` Edge Function, turning its error answers into plain messages and limit errors. */
   private async invokeAi(body: Record<string, unknown>): Promise<unknown> {
-    const { data, error } = await this.sb.functions.invoke('ai', { body })
+    const { data, error } = await this.sb.functions.invoke('ai', { body: { provider: getAiProvider(), ...body } })
     if (error) {
       let message = error.message
       let payload: { error?: string; code?: string; retry_after_s?: number } | undefined
@@ -641,6 +642,12 @@ export class SupabaseRepository implements Repository {
       throw wrap(error, 'search your sources')
     }
     return data as PageHit[]
+  }
+
+  async aiStatus() {
+    const r = (await this.invokeAi({ action: 'ping' })) as { model?: string; providers?: AiStatus['providers']; models?: AiStatus['models'] }
+    // An older `ai` function only knows Gemini.
+    return { providers: r.providers ?? { gemini: true, openai: false }, models: r.models ?? { gemini: r.model ?? null, openai: null } }
   }
 
   async teach(request: Parameters<Repository['teach']>[0]) {
