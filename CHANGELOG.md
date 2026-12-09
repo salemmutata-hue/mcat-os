@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Timed test mode for any practice set, at the AAMC pace (95 min per 59
+  science questions, 90 per 53 CARS): one clock, pause, flag, highlight,
+  cross out choices, a review screen, confidence rated at the end, then
+  answers and explanations. Omitted questions count as not correct.
+- Exam Review page: every answered question judged by your latest try,
+  filtered to missed or right-but-unsure, by section, with the explanation
+  and a one-click redo set (up to 59 questions).
 - Link chips inside handwritten notes: the new link tool drops a colourful
   chip wherever you tap, pointing to a book or file (at a page), a topic,
   another note, or a web address (http/https only). Tap a chip with a finger

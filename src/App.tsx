@@ -1,3 +1,4 @@
+import { ReviewPage } from '@/features/review/ReviewPage'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { RequireAuth } from '@/auth/RequireAuth'
@@ -35,6 +36,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/practice': <PracticeSetsPage />,
   '/mistakes': <MistakeNotebookPage />,
   '/library': <ResourcesPage />,
+  '/exam-review': <ReviewPage />,
 }
 
 export function AppRoutes() {
