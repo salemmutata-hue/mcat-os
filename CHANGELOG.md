@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Exam Simulator: full-length (or half-length) exams built from your own
+  question files, sorted into Chem/Phys, CARS, Bio/Biochem and Psych/Soc by
+  their AAMC tags or file name. Sections run in AAMC order as timed tests at
+  the AAMC pace, with optional 10/30/10-minute breaks (kept across reloads),
+  then raw percent per section and overall, with links to review. Sections
+  without questions are left out and said so. Needs migration 001700
+  (supabase-exams.sql).
 - AI-written flashcards: on Flashcards, pick an AAMC area and part of a read
   chapter (up to 15 pages), and the AI writes up to 25 cards from those
   pages only, each answer ending with the book and page. Review them, leave

@@ -83,6 +83,10 @@ Socratic), AI coach and daily reflection, voice input and reasoning review.
 Verify current AAMC structure and timing; import with manual verification;
 simulator (timers, breaks, highlight, strikeout, flag, autosave); post-exam
 review workspace and remediation plan; scores only from validated conversions.
+Done: structure and pace verified on the AAMC site; simulator built from the
+user's question files (sections, AAMC pace, breaks, highlight/strikeout/flag,
+autosave); raw scores; Exam Review. Still to do: AI-written questions to fill
+short sections, remediation plan.
 
 ## Phase 9 — Knowledge map, CARS training, polish
 Concept graph and prerequisite gaps, CARS-specific tracking and practice,

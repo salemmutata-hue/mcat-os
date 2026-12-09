@@ -159,10 +159,10 @@ export const NAV_GROUPS: NavGroup[] = [
         path: '/exam-simulator',
         label: 'Exam Simulator',
         icon: ClipboardCheck,
-        status: 'planned',
+        status: 'ready',
         phase: 8,
-        summary: 'Full-length exams in the official structure and timing.',
-        upcoming: ['Import exams you have permission to use, with a manual verification step', 'Highlighting, strikeout, flagging, section timers'],
+        summary: 'Full-length exams in the AAMC order and timing, built from your question files, with breaks and raw scores per section.',
+        upcoming: ['AI-written questions to fill sections your files are short on', 'Import exams you have permission to use, with a manual verification step'],
       },
       {
         path: '/exam-review',

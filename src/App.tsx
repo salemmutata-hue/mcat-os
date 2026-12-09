@@ -1,5 +1,7 @@
 import { ReviewPage } from '@/features/review/ReviewPage'
 import { FlashcardsPage } from '@/features/flashcards/FlashcardsPage'
+import { ExamSimulatorPage } from '@/features/exam/ExamSimulatorPage'
+import { ExamPage } from '@/features/exam/ExamPage'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { RequireAuth } from '@/auth/RequireAuth'
@@ -39,6 +41,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/library': <ResourcesPage />,
   '/exam-review': <ReviewPage />,
   '/flashcards': <FlashcardsPage />,
+  '/exam-simulator': <ExamSimulatorPage />,
 }
 
 export function AppRoutes() {
@@ -53,6 +56,7 @@ export function AppRoutes() {
           ))}
           <Route path="subjects/:topicId" element={<TopicWorkspacePage />} />
           <Route path="practice/:setId" element={<PracticeSetPage />} />
+          <Route path="exam-simulator/:examId" element={<ExamPage />} />
           <Route path="notebooks/:notebookId" element={<NotebookPage />} />
           <Route path="notebooks/:notebookId/notes/:noteId" element={<CanvasNotePage />} />
           <Route path="notes/handwritten/:noteId" element={<CanvasNotePage />} />

@@ -1,6 +1,6 @@
 import { MCAT_SCORE_MAX, MCAT_SCORE_MIN, RESOURCE_KINDS, SUBJECTS } from './catalog'
 import { ALL_CATEGORY_CODES } from './curriculum'
-import type { NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
+import type { NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
 
 /** Validation shared by the UI and both storage backends. Returns an error message or null. */
 
@@ -177,5 +177,16 @@ export function validateFlashcard(c: Partial<NewFlashcard>): string | null {
   if (c.source !== undefined && !FLASHCARD_SOURCES.has(c.source)) return 'Unknown card source.'
   if (c.source_ref && c.source_ref.length > 300) return 'Source reference is too long.'
   if (c.tags && c.tags.length > 30) return 'Too many tags (30 max).'
+  return null
+}
+
+const EXAM_SECTIONS = new Set(['cp', 'cars', 'bb', 'ps'])
+
+export function validateExam(e: NewExam): string | null {
+  if (!e.title.trim()) return 'Give the exam a name.'
+  if (e.title.length > 200) return 'Name is too long (200 characters max).'
+  if (e.sections.length === 0 || e.sections.length > 4) return 'An exam has one to four sections.'
+  if (e.sections.some((s) => !EXAM_SECTIONS.has(s)) || new Set(e.sections).size !== e.sections.length) return 'Unknown or repeated section.'
+  if (e.set_ids.length !== e.sections.length) return 'Each section needs its questions.'
   return null
 }

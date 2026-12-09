@@ -592,6 +592,41 @@ do $$ declare a_card uuid; a_t uuid; n int; begin
   end;
 end $$;
 
+-- ---- Full-length exams ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ declare s1 uuid; s2 uuid; begin
+  insert into public.practice_sets (title) values ('FL1 Chem/Phys') returning id into s1;
+  insert into public.practice_sets (title) values ('FL1 CARS') returning id into s2;
+  insert into public.exams (title, sections, set_ids) values ('Full-length 1', '{cp,cars}', array[s1, s2]);
+  assert (select count(*) from public.exams) = 1, 'A sees own exam';
+  begin
+    insert into public.exams (title, sections, set_ids) values ('bad', '{cp,xx}', array[s1, s2]);
+    raise exception 'expected section check';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.exams (title, sections, set_ids) values ('bad', '{cp,cars}', array[s1]);
+    raise exception 'expected one set per section';
+  exception when check_violation then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare a_set uuid; n int; begin
+  assert (select count(*) from public.exams) = 0, 'B cannot read A''s exams';
+  update public.exams set status = 'done';
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot change A''s exams';
+  reset role;
+  select id into a_set from public.practice_sets where title = 'FL1 CARS';
+  set role authenticated;
+  begin
+    insert into public.exams (title, sections, set_ids) values ('sneaky', '{cars}', array[a_set]);
+    raise exception 'expected ownership error';
+  exception when raise_exception then
+    if sqlerrm not like '%does not belong%' then raise; end if;
+  end;
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -630,6 +665,7 @@ do $$ begin
   assert (select count(*) from public.canvas_notes) = 0, 'canvas notes cascade on user delete';
   assert (select count(*) from public.note_resources) = 0, 'note links cascade on user delete';
   assert (select count(*) from public.flashcards) = 0, 'flashcards cascade on user delete';
+  assert (select count(*) from public.exams) = 0, 'exams cascade on user delete';
   assert (select count(*) from public.flashcard_reviews) = 0, 'flashcard reviews cascade on user delete';
 end $$;
 

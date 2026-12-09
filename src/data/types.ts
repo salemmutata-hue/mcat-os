@@ -762,3 +762,19 @@ export interface CardResult {
   model: string
   cards: GeneratedCard[]
 }
+
+/** Mirrors `exams`: a full-length exam, taken section by section; each section is a practice set. */
+export interface Exam {
+  id: string
+  user_id: string
+  title: string
+  sections: SectionId[]
+  set_ids: string[]
+  status: 'in_progress' | 'done'
+  created_at: string
+  updated_at: string
+  completed_at: string | null
+}
+
+export type NewExam = Pick<Exam, 'title' | 'sections' | 'set_ids'>
+export type ExamUpdate = Partial<Pick<Exam, 'title' | 'status' | 'completed_at'>>
