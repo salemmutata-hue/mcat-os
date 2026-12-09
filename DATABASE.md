@@ -219,6 +219,13 @@ ts-fsrs library. A trigger checks the topic belongs to the same user.
 and FSRS values before the review, duration_ms, review (time), created_at`.
 No updates; undo deletes the row and restores the card.
 
+### `exams` (full-length exams)
+`id, user_id, title, sections (subset of cp, cars, bb, ps, in the order
+taken), set_ids (one practice set per section, same order), status
+('in_progress' | 'done'), created_at, updated_at, completed_at`. A trigger
+checks every set belongs to the same user. Scores are computed from the
+sections' practice questions (raw percent only).
+
 ## Migration history
 | File | Summary |
 | --- | --- |
@@ -236,10 +243,11 @@ No updates; undo deletes the row and restores the card.
 | `20261209001400_notebook_activities.sql` | notebook_items.kind allows 'activity' (games) |
 | `20261209001500_topic_learned.sql` | topics.learned_at (check off topics as learned) |
 | `20261209001600_flashcards.sql` | flashcards, flashcard_reviews (FSRS spaced repetition) |
+| `20261209001700_exams.sql` | exams (full-length exams made of practice sets) |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 
 ## Planned tables (not created yet)
 `concept_links` / prerequisites (Phase 9) · `resource_topics` (many topics per resource) (Phase 3) ·
-`questions` with stored content, linked to attempts (Phase 5) · `exams`, `exam_attempts` (Phase 8) ·
+`questions` with stored content, linked to attempts (Phase 5) ·
 `document_chunks` with pgvector (Phase 7).

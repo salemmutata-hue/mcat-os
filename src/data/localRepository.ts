@@ -1,8 +1,8 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
-import type { Flashcard, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { Exam, Flashcard, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -33,6 +33,7 @@ interface LocalDb {
   noteResources: NoteResource[]
   flashcards: Flashcard[]
   flashcardReviews: FlashcardReview[]
+  exams: Exam[]
 }
 
 function now() {
@@ -70,6 +71,7 @@ function emptyDb(): LocalDb {
     noteResources: [],
     flashcards: [],
     flashcardReviews: [],
+    exams: [],
   }
 }
 
@@ -95,6 +97,7 @@ export class LocalRepository implements Repository {
       db.noteResources = db.noteResources ?? []
       db.flashcards = db.flashcards ?? []
       db.flashcardReviews = db.flashcardReviews ?? []
+      db.exams = db.exams ?? []
       db.practiceSets = db.practiceSets.map((x) => ({ ...x, origin: x.origin ?? 'ai' }))
       return db
     } catch (cause) {
@@ -844,9 +847,34 @@ export class LocalRepository implements Repository {
     return this.read().flashcardReviews.filter((r) => !since || r.review >= since).sort((a, b) => b.review.localeCompare(a.review))
   }
 
+  async listExams() {
+    return [...this.read().exams].sort((a, b) => b.created_at.localeCompare(a.created_at))
+  }
+
+  async createExam(exam: Parameters<Repository['createExam']>[0]) {
+    const err = validateExam(exam)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    if (exam.set_ids.some((id) => !db.practiceSets.some((p) => p.id === id))) throw new RepositoryError('A section of this exam no longer exists.')
+    const t = now()
+    const row: Exam = { id: newId(), user_id: LOCAL_USER_ID, title: exam.title.trim(), sections: exam.sections, set_ids: exam.set_ids, status: 'in_progress', created_at: t, updated_at: t, completed_at: null }
+    db.exams.push(row)
+    this.write(db)
+    return row
+  }
+
+  async updateExam(id: string, update: Parameters<Repository['updateExam']>[1]) {
+    const db = this.read()
+    const i = db.exams.findIndex((e) => e.id === id)
+    if (i < 0) throw new RepositoryError('Exam not found.')
+    db.exams[i] = { ...db.exams[i], ...update, updated_at: now() }
+    this.write(db)
+    return db.exams[i]
+  }
+
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, exams: db.exams }
   }
 }
 

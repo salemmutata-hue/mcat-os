@@ -4,8 +4,8 @@ import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareTasks } from './localRepository'
 import { getAiProvider } from '@/lib/aiProvider'
 import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { CardResult, Flashcard, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
-import { validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { Exam, CardResult, Flashcard, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
+import { validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Supabase-backed storage. Every table has Row Level Security so a user can
@@ -887,6 +887,31 @@ export class SupabaseRepository implements Repository {
     return out
   }
 
+  private examError(error: PostgrestError, action: string) {
+    if (/PGRST205|42P01/.test(`${error.code}`)) return new RepositoryError('Full-length exams are not set up yet: run the newest migration (exams) in the Supabase SQL editor.', { cause: error })
+    return wrap(error, action)
+  }
+
+  async listExams() {
+    const { data, error } = await this.sb.from('exams').select('*').order('created_at', { ascending: false }).limit(500)
+    if (error) throw this.examError(error, 'load your exams')
+    return data as Exam[]
+  }
+
+  async createExam(exam: Parameters<Repository['createExam']>[0]) {
+    const err = validateExam(exam)
+    if (err) throw new RepositoryError(err)
+    const { data, error } = await this.sb.from('exams').insert({ title: exam.title.trim(), sections: exam.sections, set_ids: exam.set_ids, user_id: this.userId }).select().single()
+    if (error) throw this.examError(error, 'save the exam')
+    return data as Exam
+  }
+
+  async updateExam(id: string, update: Parameters<Repository['updateExam']>[1]) {
+    const { data, error } = await this.sb.from('exams').update(update).eq('id', id).select().single()
+    if (error) throw this.examError(error, 'update the exam')
+    return data as Exam
+  }
+
   async exportAll() {
     const { data: practiceQuestions, error: pqError } = await this.sb.from('practice_questions').select('*').order('created_at')
     if (pqError) throw wrap(pqError, 'export practice questions')
@@ -918,12 +943,12 @@ export class SupabaseRepository implements Repository {
       return data
     }
     const [notebooks, notebookSources, notebookItems, canvasNotes, noteResources] = await Promise.all([notebookRows('notebooks'), notebookRows('notebook_sources'), notebookRows('notebook_items'), notebookRows('canvas_notes'), notebookRows('note_resources')])
-    const [flashcards, flashcardReviews] = await Promise.all([notebookRows('flashcards'), notebookRows('flashcard_reviews')])
+    const [flashcards, flashcardReviews, exams] = await Promise.all([notebookRows('flashcards'), notebookRows('flashcard_reviews'), notebookRows('exams')])
     return {
       profile, tasks, sessions, topics, notes, attempts, mistakes, resources,
       practice_sets: practiceSets, practice_questions: practiceQuestions as PracticeQuestion[], bank_questions: bankQuestions,
       notebooks: notebooks as Notebook[], notebook_sources: notebookSources as NotebookSource[], notebook_items: notebookItems as NotebookItem[], canvas_notes: canvasNotes as CanvasNote[], note_resources: noteResources as NoteResource[],
-      flashcards: flashcards as Flashcard[], flashcard_reviews: flashcardReviews as FlashcardReview[],
+      flashcards: flashcards as Flashcard[], flashcard_reviews: flashcardReviews as FlashcardReview[], exams: exams as Exam[],
     }
   }
 }

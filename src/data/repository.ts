@@ -1,4 +1,7 @@
 import type {
+  Exam,
+  ExamUpdate,
+  NewExam,
   CardRequest,
   CardResult,
   Flashcard,
@@ -189,6 +192,10 @@ export interface Repository {
   /** Review history, newest first. */
   listFlashcardReviews(since?: string): Promise<FlashcardReview[]>
 
+  listExams(): Promise<Exam[]>
+  createExam(exam: NewExam): Promise<Exam>
+  updateExam(id: string, update: ExamUpdate): Promise<Exam>
+
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
 }
@@ -212,6 +219,7 @@ export interface ExportData {
   note_resources?: NoteResource[]
   flashcards?: Flashcard[]
   flashcard_reviews?: FlashcardReview[]
+  exams?: Exam[]
 }
 
 export interface AiStatus {
