@@ -184,8 +184,8 @@ export function QuestionFilesPanel() {
                       <p className="text-xs text-muted sm:truncate">
                         {pub ? publisherName(pub) : 'Other'}
                         {g.answers && ` · answers file: ${g.answers.title}`}
-                        {holder.bank_error && ` · ${holder.bank_error}`}
                       </p>
+                      {holder.bank_error && <p className="text-xs text-muted">{holder.bank_error}</p>}
                       {g.missingAnswers && <MissingAnswers group={g} resources={resources} />}
                       {g.duplicates.length > 0 && (
                         <p className="text-xs text-muted sm:truncate">Duplicate, skipped: {g.duplicates.map((d) => d.title).join(' · ')}</p>

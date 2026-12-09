@@ -203,6 +203,24 @@ Demographics and Social Structure
     expect(q[1].explanation).toContain('C: Phosphates')
   })
 
+  it('reads a two-column question book: capitalised wrapped choices, lost arrows, page footers, answers spanning pages', () => {
+    const foot = '© 2016 Some Publisher. All rights reserved. 12'
+    const pages = [
+      `20. How does transcription start differently from replication?\nA) Replication involves a DNA-dependent DNA\npolymerase, while transcription utilizes an\nRNA-dependent RNA polymerase.\nB) Replication is semiconservative.\nThe product is double-stranded.\nC) Transcription uses sigma factors.\nD) They do not differ.\n21. The order of DNA packaging is:\nA) DNA ! chromatin !\nhistones ! nucleosomes.\nB) DNA ! histones !\nnucleosomes ! chromatin.\nC) chromatin ! DNA.\nD) histones ! DNA.\n22. 845 of 1000 people lack a receptor. What fraction is homozygous?\nA) 1%\nB) 16%\nC) 36%\nD) 84%\n${foot}`,
+      `Answers\n20. C is correct. Sigma factors start transcription.\nA) RNA polymerase is DNA-dependent.\nB) True but irrelevant.\nD) They differ.\n${foot}`,
+      'Answers\nThis line still explains question 20.\n21. B is correct. Histones form nucleosomes, then chromatin.\n22. A is correct. q squared is 0.845, so p is small.',
+    ]
+    const q = parseQuestions(pages)
+    expect(q.map((x) => x.number)).toEqual([20, 21, 22])
+    expect(q[0].options[0]).toBe('Replication involves a DNA-dependent DNA polymerase, while transcription utilizes an RNA-dependent RNA polymerase.')
+    expect(q[0].options[1]).toBe('Replication is semiconservative. The product is double-stranded.')
+    expect(q[1].options[0]).toBe('DNA ! chromatin ! histones ! nucleosomes.')
+    expect(q[2].stem).toMatch(/^845 of 1000/)
+    expect(q.map((x) => x.answer)).toEqual([2, 1, 0])
+    expect(q[0].explanation).toContain('still explains question 20')
+    expect(q[0].stem).not.toContain('rights reserved')
+  })
+
   it('pairs 题目 and 答案 files by name', () => {
     expect(pairKey('UWorld Bio 题目.pdf')).toBe(pairKey('UWorld Bio 答案.pdf'))
     expect(pairKey('Chem Questions')).toBe(pairKey('Chem Answers'))
