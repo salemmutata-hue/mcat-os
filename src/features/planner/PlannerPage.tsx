@@ -6,6 +6,7 @@ import { useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { NewStudyTask, StudyTask, StudyTaskUpdate } from '@/data/types'
 import { addDays, formatLongDate, formatMinutes, parseDateKey, startOfWeek, toDateKey, todayKey } from '@/lib/dates'
 import { cn } from '@/lib/cn'
+import { CatchUp } from './CatchUp'
 import { TaskForm } from './TaskForm'
 import { TaskRow } from './TaskRow'
 
@@ -17,6 +18,7 @@ export function PlannerPage() {
   const [day, setDay] = useState(today)
   const [adding, setAdding] = useState<string | null>(null) // date to add for
   const [editing, setEditing] = useState<StudyTask | null>(null)
+  const [catchingUp, setCatchingUp] = useState(false)
 
   const tasksQ = useRepoQuery('tasks:all', (r) => r.listTasks())
   const topicsQ = useRepoQuery('topics', (r) => r.listTopics())
@@ -101,6 +103,16 @@ export function PlannerPage() {
           </CardBody>
         </Card>
       )}
+
+      {overdue.length > 0 && !catchingUp && (
+        <Alert tone="warning" className="mb-4">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>{overdue.length} unfinished task{overdue.length === 1 ? '' : 's'} from earlier days.</span>
+            <button className="font-medium text-primary hover:underline" onClick={() => setCatchingUp(true)}>Catch up</button>
+          </span>
+        </Alert>
+      )}
+      {catchingUp && <CatchUp tasks={all} today={today} onClose={() => setCatchingUp(false)} />}
 
       {tasksQ.error && <Alert tone="error" title="Could not load tasks" className="mb-4">{tasksQ.error.message}</Alert>}
       {mutationError && !editing && <Alert tone="error" className="mb-4">{mutationError}</Alert>}
