@@ -9,6 +9,11 @@ versions follow [SemVer](https://semver.org/).
   log, answers to sets/tests/exams, logged questions and Mistake Notebook,
   learned check-offs, goals), type RESET, and only those are cleared. Books,
   notes, notebooks, flashcards, topics and question files are never touched.
+- Road map from the Knowledge Map: the review schedule builder has a new
+  default order, "Road map: groundwork first" (an area comes after what it
+  builds on in its section, sections mixed); the AI Study Coach shows "Next
+  on your road map"; and the Knowledge Map lists the numbered road map with
+  a link to build a schedule in that order.
 - Dashboard: "Your coach today" at the top (countdown, phase and the first
   three steps from the AI Study Coach), and a real "Exam reviews" card in
   place of an old placeholder. A new widget now appears at its default place
