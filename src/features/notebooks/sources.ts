@@ -117,6 +117,16 @@ export async function gatherSources(
   return { sources, refs }
 }
 
+/** Modes that can fill gaps with general MCAT knowledge. */
+export const FILL_MODES: TeachMode[] = ['chat', 'explain', 'study_guide', 'mind_map']
+
+/** Where a deeper mind map came from: the map and the box that was zoomed into, plus the trail of labels. */
+export interface MapParent {
+  item: string
+  node: number
+  path: string[]
+}
+
 export const MODE_LABELS: Record<TeachMode, string> = {
   chat: 'Answer',
   explain: 'Explanation',
@@ -132,14 +142,15 @@ export const MODE_LABELS: Record<TeachMode, string> = {
  */
 export async function askNotebook(
   repo: Repository,
-  opts: { notebook: Notebook; mode: TeachMode; prompt: string; ranges: SourceRange[]; items: NotebookItem[] },
+  opts: { notebook: Notebook; mode: TeachMode; prompt: string; ranges: SourceRange[]; items: NotebookItem[]; fillGaps?: boolean; parent?: MapParent },
   onStep: (label: string) => void = () => {},
   sleep?: (ms: number) => Promise<void>,
 ): Promise<NotebookItem[]> {
   const prompt = opts.prompt.trim()
   if (!prompt) throw new RepositoryError(opts.mode === 'chat' ? 'Type a question first.' : 'Name a topic first.')
+  const fill = Boolean(opts.fillGaps) && FILL_MODES.includes(opts.mode)
   const readable = opts.ranges.filter((r) => hasText(r.resource))
-  if (readable.length === 0) {
+  if (readable.length === 0 && !fill) {
     throw new RepositoryError(
       opts.ranges.length
         ? "None of this notebook's sources has been read yet. Run Read & tag on them in the Library first."
@@ -154,17 +165,23 @@ export async function askNotebook(
 
   onStep('Searching your sources…')
   const { sources, refs } = await gatherSources(repo, opts.ranges, query, carry)
-  if (sources.length === 0) {
+  if (sources.length === 0 && !fill) {
     throw new RepositoryError("No page in this notebook's sources mentions those words. Try other words, or add a source that covers it.")
   }
-  onStep(`Reading ${sources.length} pages and writing…`)
+  onStep(sources.length ? `Reading ${sources.length} pages and writing…` : 'No pages matched; writing from general MCAT knowledge…')
   const history = opts.mode === 'chat' ? chat.slice(-8).map((i) => ({ role: i.kind === 'question' ? ('user' as const) : ('ai' as const), text: i.body })) : []
-  const result = await withAiRetry(() => repo.teach({ mode: opts.mode, notebook: opts.notebook.title, prompt, history, sources }), { sleep, onStep })
+  const result = await withAiRetry(() => repo.teach({ mode: opts.mode, notebook: opts.notebook.title, prompt, history, sources, ...(fill ? { fill_gaps: true, categories: opts.notebook.category_codes ?? [] } : {}) }), { sleep, onStep })
   const { body, cited: inBody } = cleanCitations(result.body, new Set(refs.keys()))
   // Structured parts (quiz, cards, games) carry their own source numbers.
   const cited = [...new Set([...inBody, ...(result.cited ?? []).filter((n) => refs.has(n))])].sort((a, b) => a - b)
   const citations = citationsFor(cited, refs)
-  const data = { not_covered: result.not_covered || null, pages_sent: sources.length }
+  const data = {
+    not_covered: result.not_covered || null,
+    pages_sent: sources.length,
+    // Only trust "filled" when it was asked for; an older function never fills.
+    ...(fill && result.filled ? { filled: true } : {}),
+    ...(opts.parent && opts.mode === 'mind_map' ? { parent: { item: opts.parent.item, node: opts.parent.node }, path: opts.parent.path } : {}),
+  }
 
   onStep('Saving…')
   const saved: NotebookItem[] = []

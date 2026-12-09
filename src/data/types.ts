@@ -512,6 +512,10 @@ export interface TeachRequest {
   /** Earlier chat turns, oldest first. */
   history?: { role: 'user' | 'ai'; text: string }[]
   sources: TeachSource[]
+  /** Let the AI fill gaps with general MCAT knowledge (marked, never cited). Chat, Teach me, study guides and mind maps. */
+  fill_gaps?: boolean
+  /** The notebook's AAMC content categories (steers what gets filled in). */
+  categories?: string[]
 }
 
 export interface TeachResult {
@@ -523,6 +527,8 @@ export interface TeachResult {
   cited: number[]
   /** What the sources did not cover (empty when everything was covered). */
   not_covered: string
+  /** True when general knowledge was allowed: anything without a page (or under "Beyond your sources") is not from the sources. */
+  filled?: boolean
   /** Mind maps only. */
   nodes?: MindNode[]
   /** Audio lessons only. */

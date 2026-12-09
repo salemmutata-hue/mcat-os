@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Citation } from '@/data/types'
+import { splitBeyond } from './general'
 
 /**
  * A small, safe Markdown renderer for AI teaching text: headings, bullet and
@@ -8,6 +9,23 @@ import type { Citation } from '@/data/types'
  * from documents cannot inject markup.
  */
 export function Markdown({ text, citations = [], onCite }: { text: string; citations?: Citation[]; onCite?: (c: Citation) => void }) {
+  const { main, beyond } = splitBeyond(text)
+  if (beyond === null) return <MarkdownBlocks text={text} citations={citations} onCite={onCite} />
+  return (
+    <div className="space-y-3">
+      <MarkdownBlocks text={main} citations={citations} onCite={onCite} />
+      {beyond && (
+        <section aria-label="Beyond your sources" className="rounded-xl border-2 border-dashed border-tint-2 bg-tint-2-soft p-3">
+          <p className="font-semibold text-tint-2">🌐 Beyond your sources</p>
+          <p className="mb-2 text-xs text-muted">General MCAT knowledge, not from your pages, so there are no page numbers. Check it against a textbook.</p>
+          <MarkdownBlocks text={beyond.replace(/\s?\[\d+(?:\s*[,;–-]\s*\d+)*\]/g, '')} />
+        </section>
+      )}
+    </div>
+  )
+}
+
+function MarkdownBlocks({ text, citations = [], onCite }: { text: string; citations?: Citation[]; onCite?: (c: Citation) => void }) {
   const byN = new Map(citations.map((c) => [c.n, c]))
   const blocks: ReactNode[] = []
   let list: { ordered: boolean; items: string[] } | null = null
