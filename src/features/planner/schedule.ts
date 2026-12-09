@@ -26,6 +26,10 @@ export interface ScheduleOptions {
   restDays: number[]
   /** Study time on each study day. */
   minutesPerDay: number
+  /** Study minutes per weekday, Sunday first (0 = rest). When set, it replaces `minutesPerDay` and `restDays`. */
+  weekMinutes?: number[]
+  /** Dates (YYYY-MM-DD) with no study at all. */
+  daysOff?: string[]
   /** Reading pace. */
   pagesPerHour: number
   /** AAMC content categories to cover (CARS is handled by `cars`). */
@@ -57,8 +61,10 @@ export interface Schedule {
   fallback: string[]
   /** Minutes of content work (reading + practice) and of daily blocks. */
   contentMinutes: number
-  /** Minutes left for content work on each study day; ≤ 0 means the day is too short. */
+  /** Minutes left for content work on the longest study day; under 15 means every day is too short. */
   dailyContentMinutes: number
+  /** Days in the window skipped because the daily blocks leave under 15 minutes for content. */
+  shortDays: number
 }
 
 /** Teaching books (not question files) that have tagged sections, grouped by publisher. */
@@ -141,12 +147,21 @@ const roundUp5 = (n: number) => Math.max(5, Math.ceil(n / 5) * 5)
 
 const SECTION_SUBJECT: Record<SectionId, SubjectId> = { bb: 'biology', cp: 'gen_chem', ps: 'psychology', cars: 'cars' }
 
-/** Study days from `start`, skipping rest days (at most a year). */
-function* studyDates(start: string, restDays: number[]) {
+/** Study minutes planned on a date (0 = rest day or day off). */
+export function minutesOn(opts: Pick<ScheduleOptions, 'minutesPerDay' | 'restDays' | 'weekMinutes' | 'daysOff'>, key: string): number {
+  if (opts.daysOff?.includes(key)) return 0
+  const dow = parseDateKey(key).getDay()
+  if (opts.weekMinutes?.length === 7) return Math.max(opts.weekMinutes[dow] ?? 0, 0)
+  return opts.restDays.includes(dow) ? 0 : opts.minutesPerDay
+}
+
+/** Study days from `start` with their minutes for content, skipping days too short for any (at most a year). */
+function* studyDates(start: string, budget: (key: string) => number) {
   const d0 = parseDateKey(start)
   for (let i = 0; i < 366; i++) {
-    const d = addDays(d0, i)
-    if (!restDays.includes(d.getDay())) yield toDateKey(d)
+    const key = toDateKey(addDays(d0, i))
+    const b = budget(key)
+    if (b >= MIN_CHUNK_MINUTES) yield { key, budget: b }
   }
 }
 
@@ -168,8 +183,18 @@ interface Unit {
 export function buildSchedule(opts: ScheduleOptions, sections: ResourceSection[], resources: BookResource[], topics: TopicRef[]): Schedule {
   const windowEnd = toDateKey(addDays(parseDateKey(opts.start), Math.max(opts.days, 1) - 1))
   const fixed = (opts.cars ? CARS_MINUTES : 0) + (opts.flashcards ? CARDS_MINUTES : 0)
-  const daily = opts.minutesPerDay - fixed
-  const empty: Schedule = { tasks: [], usedDays: [], windowEnd, overflowDays: 0, noReading: [], fallback: [], contentMinutes: 0, dailyContentMinutes: daily }
+  const budget = (key: string) => minutesOn(opts, key) - fixed
+  // The usual week decides the longest and shortest study day; days off only remove days.
+  const usual = { ...opts, daysOff: undefined }
+  const weekBudgets = Array.from({ length: 7 }, (_, i) => minutesOn(usual, toDateKey(addDays(parseDateKey(opts.start), i))) - fixed)
+  const daily = Math.max(...weekBudgets)
+  let shortDays = 0
+  for (let i = 0; i < Math.max(opts.days, 1); i++) {
+    const key = toDateKey(addDays(parseDateKey(opts.start), i))
+    const b = budget(key)
+    if (minutesOn(opts, key) > 0 && b < MIN_CHUNK_MINUTES) shortDays++
+  }
+  const empty: Schedule = { tasks: [], usedDays: [], windowEnd, overflowDays: 0, noReading: [], fallback: [], contentMinutes: 0, dailyContentMinutes: daily, shortDays }
   const areas = orderAreas(opts.codes, opts.order)
   if (daily < MIN_CHUNK_MINUTES || areas.length === 0) return empty
 
@@ -202,15 +227,16 @@ export function buildSchedule(opts: ScheduleOptions, sections: ResourceSection[]
 
   const tasks: PlanTask[] = []
   const usedDays: string[] = []
-  const dates = studyDates(opts.start, opts.restDays)
+  const dates = studyDates(opts.start, budget)
   let day = ''
+  let today = 0
   let left = 0
   const nextDay = () => {
     const n = dates.next()
     if (n.done) return false
-    day = n.value
-    left = daily
-    usedDays.push(day)
+    day = n.value.key
+    today = n.value.budget
+    left = today
     return true
   }
   let contentMinutes = 0
@@ -231,14 +257,20 @@ export function buildSchedule(opts: ScheduleOptions, sections: ResourceSection[]
           continue
         }
       }
-      if (left < daily) {
+      if (left < today) {
+        if (!nextDay()) break
+        continue
+      }
+      // A practice set or lesson longer than this (short) day waits for a longer one.
+      if (u.kind !== 'read' && need <= daily) {
         if (!nextDay()) break
         continue
       }
       // A single unit longer than a whole day (only possible for 1-page reading at a slow pace): give it the day.
     }
     queue.shift()
-    const minutes = roundUp5(Math.min(u.minutes, daily))
+    if (usedDays.at(-1) !== day) usedDays.push(day)
+    const minutes = roundUp5(Math.min(u.minutes, today))
     left -= Math.ceil(u.minutes)
     contentMinutes += minutes
     const key = `${u.code}:${u.kind}:${n++}`
@@ -317,5 +349,6 @@ export function buildSchedule(opts: ScheduleOptions, sections: ResourceSection[]
     fallback,
     contentMinutes,
     dailyContentMinutes: daily,
+    shortDays,
   }
 }
