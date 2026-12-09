@@ -99,5 +99,5 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
   history built. Media of deleted cards stays in storage (no cleanup yet).
   Next: AI explain/mnemonic and card-trend plans.
 - Performance Analytics + study plan from exams is built (no migration).
-  "Why am I stuck?" rule-based findings added. Idea: weekly trend over time.
+  "Why am I stuck?" rule-based findings and a week-by-week trend added.
 See ROADMAP.md → "First release".

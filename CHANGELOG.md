@@ -10,6 +10,9 @@ versions follow [SemVer](https://semver.org/).
   Local mode can erase this browser's data. Export now shows when you last
   exported, reports errors, and can remind you on the Dashboard every 7, 14
   or 30 days. The Anki integration now shows as available.
+- Performance Analytics "Week by week": raw percent for each of the last 8
+  weeks (with the number of answers), a table by exam section, and the
+  change between the last two weeks with 10+ answers.
 - CARS Trainer (/cars): start 1–9 passages from your own CARS question
   files (whole passages kept together, new ones first) or AI-written
   original passages (labelled), then tutor mode or timed. Tracks passages
