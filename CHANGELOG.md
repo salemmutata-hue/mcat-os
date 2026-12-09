@@ -5,6 +5,10 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- The question reader handles books that number choices "1. 2. 3. 4." with
+  answers like "1) Correct - B" (300 High-Yield), and books whose ANSWERS
+  sections restart numbering in each chapter (NextStep QBook). Explanations
+  that discuss choices as "B: …" are no longer mistaken for questions.
 - Question Bank checks each set with a missing answers file and says whether
   that file is already in the library (not read yet, unreadable, or filed
   under another type) or has to be downloaded again, with the expected name.

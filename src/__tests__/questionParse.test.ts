@@ -171,6 +171,38 @@ Demographics and Social Structure
     expect(report.questions[0].answer).toBe(1)
   })
 
+  it('reads a book with numbered choices ("1. 2. 3. 4.") and "1) Correct - B" answers', () => {
+    const pages = [
+      'Table of Contents\nSection 1 .......... 10\nANSWER KEY W/ EXPLANATIONS 85',
+      'SECTION 1\n1) Which amino acid is achiral and found in\ncollagen repeats?\n1. Alanine\n2. Glycine\n3. Isoleucine\n4. Leucine\n\n2) What kind of bacteria is killed by raising\ntissue oxygen?\n1. Obligate aerobes\n2. Obligate anaerobes\n3. Facultative aerobes\n4. Facultative anaerobes\n10',
+      'SECTION 2\n1) Which organ makes bile?\n1. Liver\n2. Gallbladder\n3. Pancreas\n4. Stomach',
+      'ANSWERS AND EXPLANATIONS\n103',
+      '1) Correct - B\nGlycine has hydrogen as its side chain, so it is achiral.\n2) Correct - B\nOxygen is toxic to obligate anaerobes.\n1) Correct - A\nThe liver makes bile; the gallbladder stores it.',
+    ]
+    const report = parseWithReport(pages)
+    expect(report.questions.map((q) => q.stem)).toEqual([
+      'Which amino acid is achiral and found in\ncollagen repeats?',
+      'What kind of bacteria is killed by raising\ntissue oxygen?',
+      'Which organ makes bile?',
+    ])
+    expect(report.questions[0].options).toEqual(['Alanine', 'Glycine', 'Isoleucine', 'Leucine'])
+    expect(report.questions.map((q) => q.answer)).toEqual([1, 1, 0])
+    expect(report.questions[2].explanation).toContain('liver makes bile')
+  })
+
+  it('reads chapters with A) choices and an ANSWERS section that restarts numbering, where explanations discuss "B:" choices', () => {
+    const pages = [
+      'CHAPTER 1\nBiology\n1. Which statement about DNA is true?\nI. It is held together by hydrogen bonds.\nII. Its sugar is ribose.\nA) I only\nB) II only\nC) I and II\nD) Neither\n2. A nucleoside includes:\nA) a six-carbon sugar.\nB) a nitrogenous base.\nC) phosphate groups.\nD) A and C',
+      'ANSWERS\n1. A is correct. Bases pair by hydrogen bonds.\nII: The sugar in DNA is deoxyribose.\n2. B is correct. A nucleoside is a sugar and a base.\nA: The sugar has five carbons.\nC: Phosphates make it a nucleotide.\nD: See A and C.',
+      'CHAPTER 2\nChemistry\n1. Which bond is strongest?\nA) Ionic in water\nB) Hydrogen\nC) Covalent triple\nD) Van der Waals',
+      'ANSWERS\n1. C is correct. Triple covalent bonds are strongest.\nA: Water weakens ionic bonds.\nB: Hydrogen bonds are weak.',
+    ]
+    const q = parseQuestions(pages)
+    expect(q.map((x) => x.stem)).toEqual(['Which statement about DNA is true?\nI. It is held together by hydrogen bonds.\nII. Its sugar is ribose.', 'A nucleoside includes:', 'Which bond is strongest?'])
+    expect(q.map((x) => x.answer)).toEqual([0, 1, 2])
+    expect(q[1].explanation).toContain('C: Phosphates')
+  })
+
   it('pairs 题目 and 答案 files by name', () => {
     expect(pairKey('UWorld Bio 题目.pdf')).toBe(pairKey('UWorld Bio 答案.pdf'))
     expect(pairKey('Chem Questions')).toBe(pairKey('Chem Answers'))
