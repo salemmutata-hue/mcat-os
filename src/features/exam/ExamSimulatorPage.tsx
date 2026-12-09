@@ -5,7 +5,7 @@ import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, In
 import { useData, useRepoQuery } from '@/data/DataProvider'
 import { formatClock, timeLimitSeconds } from '@/features/practice-sets/testMode'
 import { cn } from '@/lib/cn'
-import { buildExam, LENGTHS, planExam, SECTION_ORDER, sectionScore, sectionShort, totalScore, type ExamLength } from './exam'
+import { buildExam, fillCalls, fillSections, LENGTHS, planExam, SECTION_ORDER, sectionScore, sectionShort, shortfall, totalScore, type ExamLength } from './exam'
 
 /** Full-length exams built from the user's own question files, taken section by section with breaks. */
 export function ExamSimulatorPage() {
@@ -21,27 +21,41 @@ export function ExamSimulatorPage() {
   const [length, setLength] = useState<ExamLength>('full')
   const [unusedOnly, setUnusedOnly] = useState(true)
   const [title, setTitle] = useState('')
+  const [fill, setFill] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [step, setStep] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [built, setBuilt] = useState<{ id: string; notes: string[] } | null>(null)
 
   if (q.loading && !q.data) return <Spinner label="Loading your exams" />
   if (q.error && !q.data) return <><PageHeader title="Exam Simulator" /><Alert tone="error">{q.error.message}</Alert></>
   const { exams, summaries, used, resources, sets, questions } = q.data!
   const plan = planExam(summaries, resources, used, length, unusedOnly, () => 0.5)
   const counts = LENGTHS[length].counts
-  const ready = SECTION_ORDER.filter((s) => plan.available[s] > 0)
+  const need = shortfall(plan, length)
+  const calls = fillCalls(need)
+  const ready = SECTION_ORDER.filter((s) => plan.available[s] > 0 || (fill && need[s] > 0))
   const nextTitle = title.trim() || `Full-length ${exams.length + 1}`
 
   async function start() {
     setBusy(true)
     setError(null)
+    setBuilt(null)
     try {
-      const exam = await buildExam(repo, planExam(summaries, resources, used, length, unusedOnly), nextTitle)
+      const chosen = planExam(summaries, resources, used, length, unusedOnly)
+      const extra = fill ? await fillSections(shortfall(chosen, length), { repo }, setStep) : { questions: {}, notes: [] }
+      setStep('Saving the exam…')
+      const exam = await buildExam(repo, chosen, nextTitle, extra.questions)
       invalidate()
-      navigate(`/exam-simulator/${exam.id}`)
+      if (extra.notes.length) {
+        setBuilt({ id: exam.id, notes: extra.notes })
+        setBusy(false)
+        setStep(null)
+      } else navigate(`/exam-simulator/${exam.id}`)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not build the exam.')
       setBusy(false)
+      setStep(null)
     }
   }
 
@@ -77,11 +91,15 @@ export function ExamSimulatorPage() {
                   const n = plan.picks[s].length
                   const short = n < counts[s]
                   return (
-                    <li key={s} className={cn('rounded-xl border p-3', n === 0 ? 'border-line opacity-60' : short ? 'border-accent/50 bg-accent-soft' : 'border-primary/40 bg-primary-soft')}>
+                    <li key={s} className={cn('rounded-xl border p-3', n === 0 && !fill ? 'border-line opacity-60' : short ? 'border-accent/50 bg-accent-soft' : 'border-primary/40 bg-primary-soft')}>
                       <p className="text-xs font-semibold uppercase tracking-wide text-muted">Section {i + 1}</p>
                       <p className="font-semibold text-ink">{sectionShort(s)}</p>
-                      <p className="text-sm text-ink tabular-nums">{n} of {counts[s]} questions</p>
-                      <p className="text-xs text-muted">{n ? `${formatClock(timeLimitSeconds(Array(n).fill({ category_codes: s === 'cars' ? ['CARS-1'] : ['1A'] })))} at AAMC pace` : 'Left out: no questions'}</p>
+                      <p className="text-sm text-ink tabular-nums">{n} of {counts[s]} from your files</p>
+                      {fill && short ? (
+                        <p className="text-xs text-muted">+ up to {counts[s] - n} AI-written{s === 'cars' ? ' (original passages)' : ' (from your read chapters)'}</p>
+                      ) : (
+                        <p className="text-xs text-muted">{n ? `${formatClock(timeLimitSeconds(Array(n).fill({ category_codes: s === 'cars' ? ['CARS-1'] : ['1A'] })))} at AAMC pace` : 'Left out: no questions'}</p>
+                      )}
                     </li>
                   )
                 })}
@@ -92,7 +110,26 @@ export function ExamSimulatorPage() {
                   {plan.unsorted > 0 && ` ${plan.unsorted} of your questions aren't used because neither their tags nor their file name say which section they belong to.`}
                 </p>
               )}
+              {calls > 0 && (
+                <label className="flex items-start gap-2 rounded-lg border border-line p-3 text-sm text-ink">
+                  <input type="checkbox" checked={fill} onChange={(e) => setFill(e.target.checked)} className="mt-0.5 size-4 accent-[var(--color-primary)]" />
+                  <span>
+                    Fill short sections with AI-written questions
+                    <span className="block text-xs text-muted">
+                      Science questions are written from chapters you've read (citing pages); CARS gets original passages. About {calls} AI request{calls === 1 ? '' : 's'}, which takes a few minutes. Each question is marked as AI-written.
+                      {repo.kind === 'local' && ' Needs the synced version (signed in).'}
+                    </span>
+                  </span>
+                </label>
+              )}
+              {step && <p className="text-sm text-muted" role="status">{step}</p>}
               {error && <Alert tone="error">{error}</Alert>}
+              {built && (
+                <Alert tone="warning" title="Exam ready, with gaps">
+                  <ul className="list-disc pl-4">{built.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+                  <Link to={`/exam-simulator/${built.id}`} className="mt-2 inline-block font-medium text-primary hover:underline">Open the exam</Link>
+                </Alert>
+              )}
               <Button onClick={() => void start()} loading={busy} disabled={busy || ready.length === 0}>
                 <Play className="size-4" /> Build and start
               </Button>

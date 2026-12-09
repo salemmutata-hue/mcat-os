@@ -1,5 +1,8 @@
 import { EXAM_SECTIONS } from '@/data/catalog'
-import { sectionOfCategory, type SectionId } from '@/data/curriculum'
+import { CONTENT_CATEGORIES, sectionOfCategory, type SectionId } from '@/data/curriculum'
+import { withAiRetry } from '@/data/aiRetry'
+import { AiLimitError } from '@/data/repository'
+import { QUESTIONS_PER_CALL, writeQuestions, type BuildDeps } from '@/features/practice-sets/generate'
 import type { Repository } from '@/data/repository'
 import type { BankQuestionSummary, Exam, NewPracticeQuestion, PracticeQuestion, Resource } from '@/data/types'
 import { isPlayable } from '@/features/question-bank/importFiles'
@@ -90,12 +93,12 @@ export function planExam(summaries: BankQuestionSummary[], resources: Resource[]
  * order, then the exam that ties them together. Sections without questions
  * are left out (the page says so).
  */
-export async function buildExam(repo: Repository, plan: ExamPlan, title: string): Promise<Exam> {
-  const sections = SECTION_ORDER.filter((s) => plan.picks[s].length > 0)
+export async function buildExam(repo: Repository, plan: ExamPlan, title: string, fill: Partial<Record<SectionId, NewPracticeQuestion[]>> = {}): Promise<Exam> {
+  const sections = SECTION_ORDER.filter((s) => plan.picks[s].length > 0 || (fill[s]?.length ?? 0) > 0)
   if (sections.length === 0) throw new Error('No questions to build an exam from. Import question files in the Question Bank first.')
   const setIds: string[] = []
   for (const s of sections) {
-    const full = await repo.getBankQuestions(plan.picks[s].map((q) => q.id))
+    const full = plan.picks[s].length ? await repo.getBankQuestions(plan.picks[s].map((q) => q.id)) : []
     const byId = new Map(full.map((q) => [q.id, q]))
     const questions: NewPracticeQuestion[] = plan.picks[s]
       .map((p) => byId.get(p.id))
@@ -114,8 +117,12 @@ export async function buildExam(repo: Repository, plan: ExamPlan, title: string)
         cited_pages: q.source_pages,
         bank_question_id: q.id,
       }))
+    // AI-written questions come after the file questions; each keeps its own source.
+    const extra = fill[s] ?? []
+    questions.push(...extra)
     const codes = [...new Set(questions.flatMap((q) => q.category_codes))].slice(0, 40)
-    const set = await repo.createPracticeSet({ title: `${title} · ${sectionShort(s)}`.slice(0, 200), category_codes: codes, origin: 'files' }, questions)
+    const origin = questions.some((q) => q.bank_question_id) ? 'files' : 'ai'
+    const set = await repo.createPracticeSet({ title: `${title} · ${sectionShort(s)}${extra.length ? ' (with AI-written)' : ''}`.slice(0, 200), category_codes: codes, origin }, questions)
     setIds.push(set.id)
   }
   return repo.createExam({ title, sections, set_ids: setIds })
@@ -159,4 +166,113 @@ export function breakEnd(examId: string, after: number): number | null {
 
 export function endBreak(examId: string, after: number) {
   localStorage.setItem(breakKey(examId, after), '1')
+}
+
+/** Questions each section still needs after the file questions. */
+export function shortfall(plan: ExamPlan, length: ExamLength): Record<SectionId, number> {
+  const out = {} as Record<SectionId, number>
+  for (const s of SECTION_ORDER) out[s] = Math.max(0, LENGTHS[length].counts[s] - plan.picks[s].length)
+  return out
+}
+
+/** Questions per AI CARS passage. */
+export const CARS_PER_CALL = 6
+
+/** How many AI requests filling would take (science: one passage + one discrete per call). */
+export function fillCalls(need: Record<SectionId, number>, sections: SectionId[] = SECTION_ORDER): number {
+  return sections.reduce((n, s) => n + Math.ceil(need[s] / (s === 'cars' ? CARS_PER_CALL : QUESTIONS_PER_CALL)), 0)
+}
+
+/** Humanities and social science themes for original CARS passages (varied like the real exam). */
+export const CARS_THEMES = [
+  'whether museums should return artifacts to their countries of origin',
+  'the rise of the novel and changing ideas of private life',
+  'how architecture shapes civic behavior',
+  'debates over authenticity in folk music revivals',
+  'the ethics of biography and writing about private lives',
+  'why some ancient languages died while others survived',
+  'the role of patrons in Renaissance art',
+  'competing theories of why the Bronze Age collapsed',
+  'whether economic growth makes societies happier',
+  'the philosophy of personal identity over time',
+  'translation and whether poetry can be translated',
+  'the history of public parks in industrial cities',
+  'jazz improvisation as a form of composition',
+  'the moral status of promises',
+  'photography and the claim to show the truth',
+  'ritual and community in small religious groups',
+  'the politics of standardized spelling',
+  'how maps have expressed power',
+  'skepticism about expertise in democracies',
+  'the meaning of tragedy in Greek theater',
+  'craft knowledge versus academic knowledge',
+  'the preservation of endangered crafts',
+  'urban legends and how stories spread',
+  'film adaptation and fidelity to books',
+]
+
+function shuffled<T>(xs: readonly T[], rand: () => number): T[] {
+  const a = [...xs]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+
+export function sectionCodes(s: SectionId): string[] {
+  return CONTENT_CATEGORIES.map((c) => c.code).filter((c) => sectionOfCategory(c) === s)
+}
+
+export interface FillResult {
+  questions: Partial<Record<SectionId, NewPracticeQuestion[]>>
+  /** What could not be filled, and why (shown to the student). */
+  notes: string[]
+}
+
+/**
+ * Writes original questions for sections that are short: science sections
+ * from the user's own read chapters (citing pages), CARS as original
+ * passages. Stops a section early on a limit and keeps what was written.
+ */
+export async function fillSections(need: Record<SectionId, number>, deps: BuildDeps, onStep: (label: string) => void = () => {}): Promise<FillResult> {
+  const out: FillResult = { questions: {}, notes: [] }
+  const rand = deps.rand ?? Math.random
+  for (const s of SECTION_ORDER) {
+    const n = need[s]
+    if (n <= 0) continue
+    const name = sectionShort(s)
+    if (s === 'cars') {
+      const qs: NewPracticeQuestion[] = []
+      const themes = shuffled(CARS_THEMES, rand)
+      for (let i = 0; qs.length < n && i < Math.ceil(n / CARS_PER_CALL) + 2; i++) {
+        onStep(`CARS: writing passage ${i + 1} (${qs.length} of ${n} questions)…`)
+        try {
+          const r = await withAiRetry(() => deps.repo.generateCars({ theme: themes[i % themes.length] }), { sleep: deps.sleep, onStep })
+          qs.push(...r.questions.slice(0, n - qs.length).map((q) => ({ ...q, resource_id: null })))
+        } catch (e) {
+          if (e instanceof AiLimitError && e.limit === 'day') {
+            out.notes.push(`CARS: stopped at ${qs.length} of ${n} AI questions (${e.message})`)
+            break
+          }
+          if (i > 0 && qs.length > 0) {
+            out.notes.push(`CARS: stopped at ${qs.length} of ${n} AI questions (${e instanceof Error ? e.message : String(e)})`)
+            break
+          }
+          throw e
+        }
+      }
+      out.questions.cars = qs
+      continue
+    }
+    try {
+      const r = await writeQuestions({ codes: sectionCodes(s), size: n }, deps, (l) => onStep(`${name}: ${l}`))
+      out.questions[s] = r.questions
+      if (r.note) out.notes.push(`${name}: ${r.note}`)
+      else if (r.questions.length < n) out.notes.push(`${name}: ${r.questions.length} of ${n} AI questions (not enough read chapters for more)`)
+    } catch (e) {
+      out.notes.push(`${name}: ${e instanceof Error ? e.message : String(e)}`)
+    }
+  }
+  return out
 }

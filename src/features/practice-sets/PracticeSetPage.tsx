@@ -43,6 +43,7 @@ export function PracticeSetPage() {
   if (q.error) return <Alert tone="error">{q.error.message}</Alert>
   const { set, questions, resources, refs } = q.data!
   const fromFiles = set?.origin === 'files'
+  const mixed = fromFiles && (q.data?.questions ?? []).some((x) => !x.bank_question_id)
   if (!set) return <EmptyState title="Practice set not found" action={<Link to="/practice" className="text-primary hover:underline">Back to Practice Sets</Link>} />
 
   const firstOpen = questions.findIndex((x) => x.selected === null)
@@ -55,7 +56,7 @@ export function PracticeSetPage() {
   const header = (
     <PageHeader
       title={set.title}
-      description={<>{fromFiles ? 'Questions from your own question files' : 'AI-written practice from your books'} · <Link to="/practice" className="text-primary hover:underline">All practice sets</Link></>}
+      description={<>{mixed ? 'Questions from your files, plus AI-written ones (each question says which)' : fromFiles ? 'Questions from your own question files' : 'AI-written practice from your books'} · <Link to="/practice" className="text-primary hover:underline">All practice sets</Link></>}
     />
   )
 
@@ -179,7 +180,7 @@ function QuestionView({
   const [mistakeSaved, setMistakeSaved] = useState(false)
   const [openError, setOpenError] = useState<string | null>(null)
   const answered = question.selected !== null
-  const fromFiles = set.origin === 'files'
+  const fromFiles = Boolean(question.bank_question_id)
   const code = question.category_codes[0] ?? null
 
   const submit = useMutation(async (r, selected: number, conf: Confidence) => {
@@ -304,10 +305,12 @@ function QuestionView({
               <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
                 <BookOpen className="size-4" />
                 <span>
+                  {!fromFiles && !question.resource_id && question.cited_pages.length === 0 ? 'Original passage written by AI (no book source)' : <>
                   {fromFiles ? 'From your file ' : 'Based on '}
                   {resource ? <span className="text-ink">{resource.title}</span> : fromFiles ? 'that is no longer in your library' : 'a book no longer in your library'}
                   {fileRef && ` · ${fileRef}`}
                   {pages && `, ${pages}`}
+                  </>}
                 </span>
                 {resource && <Button size="sm" variant="secondary" onClick={openSource}>{fromFiles ? 'Open file' : 'Open book'}</Button>}
               </div>

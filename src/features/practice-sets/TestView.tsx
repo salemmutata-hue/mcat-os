@@ -89,7 +89,7 @@ export function TestView({
         const isCorrect = selected === question.answer
         const resource = resources.find((r) => r.id === question.resource_id)
         const attempt = await repo.createAttempt({
-          source: set.origin === 'files' ? (resource?.title ?? 'Your question file').slice(0, 120) : 'MCAT OS practice set (AI-written)',
+          source: question.bank_question_id ? (resource?.title ?? 'Your question file').slice(0, 120) : 'MCAT OS practice set (AI-written)',
           question_ref: `${set.title} · Q${question.position}`.slice(0, 120),
           section_id: code ? sectionOfCategory(code) : null,
           category_code: code,

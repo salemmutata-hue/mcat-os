@@ -40,7 +40,8 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
   questions, Anki text import/export, dashboard due count. Needs migration 001600.
   AI-written cards from read chapters.
 - Exam Simulator: full/half-length exams from your question files, AAMC order
-  and pace, breaks, raw scores per section. Needs migration 001700.
+  and pace, breaks, raw scores per section; optional AI fill for short
+  sections (needs `ai` redeploy).
   Needs migration 001000 and the updated `ai` function.
 - Notebooks (built, not yet verified live): subject and subtopic notebooks,
   sources from tagged chapters and added files, chat / Teach me / study guide
@@ -59,7 +60,7 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
   Link chips open a side-by-side or pop-up preview (Expand for full).
   Mind map drill-down (deeper maps per box, trail, zoom) and optional
   "Fill gaps" with clearly marked general knowledge (needs `ai` redeploy).
-- Tests: 197 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Tests: 199 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).

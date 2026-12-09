@@ -96,15 +96,16 @@ export interface BuildResult {
 }
 
 /**
- * Writes a practice set: picks sections of the user's own books that teach the
- * chosen categories, sends their saved page text to the AI, and saves the
- * original questions it returns with the pages they cite.
+ * Writes original questions: picks sections of the user's own books that
+ * teach the chosen categories, sends their saved page text to the AI, and
+ * returns the questions with the pages they cite. Stops early (keeping what
+ * was written) when a limit is hit after some questions are done.
  */
-export async function buildPracticeSet(
-  opts: { codes: string[]; size: number; title?: string; resourceId?: string },
+export async function writeQuestions(
+  opts: { codes: string[]; size: number; resourceId?: string },
   deps: BuildDeps,
   onStep: (label: string) => void = () => {},
-): Promise<BuildResult> {
+): Promise<{ questions: NewPracticeQuestion[]; model: string | null; note?: string; resources: Resource[] }> {
   const { repo } = deps
   if (opts.codes.length === 0) throw new Error('Choose at least one topic.')
   onStep('Finding chapters in your books…')
@@ -121,7 +122,7 @@ export async function buildPracticeSet(
   const questions: NewPracticeQuestion[] = []
   let model: string | null = null
   let note: string | undefined
-  for (let i = 0; i < picks.length; i++) {
+  for (let i = 0; i < picks.length && questions.length < opts.size; i++) {
     const { section, resource } = picks[i]
     const label = `${resource.title}, p. ${section.start_page}–${section.end_page}`
     onStep(`Writing questions ${i + 1} of ${picks.length} from ${label}…`)
@@ -144,12 +145,22 @@ export async function buildPracticeSet(
       throw e
     }
   }
+  return { questions: questions.slice(0, opts.size), model, note, resources }
+}
+
+/** Writes a practice set from the user's own books (see writeQuestions) and saves it. */
+export async function buildPracticeSet(
+  opts: { codes: string[]; size: number; title?: string; resourceId?: string },
+  deps: BuildDeps,
+  onStep: (label: string) => void = () => {},
+): Promise<BuildResult> {
+  const { questions, model, note, resources } = await writeQuestions(opts, deps, onStep)
   if (questions.length === 0) throw new Error('No questions could be written from those chapters. Try other topics.')
 
   onStep('Saving…')
   const book = opts.resourceId ? resources.find((r) => r.id === opts.resourceId)?.title : undefined
   const title = opts.title?.trim() || (book ? `${book.slice(0, 120)} · ${defaultTitle(opts.codes)}` : defaultTitle(opts.codes))
-  const set = await repo.createPracticeSet({ title: title.slice(0, 200), category_codes: opts.codes, model }, questions)
+  const set = await deps.repo.createPracticeSet({ title: title.slice(0, 200), category_codes: opts.codes, model }, questions)
   return { set, note }
 }
 

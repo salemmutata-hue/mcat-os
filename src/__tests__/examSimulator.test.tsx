@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { DataProvider } from '@/data/DataProvider'
 import { LocalRepository } from '@/data/localRepository'
-import type { BankQuestionSummary, NewBankQuestion, Resource } from '@/data/types'
-import { breakEnd, endBreak, planExam, sectionOfQuestion, sectionScore, startBreak, totalScore } from '@/features/exam/exam'
+import type { BankQuestionSummary, GenerateRequest, GenerateResult, NewBankQuestion, Resource } from '@/data/types'
+import { buildExam, breakEnd, endBreak, fillCalls, fillSections, planExam, shortfall, sectionOfQuestion, sectionScore, startBreak, totalScore } from '@/features/exam/exam'
 import { ExamPage } from '@/features/exam/ExamPage'
 import { ExamSimulatorPage } from '@/features/exam/ExamSimulatorPage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
@@ -86,9 +86,9 @@ describe('Exam Simulator', () => {
     await repo.saveBankQuestions(a.id, [bq('Force?', ['4A'])])
     await repo.saveBankQuestions(b.id, [bq('Memory?', ['7A'])])
     renderApp(repo)
-    expect(await screen.findAllByText('1 of 59 questions')).toHaveLength(2)
+    expect(await screen.findAllByText('1 of 59 from your files')).toHaveLength(2)
     fireEvent.change(screen.getByLabelText('Length'), { target: { value: 'half' } })
-    expect(screen.getAllByText('1 of 30 questions')).toHaveLength(2)
+    expect(screen.getAllByText('1 of 30 from your files')).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: /Build and start/ }))
 
     fireEvent.click(await screen.findByRole('button', { name: /Start section 1/ }))
@@ -105,5 +105,49 @@ describe('Exam Simulator', () => {
     expect(await screen.findByText('2 of 2 correct')).toBeInTheDocument()
     await waitFor(async () => expect((await repo.listExams())[0].status).toBe('done'))
     expect((await repo.listExams())[0].sections).toEqual(['cp', 'ps'])
+  })
+})
+
+class AiRepo extends LocalRepository {
+  cars: string[] = []
+  science: GenerateRequest[] = []
+  override async getPageRange(_id: string, start: number, end: number) {
+    return Array.from({ length: end - start + 1 }, (_, i) => ({ page: start + i, text: `Page ${start + i}` }))
+  }
+  override async generateQuestions(request: GenerateRequest): Promise<GenerateResult> {
+    this.science.push(request)
+    const p = request.source.pages[0].page
+    const q = (stem: string) => ({ question_type: 'discrete' as const, passage_title: null, passage: null, stem, options: ['a', 'b', 'c', 'd'], answer: 0, explanation: 'Why.', skill: 1, category_codes: [request.codes[0]], cited_pages: [p] })
+    return { model: 'm', questions: [q(`S${this.science.length}a`), q(`S${this.science.length}b`), q(`S${this.science.length}c`), q(`S${this.science.length}d`), q(`S${this.science.length}e`)] }
+  }
+  override async generateCars({ theme }: { theme: string }): Promise<GenerateResult> {
+    this.cars.push(theme)
+    const q = (i: number) => ({ question_type: 'passage' as const, passage_title: 'T', passage: 'P', stem: `C${this.cars.length}.${i}`, options: ['a', 'b', 'c', 'd'], answer: 1, explanation: 'Why.', skill: null, category_codes: ['CARS-2'], cited_pages: [] })
+    return { model: 'm', questions: [1, 2, 3, 4, 5, 6].map(q) }
+  }
+}
+
+describe('filling short sections with AI', () => {
+  it('writes CARS passages and science questions from read chapters, and notes sections it cannot fill', async () => {
+    const repo = new AiRepo()
+    const book = await repo.createResource({ title: 'Kaplan Physics', kind: 'textbook', url: 'https://example.org/k' })
+    await repo.saveSections(book.id, [{ start_page: 1, end_page: 3, heading: 'Forces', category_codes: ['4A'], tagged_by: 'ai', model: 'm' }])
+    const plan = planExam([sq('p1', 'x', 1, ['4A'])], [], new Set(), 'half', false)
+    const need = shortfall(plan, 'half')
+    expect(need).toEqual({ cp: 29, cars: 27, bb: 30, ps: 30 })
+    expect(fillCalls(need)).toBe(6 + 5 + 6 + 6)
+    const steps: string[] = []
+    const out = await fillSections({ cp: 4, cars: 8, bb: 3, ps: 0 }, { repo, sleep: async () => {}, rand: () => 0 }, (s) => steps.push(s))
+    expect(out.questions.cars).toHaveLength(8)
+    expect(repo.cars).toHaveLength(2)
+    expect(new Set(repo.cars).size).toBe(2)
+    expect(out.questions.cp?.map((q) => [q.resource_id, q.cited_pages])).toEqual([[book.id, [1]], [book.id, [1]], [book.id, [1]], [book.id, [1]]])
+    expect(out.questions.bb).toBeUndefined()
+    expect(out.notes).toEqual([expect.stringMatching(/^Bio\/Biochem: None of your read textbooks/)])
+    expect(steps.some((s) => s.startsWith('CARS: writing passage 1'))).toBe(true)
+    const exam = await buildExam(repo, { picks: { cp: [], cars: [], bb: [], ps: [] }, available: { cp: 0, cars: 0, bb: 0, ps: 0 }, unsorted: 0 }, 'FL 1', out.questions)
+    expect(exam.sections).toEqual(['cp', 'cars'])
+    const sets = await repo.listPracticeSets()
+    expect(sets.map((x) => [x.title, x.origin]).sort()).toEqual([['FL 1 · CARS (with AI-written)', 'ai'], ['FL 1 · Chem/Phys (with AI-written)', 'ai']])
   })
 })
