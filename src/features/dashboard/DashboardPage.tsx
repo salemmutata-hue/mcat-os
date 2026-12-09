@@ -5,6 +5,7 @@ import { useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { StudyTaskUpdate } from '@/data/types'
 import { addDays, greetingFor, todayKey } from '@/lib/dates'
 import { cn } from '@/lib/cn'
+import { BackupReminder } from './BackupReminder'
 import { useWidgetLayout } from './useWidgetLayout'
 import { WIDGETS } from './widgets'
 
@@ -55,6 +56,8 @@ export function DashboardPage() {
           <SlidersHorizontal className="size-4" /> {customizing ? 'Done' : 'Customize'}
         </Button>
       </div>
+
+      <BackupReminder since={profileQ.data?.created_at ?? null} />
 
       {customizing && (
         <Card className="mb-6">

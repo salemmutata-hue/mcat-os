@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Settings: delete your account (migration 001900, `delete_my_account()`):
+  uploaded files are removed first, then every row, after typing DELETE.
+  Local mode can erase this browser's data. Export now shows when you last
+  exported, reports errors, and can remind you on the Dashboard every 7, 14
+  or 30 days. The Anki integration now shows as available.
 - Performance Analytics "Week by week": raw percent for each of the last 8
   weeks (with the number of answers), a table by exam section, and the
   change between the last two weeks with 10+ answers.

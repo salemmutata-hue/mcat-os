@@ -687,6 +687,33 @@ do $$ begin
 end $$;
 reset role;
 
+-- delete_my_account(): needs a signed-in user and deletes only that user
+set role authenticated;
+do $$ begin perform set_config('request.jwt.claim.sub', '', false); end $$;
+do $$ begin
+  begin
+    perform public.delete_my_account();
+    assert false, 'delete_my_account must refuse without a user';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ begin perform public.delete_my_account(); end $$;
+reset role;
+do $$ begin
+  assert not exists (select 1 from auth.users where id = '22222222-2222-2222-2222-222222222222'), 'own account deleted';
+  assert exists (select 1 from auth.users where id = '11111111-1111-1111-1111-111111111111'), 'other account kept';
+end $$;
+set role anon;
+do $$ begin
+  begin
+    perform public.delete_my_account();
+    assert false, 'anon must not run delete_my_account';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
 -- Deleting a user cascades to their data
 delete from auth.users where id = '11111111-1111-1111-1111-111111111111';
 do $$ begin

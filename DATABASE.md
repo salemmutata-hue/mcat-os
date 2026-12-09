@@ -255,6 +255,7 @@ sections' practice questions (raw percent only).
 | `20261209001600_flashcards.sql` | flashcards, flashcard_reviews (FSRS spaced repetition) |
 | `20261209001700_exams.sql` | exams (full-length exams made of practice sets) |
 | `20261209001800_flashcard_decks.sql` | flashcard_decks, flashcards.context/extra, deck names to 300 chars, postpone_flashcards(), rename_flashcard_deck() |
+| `20261209001900_delete_account.sql` | delete_my_account(): security definer; deletes the caller's auth.users row, which cascades to every table (the app removes Storage files first). Execute granted to authenticated only. |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 

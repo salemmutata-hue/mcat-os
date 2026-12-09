@@ -1,8 +1,8 @@
-import { Download, Monitor, Moon, Sun } from 'lucide-react'
+import { Monitor, Moon, Sun } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
 import { Alert, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Spinner } from '@/components/ui'
-import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
+import { useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { ProfileUpdate } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { env } from '@/lib/env'
@@ -11,12 +11,12 @@ import { IntegrationsList, type IntegrationInfo } from './IntegrationsList'
 import { ProfileForm } from './ProfileForm'
 import { AiProviderCard } from './AiProviderCard'
 import { AiUsageCard } from './AiUsageCard'
+import { DataCard, DeleteAccountCard } from './DataCards'
 
 export function SettingsPage() {
   const profileQ = useRepoQuery('profile', (r) => r.getProfile())
   const save = useMutation((r, u: ProfileUpdate) => r.updateProfile(u))
   const { mode, user } = useAuth()
-  const { repo } = useData()
 
   const supabaseState: IntegrationInfo =
     mode === 'local'
@@ -46,21 +46,10 @@ export function SettingsPage() {
     { name: 'Google Calendar', purpose: 'Read availability and create study events (with your approval).', state: 'planned' },
     { name: 'Google Drive', purpose: 'Import study materials (read-only).', state: env.googleClientId ? 'available' : 'not_configured', detail: env.googleClientId ? 'Ready: use Resource Library → Import from Drive. You sign in with Google each time you scan.' : 'Needs a Google sign-in setup. Until then, paste Drive links in the Resource Library.' },
     { name: 'YouTube', purpose: 'Video library and recommendations.', state: 'planned' },
-    { name: 'Anki / AnkiConnect', purpose: 'Import and export flashcard decks.', state: 'planned' },
+    { name: 'Anki', purpose: 'Import and export flashcard decks.', state: 'available', detail: 'Flashcards → Import an Anki package (.apkg) or plain text. No AnkiConnect link to the desktop app.' },
     aiState,
     { name: 'Speech-to-text / Text-to-speech', purpose: 'Voice reasoning review and spoken answers.', state: 'planned' },
   ]
-
-  async function exportData() {
-    const data = await repo.exportAll()
-    const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), app: 'mcat-os', version: 1, ...data }, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `mcat-os-export-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-    URL.revokeObjectURL(url)
-  }
 
   return (
     <>
@@ -91,13 +80,8 @@ export function SettingsPage() {
           {mode === 'supabase' && <AiProviderCard />}
           {mode === 'supabase' && <AiUsageCard />}
           {mode === 'supabase' && user && <AccountCard email={user.email} />}
-          <Card>
-            <CardHeader title="Your data" description="Download everything you have entered, as JSON." />
-            <CardBody>
-              <Button variant="secondary" onClick={exportData}><Download className="size-4" /> Export data</Button>
-              {mode === 'local' && <p className="mt-3 text-xs text-muted">In local mode, clearing this browser's site data deletes everything. Export regularly.</p>}
-            </CardBody>
-          </Card>
+          <DataCard local={mode === 'local'} />
+          <DeleteAccountCard local={mode === 'local'} />
         </div>
       </div>
     </>
