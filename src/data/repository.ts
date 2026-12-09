@@ -136,6 +136,8 @@ export interface Repository {
   deleteNotebookItem(id: string): Promise<void>
   /** The pages inside the given ranges that best match the words of a question (best first). */
   searchPages(ranges: PageRange[], query: string, limit?: number): Promise<PageHit[]>
+  /** Which AI providers have a key on the server, and their models. */
+  aiStatus(): Promise<AiStatus>
   /** Asks the AI (server side) to teach from the given pages of the user's own material, citing them. */
   teach(request: TeachRequest): Promise<TeachResult>
 
@@ -158,6 +160,11 @@ export interface ExportData {
   notebooks?: Notebook[]
   notebook_sources?: NotebookSource[]
   notebook_items?: NotebookItem[]
+}
+
+export interface AiStatus {
+  providers: { gemini: boolean; openai: boolean }
+  models: { gemini: string | null; openai: string | null }
 }
 
 export class RepositoryError extends Error {

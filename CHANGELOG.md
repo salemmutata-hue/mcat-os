@@ -5,6 +5,14 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- OpenAI as a second AI provider: Settings → AI provider switches every AI
+  feature between Gemini and OpenAI and shows which keys the server has.
+  Needs the `OPENAI_API_KEY` secret (optional `OPENAI_MODEL`, default
+  `gpt-6.1-terra`) and the updated `ai` function.
+### Fixed
+- Gemini "prepayment credits are depleted" errors now quote Google and say
+  where the prepaid balance lives, and a per-minute or daily limit whose text
+  mentions billing is no longer reported as a billing problem.
 - Notebooks (NotebookLM-style): one notebook per MCAT subject (one click
   creates Biochemistry, Biology, General Chemistry, Organic Chemistry,
   Physics, Psychology & Sociology and CARS), subtopics (your own, or one per

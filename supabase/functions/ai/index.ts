@@ -248,6 +248,141 @@ function cleanCitations(text: string, valid: Set<number>): { body: string; cited
   return { body, cited: [...cited].sort((a, b) => a - b) }
 }
 
+type Provider = 'gemini' | 'openai'
+// OpenAI model: change with the OPENAI_MODEL secret. Prices checked 2026-12-09 (developers.openai.com/api/docs/pricing).
+const DEFAULT_OPENAI_MODEL = 'gpt-6.1-terra'
+
+interface ModelResult {
+  ok: boolean
+  status: number
+  model: string
+  parsed: unknown
+  input_tokens: number
+  output_tokens: number
+  error: { error: string; code?: string; retry_after_s?: number | null }
+}
+
+const fail = (model: string, status: number, error: ModelResult['error'], usage = { input_tokens: 0, output_tokens: 0 }): ModelResult => ({ ok: false, status, model, parsed: null, error, ...usage })
+
+/** Turns Gemini's error answer into a plain message the app understands. Exported logic is mirrored in a test. */
+export function geminiError(status: number, json: { error?: { message?: string; details?: { retryDelay?: string; violations?: { quotaId?: string }[] }[] } }): { status: number; body: ModelResult['error'] } {
+  const msg = json?.error?.message ?? `HTTP ${status}`
+  // Checked before the quota rules: Google sends this as 402 or 429.
+  if (/prepay|depleted|credits/i.test(msg) || status === 402) {
+    return {
+      status: 402,
+      body: {
+        code: 'billing',
+        error: `Gemini says: "${msg.slice(0, 200)}" The Gemini API spends the prepaid balance shown in Google AI Studio (aistudio.google.com → Billing) for the project your API key belongs to. Paying a Google Cloud bill or a Gemini app subscription does not add to it.`,
+      },
+    }
+  }
+  if (status === 503 || status === 500 || /high demand|overloaded|UNAVAILABLE/i.test(msg)) {
+    return { status: 503, body: { code: 'busy', retry_after_s: 20, error: 'Gemini is very busy right now (high demand). Waiting and trying again.' } }
+  }
+  if (status === 429) {
+    // Per-minute and per-day request limits. Tell the app which one so it can wait or resume tomorrow.
+    const details = json?.error?.details ?? []
+    const daily = details.some((d) => (d?.violations ?? []).some((v) => /PerDay/i.test(v?.quotaId ?? '')))
+    if (daily) return { status: 429, body: { code: 'daily_limit', error: `Today's Gemini limit for this key is used up (Google says: "${msg.slice(0, 160)}"). Try again tomorrow; nothing already saved is lost.` } }
+    const delay = details.find((d) => typeof d?.retryDelay === 'string')?.retryDelay
+    const retryAfter = delay ? Math.ceil(parseFloat(delay)) : null
+    return { status: 429, body: { code: 'rate_limit', retry_after_s: Number.isFinite(retryAfter) ? retryAfter : null, error: 'Gemini limit for this minute reached. Waiting and trying again.' } }
+  }
+  if (status === 400 && /api key/i.test(msg)) return { status: 503, body: { error: 'The Gemini key was rejected. Check the GEMINI_API_KEY secret in Supabase.' } }
+  return { status: 502, body: { error: `Gemini error: ${msg}` } }
+}
+
+async function callGeminiApi(key: string, model: string, prompt: string, schema: unknown): Promise<ModelResult> {
+  const call = (m: string) =>
+    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: 'application/json', responseSchema: schema },
+      }),
+    })
+  let res = await call(model)
+  let json = await res.json().catch(() => ({}))
+  // A retired model: Google's error names the replacement ("…use models/gemini-x…"). Try it once.
+  const replacement = !res.ok && res.status !== 429 ? /no longer available[\s\S]*?models\/([\w.-]+)/i.exec(json?.error?.message ?? '')?.[1] : undefined
+  if (replacement && replacement !== model) {
+    model = replacement
+    res = await call(model)
+    json = await res.json().catch(() => ({}))
+  }
+  const u = json?.usageMetadata ?? {}
+  const usage = { input_tokens: u.promptTokenCount ?? 0, output_tokens: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0) }
+  if (!res.ok) {
+    const e = geminiError(res.status, json)
+    return fail(model, e.status, e.body, usage)
+  }
+  try {
+    return { ok: true, status: 200, model, parsed: JSON.parse(json?.candidates?.[0]?.content?.parts?.[0]?.text ?? 'null'), error: { error: '' }, ...usage }
+  } catch {
+    return fail(model, 502, { error: 'Gemini returned an unreadable answer. Try again.' }, usage)
+  }
+}
+
+/**
+ * Converts the Gemini-style schemas above (OBJECT, STRING…) into strict JSON
+ * Schema for OpenAI. OpenAI needs an object at the top, so other shapes are
+ * wrapped as { "result": … } and unwrapped after.
+ */
+export function toOpenAiSchema(schema: unknown): { schema: Record<string, unknown>; wrapped: boolean } {
+  const conv = (s: Record<string, unknown>): Record<string, unknown> => {
+    const type = String(s.type ?? '').toLowerCase()
+    const out: Record<string, unknown> = { type }
+    if (s.enum) out.enum = s.enum
+    if (type === 'array') out.items = conv(s.items as Record<string, unknown>)
+    if (type === 'object') {
+      const props = (s.properties ?? {}) as Record<string, Record<string, unknown>>
+      out.properties = Object.fromEntries(Object.entries(props).map(([k, v]) => [k, conv(v)]))
+      out.required = Object.keys(props)
+      out.additionalProperties = false
+    }
+    return out
+  }
+  const root = conv(schema as Record<string, unknown>)
+  if (root.type === 'object') return { schema: root, wrapped: false }
+  return { schema: { type: 'object', properties: { result: root }, required: ['result'], additionalProperties: false }, wrapped: true }
+}
+
+async function callOpenAI(key: string, model: string, prompt: string, schema: unknown): Promise<ModelResult> {
+  const { schema: js, wrapped } = toOpenAiSchema(schema)
+  const res = await fetch('https://api.openai.com/v1/responses', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    body: JSON.stringify({ model, input: prompt, text: { format: { type: 'json_schema', name: 'answer', schema: js, strict: true } } }),
+  })
+  const json = await res.json().catch(() => ({}))
+  const usage = { input_tokens: json?.usage?.input_tokens ?? 0, output_tokens: json?.usage?.output_tokens ?? 0 }
+  if (!res.ok) {
+    const msg: string = json?.error?.message ?? `HTTP ${res.status}`
+    const code: string = json?.error?.code ?? ''
+    if (code === 'insufficient_quota' || /quota|billing/i.test(msg)) {
+      return fail(model, 402, { code: 'billing', error: `OpenAI says: "${msg.slice(0, 200)}" API use is billed separately from a ChatGPT subscription: add credit at platform.openai.com → Billing.` }, usage)
+    }
+    if (res.status === 429) {
+      const after = Number(res.headers.get('retry-after'))
+      return fail(model, 429, { code: 'rate_limit', retry_after_s: Number.isFinite(after) && after > 0 ? after : null, error: 'OpenAI limit for this minute reached. Waiting and trying again.' }, usage)
+    }
+    if (res.status >= 500) return fail(model, 503, { code: 'busy', retry_after_s: 20, error: 'OpenAI is busy right now. Waiting and trying again.' }, usage)
+    if (res.status === 401) return fail(model, 503, { error: 'The OpenAI key was rejected. Check the OPENAI_API_KEY secret in Supabase.' }, usage)
+    return fail(model, 502, { error: `OpenAI error: ${msg}` }, usage)
+  }
+  const text = (json?.output ?? [])
+    .flatMap((o: { content?: { type?: string; text?: string }[] }) => o?.content ?? [])
+    .find((c: { type?: string }) => c?.type === 'output_text')?.text
+  try {
+    const parsed = JSON.parse(text ?? 'null')
+    return { ok: true, status: 200, model, parsed: wrapped ? parsed?.result : parsed, error: { error: '' }, ...usage }
+  } catch {
+    return fail(model, 502, { error: 'OpenAI returned an unreadable answer. Try again.' }, usage)
+  }
+}
+
 const TAG_SCHEMA = {
   type: 'ARRAY',
   items: {
@@ -266,18 +401,27 @@ Deno.serve(async (req) => {
   const { data: userData, error: userError } = await sb.auth.getUser()
   if (userError || !userData.user) return reply(401, { error: 'Please sign in again.' })
 
-  const key = Deno.env.get('GEMINI_API_KEY')
-  if (!key) return reply(503, { error: 'The Gemini key is not set up yet (Supabase → Edge Functions → Secrets → GEMINI_API_KEY).' })
-  let model = Deno.env.get('GEMINI_MODEL') || DEFAULT_MODEL
-
-  let payload: { action?: string; sections?: SectionIn[]; title?: string; pages?: { page: number; text: string }[] } & GenerateIn & TeachIn
+  let payload: { action?: string; provider?: string; sections?: SectionIn[]; title?: string; pages?: { page: number; text: string }[] } & GenerateIn & TeachIn
   try {
     payload = await req.json()
   } catch {
     return reply(400, { error: 'Invalid request.' })
   }
 
-  if (payload.action === 'ping') return reply(200, { ok: true, model })
+  const geminiKey = Deno.env.get('GEMINI_API_KEY') ?? ''
+  const openaiKey = Deno.env.get('OPENAI_API_KEY') ?? ''
+  if (payload.action === 'ping') {
+    return reply(200, {
+      ok: true,
+      model: Deno.env.get('GEMINI_MODEL') || DEFAULT_MODEL,
+      providers: { gemini: Boolean(geminiKey), openai: Boolean(openaiKey) },
+      models: { gemini: Deno.env.get('GEMINI_MODEL') || DEFAULT_MODEL, openai: Deno.env.get('OPENAI_MODEL') || DEFAULT_OPENAI_MODEL },
+    })
+  }
+  const provider: Provider = payload.provider === 'openai' ? 'openai' : 'gemini'
+  if (provider === 'gemini' && !geminiKey) return reply(503, { error: 'The Gemini key is not set up yet (Supabase → Edge Functions → Secrets → GEMINI_API_KEY).' })
+  if (provider === 'openai' && !openaiKey) return reply(503, { error: 'The OpenAI key is not set up yet (Supabase → Edge Functions → Secrets → OPENAI_API_KEY). Or switch back to Gemini in Settings.' })
+  let model = provider === 'openai' ? Deno.env.get('OPENAI_MODEL') || DEFAULT_OPENAI_MODEL : Deno.env.get('GEMINI_MODEL') || DEFAULT_MODEL
 
   let prompt: string
   let schema: unknown
@@ -330,61 +474,20 @@ Deno.serve(async (req) => {
     return reply(400, { error: 'Unknown action.' })
   }
 
-  const callGemini = (m: string) =>
-    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: 'application/json', responseSchema: schema },
-      }),
-    })
-
-  let res = await callGemini(model)
-  let json = await res.json().catch(() => ({}))
-  // A retired model: Google's error names the replacement ("…use models/gemini-x…"). Try it once.
-  const replacement = !res.ok && res.status !== 429 ? /no longer available[\s\S]*?models\/([\w.-]+)/i.exec(json?.error?.message ?? '')?.[1] : undefined
-  if (replacement && replacement !== model) {
-    model = replacement
-    res = await callGemini(model)
-    json = await res.json().catch(() => ({}))
-  }
-  const usage = json?.usageMetadata ?? {}
+  const out = provider === 'openai' ? await callOpenAI(openaiKey, model, prompt, schema) : await callGeminiApi(geminiKey, model, prompt, schema)
+  model = out.model
   await sb.from('ai_usage').insert({
     user_id: userData.user.id,
     action: payload.action,
     model,
-    input_tokens: usage.promptTokenCount ?? 0,
-    output_tokens: (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0),
-    ok: res.ok,
+    input_tokens: out.input_tokens,
+    output_tokens: out.output_tokens,
+    ok: out.ok,
   })
-
-  if (!res.ok) {
-    const msg = json?.error?.message ?? `HTTP ${res.status}`
-    if (res.status === 402 || /billing|prepay|credit|balance/i.test(msg)) return reply(402, { error: 'Your Gemini prepaid balance is used up or billing is not set up. Add credit in Google AI Studio to continue.' })
-    if (res.status === 503 || res.status === 500 || /high demand|overloaded|UNAVAILABLE/i.test(msg)) {
-      return reply(503, { code: 'busy', retry_after_s: 20, error: 'Gemini is very busy right now (high demand). Waiting and trying again.' })
-    }
-    if (res.status === 429) {
-      // Free tier: per-minute and per-day request limits. Tell the app which one so it can wait or resume tomorrow.
-      const details: { retryDelay?: string; violations?: { quotaId?: string }[] }[] = json?.error?.details ?? []
-      const daily = details.some((d) => (d?.violations ?? []).some((v) => /PerDay/i.test(v?.quotaId ?? '')))
-      if (daily) return reply(429, { code: 'daily_limit', error: "Today's free Gemini limit is used up. Try again tomorrow; nothing already saved is lost." })
-      const delay = details.find((d) => typeof d?.retryDelay === 'string')?.retryDelay
-      const retryAfter = delay ? Math.ceil(parseFloat(delay)) : null
-      return reply(429, { code: 'rate_limit', retry_after_s: Number.isFinite(retryAfter) ? retryAfter : null, error: 'Gemini limit for this minute reached (free tier, or the spend cap). Waiting and trying again.' })
-    }
-    if (res.status === 400 && /api key/i.test(msg)) return reply(503, { error: 'The Gemini key was rejected. Check the GEMINI_API_KEY secret in Supabase.' })
-    return reply(502, { error: `Gemini error: ${msg}` })
-  }
-
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(json?.candidates?.[0]?.content?.parts?.[0]?.text ?? 'null')
-  } catch {
-    return reply(502, { error: 'Gemini returned an unreadable answer. Try again.' })
-  }
-  const tokens = { input_tokens: usage.promptTokenCount ?? 0, output_tokens: usage.candidatesTokenCount ?? 0 }
+  if (!out.ok) return reply(out.status, out.error)
+  const parsed = out.parsed
+  const tokens = { input_tokens: out.input_tokens, output_tokens: out.output_tokens }
+  const NAME = provider === 'openai' ? 'OpenAI' : 'Gemini'
 
   if (payload.action === 'tag_sections') {
     const items = Array.isArray(parsed) ? (parsed as { index: number; heading?: string; codes?: string[] }[]) : []
@@ -402,7 +505,7 @@ Deno.serve(async (req) => {
   if (payload.action === 'teach') {
     const t = (parsed ?? {}) as { title?: unknown; body?: unknown; not_covered?: unknown }
     const raw = typeof t.body === 'string' ? t.body.trim().slice(0, 60000) : ''
-    if (!raw) return reply(502, { error: 'Gemini returned an empty answer. Try again.' })
+    if (!raw) return reply(502, { error: `${NAME} returned an empty answer. Try again.` })
     const { body, cited } = cleanCitations(raw, pageSet)
     return reply(200, {
       model,
@@ -477,6 +580,6 @@ Deno.serve(async (req) => {
         q.cited_pages.length > 0 &&
         (q.question_type === 'discrete' || q.passage),
     )
-  if (questions.length === 0) return reply(502, { error: 'Gemini could not write usable questions from this part of the book. Try other topics or try again.' })
+  if (questions.length === 0) return reply(502, { error: `${NAME} could not write usable questions from this part of the book. Try other topics or try again.` })
   return reply(200, { model, questions, usage: tokens })
 })

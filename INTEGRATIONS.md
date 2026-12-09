@@ -113,6 +113,20 @@ prepay, auto-reload off) on 2026-12-09.
 Disconnect: delete the `ai` function or the secret; Read & tag then shows a
 "not set up" error and nothing else changes.
 
+## OpenAI (second AI provider)
+Added 2026-12-09 at Salem's request (they also pay for ChatGPT; that
+subscription does not include API use, which OpenAI bills separately as
+prepaid credit at platform.openai.com → Billing). The same `ai` Edge Function
+calls the Responses API with strict JSON Schema output (the Gemini schemas
+are converted). The browser sends `provider` with each call; the choice is
+saved per device in Settings → AI provider. Default model `gpt-6.1-terra`
+($1 / 1M input, $5 / 1M output, checked 2026-12-09; about 3 cents per notebook
+answer); override with the `OPENAI_MODEL` secret.
+
+Setup (Salem): platform.openai.com → Billing → add credit; API keys → create
+key; Supabase → Edge Functions → Secrets → add `OPENAI_API_KEY`.
+Disconnect: delete the secret; OpenAI calls then show a "not set up" error.
+
 ## Future integrations
 Each will be documented here when built, with: what it does, what access it
 needs, where credentials are stored (always server-side), cost, and how to

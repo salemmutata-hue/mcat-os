@@ -1,0 +1,47 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+
+
+/** The helpers under test (typed here so the Deno file stays out of the app's type check). */
+interface Mod {
+  geminiError(status: number, json: unknown): { status: number; body: { error: string; code?: string; retry_after_s?: number | null } }
+  toOpenAiSchema(schema: unknown): { schema: Record<string, unknown>; wrapped: boolean }
+}
+const PATH = '../../supabase/functions/ai/index.ts'
+let fn: Mod
+
+beforeAll(async () => {
+  ;(globalThis as unknown as { Deno: unknown }).Deno = { serve: () => {}, env: { get: () => undefined } }
+  fn = (await import(/* @vite-ignore */ PATH)) as Mod
+})
+
+describe('ai function: errors', () => {
+  it('reports Gemini prepay problems as billing, not as a used-up free limit', () => {
+    const r = fn.geminiError(429, { error: { message: 'Your prepayment credits are depleted. Please go to AI Studio…' } })
+    expect(r.status).toBe(402)
+    expect(r.body.code).toBe('billing')
+    expect(r.body.error).toMatch(/prepayment credits are depleted/)
+    expect(r.body.error).toMatch(/aistudio.google.com/)
+  })
+
+  it('keeps per-day and per-minute limits apart, even when Google mentions billing', () => {
+    const msg = 'You exceeded your current quota, please check your plan and billing details.'
+    const daily = fn.geminiError(429, { error: { message: msg, details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } })
+    expect(daily.body.code).toBe('daily_limit')
+    const minute = fn.geminiError(429, { error: { message: msg, details: [{ retryDelay: '17s' }] } })
+    expect(minute.body).toMatchObject({ code: 'rate_limit', retry_after_s: 17 })
+    expect(fn.geminiError(503, { error: { message: 'The model is overloaded' } }).body.code).toBe('busy')
+  })
+})
+
+describe('ai function: OpenAI schemas', () => {
+  it('turns Gemini-style schemas into strict JSON Schema, wrapping arrays', () => {
+    const obj = fn.toOpenAiSchema({ type: 'OBJECT', properties: { a: { type: 'STRING', enum: ['x'] }, b: { type: 'ARRAY', items: { type: 'INTEGER' } } }, required: ['a'] })
+    expect(obj).toEqual({
+      wrapped: false,
+      schema: { type: 'object', properties: { a: { type: 'string', enum: ['x'] }, b: { type: 'array', items: { type: 'integer' } } }, required: ['a', 'b'], additionalProperties: false },
+    })
+    const arr = fn.toOpenAiSchema({ type: 'ARRAY', items: { type: 'OBJECT', properties: { i: { type: 'INTEGER' } } } })
+    expect(arr.wrapped).toBe(true)
+    expect(arr.schema).toMatchObject({ type: 'object', required: ['result'], properties: { result: { type: 'array' } } })
+  })
+})

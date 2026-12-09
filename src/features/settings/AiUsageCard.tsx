@@ -17,7 +17,7 @@ export function AiUsageCard() {
   const tokens = rows.reduce((n, r) => n + r.input_tokens + r.output_tokens, 0)
   return (
     <Card>
-      <CardHeader title="AI usage this month" icon={<Sparkles className="size-4" />} description="Gemini calls made for you, from the server log" />
+      <CardHeader title="AI usage this month" icon={<Sparkles className="size-4" />} description="AI calls made for you (Gemini and OpenAI), from the server log" />
       <CardBody className="grid grid-cols-3 gap-3 pt-0">
         {q.error ? (
           <Alert tone="error" className="col-span-3">{q.error.message}</Alert>
@@ -27,7 +27,7 @@ export function AiUsageCard() {
             <Stat label="Tokens" value={tokens ? tokens.toLocaleString() : null} emptyHint="—" />
             <Stat label="Est. cost" value={rows.length ? (cost == null ? 'Unknown' : `$${cost < 0.01 ? cost.toFixed(4) : cost.toFixed(2)}`) : null} emptyHint="$0" />
             <p className="col-span-3 text-xs text-muted">
-              Estimate from token counts and Google's list prices. Your actual bill is in Google AI Studio → Spend; your prepaid balance and spend cap limit the real total.
+              Estimate from token counts and list prices. Your real bills are in Google AI Studio → Billing and platform.openai.com → Usage.
             </p>
           </>
         )}

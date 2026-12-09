@@ -41,7 +41,7 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
   answered only from your pages with tappable page citations. Needs migration
   001100 and the updated `ai` function. Mind maps, audio overviews and the
   handwriting canvas are next.
-- Tests: 120 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Tests: 123 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
@@ -56,6 +56,8 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
 
 - **Migration 001100 (notebooks)** must be run in the Supabase SQL editor and
   the `ai` function redeployed before the notebook tutor works live.
+
+- Optional: add `OPENAI_API_KEY` in Supabase secrets to use OpenAI (Settings → AI provider).
 
 ## Not verified yet
 - Live Supabase end-to-end (cloud development sandbox cannot reach
