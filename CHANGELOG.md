@@ -5,6 +5,14 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Question Bank checks each set with a missing answers file and says whether
+  that file is already in the library (not read yet, unreadable, or filed
+  under another type) or has to be downloaded again, with the expected name.
+- Sets with missing answers explain why: fewer questions found than the file
+  name says, picture-only choices, explanations that don't name the answer,
+  or an answer section that couldn't be matched. Answer-key headings like
+  "ANSWER KEY W/ EXPLANATIONS 85" are recognised, and UWorld exports use
+  "NN% answered correctly" when exactly one choice has that share.
 - UWorld Q&A exports (答案 / (Q&A)) now give their answers: the answer is the
   one choice the explanation doesn't rule out as "(Choice X)", the question id
   comes from "QID:", and explanations are saved. Questions-only copies are

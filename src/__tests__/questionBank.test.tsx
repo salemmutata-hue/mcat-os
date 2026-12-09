@@ -8,7 +8,7 @@ import { AiLimitError } from '@/data/repository'
 import type { ExtractRequest, ExtractResult, Resource } from '@/data/types'
 import { QuestionBankPage } from '@/features/practice/QuestionBankPage'
 import { PracticeSetPage } from '@/features/practice-sets/PracticeSetPage'
-import { aiChunks, buildFileSet, estimateExtractCost, groupQuestionFiles, importWithAi, importWithReader, pickBankQuestions } from '@/features/question-bank/importFiles'
+import { aiChunks, buildFileSet, countInTitle, estimateExtractCost, expectedAnswerName, explainGaps, findAnswerCopy, groupQuestionFiles, importWithAi, importWithReader, pickBankQuestions } from '@/features/question-bank/importFiles'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
 /** Local repository with saved page text and the server-side AI faked. */
@@ -91,6 +91,38 @@ describe('importing question files', () => {
     expect(bank[0].answer).toBe(3)
   })
 
+  it('says whether a missing answers file is unread, filed under another type, or has to be downloaded again', async () => {
+    const repo = new FakeRepo()
+    await addFile(repo, '3.题目Light and Sound 【题目100】', [page('Which wave?', ['a', 'b', 'c', 'd'])])
+    await addFile(repo, '4. (Q) Atomic Theory', [page('Which atom?', ['a', 'b', 'c', 'd'])])
+    await addFile(repo, '5. (Q) Fluids 【40】', [page('Which fluid?', ['a', 'b', 'c', 'd'])])
+    const unread = await repo.createResource({ title: '3.答案Light and Sound 【题目100】', kind: 'question_bank', url: 'https://example.org/a3' })
+    const filed = await repo.createResource({ title: '4. Atomic Theory solutions', kind: 'textbook', url: 'https://example.org/a4' })
+    await repo.updateResource(filed.id, { text_status: 'read' })
+    const resources = await repo.listResources()
+    const groups = groupQuestionFiles(resources)
+    const of = (name: string) => findAnswerCopy(groups.find((g) => g.questions.title.includes(name))!, resources)
+    expect(of('Light')).toEqual({ state: 'unread', file: expect.objectContaining({ id: unread.id }) })
+    expect(of('Atomic')).toEqual({ state: 'elsewhere', file: expect.objectContaining({ id: filed.id }) })
+    expect(of('Fluids')).toEqual({ state: 'absent', expected: '5. (Q&A) Fluids 【40】' })
+    expect(expectedAnswerName('3.题目Light and Sound 【题目100】')).toBe('3.答案Light and Sound 【题目100】')
+    expect(expectedAnswerName('1. (Q) Electrostatics 【题目82】')).toBe('1. (Q&A) Electrostatics 【题目82】')
+  })
+
+  it('explains in plain words why questions have no answer, without guessing any', () => {
+    expect(countInTitle('3.题目Light and Sound 【题目100】')).toBe(100)
+    expect(countInTitle('1. (Q) Demographics 【55】')).toBe(55)
+    expect(countInTitle('300 High-Yield MCAT Questions')).toBeNull()
+    const q = (answer: number | null, explanation: string | null) => ({ number: null, qid: null, ref: null, passage: null, stem: 's', options: ['a', 'b', 'c', 'd'], answer, explanation, pages: [1] })
+    const text = explainGaps({ questions: [], pictureChoices: 3, answerHeadingPages: [], keyEntries: 0 }, [q(1, 'x'), q(null, 'teaching text'), q(null, null)], '3.题目Light and Sound 【题目100】')
+    expect(text).toContain('The file name says 100 questions; the reader found 3.')
+    expect(text).toContain('3 questions have picture-only choices')
+    expect(text).toContain("1 has an explanation that doesn't make clear which choice is right.")
+    expect(text).toContain('1 has no answer mark or explanation')
+    const book = explainGaps({ questions: [], pictureChoices: 0, answerHeadingPages: [85], keyEntries: 0 }, [q(null, null)], '300 High-Yield MCAT Questions')
+    expect(book).toBe("There's an answer section from page 85, but the reader couldn't match its answers to the questions.")
+  })
+
   it('says so when the reader finds nothing, and Gemini copies questions without inventing answers', async () => {
     const repo = new FakeRepo()
     await addFile(repo, 'Scanned question bank', Array.from({ length: 7 }, (_, i) => `garbled page ${i + 1}`))
@@ -137,6 +169,9 @@ describe('Question Bank page', () => {
   it('reads files for free, then practises them labelled with the source file', async () => {
     const repo = new FakeRepo()
     const { a } = await addUWorldPair(repo)
+    await addFile(repo, '3.题目Light and Sound 【题目100】', [page('Which wave?', ['a', 'b', 'c', 'd'])])
+    await repo.createResource({ title: '3.答案Light and Sound 【题目100】', kind: 'question_bank', url: 'https://example.org/a3' })
+    await addFile(repo, '5. (Q) Fluids 【40】', [page('Which fluid?', ['a', 'b', 'c', 'd'])])
     render(
       <ThemeProvider>
         <AuthProvider>
@@ -151,9 +186,12 @@ describe('Question Bank page', () => {
         </AuthProvider>
       </ThemeProvider>,
     )
-    fireEvent.click(await screen.findByRole('button', { name: /Read 1 new set \(free\)/ }))
+    expect(await screen.findByText(/2 missing an answers file \(1 to download again, 1 already in your library\)/)).toBeInTheDocument()
+    expect(screen.getByText(/“3.答案Light and Sound 【题目100】” is in your library, but it hasn't been read yet/)).toBeInTheDocument()
+    expect(screen.getByText(/Download “5. \(Q&A\) Fluids 【40】” again from Drive \(any copy/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Read 3 new sets \(free\)/ }))
     expect(await screen.findByText('2 questions')).toBeInTheDocument()
-    expect(await screen.findByText(/2 of 2 imported questions can be practised/)).toBeInTheDocument()
+    expect(await screen.findByText(/2 of 4 imported questions can be practised/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Start 2 questions/ }))
     expect(await screen.findByText('Questions from your own question files', { exact: false })).toBeInTheDocument()
     const set = (await repo.listPracticeSets())[0]

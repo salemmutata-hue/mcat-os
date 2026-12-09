@@ -51,7 +51,7 @@ const NOISE = /^(?:(?:page\s*)?\d{1,4}(?:\s*(?:of|\/)\s*\d{1,4})?|Item\s+\d+\s+o
 const KEY_LINE = /^(?:\s*\d{1,4}\s*[.):\-–]?\s*[A-J]\b[.,;]?\s*)+$/
 const KEY_PAIR = /(\d{1,4})\s*[.):\-–]?\s*([A-J])\b/g
 /** "Answer Key", "Answers and Explanations", "Solutions", "答案"… on a line of their own. */
-const ANSWER_HEADING = /^(?:chapter\s*\d+\s*[:.-]?\s*)?(?:answer\s*keys?|answers?(?:\s+(?:and|&)\s+explanations?)?|answers?\s+to\s+.{1,60}|answer\s+explanations?|solutions?|explanations?|参考答案|答案(?:与解析)?)\s*$/i
+const ANSWER_HEADING = /^(?:(?:chapter|section|part|unit)\s*\d+\s*[:.-]?\s*)?(?:answer\s*keys?(?:\s*(?:w\/|with|and|&)\s*(?:full[\s-]*length\s+)?explanations?)?|answers?(?:\s*(?:and|&|w\/|with)\s*(?:full[\s-]*length\s+)?explanations?)?|(?:answers?|solutions?|explanations?)\s+(?:to|for)\s+.{1,60}|answer\s+explanations?|solutions?|explanations?|参考答案|答案(?:与解析)?)\s*[:.]?\s*\d{0,4}\s*$/i
 /** In an answer section: "12. C The enzyme…", "12 (C)", "12. C." */
 const KEY_ENTRY = /^(\d{1,4})\s*[.):]?\s*[(（]?([A-J])[)）]?(?=$|[\s.:,;—–-])[.:,;—–-]?\s*(.*)$/
 /** In an answer section: "12. The correct answer is C…" */
@@ -244,6 +244,13 @@ interface Run {
   options: string[]
   /** Option marked with a check in the file, if any. */
   marked: number | null
+  /** "[34%]" after each choice: the share of users who picked it (UWorld). */
+  percents: (number | null)[]
+}
+
+function percentOf(o: string): number | null {
+  const m = /[[（(]\s*(\d{1,3}(?:\.\d+)?)\s*%\s*[\]）)]\s*$/.exec(o)
+  return m ? Number(m[1]) : null
 }
 
 /**
@@ -267,13 +274,14 @@ function stripPercent(o: string): string {
 }
 
 /** Finds the A, B, C… option lists. */
-function findRuns(lines: Line[]): Run[] {
+function findRuns(lines: Line[]): { runs: Run[]; pictures: number } {
   const runs: Run[] = []
+  let pictures = 0
   let i = 0
   while (i < lines.length) {
     const inline = lines[i].text ? splitInline(lines[i].text) : null
     if (inline) {
-      runs.push({ start: i, end: i + 1, options: inline.map(stripPercent), marked: null })
+      runs.push({ start: i, end: i + 1, options: inline.map(stripPercent), marked: null, percents: inline.map(percentOf) })
       i++
       continue
     }
@@ -333,13 +341,17 @@ function findRuns(lines: Line[]): Run[] {
       end = j
     }
     if (options.length >= 3 && options.every((o) => o.length > 0)) {
-      runs.push({ start: i, end, options: options.map(stripPercent), marked: markedOption(prefixes) })
+      runs.push({ start: i, end, options: options.map(stripPercent), marked: markedOption(prefixes), percents: options.map(percentOf) })
+      i = end
+    } else if (options.length >= 3 && options.every((o) => !stripPercent(o))) {
+      // "A." "B." "C." with no text: the choices are pictures the text doesn't have.
+      pictures++
       i = end
     } else {
       i++
     }
   }
-  return runs
+  return { runs, pictures }
 }
 
 function findAnswer(text: string): number | null {
@@ -381,10 +393,27 @@ function splitPoint(region: Line[]): number {
   return 0
 }
 
+export interface ParseReport {
+  questions: ParsedQuestion[]
+  /** Questions skipped because their choices are pictures (no text). */
+  pictureChoices: number
+  /** Pages with an "Answer key" / "Answers" heading. */
+  answerHeadingPages: number[]
+  /** Entries read from answer keys ("12. C …"). */
+  keyEntries: number
+}
+
 /** Reads every multiple-choice question in a file's saved page text. */
 export function parseQuestions(pages: string[]): ParsedQuestion[] {
-  const { lines, key } = takeAnswerKey(toLines(pages))
-  const runs = findRuns(lines)
+  return parseWithReport(pages).questions
+}
+
+/** Like parseQuestions, plus what the reader noticed (for explaining missing answers). */
+export function parseWithReport(pages: string[]): ParseReport {
+  const all = toLines(pages)
+  const answerHeadingPages = [...new Set(all.filter((l) => l.text && ANSWER_HEADING.test(l.text)).map((l) => l.page))]
+  const { lines, key } = takeAnswerKey(all)
+  const { runs, pictures } = findRuns(lines)
   const out: ParsedQuestion[] = []
   let passage: string | null = null
   let prevEnd = 0
@@ -492,8 +521,17 @@ export function parseQuestions(pages: string[]): ParsedQuestion[] {
       q.answer = k.answer
       q.explanation = q.explanation ?? k.explanation
     }
+    // UWorld: "87% answered correctly" is the share who picked the right choice, printed after it as "[87%]".
+    // Used only when exactly one choice matches (within 1 point) and no other is close.
+    const correctPct = /(\d{1,3})%\s*answered correctly/.exec(post)
+    const pcts = runs[runOf[idx]].percents
+    if (q.answer == null && correctPct && pcts.every((x) => x != null)) {
+      const target = Number(correctPct[1])
+      const near = pcts.map((x, i) => [Math.abs(x! - target), i]).sort((a, b) => a[0] - b[0])
+      if (near[0][0] <= 1 && (near[1]?.[0] ?? 99) >= 3) q.answer = near[0][1]
+    }
   })
-  return out
+  return { questions: out, pictureChoices: pictures, answerHeadingPages, keyEntries: key.size }
 }
 
 function stemKey(stem: string): string {

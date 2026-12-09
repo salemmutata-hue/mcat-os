@@ -4,7 +4,7 @@ import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Spinner }
 import { useData, useRepoQuery } from '@/data/DataProvider'
 import type { Resource } from '@/data/types'
 import { guessPublisher, publisherName } from '@/features/resources/publisher'
-import { bankHolder, estimateExtractCost, groupQuestionFiles, importWithAi, importWithReader, unreadQuestionFiles, type FileGroup } from './importFiles'
+import { bankHolder, estimateExtractCost, findAnswerCopy, groupQuestionFiles, importWithAi, importWithReader, unreadQuestionFiles, type FileGroup } from './importFiles'
 
 function statusBadge(r: Resource) {
   switch (r.bank_status) {
@@ -19,6 +19,38 @@ function statusBadge(r: Resource) {
     default:
       return <Badge>Not read yet</Badge>
   }
+}
+
+/** Says where a set's missing answers file is: in the library but unread, filed under another type, or not uploaded at all. */
+function MissingAnswers({ group, resources }: { group: FileGroup; resources: Resource[] }) {
+  const found = findAnswerCopy(group, resources)
+  if (found.state === 'unread') {
+    const why =
+      found.file.text_status === 'no_text'
+        ? 'it has no readable text (a scan), so only Gemini can read it'
+        : found.file.text_status === 'failed' || found.file.text_status === 'unsupported'
+          ? 'reading it failed'
+          : "it hasn't been read yet"
+    return (
+      <p className="text-xs text-danger">
+        Its answers file “{found.file.title}” is in your library, but {why}.{' '}
+        {found.file.text_status === 'none' && 'Run Read & tag in Library, then press Read again here. No need to download it again.'}
+      </p>
+    )
+  }
+  if (found.state === 'elsewhere') {
+    return (
+      <p className="text-xs text-danger">
+        Its answers file “{found.file.title}” is in your library but filed as “{found.file.kind.replace('_', ' ')}”. Change its type to Question bank in
+        Library, then press Read again here.
+      </p>
+    )
+  }
+  return (
+    <p className="text-xs text-danger">
+      No answers file for this set is in your library. Download “{found.expected}” again from Drive (any copy of this set with answers works), or upload it.
+    </p>
+  )
 }
 
 /** Imports the questions in the user's own question files into their private bank: free reader first, Gemini only on request. */
@@ -37,6 +69,7 @@ export function QuestionFilesPanel() {
   const total = groups.reduce((n, g) => n + bankHolder(g).bank_count, 0)
   const pairedSets = groups.filter((g) => g.answers).length
   const missing = groups.filter((g) => g.missingAnswers)
+  const toDownload = missing.filter((g) => findAnswerCopy(g, resources).state === 'absent').length
   const dupCount = groups.reduce((n, g) => n + g.duplicates.length, 0)
 
   async function readWithReader(list: FileGroup[]) {
@@ -107,7 +140,7 @@ export function QuestionFilesPanel() {
           <>
             <p className="text-sm text-muted">
               {groups.length} question set{groups.length === 1 ? '' : 's'} · {total} questions imported so far · {pairedSets} matched with an answers file
-              {missing.length > 0 && ` · ${missing.length} missing an answers file`}
+              {missing.length > 0 && ` · ${missing.length} missing an answers file (${toDownload} to download again, ${missing.length - toDownload} already in your library)`}
               {dupCount > 0 && ` · ${dupCount} duplicate cop${dupCount === 1 ? 'y' : 'ies'} skipped`}.
               {unread.length > 0 && ` ${unread.length} more question file${unread.length === 1 ? ' has' : 's have'} no readable text yet (not read, or scanned images).`}
             </p>
@@ -153,7 +186,7 @@ export function QuestionFilesPanel() {
                         {g.answers && ` · answers file: ${g.answers.title}`}
                         {holder.bank_error && ` · ${holder.bank_error}`}
                       </p>
-                      {g.missingAnswers && <p className="text-xs text-danger">No answers file (答案 / Q&amp;A) found for this set.</p>}
+                      {g.missingAnswers && <MissingAnswers group={g} resources={resources} />}
                       {g.duplicates.length > 0 && (
                         <p className="text-xs text-muted sm:truncate">Duplicate, skipped: {g.duplicates.map((d) => d.title).join(' · ')}</p>
                       )}
