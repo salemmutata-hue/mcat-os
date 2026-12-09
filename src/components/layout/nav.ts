@@ -2,6 +2,7 @@ import {
   BarChart3,
   BookMarked,
   BookOpen,
+  BookOpenText,
   Brain,
   CalendarDays,
   ClipboardCheck,
@@ -146,6 +147,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: PenLine,
         status: 'ready',
         summary: 'Original AAMC-style questions written by AI from your own textbooks, citing the pages they come from.',
+      },
+      {
+        path: '/cars',
+        label: 'CARS Trainer',
+        icon: BookOpenText,
+        status: 'ready',
+        summary: 'CARS passages from your files or AI-written, at AAMC pace, with accuracy by skill and pace over time.',
       },
       {
         path: '/questions',

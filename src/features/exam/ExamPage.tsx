@@ -6,6 +6,7 @@ import { useData, useRepoQuery } from '@/data/DataProvider'
 import { NotFound } from '@/features/modules/NotFound'
 import { formatClock, loadDraft, newDraft, saveDraft, timeLimitSeconds, type TestDraft } from '@/features/practice-sets/testMode'
 import { TestView } from '@/features/practice-sets/TestView'
+import { isCarsSet } from '@/features/cars/cars'
 import { cn } from '@/lib/cn'
 import { BREAK_MINUTES, breakEnd, endBreak, sectionScore, sectionShort, startBreak, totalScore } from './exam'
 
@@ -63,7 +64,7 @@ export function ExamPage() {
 
   if (set) {
     const qs = questions[current]
-    const limit = timeLimitSeconds(qs)
+    const limit = timeLimitSeconds(qs, isCarsSet(set))
     const breakMinutes = current > 0 ? BREAK_MINUTES[current - 1] : 0
     const offerBreak = current > 0 && brk == null
     return (
