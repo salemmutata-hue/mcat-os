@@ -191,7 +191,9 @@ RLS limits it to the caller's own pages; only `authenticated` may run it.
 (set null; null = general note), title (1–200), layout (infinite,
 portrait, landscape), paper (blank, lined, grid, dotted), content jsonb
 ({version, pages [{w, h, bg?}], strokes [{id, tool, color, size, points:
-flat x,y,pressure}], texts, images}; ≤20 MB), created_at, updated_at`.
+flat x,y,pressure}], texts, images, links [{id, x, y, label, target:
+{kind: resource, id, page?} | {kind: topic, id} | {kind: note, id, note:
+handwritten|typed} | {kind: url, url}}]}; ≤20 MB), created_at, updated_at`.
 Pictures and imported PDF pages are files in the private `resources` bucket
 under `<user id>/canvas/<note id>/`, referenced as `storage:<path>`.
 

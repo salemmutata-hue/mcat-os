@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { CanvasContent, CanvasImage, CanvasLayout, CanvasPaper, CanvasStroke, CanvasText } from '@/data/types'
+import type { CanvasContent, CanvasImage, CanvasLayout, CanvasLink, CanvasPaper, CanvasStroke, CanvasText } from '@/data/types'
 import { newId } from '@/lib/id'
-import { erase, eraseParts, MAX_ZOOM, MIN_ZOOM, packPoints, pageOrigins, type View } from './model'
+import { erase, eraseParts, LINK_ICONS, LINK_TINTS, linkSize, MAX_ZOOM, MIN_ZOOM, packPoints, pageOrigins, type View } from './model'
 import { hasPressure, strokePath } from './strokePath'
 
-export type Tool = 'pen' | 'highlighter' | 'eraser' | 'text' | 'select' | 'hand'
+export type Tool = 'pen' | 'highlighter' | 'eraser' | 'text' | 'link' | 'select' | 'hand'
 
 export type { View } from './model'
 
@@ -26,6 +26,12 @@ interface Props {
   onView: (v: View) => void
   selected: string | null
   onSelect: (id: string | null) => void
+  /** Link tool: the person tapped an empty spot to place a chip there. */
+  onPlaceLink?: (x: number, y: number) => void
+  /** Link tool: the person tapped an existing chip to change it. */
+  onEditLink?: (link: CanvasLink) => void
+  /** A chip was tapped (finger, scroll tool, text tool or keyboard): open what it points to. */
+  onOpenLink?: (link: CanvasLink) => void
 }
 
 const ERASER_RADIUS = 10
@@ -45,6 +51,7 @@ export function NoteCanvas(p: Props) {
   const gesture = useRef<{ kind: 'pan' | 'pinch'; start: View; sx: number; sy: number; dist?: number; cx?: number; cy?: number } | null>(null)
   const drawing = useRef<number | null>(null)
   const drawingPen = useRef(false)
+  const tap = useRef<{ pointerId: number; id: string; x: number; y: number } | null>(null)
   const [box, setBox] = useState({ w: 800, h: 600 })
 
   useLayoutEffect(() => {
@@ -90,6 +97,11 @@ export function NoteCanvas(p: Props) {
   }, [p, zoomAt])
 
   const elementAt = (target: EventTarget | null) => (target as Element | null)?.closest?.('[data-el]')?.getAttribute('data-el') ?? null
+  const links = p.content.links ?? []
+  const linkAt = (target: EventTarget | null) => {
+    const id = (target as Element | null)?.closest?.('[data-link]')?.getAttribute('data-link')
+    return id ? (links.find((l) => l.id === id) ?? null) : null
+  }
 
   function startGesture() {
     const pts = [...pointers.current.values()]
@@ -110,7 +122,10 @@ export function NoteCanvas(p: Props) {
     // "Pencil only" is strict: anything that is not the Pencil scrolls and zooms.
     const notPencil = p.pencilOnly && !isPen
     const fingerNavigates = notPencil || (e.pointerType === 'touch' && (p.tool === 'hand' || p.tool === 'select'))
+    const chip = linkAt(e.target)
     if (fingerNavigates || p.tool === 'hand' || e.button === 1) {
+      // A short tap on a chip opens it; a drag still scrolls.
+      tap.current = chip && pointers.current.size === 0 ? { pointerId: e.pointerId, id: chip.id, x: local.x, y: local.y } : null
       pointers.current.set(e.pointerId, local)
       svgRef.current!.setPointerCapture?.(e.pointerId)
       if (drawing.current !== null) {
@@ -139,7 +154,15 @@ export function NoteCanvas(p: Props) {
       } else {
         setErasing(erase(p.content.strokes, w.x, w.y, ERASER_RADIUS / p.view.zoom))
       }
+    } else if (p.tool === 'link') {
+      e.preventDefault()
+      if (chip) p.onEditLink?.(chip)
+      else p.onPlaceLink?.(w.x, w.y)
     } else if (p.tool === 'text') {
+      if (chip) {
+        p.onOpenLink?.(chip)
+        return
+      }
       const hit = elementAt(e.target)
       if (hit && p.content.texts.some((t) => t.id === hit)) {
         setEditing(hit)
@@ -156,11 +179,12 @@ export function NoteCanvas(p: Props) {
       if (!hit) return
       const img = p.content.images.find((i) => i.id === hit)
       const txt = p.content.texts.find((t) => t.id === hit)
-      const el = img ?? txt
+      const lnk = links.find((l) => l.id === hit)
+      const el = img ?? txt ?? lnk
       if (!el) return
       svgRef.current!.setPointerCapture?.(e.pointerId)
       drawing.current = e.pointerId
-      setDrag({ id: hit, dx: w.x - el.x, dy: w.y - el.y, w: img?.w ?? txt!.w, h: img?.h ?? 0, resize: handle })
+      setDrag({ id: hit, dx: w.x - el.x, dy: w.y - el.y, w: img?.w ?? txt?.w ?? 0, h: img?.h ?? 0, resize: handle && Boolean(img) })
     }
   }
 
@@ -219,12 +243,21 @@ export function NoteCanvas(p: Props) {
         return { ...el, x: w.x - drag.dx, y: w.y - drag.dy }
       }
       // Moves are shown live and saved once on release.
-      p.onChange({ ...p.content, images: p.content.images.map(move), texts: p.content.texts.map(move) }, true)
+      const moveLink = (l: CanvasLink): CanvasLink => (l.id === drag.id ? { ...l, x: w.x - drag.dx, y: w.y - drag.dy } : l)
+      p.onChange({ ...p.content, images: p.content.images.map(move), texts: p.content.texts.map(move), links: links.map(moveLink) }, true)
     }
   }
 
   function onPointerUp(e: React.PointerEvent<SVGSVGElement>) {
     if (pointers.current.has(e.pointerId)) {
+      const t = tap.current
+      if (t && t.pointerId === e.pointerId && e.type === 'pointerup') {
+        const r = svgRef.current!.getBoundingClientRect()
+        const moved = Math.hypot(e.clientX - r.left - t.x, e.clientY - r.top - t.y)
+        const chip = links.find((l) => l.id === t.id)
+        if (moved < 8 && chip) p.onOpenLink?.(chip)
+      }
+      tap.current = null
       pointers.current.delete(e.pointerId)
       startGesture()
       if (pointers.current.size === 0) gesture.current = null
@@ -263,7 +296,7 @@ export function NoteCanvas(p: Props) {
   const vis = { x: -p.view.x / p.view.zoom, y: -p.view.y / p.view.zoom, w: box.w / p.view.zoom, h: box.h / p.view.zoom }
   const origins = pageOrigins(p.content.pages)
   const pattern = p.paper === 'blank' ? null : `url(#paper-${p.paper})`
-  const cursor = p.tool === 'hand' ? 'grab' : p.tool === 'text' ? 'text' : p.tool === 'select' ? 'default' : 'crosshair'
+  const cursor = p.tool === 'hand' ? 'grab' : p.tool === 'text' ? 'text' : p.tool === 'select' ? 'default' : p.tool === 'link' ? 'copy' : 'crosshair'
 
   return (
     <svg
@@ -353,6 +386,45 @@ export function NoteCanvas(p: Props) {
             )}
           </foreignObject>
         ))}
+
+        {links.map((l) => {
+          const { w, h } = linkSize(l.label)
+          const n = LINK_TINTS[l.target.kind]
+          return (
+            <g
+              key={l.id}
+              data-el={l.id}
+              data-link={l.id}
+              role="link"
+              tabIndex={0}
+              aria-label={`Open link: ${l.label}`}
+              style={{ cursor: p.tool === 'pen' || p.tool === 'highlighter' || p.tool === 'eraser' ? undefined : 'pointer' }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  p.onOpenLink?.(l)
+                }
+              }}
+            >
+              <title>{l.label}</title>
+              <rect
+                x={l.x}
+                y={l.y}
+                width={w}
+                height={h}
+                rx={h / 2}
+                fill={`var(--app-tint-${n}-soft)`}
+                stroke={p.selected === l.id ? 'var(--app-primary)' : `var(--app-tint-${n})`}
+                strokeWidth={p.selected === l.id ? 2.5 : 1.5}
+                strokeDasharray={p.selected === l.id ? '5 3' : undefined}
+              />
+              <text x={l.x + 10} y={l.y + h / 2 + 5} fontSize={14} fontFamily="var(--font-sans)" fill="var(--app-ink)">
+                <tspan>{LINK_ICONS[l.target.kind]} </tspan>
+                <tspan fontWeight={600} fill={`var(--app-tint-${n})`}>{l.label.length > 44 ? `${l.label.slice(0, 43)}…` : l.label}</tspan>
+              </text>
+            </g>
+          )
+        })}
       </g>
     </svg>
   )
