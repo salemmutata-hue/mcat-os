@@ -5,6 +5,10 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Content review check-offs: mark topics and subtopics as learned (round
+  check on Subjects & Topics, "Mark as learned" on a topic's page), with
+  progress per AAMC area, per exam section and overall, and a "Topics not
+  learned yet" filter. Needs migration 001500 (supabase-topic-learned.sql).
 - Timed test mode for any practice set, at the AAMC pace (95 min per 59
   science questions, 90 per 53 CARS): one clock, pause, flag, highlight,
   cross out choices, a review screen, confidence rated at the end, then

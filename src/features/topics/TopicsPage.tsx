@@ -8,10 +8,11 @@ import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { NewTopic, Topic } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { ALL_CODES, type Coverage, coverageByCode, coverageGaps, coverageLevel, type CoverageLevel, FEW_QUESTIONS, suggestTopics } from './coverage'
+import { LearnedBar, LearnedCheck, learnedCount } from './LearnedCheck'
 import { KIND_LABEL, TopicForm } from './TopicForm'
 
-type Show = 'all' | 'none' | 'thin' | 'ok'
-const SHOW_LABEL: Record<Show, string> = { all: 'All areas', none: 'Nothing in my library yet', thin: 'Need more reading or questions', ok: 'Well covered' }
+type Show = 'all' | 'none' | 'thin' | 'ok' | 'unlearned'
+const SHOW_LABEL: Record<Show, string> = { all: 'All areas', none: 'Nothing in my library yet', thin: 'Need more reading or questions', ok: 'Well covered', unlearned: 'Topics not learned yet' }
 
 type View = 'outline' | 'subject'
 
@@ -100,9 +101,10 @@ function TopicList({ topics }: { topics: Topic[] }) {
   return (
     <ul className="divide-y divide-line">
       {topics.map((t) => (
-        <li key={t.id}>
-          <Link to={`/subjects/${t.id}`} className="flex items-center justify-between gap-3 py-2 text-sm hover:text-primary">
-            <span className="truncate font-medium text-ink">{t.name}</span>
+        <li key={t.id} className="flex items-center gap-2">
+          <LearnedCheck topic={t} />
+          <Link to={`/subjects/${t.id}`} className="flex min-w-0 flex-1 items-center justify-between gap-3 py-2 text-sm hover:text-primary">
+            <span className={cn('truncate font-medium', t.learned_at ? 'text-muted' : 'text-ink')}>{t.name}</span>
             <span className="flex shrink-0 items-center gap-1.5">
               {t.kind !== 'topic' && <Badge>{KIND_LABEL[t.kind]}</Badge>}
               {t.subject && <Badge tone="primary">{labelOf(SUBJECTS, t.subject)}</Badge>}
@@ -120,6 +122,11 @@ const LEVEL_BADGE: Record<CoverageLevel, { tone: 'neutral' | 'accent' | 'primary
   ok: { tone: 'primary', text: 'Covered' },
 }
 
+/** An area with topics you haven't checked off yet. */
+function areaUnlearned(code: string, topics: Topic[]): boolean {
+  return topics.some((t) => t.category_codes.includes(code) && !t.learned_at)
+}
+
 /** Summary of what the library covers, a filter for the outline, and one-click topics for areas with material. */
 function CoverageCard({ coverage, topics, show, onShow }: { coverage: Map<string, Coverage>; topics: Topic[]; show: Show; onShow(s: Show): void }) {
   const { repo, invalidate } = useData()
@@ -128,8 +135,11 @@ function CoverageCard({ coverage, topics, show, onShow }: { coverage: Map<string
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [made, setMade] = useState<number | null>(null)
-  const counts = { none: 0, thin: 0, ok: 0 }
-  for (const code of ALL_CODES) counts[coverageLevel(coverage.get(code))]++
+  const counts = { none: 0, thin: 0, ok: 0, unlearned: 0 }
+  for (const code of ALL_CODES) {
+    counts[coverageLevel(coverage.get(code))]++
+    if (areaUnlearned(code, topics)) counts.unlearned++
+  }
   const suggestions = suggestTopics(coverage, topics)
   const chosen = suggestions.filter((t) => !skipped.has(t.category_codes![0]))
 
@@ -157,13 +167,14 @@ function CoverageCard({ coverage, topics, show, onShow }: { coverage: Map<string
       <CardHeader
         title="What your library covers"
         icon={<Library className="size-4" />}
+        action={<LearnedBar {...learnedCount(topics)} />}
         description={`${counts.ok} of ${ALL_CODES.length} areas have reading and ${FEW_QUESTIONS}+ practice questions · ${counts.thin} need more · ${counts.none} have nothing yet`}
       />
       <CardBody className="space-y-3 pt-0">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <label htmlFor="coverage-show" className="text-sm text-muted">Show</label>
           <Select id="coverage-show" className="sm:w-80" value={show} onChange={(e) => onShow(e.target.value as Show)}>
-            {(['all', 'thin', 'none', 'ok'] as Show[]).map((v) => (
+            {(['all', 'unlearned', 'thin', 'none', 'ok'] as Show[]).map((v) => (
               <option key={v} value={v}>{SHOW_LABEL[v]}{v === 'all' ? '' : ` (${counts[v]})`}</option>
             ))}
           </Select>
@@ -259,11 +270,16 @@ function OutlineView({ topics, coverage, show, onAdd }: { topics: Topic[]; cover
                 cats: CONTENT_CATEGORIES.filter((c) => c.concept === f.number),
               }))
         const count = topics.filter((t) => groups.some((g) => g.cats.some((c) => t.category_codes.includes(c.code)))).length
-        const visible = (code: string) => !coverage || show === 'all' || coverageLevel(coverage.get(code)) === show
+        const visible = (code: string) =>
+          show === 'unlearned' ? areaUnlearned(code, topics) : !coverage || show === 'all' || coverageLevel(coverage.get(code)) === show
         if (!groups.some((g) => g.cats.some((c) => visible(c.code)))) return null
         return (
           <Card key={section.id}>
-            <CardHeader title={section.name} description={`${section.short} · ${count} of your topics`} />
+            <CardHeader
+              title={section.name}
+              description={`${section.short} · ${count} of your topics`}
+              action={<LearnedBar {...learnedCount(topics.filter((t) => groups.some((g) => g.cats.some((c) => t.category_codes.includes(c.code)))))} />}
+            />
             <CardBody className="space-y-3 pt-0">
               {groups.filter((g) => g.cats.some((c) => visible(c.code))).map((g) => (
                 <div key={g.key}>
@@ -288,7 +304,11 @@ function OutlineView({ topics, coverage, show, onAdd }: { topics: Topic[]; cover
                               </span>
                             )}
                             {coverage && <Badge tone={LEVEL_BADGE[level].tone} className="shrink-0">{LEVEL_BADGE[level].text}</Badge>}
-                            <span title={`${inCat.length} of your topics`}><Badge tone={inCat.length ? 'primary' : 'neutral'} className="shrink-0">{inCat.length}</Badge></span>
+                            <span title={`${learnedCount(inCat).learned} of ${inCat.length} of your topics learned`}>
+                              <Badge tone={inCat.length && learnedCount(inCat).learned === inCat.length ? 'primary' : 'neutral'} className="shrink-0 tabular-nums">
+                                {inCat.length ? `${learnedCount(inCat).learned}/${inCat.length}` : 0}
+                              </Badge>
+                            </span>
                           </button>
                           {isOpen && (
                             <div className="border-t border-line px-3 pb-2 pl-9">

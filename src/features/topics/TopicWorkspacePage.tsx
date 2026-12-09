@@ -1,3 +1,4 @@
+import { LearnedBar, LearnedButton, LearnedCheck, learnedCount } from './LearnedCheck'
 import { ArrowLeft, BookOpen, Library, ListPlus, Clock, Layers, NotebookPen, Pencil, Plus, Sparkles, Target, Trash2, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -88,6 +89,7 @@ export function TopicWorkspacePage() {
             </>
           ) : (
             <>
+              <LearnedButton topic={topic} />
               <Button variant="secondary" size="sm" onClick={() => setEditing((e) => !e)}><Pencil className="size-4" /> Edit</Button>
               <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(true)} aria-label="Delete topic"><Trash2 className="size-4" /></Button>
             </>
@@ -239,11 +241,17 @@ export function TopicWorkspacePage() {
               {children.length === 0 ? (
                 !addingSub && <p className="text-sm text-muted">None yet.</p>
               ) : (
-                <ul className="space-y-1">
-                  {children.map((c) => (
-                    <li key={c.id}><Link to={`/subjects/${c.id}`} className="text-sm text-primary hover:underline">{c.name}</Link> <span className="text-xs text-muted">{KIND_LABEL[c.kind]}</span></li>
-                  ))}
-                </ul>
+                <>
+                  <LearnedBar {...learnedCount(children)} className="mb-2" />
+                  <ul className="space-y-1">
+                    {children.map((c) => (
+                      <li key={c.id} className="flex items-center gap-2">
+                        <LearnedCheck topic={c} />
+                        <Link to={`/subjects/${c.id}`} className="text-sm text-primary hover:underline">{c.name}</Link> <span className="text-xs text-muted">{KIND_LABEL[c.kind]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
             </CardBody>
           </Card>
