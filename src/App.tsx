@@ -23,6 +23,7 @@ import { PracticeSetsPage } from '@/features/practice-sets/PracticeSetsPage'
 import { ResourcesPage } from '@/features/resources/ResourcesPage'
 import { PlannerPage } from '@/features/planner/PlannerPage'
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage'
+import { ReviewSchedulePage } from '@/features/planner/ReviewSchedulePage'
 import { StudyLogPage } from '@/features/sessions/StudyLogPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
@@ -56,6 +57,7 @@ export function AppRoutes() {
           {ALL_NAV_ITEMS.filter((i) => i.path !== '/').map((item) => (
             <Route key={item.path} path={item.path.slice(1)} element={BUILT[item.path] ?? <ModulePlaceholder item={item} />} />
           ))}
+          <Route path="planner/review-schedule" element={<ReviewSchedulePage />} />
           <Route path="subjects/:topicId" element={<TopicWorkspacePage />} />
           <Route path="practice/:setId" element={<PracticeSetPage />} />
           <Route path="exam-simulator/:examId" element={<ExamPage />} />

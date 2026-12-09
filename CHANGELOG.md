@@ -5,6 +5,14 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Content review schedule (Study Planner → Build a review schedule): spreads
+  the AAMC content areas over the days you choose (start, days, hours a day,
+  reading pace, rest days, mixed or one section at a time, preferred
+  publisher). Each area gets real page ranges from your tagged books (split
+  to fit the day, never the same pages twice) and then 10 practice
+  questions; areas with no book say so honestly. Optional daily flashcards
+  and CARS. Preview first, warns when it won't fit, and can replace an
+  earlier schedule's unfinished tasks. No migration.
 - Flashcards: "Still fuzzy? Ask AI" after flipping a card (opens by itself
   for cards missed 2+ times) and "AI help" in "Cards you keep missing":
   explain the card or make a mnemonic, clearly labelled as AI-written from

@@ -1,0 +1,321 @@
+import type { SubjectId } from '@/data/catalog'
+import { CONTENT_CATEGORIES, categoryTitle, sectionOfCategory, type SectionId } from '@/data/curriculum'
+import type { Resource, ResourceSection, Topic } from '@/data/types'
+import type { PlanTask } from '@/features/analytics/plan'
+import { isQuestionFile } from '@/features/practice-sets/generate'
+import { guessPublisher, publisherName, type PublisherId } from '@/features/resources/publisher'
+import { addDays, parseDateKey, toDateKey } from '@/lib/dates'
+
+/** Marks tasks made by the schedule builder, so a second schedule can warn about overlap. */
+export const SCHEDULE_NOTE = 'From your content review schedule.'
+
+export const CARS_MINUTES = 30
+export const CARDS_MINUTES = 20
+export const PRACTICE_MINUTES = 25
+export const NO_READING_MINUTES = 45
+export const RECAP_MINUTES = 15
+/** Smallest piece of reading worth scheduling on its own. */
+const MIN_CHUNK_MINUTES = 15
+
+export interface ScheduleOptions {
+  /** First day, YYYY-MM-DD. */
+  start: string
+  /** How many calendar days the schedule should fit in. */
+  days: number
+  /** Weekdays with no study (0 = Sunday … 6 = Saturday). */
+  restDays: number[]
+  /** Study time on each study day. */
+  minutesPerDay: number
+  /** Reading pace. */
+  pagesPerHour: number
+  /** AAMC content categories to cover (CARS is handled by `cars`). */
+  codes: string[]
+  /** mixed = rotate Bio/Biochem, Chem/Phys and Psych/Soc; section = one section at a time. */
+  order: 'mixed' | 'section'
+  /** Preferred books; 'any' = the book with the most pages on each area. */
+  publisher: PublisherId | 'other' | 'any'
+  /** A daily CARS block. */
+  cars: boolean
+  /** A daily flashcards block. */
+  flashcards: boolean
+}
+
+export type BookResource = Pick<Resource, 'id' | 'title' | 'kind' | 'folder_path' | 'subject'>
+type TopicRef = Pick<Topic, 'id' | 'subject' | 'category_codes' | 'learned_at'>
+
+export interface Schedule {
+  tasks: PlanTask[]
+  /** Study days actually used, in order. */
+  usedDays: string[]
+  /** Last day of the window the user asked for. */
+  windowEnd: string
+  /** Study days needed after `windowEnd` (0 = it fits). */
+  overflowDays: number
+  /** Areas with no tagged reading in the library. */
+  noReading: string[]
+  /** Areas read from another publisher's book because the preferred one has nothing tagged. */
+  fallback: string[]
+  /** Minutes of content work (reading + practice) and of daily blocks. */
+  contentMinutes: number
+  /** Minutes left for content work on each study day; ≤ 0 means the day is too short. */
+  dailyContentMinutes: number
+}
+
+/** Teaching books (not question files) that have tagged sections, grouped by publisher. */
+export function publishersInLibrary(sections: ResourceSection[], resources: BookResource[]): { id: PublisherId | 'other'; name: string; areas: number }[] {
+  const byId = new Map(resources.map((r) => [r.id, r]))
+  const areas = new Map<PublisherId | 'other', Set<string>>()
+  for (const s of sections) {
+    const r = byId.get(s.resource_id)
+    if (!r || isQuestionFile(r)) continue
+    const p = guessPublisher(r) ?? 'other'
+    const set = areas.get(p) ?? new Set<string>()
+    for (const c of s.category_codes) if (!c.startsWith('CARS')) set.add(c)
+    areas.set(p, set)
+  }
+  return [...areas.entries()]
+    .map(([id, set]) => ({ id, name: id === 'other' ? 'Other books' : publisherName(id), areas: set.size }))
+    .sort((a, b) => b.areas - a.areas || a.name.localeCompare(b.name))
+}
+
+/** Areas you have checked off: every topic tagged with the code is learned (and there is at least one). */
+export function learnedCodes(topics: TopicRef[]): Set<string> {
+  const out = new Set<string>()
+  for (const c of CONTENT_CATEGORIES) {
+    const ts = topics.filter((t) => t.category_codes.includes(c.code))
+    if (ts.length && ts.every((t) => t.learned_at)) out.add(c.code)
+  }
+  return out
+}
+
+const SECTION_ORDER: SectionId[] = ['bb', 'cp', 'ps']
+
+/** The areas in study order: AAMC order, either one section after another or rotating between them. */
+export function orderAreas(codes: string[], order: ScheduleOptions['order']): string[] {
+  const wanted = CONTENT_CATEGORIES.map((c) => c.code).filter((c) => codes.includes(c))
+  const lists = SECTION_ORDER.map((s) => wanted.filter((c) => sectionOfCategory(c) === s))
+  if (order === 'section') return lists.flat()
+  const out: string[] = []
+  for (let i = 0; out.length < wanted.length; i++) for (const l of lists) if (l[i]) out.push(l[i])
+  return out
+}
+
+interface Reading {
+  book: BookResource
+  start: number
+  end: number
+  heading: string | null
+}
+
+/**
+ * What to read for one area: the tagged sections of one book (the preferred
+ * publisher's book with the most pages on it, else any book), in page order,
+ * skipping page ranges already used for an earlier area.
+ */
+export function readingForArea(code: string, sections: ResourceSection[], books: Map<string, BookResource>, publisher: ScheduleOptions['publisher'], used: Set<string>): { reading: Reading[]; earlier: Reading[]; fallback: boolean } {
+  const tagged = sections.filter((s) => s.category_codes.includes(code) && books.has(s.resource_id))
+  const pagesBy = new Map<string, number>()
+  for (const s of tagged) pagesBy.set(s.resource_id, (pagesBy.get(s.resource_id) ?? 0) + s.end_page - s.start_page + 1)
+  const ranked = [...pagesBy.entries()].sort((a, b) => b[1] - a[1] || books.get(a[0])!.title.localeCompare(books.get(b[0])!.title)).map(([id]) => id)
+  const preferred = publisher === 'any' ? ranked : ranked.filter((id) => (guessPublisher(books.get(id)!) ?? 'other') === publisher)
+  const bookId = preferred[0] ?? ranked[0]
+  if (!bookId) return { reading: [], earlier: [], fallback: false }
+  const book = books.get(bookId)!
+  const reading: Reading[] = []
+  const earlier: Reading[] = []
+  const seen = new Set<string>()
+  for (const s of tagged.filter((t) => t.resource_id === bookId).sort((a, b) => a.start_page - b.start_page)) {
+    const key = `${bookId}:${s.start_page}-${s.end_page}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    const r = { book, start: s.start_page, end: s.end_page, heading: s.heading }
+    if (used.has(key)) earlier.push(r)
+    else reading.push(r)
+    used.add(key)
+  }
+  return { reading, earlier, fallback: publisher !== 'any' && preferred.length === 0 }
+}
+
+const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s)
+const roundUp5 = (n: number) => Math.max(5, Math.ceil(n / 5) * 5)
+
+const SECTION_SUBJECT: Record<SectionId, SubjectId> = { bb: 'biology', cp: 'gen_chem', ps: 'psychology', cars: 'cars' }
+
+/** Study days from `start`, skipping rest days (at most a year). */
+function* studyDates(start: string, restDays: number[]) {
+  const d0 = parseDateKey(start)
+  for (let i = 0; i < 366; i++) {
+    const d = addDays(d0, i)
+    if (!restDays.includes(d.getDay())) yield toDateKey(d)
+  }
+}
+
+interface Unit {
+  code: string
+  kind: 'read' | 'practice' | 'teach' | 'recap'
+  minutes: number
+  reading?: Reading
+  earlier?: Reading[]
+}
+
+/**
+ * A content review schedule: each AAMC area gets its reading (real page
+ * ranges from your tagged books, split to fit the day) followed by a short
+ * practice set, packed into study days in order. Optional daily CARS and
+ * flashcard blocks. Nothing here is saved; the page adds the tasks after a
+ * preview.
+ */
+export function buildSchedule(opts: ScheduleOptions, sections: ResourceSection[], resources: BookResource[], topics: TopicRef[]): Schedule {
+  const windowEnd = toDateKey(addDays(parseDateKey(opts.start), Math.max(opts.days, 1) - 1))
+  const fixed = (opts.cars ? CARS_MINUTES : 0) + (opts.flashcards ? CARDS_MINUTES : 0)
+  const daily = opts.minutesPerDay - fixed
+  const empty: Schedule = { tasks: [], usedDays: [], windowEnd, overflowDays: 0, noReading: [], fallback: [], contentMinutes: 0, dailyContentMinutes: daily }
+  const areas = orderAreas(opts.codes, opts.order)
+  if (daily < MIN_CHUNK_MINUTES || areas.length === 0) return empty
+
+  const books = new Map(resources.filter((r) => !isQuestionFile(r)).map((r) => [r.id, r]))
+  const used = new Set<string>()
+  const units: Unit[] = []
+  const noReading: string[] = []
+  const fallback: string[] = []
+  const perPage = 60 / Math.max(opts.pagesPerHour, 1)
+  for (const code of areas) {
+    const { reading, earlier, fallback: fb } = readingForArea(code, sections, books, opts.publisher, used)
+    if (fb) fallback.push(code)
+    if (reading.length === 0 && earlier.length > 0) {
+      units.push({ code, kind: 'recap', minutes: Math.min(RECAP_MINUTES, daily), earlier })
+    } else if (reading.length === 0) {
+      noReading.push(code)
+      units.push({ code, kind: 'teach', minutes: Math.min(NO_READING_MINUTES, daily) })
+    }
+    for (const r of reading) units.push({ code, kind: 'read', minutes: (r.end - r.start + 1) * perPage, reading: r })
+    units.push({ code, kind: 'practice', minutes: Math.min(PRACTICE_MINUTES, daily) })
+  }
+
+  const topicFor = (code: string) => topics.find((t) => t.category_codes.includes(code))
+  const base = (code: string) => {
+    const t = topicFor(code)
+    const sec = sectionOfCategory(code)
+    return { topic: short(categoryTitle(code), 200), topic_id: t?.id ?? null, subject: t?.subject ?? (sec ? SECTION_SUBJECT[sec] : null), priority: 'medium' as const }
+  }
+  const area = (code: string) => `${code}: ${short(categoryTitle(code), 60)}`
+
+  const tasks: PlanTask[] = []
+  const usedDays: string[] = []
+  const dates = studyDates(opts.start, opts.restDays)
+  let day = ''
+  let left = 0
+  const nextDay = () => {
+    const n = dates.next()
+    if (n.done) return false
+    day = n.value
+    left = daily
+    usedDays.push(day)
+    return true
+  }
+  let contentMinutes = 0
+  let n = 0
+  const queue = [...units]
+  if (!nextDay()) return empty
+  while (queue.length) {
+    const u = queue[0]
+    const need = Math.ceil(u.minutes)
+    if (need > left) {
+      // Split long reading to fill the rest of the day, if a worthwhile piece fits.
+      if (u.kind === 'read' && u.reading && left >= MIN_CHUNK_MINUTES) {
+        const pages = Math.floor(left / perPage)
+        const r = u.reading
+        if (pages >= 1 && pages < r.end - r.start + 1) {
+          queue[0] = { ...u, minutes: (r.end - r.start + 1 - pages) * perPage, reading: { ...r, start: r.start + pages } }
+          queue.unshift({ ...u, minutes: pages * perPage, reading: { ...r, end: r.start + pages - 1 } })
+          continue
+        }
+      }
+      if (left < daily) {
+        if (!nextDay()) break
+        continue
+      }
+      // A single unit longer than a whole day (only possible for 1-page reading at a slow pace): give it the day.
+    }
+    queue.shift()
+    const minutes = roundUp5(Math.min(u.minutes, daily))
+    left -= Math.ceil(u.minutes)
+    contentMinutes += minutes
+    const key = `${u.code}:${u.kind}:${n++}`
+    if (u.kind === 'read') {
+      const r = u.reading!
+      tasks.push({
+        key,
+        task: {
+          ...base(u.code),
+          title: `Read ${area(u.code)}`,
+          task_type: 'content_review',
+          scheduled_date: day,
+          estimated_minutes: minutes,
+          resource_note: `${r.book.title} pp. ${r.start}–${r.end}${r.heading ? ` (${short(r.heading, 80)})` : ''}`,
+          notes: `${SCHEDULE_NOTE} Check off topics as learned in Subjects & Topics when you finish.`,
+        },
+      })
+    } else if (u.kind === 'recap') {
+      const pages = u.earlier!.map((r) => `${r.book.title} pp. ${r.start}–${r.end}`).join('; ')
+      tasks.push({
+        key,
+        task: {
+          ...base(u.code),
+          title: `Recap ${area(u.code)}`,
+          task_type: 'content_review',
+          scheduled_date: day,
+          estimated_minutes: minutes,
+          resource_note: `Already read for an earlier area: ${short(pages, 300)}. Skim it again with ${u.code} in mind.`,
+          notes: SCHEDULE_NOTE,
+        },
+      })
+    } else if (u.kind === 'teach') {
+      tasks.push({
+        key,
+        task: {
+          ...base(u.code),
+          title: `Learn ${area(u.code)}`,
+          task_type: 'content_review',
+          scheduled_date: day,
+          estimated_minutes: minutes,
+          resource_note: `No chapter in your library is tagged ${u.code} yet. Use Teach me in a notebook, or add a book for it.`,
+          notes: SCHEDULE_NOTE,
+        },
+      })
+    } else {
+      tasks.push({
+        key,
+        task: {
+          ...base(u.code),
+          title: `10 practice questions on ${u.code}`,
+          task_type: 'practice_questions',
+          scheduled_date: day,
+          estimated_minutes: minutes,
+          resource_note: `Practice Sets → ${u.code}`,
+          notes: `${SCHEDULE_NOTE} Rate your confidence on each answer.`,
+        },
+      })
+    }
+  }
+
+  for (const d of usedDays) {
+    if (opts.flashcards)
+      tasks.push({ key: `cards:${d}`, task: { title: 'Flashcards: due reviews and new cards', task_type: 'flashcards', priority: 'medium', scheduled_date: d, estimated_minutes: CARDS_MINUTES, resource_note: 'Flashcards → Study all', notes: `${SCHEDULE_NOTE} Make cards from today's reading.` } })
+    if (opts.cars)
+      tasks.push({ key: `cars:${d}`, task: { title: '3 CARS passages', task_type: 'cars_passages', subject: 'cars', priority: 'medium', scheduled_date: d, estimated_minutes: CARS_MINUTES, notes: `${SCHEDULE_NOTE} After each passage, say why each wrong choice is wrong.` } })
+  }
+
+  // Stable sort: on each day, content in study order, then the daily blocks.
+  tasks.sort((a, b) => a.task.scheduled_date.localeCompare(b.task.scheduled_date))
+  return {
+    tasks,
+    usedDays,
+    windowEnd,
+    overflowDays: usedDays.filter((d) => d > windowEnd).length,
+    noReading,
+    fallback,
+    contentMinutes,
+    dailyContentMinutes: daily,
+  }
+}
