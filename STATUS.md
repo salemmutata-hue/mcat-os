@@ -47,7 +47,8 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
   Visual round: colourful study guides (flip-cards, tap-to-reveal self-test),
   colourful clickable mind maps, Games (match/order/sort; migration 001400),
   optional expressive Gemini voices for audio lessons (`speak` action).
-- Tests: 153 Vitest tests (logic + UI flows) and database RLS tests pass.
+  Link chips inside handwritten notes (book + page, topic, note, web link).
+- Tests: 157 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).

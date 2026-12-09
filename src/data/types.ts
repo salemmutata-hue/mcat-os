@@ -595,6 +595,24 @@ export interface CanvasContent {
   strokes: CanvasStroke[]
   texts: CanvasText[]
   images: CanvasImage[]
+  /** Link chips placed on the note (older notes have none). */
+  links?: CanvasLink[]
+}
+
+/** What a link chip opens. */
+export type LinkTarget =
+  | { kind: 'resource'; id: string; page?: number | null }
+  | { kind: 'topic'; id: string }
+  | { kind: 'note'; id: string; note: 'handwritten' | 'typed' }
+  | { kind: 'url'; url: string }
+
+/** A tappable chip on a handwritten note, at (x, y) in note units. */
+export interface CanvasLink {
+  id: string
+  x: number
+  y: number
+  label: string
+  target: LinkTarget
 }
 
 /** Mirrors `canvas_notes`: handwritten notes in a notebook. */

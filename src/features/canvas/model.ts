@@ -1,4 +1,4 @@
-import type { CanvasContent, CanvasLayout, CanvasPage, CanvasStroke } from '@/data/types'
+import type { CanvasContent, CanvasLayout, CanvasPage, CanvasStroke, LinkTarget } from '@/data/types'
 
 /** US Letter at 96 dpi. */
 export const PAGE_SIZES: Record<Exclude<CanvasLayout, 'infinite'>, { w: number; h: number }> = {
@@ -14,7 +14,7 @@ export const PEN_SIZES = [2, 4, 7] as const
 
 export function emptyContent(layout: CanvasLayout, pages = 1): CanvasContent {
   const size = layout === 'infinite' ? null : PAGE_SIZES[layout]
-  return { version: 1, pages: size ? Array.from({ length: pages }, () => ({ ...size })) : [], strokes: [], texts: [], images: [] }
+  return { version: 1, pages: size ? Array.from({ length: pages }, () => ({ ...size })) : [], strokes: [], texts: [], images: [], links: [] }
 }
 
 /** Reads stored content defensively (older or partial rows). */
@@ -27,6 +27,7 @@ export function normalizeContent(raw: unknown, layout: CanvasLayout): CanvasCont
     strokes: Array.isArray(c.strokes) ? c.strokes.filter((s) => Array.isArray(s?.points) && s.points.length >= 3) : [],
     texts: Array.isArray(c.texts) ? c.texts : [],
     images: Array.isArray(c.images) ? c.images : [],
+    links: Array.isArray(c.links) ? c.links.filter((l) => l && typeof l.label === 'string' && l.target && typeof l.target === 'object') : [],
   }
 }
 
@@ -148,6 +149,29 @@ export function contentBytes(c: CanvasContent): number {
   return new TextEncoder().encode(JSON.stringify(c)).length
 }
 export const MAX_CONTENT_BYTES = 15_000_000
+
+/** Only web links that start with http(s) are allowed (no javascript: and the like). */
+export function safeUrl(raw: string): string | null {
+  const v = raw.trim()
+  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`
+  try {
+    const u = new URL(withScheme)
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null
+  } catch {
+    return null
+  }
+}
+
+/** The emoji shown on a chip for each kind of link. */
+export const LINK_ICONS: Record<LinkTarget['kind'], string> = { resource: '📖', topic: '🏷️', note: '📝', url: '🔗' }
+
+/** Chip colours per kind (tint number; CSS variables, so light and dark both work). */
+export const LINK_TINTS: Record<LinkTarget['kind'], number> = { resource: 1, topic: 3, note: 5, url: 2 }
+
+/** Chip size in note units (label text plus an icon). */
+export function linkSize(label: string): { w: number; h: number } {
+  return { w: Math.min(410, 40 + Math.min(label.length, 44) * 8.3), h: 28 }
+}
 
 export interface View {
   x: number

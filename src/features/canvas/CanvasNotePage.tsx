@@ -1,14 +1,16 @@
-import { ArrowLeft, Eraser, Link2, FilePlus2, Hand, Highlighter, ImagePlus, Maximize, Minus, MousePointer2, PenLine, Plus, Redo2, Trash2, Type, Undo2 } from 'lucide-react'
+import { ArrowLeft, Eraser, ExternalLink, Link as LinkIcon, Link2, FilePlus2, Pencil, Hand, Highlighter, ImagePlus, Maximize, Minus, MousePointer2, PenLine, Plus, Redo2, Trash2, Type, Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert, EmptyState, Spinner } from '@/components/ui'
 import { useData, useRepoQuery } from '@/data/DataProvider'
-import type { CanvasContent, CanvasNote, CanvasPaper } from '@/data/types'
+import type { CanvasContent, CanvasLink, CanvasNote, CanvasPaper, LinkTarget } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { newId } from '@/lib/id'
 import { NoteLinks } from '@/features/notes/NoteLinks'
+import { canvasNoteUrl } from '@/features/notes/noteIndex'
+import { LinkPicker } from './LinkPicker'
 import { prepareImage } from './images'
-import { contentBytes, fitView, HIGHLIGHT_COLORS, INK_COLORS, MAX_CONTENT_BYTES, normalizeContent, PAGE_SIZES, pushHistory } from './model'
+import { contentBytes, fitView, HIGHLIGHT_COLORS, INK_COLORS, MAX_CONTENT_BYTES, normalizeContent, PAGE_SIZES, pushHistory, safeUrl } from './model'
 import { NoteCanvas, type Tool, type View } from './NoteCanvas'
 
 const PENCIL_KEY = 'mcat-os:pencil-only'
@@ -20,6 +22,7 @@ const TOOLS: { id: Tool; label: string; icon: typeof PenLine }[] = [
   { id: 'highlighter', label: 'Highlighter', icon: Highlighter },
   { id: 'eraser', label: 'Eraser', icon: Eraser },
   { id: 'text', label: 'Text', icon: Type },
+  { id: 'link', label: 'Add a link (tap where it goes)', icon: LinkIcon },
   { id: 'select', label: 'Select and move', icon: MousePointer2 },
   { id: 'hand', label: 'Scroll', icon: Hand },
 ]
@@ -71,6 +74,9 @@ function Editor({ note }: { note: CanvasNote }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const area = useRef<HTMLDivElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const navigate = useNavigate()
+  const [picker, setPicker] = useState<{ x: number; y: number } | { link: CanvasLink } | null>(null)
+  const [linkCount, setLinkCount] = useState(0)
 
   const flush = useCallback(async () => {
     if (timer.current) clearTimeout(timer.current)
@@ -172,8 +178,91 @@ function Editor({ note }: { note: CanvasNote }) {
 
   function deleteSelected() {
     if (!selected) return
-    change({ ...content, images: content.images.filter((i) => i.id !== selected), texts: content.texts.filter((t) => t.id !== selected) })
+    change({
+      ...content,
+      images: content.images.filter((i) => i.id !== selected),
+      texts: content.texts.filter((t) => t.id !== selected),
+      links: (content.links ?? []).filter((l) => l.id !== selected),
+    })
     setSelected(null)
+  }
+
+  const selectedLink = (content.links ?? []).find((l) => l.id === selected) ?? null
+
+  /** Saves a chip from the picker; a book link is also added to "Written from" so the book shows this note. */
+  async function saveLink(v: { label: string; target: LinkTarget }) {
+    const p = picker
+    setPicker(null)
+    if (!p) return
+    const list = content.links ?? []
+    if ('link' in p) {
+      change({ ...content, links: list.map((l) => (l.id === p.link.id ? { ...l, ...v } : l)) })
+    } else {
+      change({ ...content, links: [...list, { id: newId(), x: p.x, y: p.y - 14, ...v }] })
+    }
+    const t = v.target
+    if (t.kind === 'resource') {
+      try {
+        const existing = await repo.listNoteResources()
+        if (!existing.some((l) => l.canvas_note_id === note.id && l.resource_id === t.id)) {
+          await repo.addNoteResource({ canvas_note_id: note.id, resource_id: t.id, page: t.page ?? null })
+          setLinkCount((n) => n + 1)
+        }
+      } catch (e) {
+        setError(`The chip was added, but the book could not be listed under "Written from": ${e instanceof Error ? e.message : String(e)}`)
+      }
+    }
+  }
+
+  function removeLink(id: string) {
+    setPicker(null)
+    change({ ...content, links: (content.links ?? []).filter((l) => l.id !== id) })
+    if (selected === id) setSelected(null)
+  }
+
+  /** Opens what a chip points to. Books open in a new tab at the page; topics and notes open here. */
+  async function openLink(link: CanvasLink) {
+    setError(null)
+    const t = link.target
+    try {
+      if (t.kind === 'url') {
+        const url = safeUrl(t.url)
+        if (url) window.open(url, '_blank', 'noopener,noreferrer')
+      } else if (t.kind === 'topic') {
+        navigate(`/subjects/${t.id}`)
+      } else if (t.kind === 'note') {
+        if (t.note === 'handwritten') {
+          const n = (await repo.listAllCanvasNotes()).find((x) => x.id === t.id)
+          if (!n) throw new Error('That note was deleted.')
+          navigate(canvasNoteUrl(n))
+        } else {
+          const n = (await repo.listNotes()).find((x) => x.id === t.id)
+          if (!n) throw new Error('That note was deleted.')
+          navigate(n.topic_id ? `/subjects/${n.topic_id}` : '/notes')
+        }
+      } else {
+        // Open the tab straight away (Safari blocks tabs opened after waiting), then point it at the file.
+        const win = window.open('', '_blank')
+        try {
+          const resource = (await repo.listResources()).find((r) => r.id === t.id)
+          if (!resource) throw new Error('That book or file is no longer in your library.')
+          const url = await repo.openResourceUrl(resource)
+          const pdf = resource.storage_path || /\.pdf($|\?)/i.test(url)
+          const full = pdf && t.page ? `${url}#page=${t.page}` : url
+          if (win) {
+            win.opener = null
+            win.location.href = full
+          } else {
+            window.open(full, '_blank', 'noopener')
+          }
+        } catch (e) {
+          win?.close()
+          throw e
+        }
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    }
   }
 
   async function addImages(files: FileList | null) {
@@ -281,6 +370,8 @@ function Editor({ note }: { note: CanvasNote }) {
               </button>
             ))}
           </div>
+        ) : tool === 'link' ? (
+          <span className="shrink-0 text-xs text-muted">Tap the note where the link should go. Tap a link to change it.</span>
         ) : (
           <>
         {colors.map((c) => (
@@ -304,6 +395,12 @@ function Editor({ note }: { note: CanvasNote }) {
         <span className="mx-1 h-6 w-px shrink-0 bg-line" />
         <button className={btn(false)} onClick={() => fileInput.current?.click()} aria-label="Add a picture" title="Add a picture"><ImagePlus className="size-4" aria-hidden /></button>
         <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => { void addImages(e.target.files); e.target.value = '' }} data-testid="canvas-image-input" />
+        {selectedLink && (
+          <>
+            <button className={btn(false)} onClick={() => void openLink(selectedLink)} aria-label="Open link" title="Open link"><ExternalLink className="size-4" aria-hidden /></button>
+            <button className={btn(false)} onClick={() => setPicker({ link: selectedLink })} aria-label="Change link" title="Change link"><Pencil className="size-4" aria-hidden /></button>
+          </>
+        )}
         {selected && <button className={btn(false)} onClick={deleteSelected} aria-label="Delete selected"><Trash2 className="size-4 text-danger" aria-hidden /></button>}
         {note.layout !== 'infinite' && <button className={btn(false)} onClick={addPage} aria-label="Add a page" title="Add a page"><FilePlus2 className="size-4" aria-hidden /></button>}
         <select
@@ -354,7 +451,19 @@ function Editor({ note }: { note: CanvasNote }) {
           onView={setView}
           selected={selected}
           onSelect={setSelected}
+          onPlaceLink={(x, y) => setPicker({ x, y })}
+          onEditLink={(link) => setPicker({ link })}
+          onOpenLink={(link) => void openLink(link)}
         />
+        {picker && (
+          <LinkPicker
+            initial={'link' in picker ? picker.link : undefined}
+            currentNoteId={note.id}
+            onSave={(v) => void saveLink(v)}
+            onDelete={'link' in picker ? () => removeLink(picker.link.id) : undefined}
+            onClose={() => setPicker(null)}
+          />
+        )}
         {showLinks && (
           <aside className="absolute inset-y-0 right-0 z-10 w-full overflow-y-auto border-l border-line bg-surface p-4 shadow-xl sm:w-80" aria-label="Topic and books">
             <div className="mb-3 flex items-center justify-between">
@@ -362,6 +471,7 @@ function Editor({ note }: { note: CanvasNote }) {
               <button className="text-muted hover:text-ink" onClick={() => setShowLinks(false)} aria-label="Close links">×</button>
             </div>
             <NoteLinks
+              key={linkCount}
               target={{ canvas_note_id: note.id }}
               topicId={topicId}
               onTopic={(id) => {

@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Link chips inside handwritten notes: the new link tool drops a colourful
+  chip wherever you tap, pointing to a book or file (at a page), a topic,
+  another note, or a web address (http/https only). Tap a chip with a finger
+  (or the scroll tool, or Enter) to open it; with the link tool, tap it to
+  change or remove it; with the select tool, drag it. A book chip also adds
+  the book to the note's "Written from" list. No migration needed.
 - Visual, interactive study material (Salem is a visual learner):
   - Study guides are colourful: emoji idea cards, flip-cards for key terms,
     numbered process steps, and a self-test whose answers stay hidden until
