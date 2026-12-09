@@ -14,7 +14,8 @@ import { Games } from './Games'
 import { Quiz } from './Quiz'
 import { StudyGuideView } from './StudyGuideView'
 import { MindMap } from './MindMap'
-import { askNotebook, groupByResource, hasText, MODE_LABELS, notebookRanges, type SourceRange } from './sources'
+import { FilledContext } from './general'
+import { askNotebook, groupByResource, hasText, type MapParent, MODE_LABELS, notebookRanges, type SourceRange } from './sources'
 import { outlineSubtopics, subjectTitle } from './subjects'
 
 type Tab = 'sources' | 'chat' | 'studio'
@@ -40,6 +41,7 @@ export function NotebookPage({ sleep }: { sleep?: (ms: number) => Promise<void> 
   const [error, setError] = useState<string | null>(null)
   const [reading, setReading] = useState<NotebookItem | null>(null)
   const [cite, setCite] = useState<Citation | null>(null)
+  const [fillGaps, setFillGaps] = useState(() => localStorage.getItem(FILL_KEY) === '1')
 
   const notebook = q.data?.notebooks.find((n) => n.id === notebookId)
   if (q.loading && !q.data) return <div className="flex justify-center py-12"><Spinner /></div>
@@ -58,12 +60,12 @@ export function NotebookPage({ sleep }: { sleep?: (ms: number) => Promise<void> 
   const children = notebooks.filter((n) => n.parent_id === notebook.id)
   const busy = step !== null
 
-  async function ask(mode: TeachMode, prompt: string) {
+  async function ask(mode: TeachMode, prompt: string, parent?: MapParent) {
     setError(null)
     setStep('Starting…')
     if (mode === 'chat') setPendingQuestion(prompt)
     try {
-      const saved = await askNotebook(repo, { notebook: notebook!, mode, prompt, ranges, items }, setStep, sleep)
+      const saved = await askNotebook(repo, { notebook: notebook!, mode, prompt, ranges, items, fillGaps, parent }, setStep, sleep)
       invalidate()
       if (mode !== 'chat') setReading(saved[saved.length - 1])
       return true
@@ -134,12 +136,43 @@ export function NotebookPage({ sleep }: { sleep?: (ms: number) => Promise<void> 
 
         <div className={cn('space-y-4', tab !== 'studio' && 'hidden lg:block')}>
           <NotesPanel scope={{ notebookId: notebook.id }} />
-          <StudioPanel notebook={notebook} items={items} busy={busy} step={step} onMake={ask} onOpen={setReading} />
+          <StudioPanel
+            notebook={notebook}
+            items={items}
+            busy={busy}
+            step={step}
+            onMake={ask}
+            onOpen={setReading}
+            fillGaps={fillGaps}
+            onFillGaps={(on) => {
+              setFillGaps(on)
+              localStorage.setItem(FILL_KEY, on ? '1' : '0')
+            }}
+          />
           <NotebookSettings notebook={notebook} onDeleted={() => navigate(parent ? `/notebooks/${parent.id}` : '/notebooks')} />
         </div>
       </div>
 
-      {reading && <ReaderOverlay item={reading} onClose={() => setReading(null)} onCite={setCite} />}
+      {reading && (
+        <ReaderOverlay
+          key={reading.id}
+          item={reading}
+          items={items}
+          onOpen={setReading}
+          onClose={() => setReading(null)}
+          onCite={setCite}
+          step={step}
+          error={error}
+          onZoom={(item, node) => {
+            if (busy) return
+            const d = (item.data ?? {}) as { nodes?: MindNode[]; path?: string[] }
+            const chain = mapChain(d.nodes ?? [], node.id)
+            const path = d.path?.length ? [...d.path, ...chain.slice(1)] : chain
+            const within = path.slice(0, -1).join(' › ')
+            void ask('mind_map', `${node.label}: zoom in on this one concept in more detail${within ? ` (it sits inside ${within})` : ''}`, { item: item.id, node: node.id, path })
+          }}
+        />
+      )}
       {cite && <CitationOverlay citation={cite} resources={resources} onClose={() => setCite(null)} />}
     </>
   )
@@ -392,6 +425,22 @@ function ChatPanel(props: {
   )
 }
 
+const FILL_KEY = 'mcat-os:fill-gaps'
+
+/** Labels from a map's centre down to one box. */
+function mapChain(nodes: MindNode[], id: number): string[] {
+  const byId = new Map(nodes.map((n) => [n.id, n]))
+  const out: string[] = []
+  const seen = new Set<number>()
+  for (let n = byId.get(id); n && !seen.has(n.id); n = byId.get(n.parent)) {
+    seen.add(n.id)
+    out.unshift(n.label)
+  }
+  return out
+}
+
+type MapData = { parent?: { item: string; node: number }; path?: string[] }
+
 function NotCovered({ item }: { item: NotebookItem }) {
   const note = (item.data as { not_covered?: string | null } | null)?.not_covered
   if (!note) return null
@@ -406,7 +455,7 @@ const STUDIO: { mode: Exclude<TeachMode, 'chat'>; label: string; hint: string; i
   { mode: 'activity', label: 'Games', hint: 'Match, put in order and sort: practice by playing.', icon: Gamepad2 },
 ]
 
-function StudioPanel({ notebook, items, busy, step, onMake, onOpen }: { notebook: Notebook; items: NotebookItem[]; busy: boolean; step: string | null; onMake: (mode: TeachMode, prompt: string) => Promise<boolean>; onOpen: (i: NotebookItem) => void }) {
+function StudioPanel({ notebook, items, busy, step, onMake, onOpen, fillGaps, onFillGaps }: { notebook: Notebook; items: NotebookItem[]; busy: boolean; step: string | null; onMake: (mode: TeachMode, prompt: string) => Promise<boolean>; onOpen: (i: NotebookItem) => void; fillGaps: boolean; onFillGaps: (on: boolean) => void }) {
   const [topic, setTopic] = useState(notebook.title.replace(/^\d+[A-Z]\s+/, ''))
   const [making, setMaking] = useState<TeachMode | null>(null)
   const saved = items.filter((i) => i.kind === 'explain' || i.kind === 'study_guide' || i.kind === 'mind_map' || i.kind === 'audio_script' || i.kind === 'activity' || (i.kind === 'answer' && i.pinned)).reverse()
@@ -435,7 +484,14 @@ function StudioPanel({ notebook, items, busy, step, onMake, onOpen }: { notebook
             </button>
           ))}
         </div>
-        {making && <p className="flex items-center gap-2 text-sm text-muted"><Spinner /> {step}</p>}
+        <label className={cn('flex items-start gap-2 rounded-lg border p-2 text-sm', fillGaps ? 'border-dashed border-tint-2 bg-tint-2-soft' : 'border-line')}>
+          <input type="checkbox" className="mt-0.5 accent-forest-700" checked={fillGaps} onChange={(e) => onFillGaps(e.target.checked)} />
+          <span>
+            <span className="font-medium text-ink">🌐 Fill gaps with general MCAT knowledge</span>
+            <span className="block text-xs text-muted">When your pages don't cover something, the AI adds it from the AAMC outline and general science. It's marked 🌐 and never gets a page number. Works for chat, Teach me, study guides and mind maps.</span>
+          </span>
+        </label>
+        {making && <div className="flex items-center gap-2 text-sm text-muted"><Spinner /> {step}</div>}
 
         <div>
           <p className="mb-1 text-xs font-medium text-muted">Saved in this notebook</p>
@@ -447,7 +503,10 @@ function StudioPanel({ notebook, items, busy, step, onMake, onOpen }: { notebook
                 <li key={i.id} className="flex items-center gap-2">
                   <button onClick={() => onOpen(i)} className="min-w-0 flex-1 rounded px-1.5 py-1 text-left hover:bg-surface-2">
                     <span className="block truncate text-sm text-ink">{i.title ?? i.body.slice(0, 80)}</span>
-                    <span className="text-xs text-muted">{i.kind === 'answer' ? 'Saved answer' : MODE_LABELS[i.kind as TeachMode]} · {new Date(i.created_at).toLocaleDateString()}</span>
+                    <span className="text-xs text-muted">
+                      {i.kind === 'answer' ? 'Saved answer' : i.kind === 'mind_map' && (i.data as MapData | null)?.parent ? '🔍 Deeper map' : MODE_LABELS[i.kind as TeachMode]}
+                      {(i.data as { filled?: boolean } | null)?.filled ? ' · 🌐 filled gaps' : ''} · {new Date(i.created_at).toLocaleDateString()}
+                    </span>
                   </button>
                   {i.kind !== 'answer' && (
                     <button onClick={() => remove.run(i.id)} className="text-muted hover:text-danger" aria-label={`Delete ${i.title ?? 'entry'}`}>
@@ -513,8 +572,44 @@ function Overlay({ title, onClose, children, wide }: { title: string; onClose: (
   )
 }
 
-function ReaderOverlay({ item, onClose, onCite }: { item: NotebookItem; onClose: () => void; onCite: (c: Citation) => void }) {
-  const d = (item.data ?? {}) as { nodes?: MindNode[]; lines?: AudioLine[]; guide?: StudyGuide; activity?: Activity; quiz?: QuizItem[] }
+function ReaderOverlay({
+  item,
+  items,
+  onOpen,
+  onClose,
+  onCite,
+  onZoom,
+  step,
+  error,
+}: {
+  item: NotebookItem
+  items: NotebookItem[]
+  onOpen: (i: NotebookItem) => void
+  onClose: () => void
+  onCite: (c: Citation) => void
+  onZoom: (item: NotebookItem, node: MindNode) => void
+  step: string | null
+  error: string | null
+}) {
+  const d = (item.data ?? {}) as { nodes?: MindNode[]; lines?: AudioLine[]; guide?: StudyGuide; activity?: Activity; quiz?: QuizItem[]; filled?: boolean } & MapData
+  const filled = d.filled === true
+  // Deeper maps made from this one, by the box they zoom into.
+  const children = new Map<number, NotebookItem>()
+  for (const i of items) {
+    const p = (i.data as MapData | null)?.parent
+    if (i.kind === 'mind_map' && p?.item === item.id && !children.has(p.node)) children.set(p.node, i)
+  }
+  // The trail back to the overview map.
+  const trail: NotebookItem[] = []
+  const seen = new Set([item.id])
+  for (let p = d.parent; p; ) {
+    const up = items.find((i) => i.id === p!.item)
+    if (!up || seen.has(up.id)) break
+    seen.add(up.id)
+    trail.unshift(up)
+    p = (up.data as MapData | null)?.parent
+  }
+  const [zoomingFrom, setZoomingFrom] = useState(false)
   const [outline, setOutline] = useState(false)
   const isMap = item.kind === 'mind_map' && Array.isArray(d.nodes) && d.nodes.length > 0
   const isAudio = item.kind === 'audio_script' && Array.isArray(d.lines) && d.lines.length > 0
@@ -529,6 +624,20 @@ function ReaderOverlay({ item, onClose, onCite }: { item: NotebookItem; onClose:
         : 'Tap a number or page to check it.'
   return (
     <Overlay title={item.title ?? MODE_LABELS[item.kind as TeachMode] ?? 'Saved answer'} onClose={onClose} wide={item.kind === 'mind_map'}>
+    <FilledContext.Provider value={filled}>
+      {trail.length > 0 && (
+        <nav aria-label="Map trail" className="mb-3 flex flex-wrap items-center gap-1 text-sm">
+          {trail.map((t) => (
+            <span key={t.id} className="flex items-center gap-1">
+              <button className="rounded-md px-1.5 py-0.5 text-primary hover:bg-primary-soft" onClick={() => onOpen(t)}>
+                {(t.data as MapData | null)?.parent ? ((t.data as { nodes?: MindNode[] }).nodes?.[0]?.label ?? t.title) : `🗺️ ${t.title ?? 'Overview'}`}
+              </button>
+              <span className="text-muted" aria-hidden>›</span>
+            </span>
+          ))}
+          <span className="px-1.5 font-medium text-ink" aria-current="page">{d.nodes?.[0]?.label ?? item.title}</span>
+        </nav>
+      )}
       {(isMap || isGuide || isGames) && (
         <div className="mb-3 flex gap-2 text-sm">
           <button className={cn('rounded-md px-2 py-1', !outline ? 'bg-primary-soft font-medium text-primary' : 'text-muted')} onClick={() => setOutline(false)}>{isMap ? 'Map' : isGames ? 'Play' : 'Cards'}</button>
@@ -541,7 +650,23 @@ function ReaderOverlay({ item, onClose, onCite }: { item: NotebookItem; onClose:
           {item.kind === 'explain' && d.quiz && d.quiz.length > 0 && <div className="mt-4"><Quiz items={d.quiz} citations={item.citations} onCite={onCite} /></div>}
         </>
       ) : isMap ? (
-        <MindMap nodes={d.nodes!} citations={item.citations} onCite={onCite} />
+        <>
+          <MindMap
+            nodes={d.nodes!}
+            citations={item.citations}
+            onCite={onCite}
+            filled={filled}
+            deeper={new Set(children.keys())}
+            zooming={zoomingFrom && step ? step : null}
+            onZoom={(node) => {
+              const child = children.get(node.id)
+              if (child) return onOpen(child)
+              setZoomingFrom(true)
+              onZoom(item, node)
+            }}
+          />
+          {zoomingFrom && !step && error && <Alert tone="error" className="mt-2">{error}</Alert>}
+        </>
       ) : isAudio ? (
         <AudioLesson item={item} citations={item.citations} onCite={onCite} />
       ) : isGuide ? (
@@ -550,7 +675,10 @@ function ReaderOverlay({ item, onClose, onCite }: { item: NotebookItem; onClose:
         <Games activity={d.activity!} citations={item.citations} onCite={onCite} />
       )}
       <div className="mt-3"><NotCovered item={item} /></div>
-      <p className="mt-3 text-xs text-muted">Made from your sources{item.model ? ` by ${item.model}` : ''}. {hint}</p>
+      <p className="mt-3 text-xs text-muted">
+        {filled ? 'Made from your sources plus 🌐 general MCAT knowledge (marked, no pages)' : 'Made from your sources'}{item.model ? ` by ${item.model}` : ''}. {hint}
+      </p>
+    </FilledContext.Provider>
     </Overlay>
   )
 }

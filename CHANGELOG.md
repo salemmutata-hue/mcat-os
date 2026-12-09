@@ -5,6 +5,16 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Mind maps you can zoom into: tap a box, then "Zoom into …" to make a deeper
+  map of just that concept (saved, so reopening is free). A trail at the top
+  goes back to the overview, boxes with a deeper map show 🔍, and the map has
+  zoom in/out buttons.
+- "Fill gaps with general MCAT knowledge" (Studio switch, per device): where
+  your pages don't cover something, chat, Teach me, study guides and mind maps
+  may add it from the AAMC outline and general science. It is always marked 🌐
+  ("Beyond your sources" box, dashed boxes, "General knowledge" chips) and never
+  carries a page number; the `ai` function strips any page markers from it.
+  Off by default; needs the updated `ai` function.
 - Link chips inside handwritten notes: the new link tool drops a colourful
   chip wherever you tap, pointing to a book or file (at a page), a topic,
   another note, or a web address (http/https only). Tap a chip with a finger

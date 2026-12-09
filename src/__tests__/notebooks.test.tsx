@@ -70,9 +70,24 @@ class FakeRepo extends LocalRepository {
         ],
       }
     }
+    if (request.mode === 'mind_map' && request.prompt.startsWith('Competitive:')) {
+      return {
+        model: 'gemini-3.5-flash-lite',
+        title: 'Competitive inhibition up close',
+        body: `## Competitive\n- Same active site [${n}]`,
+        cited: [n],
+        not_covered: '',
+        nodes: [
+          { id: 0, parent: -1, label: 'Competitive', sources: [] },
+          { id: 1, parent: 0, label: 'Same active site', sources: [n] },
+          { id: 2, parent: 0, label: 'Overcome by more substrate', sources: [n] },
+        ],
+      }
+    }
     if (request.mode === 'mind_map') {
       return {
         model: 'gemini-3.5-flash-lite',
+        ...(request.fill_gaps ? { filled: true } : {}),
         title: 'Enzyme inhibition map',
         body: `## Inhibition\n- Competitive [${n}]\n  - Km rises [${n}]\n- Noncompetitive`,
         cited: [n],
@@ -88,7 +103,8 @@ class FakeRepo extends LocalRepository {
     return {
       model: 'gemini-3.5-flash-lite',
       title: 'Enzyme inhibition',
-      body: `## Competitive inhibition\n- A competitive inhibitor raises the apparent **Km** [${n}].\n- Vmax stays the same [${n}, 99].`,
+      ...(request.fill_gaps ? { filled: true } : {}),
+      body: `## Competitive inhibition\n- A competitive inhibitor raises the apparent **Km** [${n}].\n- Vmax stays the same [${n}, 99].${request.fill_gaps ? '\n\n## Beyond your sources\n- Uncompetitive inhibitors lower both Km and Vmax.' : ''}`,
       cited: [n],
       not_covered: 'Uncompetitive inhibition.',
     }
@@ -284,6 +300,76 @@ describe('mind maps', () => {
     expect(within(dialog).getByText('Km rises')).toBeInTheDocument()
     const [item] = (await repo.listNotebookItems(nb.id)).filter((i) => i.kind === 'mind_map')
     expect((item.data as { nodes: unknown[] }).nodes).toHaveLength(4)
+  })
+
+  it('zooms into a box to make a deeper map, with a trail back and no second request when reopened', async () => {
+    const repo = new FakeRepo()
+    await readBook(repo, 'Kaplan Biochemistry')
+    const nb = await repo.createNotebook({ title: 'Biochemistry', subject: 'biochem', category_codes: ['1A'] })
+    renderAt(repo, `/notebooks/${nb.id}`)
+    fireEvent.change(await screen.findByLabelText('Topic'), { target: { value: 'enzyme inhibitors' } })
+    fireEvent.click(screen.getByRole('button', { name: /Mind map/ }))
+    let dialog = await screen.findByRole('dialog', { name: 'Enzyme inhibition map' })
+
+    // Zoom the map itself in and out.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Zoom in' }))
+    expect(within(dialog).getByText('125%')).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Actual size' }))
+    expect(within(dialog).getByText('100%')).toBeInTheDocument()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'About Competitive' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Zoom into Competitive' }))
+    dialog = await screen.findByRole('dialog', { name: 'Competitive inhibition up close' })
+    expect(repo.teachRequests[1].prompt).toMatch(/^Competitive: zoom in .*sits inside Inhibition/)
+    const deeper = (await repo.listNotebookItems(nb.id)).find((i) => i.title === 'Competitive inhibition up close')!
+    const overview = (await repo.listNotebookItems(nb.id)).find((i) => i.title === 'Enzyme inhibition map')!
+    expect(deeper.data).toMatchObject({ parent: { item: overview.id, node: 1 }, path: ['Inhibition', 'Competitive'] })
+    expect(within(dialog).getByRole('treeitem', { name: 'Same active site' })).toBeInTheDocument()
+
+    // The trail goes back; the box now opens the saved deeper map without asking the AI again.
+    fireEvent.click(within(within(dialog).getByRole('navigation', { name: 'Map trail' })).getByRole('button', { name: /Enzyme inhibition map/ }))
+    dialog = await screen.findByRole('dialog', { name: 'Enzyme inhibition map' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'About Competitive' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Open the deeper map of Competitive' }))
+    await screen.findByRole('dialog', { name: 'Competitive inhibition up close' })
+    expect(repo.teachRequests).toHaveLength(2)
+    expect(screen.getAllByText(/🔍 Deeper map/).length).toBeGreaterThan(0)
+  })
+
+  it('fills gaps only when asked, marks general knowledge, and never cites it', async () => {
+    const repo = new FakeRepo()
+    await readBook(repo, 'Kaplan Biochemistry')
+    const nb = await repo.createNotebook({ title: 'Biochemistry', subject: 'biochem', category_codes: ['1A'] })
+    renderAt(repo, `/notebooks/${nb.id}`)
+    fireEvent.click(await screen.findByLabelText(/Fill gaps with general MCAT knowledge/))
+    expect(localStorage.getItem('mcat-os:fill-gaps')).toBe('1')
+    fireEvent.change(screen.getByLabelText('Topic'), { target: { value: 'enzyme inhibitors' } })
+    fireEvent.click(screen.getByRole('button', { name: /Mind map/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Enzyme inhibition map' })
+    expect(repo.teachRequests[0]).toMatchObject({ mode: 'mind_map', fill_gaps: true, categories: ['1A'] })
+    // "Noncompetitive" has no page, so it is shown as general knowledge; "Competitive" keeps its page.
+    expect(within(dialog).getAllByText('🌐 general knowledge')).toHaveLength(1)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'About Noncompetitive' }))
+    expect(within(dialog).getByText(/General MCAT knowledge, not from your pages/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/plus 🌐 general MCAT knowledge/)).toBeInTheDocument()
+
+    // Audio lessons never fill gaps.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: /Audio lesson/ }))
+    await screen.findByRole('dialog', { name: 'Inhibitors, out loud' })
+    expect(repo.teachRequests[1].fill_gaps).toBeUndefined()
+  })
+
+  it('writes from general knowledge alone when filling gaps and no page matches, but not otherwise', async () => {
+    const repo = new FakeRepo()
+    const nb = await repo.createNotebook({ title: 'Biochemistry', subject: 'biochem', category_codes: ['1D'] })
+    await expect(askNotebook(repo, { notebook: nb, mode: 'explain', prompt: 'glycogen', ranges: [], items: [] })).rejects.toThrow(/no sources yet/)
+    await expect(askNotebook(repo, { notebook: nb, mode: 'audio_script', prompt: 'glycogen', ranges: [], items: [], fillGaps: true })).rejects.toThrow(/no sources yet/)
+    const [saved] = await askNotebook(repo, { notebook: nb, mode: 'explain', prompt: 'glycogen', ranges: [], items: [], fillGaps: true })
+    expect(repo.teachRequests[0]).toMatchObject({ sources: [], fill_gaps: true, categories: ['1D'] })
+    expect(saved.data).toMatchObject({ filled: true, pages_sent: 0 })
+    render(<Markdown text={saved.body} citations={saved.citations} />)
+    expect(screen.getByRole('region', { name: 'Beyond your sources' })).toHaveTextContent('Uncompetitive inhibitors lower both Km and Vmax.')
   })
 
   it('makes an audio lesson and reads it aloud with two voices', async () => {
