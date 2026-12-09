@@ -205,14 +205,24 @@ A trigger checks the note and resource belong to the same user. The Resource
 Library and topic pages list the notes linked to each resource.
 
 ### `flashcards` (spaced repetition)
-`id, user_id, deck (1–120 chars, default 'My cards'), front (≤5,000), back
+`id, user_id, deck (1–300 chars, default 'My cards'; "A::B" nests B under A), front (≤5,000), back
 (≤10,000), subject, category_code, topic_id (set null on topic delete),
 source ('manual' | 'mistake' | 'anki' | 'ai'), source_ref (e.g.
 'practice:<id>' or 'bank:<id>' for a missed question), tags, suspended,
 FSRS state: due, stability, difficulty, elapsed_days, scheduled_days,
 learning_steps, reps, lapses, state (0 new, 1 learning, 2 review, 3
-relearning), last_review, created_at, updated_at`. Field names follow the
-ts-fsrs library. A trigger checks the topic belongs to the same user.
+relearning), last_review, context (≤20,000: the passage a missed question came
+with, shown while studying), extra (≤10,000: a note at the bottom of the back),
+created_at, updated_at`. Field names follow the ts-fsrs library. A trigger
+checks the topic belongs to the same user.
+
+### `flashcard_decks` (deck options)
+`id, user_id, name (1–300, unique per user), target_date (finish new cards by;
+new cards a day are spread to fit), new_per_day (0–9,999; null = 20),
+created_at, updated_at`. A deck exists if a card or a row names it.
+Functions (security invoker, so RLS applies): `postpone_flashcards(card_ids,
+days)` moves due dates back 1–365 days; `rename_flashcard_deck(old, new)`
+renames a deck and its nested decks.
 
 ### `flashcard_reviews` (one row per rating)
 `id, user_id, card_id (cascade), rating 1–4 (Again, Hard, Good, Easy), state
@@ -244,6 +254,7 @@ sections' practice questions (raw percent only).
 | `20261209001500_topic_learned.sql` | topics.learned_at (check off topics as learned) |
 | `20261209001600_flashcards.sql` | flashcards, flashcard_reviews (FSRS spaced repetition) |
 | `20261209001700_exams.sql` | exams (full-length exams made of practice sets) |
+| `20261209001800_flashcard_decks.sql` | flashcard_decks, flashcards.context/extra, deck names to 300 chars, postpone_flashcards(), rename_flashcard_deck() |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 

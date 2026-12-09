@@ -592,6 +592,48 @@ do $$ declare a_card uuid; a_t uuid; n int; begin
   end;
 end $$;
 
+-- ---- Flashcard decks, postpone and rename ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ declare n int; d timestamptz; begin
+  insert into public.flashcard_decks (name, target_date) values ('Gen chem', current_date + 10);
+  insert into public.flashcard_decks (name) values ('Gen chem::Acids');
+  insert into public.flashcards (deck, front, back, context, extra) values ('Gen chem::Acids', 'Strong acid?', 'HCl', 'A passage', 'Mnemonic');
+  begin
+    insert into public.flashcard_decks (name) values ('Gen chem');
+    raise exception 'expected unique deck name';
+  exception when unique_violation then null;
+  end;
+  select due into d from public.flashcards where front = 'pKa of a buffer?';
+  n := public.postpone_flashcards(array(select id from public.flashcards where front = 'pKa of a buffer?'), 3);
+  assert n = 1, 'postpone moves own card';
+  assert (select due from public.flashcards where front = 'pKa of a buffer?') >= d + interval '3 days', 'postponed by 3 days';
+  begin
+    perform public.postpone_flashcards(array[]::uuid[], 0);
+    raise exception 'expected day range error';
+  exception when raise_exception then
+    if sqlerrm not like '%1 to 365%' then raise; end if;
+  end;
+  n := public.rename_flashcard_deck('Gen chem', 'Chemistry');
+  assert n = 2, 'rename moves the deck and its subdecks';
+  assert (select count(*) from public.flashcards where deck in ('Chemistry', 'Chemistry::Acids')) = 2, 'cards renamed';
+  assert (select count(*) from public.flashcard_decks where name in ('Chemistry', 'Chemistry::Acids')) = 2, 'deck options renamed';
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare n int; a_card uuid; begin
+  assert (select count(*) from public.flashcard_decks) = 0, 'B cannot read A''s decks';
+  update public.flashcard_decks set new_per_day = 5;
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot change A''s decks';
+  n := public.rename_flashcard_deck('Chemistry', 'Stolen');
+  assert n = 0, 'B cannot rename A''s deck';
+  reset role;
+  select id into a_card from public.flashcards where front = 'pKa of a buffer?';
+  assert (select deck from public.flashcards where id = a_card) = 'Chemistry', 'A''s deck name untouched';
+  set role authenticated;
+  n := public.postpone_flashcards(array[a_card], 5);
+  assert n = 0, 'B cannot postpone A''s cards';
+end $$;
+
 -- ---- Full-length exams ----
 do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
 do $$ declare s1 uuid; s2 uuid; begin
@@ -667,6 +709,7 @@ do $$ begin
   assert (select count(*) from public.flashcards) = 0, 'flashcards cascade on user delete';
   assert (select count(*) from public.exams) = 0, 'exams cascade on user delete';
   assert (select count(*) from public.flashcard_reviews) = 0, 'flashcard reviews cascade on user delete';
+  assert (select count(*) from public.flashcard_decks) = 0, 'flashcard decks cascade on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

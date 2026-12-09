@@ -3,9 +3,9 @@ import { newId } from '@/lib/id'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareTasks } from './localRepository'
 import { getAiProvider } from '@/lib/aiProvider'
-import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { Exam, CardResult, Flashcard, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
-import { validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, inDeck, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
+import type { Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
+import { validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Supabase-backed storage. Every table has Row Level Security so a user can
@@ -891,6 +891,54 @@ export class SupabaseRepository implements Repository {
     return out
   }
 
+  private deckError(error: PostgrestError, action: string) {
+    if (/PGRST205|PGRST202|42P01|42883/.test(`${error.code}`)) return new RepositoryError('Deck options are not set up yet: run the newest migration (flashcard decks) in the Supabase SQL editor.', { cause: error })
+    return this.flashcardError(error, action)
+  }
+
+  async listFlashcardDecks() {
+    const { data, error } = await this.sb.from('flashcard_decks').select('*').order('name')
+    if (error) throw this.deckError(error, 'load your deck options')
+    return data as FlashcardDeck[]
+  }
+
+  async saveFlashcardDeck(name: string, options: FlashcardDeckOptions) {
+    const err = validateDeck(name, options)
+    if (err) throw new RepositoryError(err)
+    const { data, error } = await this.sb.from('flashcard_decks').upsert({ name: name.trim(), user_id: this.userId, ...options }, { onConflict: 'user_id,name' }).select().single()
+    if (error) throw this.deckError(error, 'save the deck')
+    return data as FlashcardDeck
+  }
+
+  async renameFlashcardDeck(from: string, to: string) {
+    const err = validateDeck(to)
+    if (err) throw new RepositoryError(err)
+    const { data, error } = await this.sb.rpc('rename_flashcard_deck', { old_name: from, new_name: to.trim() })
+    if (error) throw this.deckError(error, 'rename the deck')
+    return data as number
+  }
+
+  async deleteFlashcardDeck(name: string) {
+    const ids = (await this.listFlashcards()).filter((c) => inDeck(c.deck, name)).map((c) => c.id)
+    await this.deleteFlashcards(ids)
+    const names = (await this.listFlashcardDecks()).filter((d) => inDeck(d.name, name)).map((d) => d.name)
+    for (let i = 0; i < names.length; i += 100) {
+      const { error } = await this.sb.from('flashcard_decks').delete().in('name', names.slice(i, i + 100))
+      if (error) throw this.deckError(error, 'delete the deck')
+    }
+    return ids.length
+  }
+
+  async postponeFlashcards(ids: string[], days: number) {
+    let n = 0
+    for (let i = 0; i < ids.length; i += 500) {
+      const { data, error } = await this.sb.rpc('postpone_flashcards', { card_ids: ids.slice(i, i + 500), days })
+      if (error) throw this.deckError(error, 'postpone the cards')
+      n += data as number
+    }
+    return n
+  }
+
   private examError(error: PostgrestError, action: string) {
     if (/PGRST205|42P01/.test(`${error.code}`)) return new RepositoryError('Full-length exams are not set up yet: run the newest migration (exams) in the Supabase SQL editor.', { cause: error })
     return wrap(error, action)
@@ -947,12 +995,12 @@ export class SupabaseRepository implements Repository {
       return data
     }
     const [notebooks, notebookSources, notebookItems, canvasNotes, noteResources] = await Promise.all([notebookRows('notebooks'), notebookRows('notebook_sources'), notebookRows('notebook_items'), notebookRows('canvas_notes'), notebookRows('note_resources')])
-    const [flashcards, flashcardReviews, exams] = await Promise.all([notebookRows('flashcards'), notebookRows('flashcard_reviews'), notebookRows('exams')])
+    const [flashcards, flashcardReviews, flashcardDecks, exams] = await Promise.all([notebookRows('flashcards'), notebookRows('flashcard_reviews'), notebookRows('flashcard_decks'), notebookRows('exams')])
     return {
       profile, tasks, sessions, topics, notes, attempts, mistakes, resources,
       practice_sets: practiceSets, practice_questions: practiceQuestions as PracticeQuestion[], bank_questions: bankQuestions,
       notebooks: notebooks as Notebook[], notebook_sources: notebookSources as NotebookSource[], notebook_items: notebookItems as NotebookItem[], canvas_notes: canvasNotes as CanvasNote[], note_resources: noteResources as NoteResource[],
-      flashcards: flashcards as Flashcard[], flashcard_reviews: flashcardReviews as FlashcardReview[], exams: exams as Exam[],
+      flashcards: flashcards as Flashcard[], flashcard_reviews: flashcardReviews as FlashcardReview[], flashcard_decks: flashcardDecks as FlashcardDeck[], exams: exams as Exam[],
     }
   }
 }

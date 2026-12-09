@@ -171,12 +171,23 @@ export function validateFlashcard(c: Partial<NewFlashcard>): string | null {
   if (c.front && c.front.length > 5000) return 'The front is too long (5,000 characters max).'
   if (c.back && c.back.length > 10000) return 'The back is too long (10,000 characters max).'
   if (c.deck !== undefined && !c.deck.trim()) return 'Give the deck a name.'
-  if (c.deck && c.deck.trim().length > 120) return 'Deck name is too long (120 characters max).'
+  if (c.deck && c.deck.trim().length > 300) return 'Deck name is too long (300 characters max).'
+  if (c.context && c.context.length > 20000) return 'The passage is too long (20,000 characters max).'
+  if (c.extra && c.extra.length > 10000) return 'The extra note is too long (10,000 characters max).'
   if (c.subject != null && !NOTEBOOK_SUBJECTS.has(c.subject)) return 'Unknown subject.'
   if (c.category_code != null && !ALL_CATEGORY_CODES.includes(c.category_code)) return 'Unknown AAMC category.'
   if (c.source !== undefined && !FLASHCARD_SOURCES.has(c.source)) return 'Unknown card source.'
   if (c.source_ref && c.source_ref.length > 300) return 'Source reference is too long.'
   if (c.tags && c.tags.length > 30) return 'Too many tags (30 max).'
+  return null
+}
+
+export function validateDeck(name: string, o: { target_date?: string | null; new_per_day?: number | null } = {}): string | null {
+  if (!name.trim()) return 'Give the deck a name.'
+  if (name.trim().length > 300) return 'Deck name is too long (300 characters max).'
+  if (name.split('::').some((p) => !p.trim())) return 'Each part of a nested deck name ("A::B") needs text.'
+  if (o.new_per_day != null && (!Number.isInteger(o.new_per_day) || o.new_per_day < 0 || o.new_per_day > 9999)) return 'New cards per day must be a whole number from 0 to 9,999.'
+  if (o.target_date != null && !/^\d{4}-\d{2}-\d{2}$/.test(o.target_date)) return 'Pick a valid date.'
   return null
 }
 
