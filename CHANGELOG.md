@@ -5,6 +5,9 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Dashboard: "Week ahead" (planned time for the next 7 days with goal
+  flags) and "Quick links" (favourite and recently opened resources) replace
+  two out-of-date placeholders.
 - Google Calendar: sync planner tasks into a separate "MCAT OS study plan"
   calendar (all-day, shown as free) after previewing every add, change and
   removal; and "Check my Google Calendar" on the content review schedule reads

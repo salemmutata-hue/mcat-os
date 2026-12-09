@@ -1,0 +1,94 @@
+import { BookMarked, CalendarDays, ExternalLink, Star } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Alert, Card, CardBody, CardHeader } from '@/components/ui'
+import { useData, useRepoQuery } from '@/data/DataProvider'
+import type { Resource, StudyTask } from '@/data/types'
+import { kindOf } from '@/features/planner/milestones'
+import { cn } from '@/lib/cn'
+import { formatMinutes, parseDateKey } from '@/lib/dates'
+import { quickLinks, weekStrip } from './quickLinks'
+
+/** This week at a glance: planned time per day, with goal flags. */
+export function WeekStripCard({ tasks, today }: { tasks: StudyTask[]; today: string }) {
+  const q = useRepoQuery('milestones', (r) => r.listMilestones().catch(() => []))
+  const days = weekStrip(tasks, q.data ?? [], today)
+  const max = Math.max(60, ...days.map((d) => d.planned))
+  return (
+    <Card className="h-full">
+      <CardHeader title="Week ahead" icon={<CalendarDays className="size-4" />} action={<Link to="/planner" className="text-xs font-medium text-primary hover:underline">Planner</Link>} />
+      <CardBody className="pt-0">
+        <ul className="grid grid-cols-7 gap-1">
+          {days.map((d) => (
+            <li key={d.date} className="flex flex-col items-center gap-1 text-center" aria-label={`${parseDateKey(d.date).toLocaleDateString(undefined, { weekday: 'long' })}: ${d.planned ? formatMinutes(d.planned) : 'nothing'} planned${d.goals.map((g) => `, goal: ${g.title}`).join('')}`}>
+              <span className={cn('text-[11px] font-semibold', d.date === today ? 'text-primary' : 'text-muted')}>{parseDateKey(d.date).toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
+              <span className="flex h-16 w-full items-end rounded-md bg-surface-2" aria-hidden>
+                <span className={cn('w-full rounded-md', d.open === 0 && d.done > 0 ? 'bg-primary' : 'bg-tint-2')} style={{ height: `${d.planned ? Math.max(8, (d.planned / max) * 100) : 0}%` }} />
+              </span>
+              <span className="text-[10px] text-muted" aria-hidden>{d.planned ? formatMinutes(d.planned) : '–'}</span>
+              <span className="h-4 text-xs leading-4" aria-hidden>{d.goals.map((g) => kindOf(g.kind).emoji).join('')}</span>
+            </li>
+          ))}
+        </ul>
+      </CardBody>
+    </Card>
+  )
+}
+
+/** Favourite and recently opened resources, one tap to open. */
+export function QuickLinksCard() {
+  const q = useRepoQuery('resources', (r) => r.listResources())
+  const links = quickLinks(q.data ?? [])
+  return (
+    <Card className="h-full">
+      <CardHeader title="Quick links" icon={<BookMarked className="size-4" />} action={<Link to="/library" className="text-xs font-medium text-primary hover:underline">Library</Link>} />
+      <CardBody className="pt-0">
+        {q.error ? (
+          <Alert tone="error">{q.error.message}</Alert>
+        ) : links.length === 0 ? (
+          <p className="text-sm text-muted">Star resources or open them from the Resource Library, and they will show up here.</p>
+        ) : (
+          <ul className="space-y-1.5">{links.map((r) => <QuickLink key={r.id} r={r} />)}</ul>
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
+function QuickLink({ r }: { r: Resource }) {
+  const { repo, invalidate } = useData()
+  const [error, setError] = useState<string | null>(null)
+  const touch = () => void repo.updateResource(r.id, { last_opened_at: new Date().toISOString() }).then(invalidate, () => {})
+  async function openUpload() {
+    setError(null)
+    const tab = window.open('', '_blank')
+    try {
+      const url = await repo.openResourceUrl(r)
+      if (tab) {
+        tab.opener = null
+        tab.location.href = url
+      } else window.location.href = url
+      touch()
+    } catch (e) {
+      tab?.close()
+      setError(e instanceof Error ? e.message : 'Could not open the file.')
+    }
+  }
+  const label = (
+    <>
+      {r.favorite && <Star className="size-3.5 shrink-0 fill-current text-accent" aria-label="Favourite" />}
+      <span className="truncate">{r.title}</span>
+      <ExternalLink className="size-3 shrink-0 text-muted" aria-hidden />
+    </>
+  )
+  return (
+    <li>
+      {r.url ? (
+        <a href={r.url} target="_blank" rel="noopener noreferrer" onClick={touch} className="flex items-center gap-1.5 text-sm text-ink hover:text-primary">{label}</a>
+      ) : (
+        <button type="button" onClick={() => void openUpload()} className="flex w-full items-center gap-1.5 text-left text-sm text-ink hover:text-primary">{label}</button>
+      )}
+      {error && <p className="text-xs text-danger">{error}</p>}
+    </li>
+  )
+}

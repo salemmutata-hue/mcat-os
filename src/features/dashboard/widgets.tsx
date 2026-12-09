@@ -1,8 +1,6 @@
 import {
   Activity,
-  BookMarked,
   CalendarClock,
-  CalendarDays,
   ClipboardCheck,
   Flame,
   Layers,
@@ -23,6 +21,7 @@ import { attemptSummary, mistakePatterns, mistakesDue, MIN_ATTEMPTS_FOR_INSIGHT,
 import { addDays, daysUntil, formatLongDate, formatMinutes, parseDateKey } from '@/lib/dates'
 import { cn } from '@/lib/cn'
 import { TaskRow } from '@/features/planner/TaskRow'
+import { QuickLinksCard, WeekStripCard } from './DashboardCards'
 import { countdown, kindOf, upcoming } from '@/features/planner/milestones'
 import { useRepoQuery } from '@/data/DataProvider'
 import { countsOf, studyable } from '@/features/flashcards/decks'
@@ -351,7 +350,7 @@ export const WIDGETS: WidgetDef[] = [
       )
     },
   },
-  { id: 'calendar', title: 'Calendar preview', span: 1, render: () => <Planned phase={4} icon={<CalendarDays className="size-4" />} title="Calendar preview">Your Google Calendar commitments will show here once it is connected.</Planned> },
+  { id: 'calendar', title: 'Week ahead', span: 1, render: ({ tasks, today }) => <WeekStripCard tasks={tasks} today={today} /> },
   { id: 'recommendations', title: 'Daily recommendations', span: 1, render: () => <Planned phase={7} icon={<Lightbulb className="size-4" />} title="Daily recommendations">AI recommendations are not enabled. They will be based only on your real study history.</Planned> },
-  { id: 'links', title: 'Quick links', span: 1, render: () => <Planned phase={3} icon={<BookMarked className="size-4" />} title="Quick links">Your most-used resources will appear here once the Resource Library exists.</Planned> },
+  { id: 'links', title: 'Quick links', span: 1, render: () => <QuickLinksCard /> },
 ]
