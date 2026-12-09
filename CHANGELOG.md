@@ -5,6 +5,9 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Study Planner "Add to calendar": download tasks in a date range as an
+  .ics file (all-day events with time and reading notes) for Google, Apple
+  or Outlook calendars. Nothing is sent anywhere; no Google sign-in.
 - CARS Trainer (/cars): start 1–9 passages from your own CARS question
   files (whole passages kept together, new ones first) or AI-written
   original passages (labelled), then tutor mode or timed. Tracks passages
