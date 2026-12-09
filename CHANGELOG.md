@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Notebooks (NotebookLM-style): one notebook per MCAT subject (one click
+  creates Biochemistry, Biology, General Chemistry, Organic Chemistry,
+  Physics, Psychology & Sociology and CARS), subtopics (your own, or one per
+  AAMC category), and sources: chapters of read books tagged with the
+  notebook's categories, plus any file or page range you add. Chat with the
+  sources and the Studio's "Teach me" lessons and study guides answer only
+  from those pages; every claim cites a numbered page you can tap to read,
+  and anything the sources don't cover is said plainly. Needs migration
+  001100 and the updated `ai` function (new `teach` action).
 - Question reader fixes from the real NextStep QBook text (now about 1,970 of
   2,001 questions found, all but a handful answered): wrapped choices that
   continue with a capital letter or a second sentence, arrows lost as " ! ",

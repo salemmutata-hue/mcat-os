@@ -373,3 +373,111 @@ export interface ExtractResult {
   model: string
   questions: ExtractedQuestion[]
 }
+
+/** Subjects a study notebook can belong to (the MCAT's big subject areas). */
+export type NotebookSubject = 'biochem' | 'biology' | 'gen_chem' | 'orgo' | 'physics' | 'psych_soc' | 'cars' | 'other'
+
+/** Mirrors `notebooks`: a NotebookLM-style study notebook for a subject or subtopic. */
+export interface Notebook {
+  id: string
+  user_id: string
+  /** The subject notebook this subtopic sits in. */
+  parent_id: string | null
+  title: string
+  subject: NotebookSubject | null
+  description: string | null
+  /** AAMC categories: read chapters tagged with these are sources automatically. */
+  category_codes: string[]
+  sort: number
+  created_at: string
+  updated_at: string
+}
+
+export type NewNotebook = Pick<Notebook, 'title'> & Partial<Pick<Notebook, 'parent_id' | 'subject' | 'description' | 'category_codes' | 'sort'>>
+export type NotebookUpdate = Partial<Pick<Notebook, 'title' | 'parent_id' | 'subject' | 'description' | 'category_codes' | 'sort'>>
+
+/** Mirrors `notebook_sources`: a resource added to a notebook by hand (all pages, or a page range). */
+export interface NotebookSource {
+  id: string
+  user_id: string
+  notebook_id: string
+  resource_id: string
+  start_page: number | null
+  end_page: number | null
+  created_at: string
+}
+
+export type NewNotebookSource = Pick<NotebookSource, 'notebook_id' | 'resource_id'> & Partial<Pick<NotebookSource, 'start_page' | 'end_page'>>
+
+export type NotebookItemKind = 'question' | 'answer' | 'explain' | 'study_guide' | 'mind_map' | 'audio_script'
+
+/** One [n] marker in an answer: the resource page it points to. */
+export interface Citation {
+  n: number
+  resource_id: string
+  page: number
+}
+
+/** Mirrors `notebook_items`: a chat turn or a piece of generated teaching. */
+export interface NotebookItem {
+  id: string
+  user_id: string
+  notebook_id: string
+  kind: NotebookItemKind
+  title: string | null
+  /** Markdown; AI text marks sources as [n]. */
+  body: string
+  citations: Citation[]
+  data: unknown
+  model: string | null
+  pinned: boolean
+  created_at: string
+}
+
+export type NewNotebookItem = Pick<NotebookItem, 'notebook_id' | 'kind' | 'body'> & Partial<Pick<NotebookItem, 'title' | 'citations' | 'data' | 'model' | 'pinned'>>
+
+export type TeachMode = 'chat' | 'explain' | 'study_guide'
+
+/** One page of the user's own material sent to the AI, numbered [n]. */
+export interface TeachSource {
+  n: number
+  title: string
+  page: number
+  text: string
+}
+
+export interface TeachRequest {
+  mode: TeachMode
+  notebook: string
+  /** The question (chat) or the topic to teach (explain, study guide). */
+  prompt: string
+  /** Earlier chat turns, oldest first. */
+  history?: { role: 'user' | 'ai'; text: string }[]
+  sources: TeachSource[]
+}
+
+export interface TeachResult {
+  model: string
+  title: string
+  /** Markdown with [n] markers that point to `sources`. */
+  body: string
+  /** Source numbers the text really cites. */
+  cited: number[]
+  /** What the sources did not cover (empty when everything was covered). */
+  not_covered: string
+}
+
+/** Pages start..end of one resource. */
+export interface PageRange {
+  resource_id: string
+  start: number
+  end: number
+}
+
+/** A page found by search. */
+export interface PageHit {
+  resource_id: string
+  page: number
+  text: string
+  rank: number
+}

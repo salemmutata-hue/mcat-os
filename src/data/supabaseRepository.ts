@@ -2,9 +2,9 @@ import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareTasks } from './localRepository'
-import { validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, cleanSections, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import { compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, cleanSections, driveBackfill, MAX_UPLOAD_BYTES, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
+import type { AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit } from './types'
+import { validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Supabase-backed storage. Every table has Row Level Security so a user can
@@ -543,6 +543,104 @@ export class SupabaseRepository implements Repository {
   async extractQuestions(request: Parameters<Repository['extractQuestions']>[0]) {
     return (await this.invokeAi({ action: 'extract_questions', ...request })) as ExtractResult
   }
+  async listNotebooks() {
+    const { data, error } = await this.sb.from('notebooks').select('*').limit(2000)
+    if (error) throw wrap(error, 'load your notebooks')
+    return (data as Notebook[]).sort(compareNotebooks)
+  }
+
+  async createNotebook(notebook: Parameters<Repository['createNotebook']>[0]) {
+    const err = validateNotebook(notebook)
+    if (err) throw new RepositoryError(err)
+    const { data, error } = await this.sb.from('notebooks').insert({ ...notebookDefaults(notebook), user_id: this.userId }).select().single()
+    if (error) throw wrap(error, 'create the notebook')
+    return data as Notebook
+  }
+
+  async updateNotebook(id: string, update: Parameters<Repository['updateNotebook']>[1]) {
+    const err = validateNotebook(update)
+    if (err) throw new RepositoryError(err)
+    const fields = { ...update }
+    if (fields.title !== undefined) fields.title = fields.title.trim()
+    if (fields.description !== undefined) fields.description = fields.description?.trim() || null
+    const { data, error } = await this.sb.from('notebooks').update(fields).eq('id', id).select().single()
+    if (error) throw wrap(error, 'update the notebook')
+    return data as Notebook
+  }
+
+  async deleteNotebook(id: string) {
+    const { error } = await this.sb.from('notebooks').delete().eq('id', id)
+    if (error) throw wrap(error, 'delete the notebook')
+  }
+
+  async listNotebookSources(notebookId?: string) {
+    let q = this.sb.from('notebook_sources').select('*')
+    if (notebookId) q = q.eq('notebook_id', notebookId)
+    const { data, error } = await q.order('created_at').limit(5000)
+    if (error) throw wrap(error, 'load notebook sources')
+    return data as NotebookSource[]
+  }
+
+  async addNotebookSource(source: Parameters<Repository['addNotebookSource']>[0]) {
+    const err = validateNotebookSource(source)
+    if (err) throw new RepositoryError(err)
+    const { data, error } = await this.sb
+      .from('notebook_sources')
+      .upsert({ notebook_id: source.notebook_id, resource_id: source.resource_id, start_page: source.start_page ?? null, end_page: source.end_page ?? null, user_id: this.userId }, { onConflict: 'notebook_id,resource_id' })
+      .select()
+      .single()
+    if (error) throw wrap(error, 'add the source')
+    return data as NotebookSource
+  }
+
+  async removeNotebookSource(id: string) {
+    const { error } = await this.sb.from('notebook_sources').delete().eq('id', id)
+    if (error) throw wrap(error, 'remove the source')
+  }
+
+  async listNotebookItems(notebookId: string) {
+    const { data, error } = await this.sb.from('notebook_items').select('*').eq('notebook_id', notebookId).order('created_at').limit(2000)
+    if (error) throw wrap(error, 'load the notebook')
+    return data as NotebookItem[]
+  }
+
+  async createNotebookItem(item: Parameters<Repository['createNotebookItem']>[0]) {
+    const err = validateNotebookItem(item)
+    if (err) throw new RepositoryError(err)
+    const { data, error } = await this.sb
+      .from('notebook_items')
+      .insert({ notebook_id: item.notebook_id, kind: item.kind, body: item.body, title: item.title ?? null, citations: item.citations ?? [], data: item.data ?? null, model: item.model ?? null, pinned: item.pinned ?? false, user_id: this.userId })
+      .select()
+      .single()
+    if (error) throw wrap(error, 'save to the notebook')
+    return data as NotebookItem
+  }
+
+  async updateNotebookItem(id: string, update: Parameters<Repository['updateNotebookItem']>[1]) {
+    const { data, error } = await this.sb.from('notebook_items').update(update).eq('id', id).select().single()
+    if (error) throw wrap(error, 'update the notebook entry')
+    return data as NotebookItem
+  }
+
+  async deleteNotebookItem(id: string) {
+    const { error } = await this.sb.from('notebook_items').delete().eq('id', id)
+    if (error) throw wrap(error, 'delete the notebook entry')
+  }
+
+  async searchPages(ranges: Parameters<Repository['searchPages']>[0], query: string, limit = 24) {
+    if (ranges.length === 0 || !query.trim()) return []
+    const { data, error } = await this.sb.rpc('search_pages', { p_ranges: ranges.map((r) => ({ r: r.resource_id, s: r.start, e: r.end })), p_query: query, p_limit: limit })
+    if (error) {
+      if (error.code === 'PGRST202') throw new RepositoryError('Notebook search is not set up yet: run the newest migration (notebooks) in the Supabase SQL editor.', { cause: error })
+      throw wrap(error, 'search your sources')
+    }
+    return data as PageHit[]
+  }
+
+  async teach(request: Parameters<Repository['teach']>[0]) {
+    return (await this.invokeAi({ action: 'teach', ...request })) as TeachResult
+  }
+
   async exportAll() {
     const { data: practiceQuestions, error: pqError } = await this.sb.from('practice_questions').select('*').order('created_at')
     if (pqError) throw wrap(pqError, 'export practice questions')
@@ -566,13 +664,25 @@ export class SupabaseRepository implements Repository {
       this.listResources(),
       this.listPracticeSets(),
     ])
-    return { profile, tasks, sessions, topics, notes, attempts, mistakes, resources, practice_sets: practiceSets, practice_questions: practiceQuestions as PracticeQuestion[], bank_questions: bankQuestions }
+    // Before migration 001100 the notebook tables do not exist yet: export without them.
+    const notebookRows = async (table: string) => {
+      const { data, error } = await this.sb.from(table).select('*').order('created_at').limit(100000)
+      if (error && /PGRST205|42P01/.test(`${error.code}`)) return []
+      if (error) throw wrap(error, `export ${table.replace('_', ' ')}`)
+      return data
+    }
+    const [notebooks, notebookSources, notebookItems] = await Promise.all([notebookRows('notebooks'), notebookRows('notebook_sources'), notebookRows('notebook_items')])
+    return {
+      profile, tasks, sessions, topics, notes, attempts, mistakes, resources,
+      practice_sets: practiceSets, practice_questions: practiceQuestions as PracticeQuestion[], bank_questions: bankQuestions,
+      notebooks: notebooks as Notebook[], notebook_sources: notebookSources as NotebookSource[], notebook_items: notebookItems as NotebookItem[],
+    }
   }
 }
 
 function wrap(error: PostgrestError, action: string) {
   const hint =
-    error.code === '42P01'
+    error.code === '42P01' || error.code === 'PGRST205'
       ? ' The database tables are missing: run the migrations in supabase/migrations (see INTEGRATIONS.md).'
       : error.code === '42501'
         ? ' The database is missing access grants: run the newest file in supabase/migrations (see INTEGRATIONS.md).'

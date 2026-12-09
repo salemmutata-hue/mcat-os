@@ -1,6 +1,6 @@
 import { MCAT_SCORE_MAX, MCAT_SCORE_MIN, RESOURCE_KINDS, SUBJECTS } from './catalog'
 import { ALL_CATEGORY_CODES } from './curriculum'
-import type { NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
+import type { NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
 
 /** Validation shared by the UI and both storage backends. Returns an error message or null. */
 
@@ -110,5 +110,40 @@ export function validateResource(r: Partial<NewResource>): string | null {
   if (r.subject && !SUBJECTS.some((s) => s.id === r.subject)) return 'Unknown subject.'
   if (r.checksum && !/^(md5|sha256):[0-9a-f]{32,64}$/.test(r.checksum)) return 'Invalid file fingerprint.'
   if (r.size_bytes != null && (!Number.isFinite(r.size_bytes) || r.size_bytes < 0)) return 'Invalid file size.'
+  return null
+}
+
+const NOTEBOOK_SUBJECTS = new Set(['biochem', 'biology', 'gen_chem', 'orgo', 'physics', 'psych_soc', 'cars', 'other'])
+
+export function validateNotebook(n: Partial<NewNotebook>): string | null {
+  if (n.title !== undefined && !n.title.trim()) return 'Give the notebook a name.'
+  if (n.title && n.title.length > 200) return 'Name is too long (200 characters max).'
+  if (n.description && n.description.length > 2000) return 'Description is too long (2,000 characters max).'
+  if (n.subject != null && !NOTEBOOK_SUBJECTS.has(n.subject)) return 'Unknown subject.'
+  if (n.category_codes) {
+    if (n.category_codes.length > 40) return 'Too many AAMC categories.'
+    const known = new Set(ALL_CATEGORY_CODES)
+    if (n.category_codes.some((c) => !known.has(c))) return 'Unknown AAMC category.'
+  }
+  return null
+}
+
+export function validateNotebookSource(s: NewNotebookSource): string | null {
+  const { start_page: a, end_page: b } = s
+  if ((a == null) !== (b == null)) return 'Give both a first and a last page, or neither.'
+  if (a != null && b != null) {
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 1 || b > 20000) return 'Pages must be whole numbers from 1 to 20,000.'
+    if (b < a) return 'The last page must come after the first page.'
+  }
+  return null
+}
+
+const ITEM_KINDS = new Set(['question', 'answer', 'explain', 'study_guide', 'mind_map', 'audio_script'])
+
+export function validateNotebookItem(i: NewNotebookItem): string | null {
+  if (!ITEM_KINDS.has(i.kind)) return 'Unknown kind of notebook entry.'
+  if (!i.body.trim()) return 'The entry is empty.'
+  if (i.body.length > 100000) return 'The entry is too long (100,000 characters max).'
+  if (i.title && i.title.length > 300) return 'Title is too long.'
   return null
 }

@@ -371,6 +371,88 @@ do $$ declare a_res uuid; a_bank uuid; b_set uuid; n int; begin
   delete from public.practice_sets where id = b_set;
 end $$;
 
+-- ---- Notebooks ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+insert into public.notebooks (title, subject, category_codes) values ('Biochemistry', 'biochem', '{1A,1D,5D}');
+insert into public.notebooks (title, subject, category_codes, parent_id)
+  select 'Enzymes', 'biochem', '{1A}', id from public.notebooks where title = 'Biochemistry';
+insert into public.notebook_sources (notebook_id, resource_id, start_page, end_page)
+  select n.id, r.id, 1, 12 from public.notebooks n, public.resources r where n.title = 'Enzymes' and r.title = 'Kaplan Bio';
+insert into public.notebook_items (notebook_id, kind, body, citations)
+  select id, 'answer', 'Enzymes lower activation energy [1].', '[{"n":1,"page":1}]' from public.notebooks where title = 'Enzymes';
+insert into public.resource_pages (resource_id, page, text) select id, 2, 'Competitive inhibitors raise the apparent Km; Vmax is unchanged.' from public.resources where title = 'Kaplan Bio';
+do $$ declare rng jsonb; begin
+  select jsonb_build_array(jsonb_build_object('r', id, 's', 1, 'e', 12)) into rng from public.resources where title = 'Kaplan Bio';
+  assert (select page from public.search_pages(rng, 'What does a competitive inhibitor do to Km?', 5) limit 1) = 2, 'search finds the matching page first';
+  assert (select count(*) from public.search_pages(rng, 'photosynthesis', 5)) = 0, 'search ignores pages without the words';
+  assert (select count(*) from public.search_pages(rng, '', 5)) = 0, 'empty search finds nothing';
+  select jsonb_build_array(jsonb_build_object('r', id, 's', 3, 'e', 12)) into rng from public.resources where title = 'Kaplan Bio';
+  assert (select count(*) from public.search_pages(rng, 'inhibitors', 5)) = 0, 'search stays inside the page range';
+end $$;
+do $$ begin
+  assert (select count(*) from public.notebooks) = 2, 'A sees own notebooks';
+  assert (select count(*) from public.notebook_items) = 1, 'A sees own notebook items';
+  begin
+    insert into public.notebooks (title, subject) values ('x', 'astrology');
+    raise exception 'expected subject check';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.notebook_sources (notebook_id, resource_id, start_page, end_page)
+      select n.id, r.id, 9, 3 from public.notebooks n, public.resources r where n.title = 'Biochemistry' and r.title = 'Kaplan Bio';
+    raise exception 'expected page range check';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.notebook_items (notebook_id, kind, body) select id, 'poem', 'x' from public.notebooks limit 1;
+    raise exception 'expected kind check';
+  exception when check_violation then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare a_nb uuid; a_res uuid; b_nb uuid; n int; begin
+  assert (select count(*) from public.notebooks) = 0, 'B cannot read A''s notebooks';
+  assert (select count(*) from public.notebook_sources) = 0, 'B cannot read A''s notebook sources';
+  assert (select count(*) from public.notebook_items) = 0, 'B cannot read A''s notebook items';
+  reset role;
+  select id into a_res from public.resources where title = 'Kaplan Bio';
+  set role authenticated;
+  assert (select count(*) from public.search_pages(jsonb_build_array(jsonb_build_object('r', a_res, 's', 1, 'e', 12)), 'inhibitors Km', 5)) = 0, 'B cannot search A''s pages';
+  delete from public.notebook_items;
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot delete A''s notebook items';
+  reset role;
+  select id into a_nb from public.notebooks where title = 'Biochemistry';
+  select id into a_res from public.resources where title = 'Kaplan Bio';
+  set role authenticated;
+  begin
+    insert into public.notebook_items (notebook_id, kind, body) values (a_nb, 'question', 'sneaky');
+    raise exception 'expected ownership error';
+  exception when raise_exception then
+    if sqlerrm not like '%does not belong%' then raise; end if;
+  end;
+  begin
+    insert into public.notebooks (title, parent_id) values ('child', a_nb);
+    raise exception 'expected ownership error';
+  exception when raise_exception then
+    if sqlerrm not like '%does not belong%' then raise; end if;
+  end;
+  insert into public.notebooks (title) values ('B notebook') returning id into b_nb;
+  begin
+    insert into public.notebook_sources (notebook_id, resource_id) values (b_nb, a_res);
+    raise exception 'expected ownership error';
+  exception when raise_exception then
+    if sqlerrm not like '%does not belong%' then raise; end if;
+  end;
+  delete from public.notebooks where id = b_nb;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ begin
+  delete from public.notebooks where title = 'Biochemistry';
+  assert (select parent_id from public.notebooks where title = 'Enzymes') is null, 'deleting a subject keeps its subtopic notebooks';
+  assert (select count(*) from public.notebook_items) = 1, 'subtopic items are kept';
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -379,6 +461,11 @@ do $$ begin
   begin
     perform count(*) from public.study_tasks;
     raise exception 'expected permission denied for anon';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform count(*) from public.search_pages('[]'::jsonb, 'x', 1);
+    raise exception 'expected permission denied for anon on search_pages';
   exception when insufficient_privilege then null;
   end;
 end $$;
@@ -399,6 +486,8 @@ do $$ begin
   assert (select count(*) from public.practice_sets) = 0, 'practice sets cascade on user delete';
   assert (select count(*) from public.practice_questions) = 0, 'practice questions cascade on user delete';
   assert (select count(*) from public.bank_questions) = 0, 'bank questions cascade on user delete';
+  assert (select count(*) from public.notebooks) = 0, 'notebooks cascade on user delete';
+  assert (select count(*) from public.notebook_items) = 0, 'notebook items cascade on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

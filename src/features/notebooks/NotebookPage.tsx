@@ -1,0 +1,570 @@
+import { ArrowLeft, AudioLines, BookOpen, ExternalLink, FileText, GraduationCap, Lightbulb, ListTree, MessageSquare, Network, PenTool, Pin, Plus, Send, Trash2, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, Select, Spinner, Textarea } from '@/components/ui'
+import { categoryTitle } from '@/data/curriculum'
+import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
+import type { Citation, Notebook, NotebookItem, Resource, TeachMode } from '@/data/types'
+import { CategoryPicker } from '@/features/topics/CategoryPicker'
+import { cn } from '@/lib/cn'
+import { Markdown } from './Markdown'
+import { askNotebook, groupByResource, hasText, MODE_LABELS, notebookRanges, type SourceRange } from './sources'
+import { outlineSubtopics, subjectTitle } from './subjects'
+
+type Tab = 'sources' | 'chat' | 'studio'
+
+/** One notebook: its sources, a chat with the AI tutor, and generated teaching (NotebookLM-style). */
+export function NotebookPage({ sleep }: { sleep?: (ms: number) => Promise<void> }) {
+  const { notebookId = '' } = useParams()
+  const { repo, invalidate } = useData()
+  const navigate = useNavigate()
+  const q = useRepoQuery(`notebook:${notebookId}`, async (r) => {
+    const [notebooks, sources, sections, resources, items] = await Promise.all([
+      r.listNotebooks(),
+      r.listNotebookSources(notebookId),
+      r.listSections(),
+      r.listResources(),
+      r.listNotebookItems(notebookId),
+    ])
+    return { notebooks, sources, sections, resources, items }
+  })
+  const [tab, setTab] = useState<Tab>('chat')
+  const [step, setStep] = useState<string | null>(null)
+  const [pendingQuestion, setPendingQuestion] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [reading, setReading] = useState<NotebookItem | null>(null)
+  const [cite, setCite] = useState<Citation | null>(null)
+
+  const notebook = q.data?.notebooks.find((n) => n.id === notebookId)
+  if (q.loading && !q.data) return <div className="flex justify-center py-12"><Spinner /></div>
+  if (q.error && !q.data) return <Alert tone="error" title="Couldn't load this notebook">{q.error.message}</Alert>
+  if (!q.data || !notebook) {
+    return (
+      <EmptyState icon={<BookOpen className="size-6" />} title="Notebook not found" action={<Link to="/notebooks" className="text-primary hover:underline">All notebooks</Link>}>
+        It may have been deleted.
+      </EmptyState>
+    )
+  }
+
+  const { notebooks, items, resources } = q.data
+  const ranges = notebookRanges(notebook, q.data.sources, q.data.sections, resources)
+  const parent = notebooks.find((n) => n.id === notebook.parent_id) ?? null
+  const children = notebooks.filter((n) => n.parent_id === notebook.id)
+  const busy = step !== null
+
+  async function ask(mode: TeachMode, prompt: string) {
+    setError(null)
+    setStep('Starting…')
+    if (mode === 'chat') setPendingQuestion(prompt)
+    try {
+      const saved = await askNotebook(repo, { notebook: notebook!, mode, prompt, ranges, items }, setStep, sleep)
+      invalidate()
+      if (mode !== 'chat') setReading(saved[saved.length - 1])
+      return true
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+      return false
+    } finally {
+      setStep(null)
+      setPendingQuestion(null)
+    }
+  }
+
+  const tabs: { id: Tab; label: string; icon: typeof BookOpen }[] = [
+    { id: 'sources', label: 'Sources', icon: BookOpen },
+    { id: 'chat', label: 'Chat', icon: MessageSquare },
+    { id: 'studio', label: 'Studio', icon: Lightbulb },
+  ]
+
+  return (
+    <>
+      <div className="mb-4">
+        <Link to={parent ? `/notebooks/${parent.id}` : '/notebooks'} className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
+          <ArrowLeft className="size-4" aria-hidden /> {parent ? parent.title : 'All notebooks'}
+        </Link>
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <h1 className="font-serif text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{notebook.title}</h1>
+          {notebook.subject && subjectTitle(notebook.subject) !== notebook.title && <Badge>{subjectTitle(notebook.subject)}</Badge>}
+        </div>
+      </div>
+
+      {repo.kind !== 'supabase' && (
+        <Alert tone="warning" className="mb-4">The AI tutor only works when you are signed in (not in local mode). You can still organise notebooks and sources here.</Alert>
+      )}
+
+      <div className="mb-4 flex gap-1 rounded-lg border border-line bg-surface p-1 lg:hidden" role="tablist">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={cn('flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-sm', tab === t.id ? 'bg-primary-soft font-medium text-primary' : 'text-muted')}
+          >
+            <t.icon className="size-4" aria-hidden /> {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,19rem)]">
+        <div className={cn('space-y-4', tab !== 'sources' && 'hidden lg:block')}>
+          <SourcesPanel notebook={notebook} ranges={ranges} resources={resources} />
+          <SubtopicsPanel notebook={notebook} subtopics={children} />
+        </div>
+
+        <div className={cn(tab !== 'chat' && 'hidden lg:block')}>
+          <ChatPanel
+            notebook={notebook}
+            items={items}
+            readable={ranges.some((r) => hasText(r.resource))}
+            busy={busy}
+            step={step}
+            pendingQuestion={pendingQuestion}
+            error={error}
+            onAsk={(text) => ask('chat', text)}
+            onCite={setCite}
+          />
+        </div>
+
+        <div className={cn('space-y-4', tab !== 'studio' && 'hidden lg:block')}>
+          <StudioPanel notebook={notebook} items={items} busy={busy} step={step} onMake={ask} onOpen={setReading} />
+          <NotebookSettings notebook={notebook} onDeleted={() => navigate(parent ? `/notebooks/${parent.id}` : '/notebooks')} />
+        </div>
+      </div>
+
+      {reading && <ReaderOverlay item={reading} onClose={() => setReading(null)} onCite={setCite} />}
+      {cite && <CitationOverlay citation={cite} resources={resources} onClose={() => setCite(null)} />}
+    </>
+  )
+}
+
+function SourcesPanel({ notebook, ranges, resources }: { notebook: Notebook; ranges: SourceRange[]; resources: Resource[] }) {
+  const groups = groupByResource(ranges)
+  const [adding, setAdding] = useState(false)
+  const [resourceId, setResourceId] = useState('')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [editCodes, setEditCodes] = useState(false)
+  const [codes, setCodes] = useState(notebook.category_codes)
+  const add = useMutation((r, s: Parameters<typeof r.addNotebookSource>[0]) => r.addNotebookSource(s))
+  const remove = useMutation((r, id: string) => r.removeNotebookSource(id))
+  const saveCodes = useMutation((r, c: string[]) => r.updateNotebook(notebook.id, { category_codes: c }))
+  const files = [...resources].sort((a, b) => Number(hasText(b)) - Number(hasText(a)) || a.title.localeCompare(b.title))
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    const start = from ? Number(from) : null
+    const end = to ? Number(to) : start
+    const ok = await add.run({ notebook_id: notebook.id, resource_id: resourceId, start_page: start, end_page: end })
+    if (ok) {
+      setAdding(false)
+      setResourceId('')
+      setFrom('')
+      setTo('')
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader title="Sources" icon={<BookOpen className="size-4" />} description="The tutor only uses these pages." action={<Button size="sm" variant="ghost" onClick={() => setAdding((v) => !v)} aria-label="Add a source"><Plus className="size-4" aria-hidden /></Button>} />
+      <CardBody className="space-y-3">
+        {(add.error || remove.error || saveCodes.error) && <Alert tone="error">{add.error ?? remove.error ?? saveCodes.error}</Alert>}
+        {adding && (
+          <form onSubmit={submit} className="space-y-2 rounded-lg border border-line bg-surface-2 p-2">
+            <Field label="File from your Library">
+              {(id) => (
+                <Select id={id} value={resourceId} onChange={(e) => setResourceId(e.target.value)} required>
+                  <option value="">Choose…</option>
+                  {files.map((r) => (
+                    <option key={r.id} value={r.id}>{hasText(r) ? '' : '(not read) '}{r.title}</option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="From page">{(id) => <Input id={id} type="number" min={1} value={from} onChange={(e) => setFrom(e.target.value)} placeholder="All" />}</Field>
+              <Field label="To page">{(id) => <Input id={id} type="number" min={1} value={to} onChange={(e) => setTo(e.target.value)} placeholder="All" />}</Field>
+            </div>
+            <Button type="submit" size="sm" loading={add.pending}>Add source</Button>
+          </form>
+        )}
+
+        <div>
+          <p className="text-xs font-medium text-muted">AAMC categories</p>
+          {editCodes ? (
+            <div className="mt-1 space-y-2">
+              <CategoryPicker value={codes} onChange={setCodes} />
+              <div className="flex gap-2">
+                <Button size="sm" loading={saveCodes.pending} onClick={async () => (await saveCodes.run(codes)) && setEditCodes(false)}>Save</Button>
+                <Button size="sm" variant="ghost" onClick={() => { setCodes(notebook.category_codes); setEditCodes(false) }}>Cancel</Button>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-1 flex flex-wrap items-center gap-1">
+              {notebook.category_codes.map((c) => (
+                <span key={c} title={categoryTitle(c)}><Badge tone="primary">{c}</Badge></span>
+              ))}
+              <button className="text-xs text-primary hover:underline" onClick={() => setEditCodes(true)}>{notebook.category_codes.length ? 'Edit' : 'Choose categories'}</button>
+            </div>
+          )}
+          <p className="mt-1 text-xs text-muted">Chapters of your read books tagged with these are added automatically.</p>
+        </div>
+
+        {groups.length === 0 ? (
+          <p className="text-sm text-muted">No sources yet. Add a book, or choose categories that your read books are tagged with (Library → Read &amp; tag).</p>
+        ) : (
+          <ul className="space-y-2">
+            {groups.map((g) => (
+              <li key={g.resource.id} className="rounded-lg border border-line p-2">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="min-w-0 text-sm font-medium text-ink [overflow-wrap:anywhere]">{g.resource.title}</p>
+                  {g.ranges[0].origin === 'added' && g.ranges[0].sourceId && (
+                    <button onClick={() => remove.run(g.ranges[0].sourceId!)} className="shrink-0 text-muted hover:text-danger" aria-label={`Remove ${g.resource.title}`}>
+                      <X className="size-4" aria-hidden />
+                    </button>
+                  )}
+                </div>
+                <p className="mt-0.5 text-xs text-muted">
+                  {g.ranges[0].origin === 'added'
+                    ? g.ranges[0].heading ?? 'All pages'
+                    : `${g.ranges.length} tagged chapter${g.ranges.length === 1 ? '' : 's'}: ${g.ranges.slice(0, 3).map((r) => `p. ${r.start}–${r.end}`).join(', ')}${g.ranges.length > 3 ? '…' : ''}`}
+                </p>
+                {!hasText(g.resource) && (
+                  <p className="mt-1 text-xs text-accent">
+                    Not read yet. <Link to="/library" className="underline">Read it in the Library</Link> so the tutor can use it.
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
+function SubtopicsPanel({ notebook, subtopics: children }: { notebook: Notebook; subtopics: Notebook[] }) {
+  const navigate = useNavigate()
+  const [title, setTitle] = useState('')
+  const create = useMutation((r, n: Parameters<typeof r.createNotebook>[0]) => r.createNotebook(n))
+  const outline = useMutation(async (r) => {
+    for (const n of outlineSubtopics(notebook, children)) await r.createNotebook(n)
+  })
+  const fromOutline = outlineSubtopics(notebook, children)
+  if (notebook.parent_id && children.length === 0) return null
+
+  return (
+    <Card>
+      <CardHeader title="Subtopics" icon={<ListTree className="size-4" />} />
+      <CardBody className="space-y-3">
+        {(create.error || outline.error) && <Alert tone="error">{create.error ?? outline.error}</Alert>}
+        {children.length > 0 && (
+          <ul className="space-y-0.5 text-sm">
+            {children.map((c) => (
+              <li key={c.id}>
+                <Link to={`/notebooks/${c.id}`} className="line-clamp-2 rounded px-1.5 py-1 text-ink hover:bg-surface-2" title={c.title}>{c.title}</Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {fromOutline.length > 0 && (
+          <Button size="sm" variant="secondary" loading={outline.pending} onClick={() => outline.run()}>
+            Add {fromOutline.length} from the AAMC outline
+          </Button>
+        )}
+        <form
+          className="flex gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            const made = await create.run({ title, parent_id: notebook.id, subject: notebook.subject })
+            if (made) {
+              setTitle('')
+              navigate(`/notebooks/${made.id}`)
+            }
+          }}
+        >
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New subtopic" aria-label="New subtopic name" maxLength={200} required className="h-8" />
+          <Button type="submit" size="sm" loading={create.pending}>Add</Button>
+        </form>
+      </CardBody>
+    </Card>
+  )
+}
+
+function ChatPanel(props: {
+  notebook: Notebook
+  items: NotebookItem[]
+  readable: boolean
+  busy: boolean
+  step: string | null
+  pendingQuestion: string | null
+  error: string | null
+  onAsk: (text: string) => Promise<boolean>
+  onCite: (c: Citation) => void
+}) {
+  const [text, setText] = useState('')
+  const end = useRef<HTMLDivElement>(null)
+  const chat = props.items.filter((i) => i.kind === 'question' || i.kind === 'answer')
+  const pin = useMutation((r, i: NotebookItem) => r.updateNotebookItem(i.id, { pinned: !i.pinned }))
+  const remove = useMutation((r, id: string) => r.deleteNotebookItem(id))
+
+  useEffect(() => {
+    end.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [chat.length, props.pendingQuestion])
+
+  async function send(e?: React.FormEvent) {
+    e?.preventDefault()
+    const question = text.trim()
+    if (!question || props.busy) return
+    setText('')
+    const ok = await props.onAsk(question)
+    if (!ok) setText(question)
+  }
+
+  return (
+    <Card className="flex min-h-[28rem] flex-col">
+      <CardHeader title="Ask your sources" icon={<MessageSquare className="size-4" />} description="Answers use only this notebook's pages. Tap a number to see the page." />
+      <div className="flex-1 space-y-4 overflow-y-auto px-5 pb-4">
+        {chat.length === 0 && !props.pendingQuestion && (
+          <EmptyState compact icon={<GraduationCap className="size-5" />} title={`Ask anything about ${props.notebook.title}`}>
+            {props.readable ? 'For example: "Explain competitive vs noncompetitive inhibition" or "Quiz me on the Krebs cycle".' : 'Add a read source first (left panel), then ask.'}
+          </EmptyState>
+        )}
+        {chat.map((i) =>
+          i.kind === 'question' ? (
+            <div key={i.id} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-primary-soft px-3 py-2 text-sm text-ink">{i.body}</div>
+          ) : (
+            <div key={i.id} className="space-y-2">
+              <Markdown text={i.body} citations={i.citations} onCite={props.onCite} />
+              <NotCovered item={i} />
+              <div className="flex items-center gap-2 text-xs text-muted">
+                <span>{i.citations.length ? `${i.citations.length} page${i.citations.length === 1 ? '' : 's'} cited` : 'No pages cited'}</span>
+                <button onClick={() => pin.run(i)} className={cn('inline-flex items-center gap-1 hover:text-ink', i.pinned && 'text-primary')} aria-pressed={i.pinned}>
+                  <Pin className="size-3.5" aria-hidden /> {i.pinned ? 'Saved' : 'Save to notes'}
+                </button>
+                <button onClick={() => remove.run(i.id)} className="inline-flex items-center gap-1 hover:text-danger" aria-label="Delete answer">
+                  <Trash2 className="size-3.5" aria-hidden />
+                </button>
+              </div>
+            </div>
+          ),
+        )}
+        {props.pendingQuestion && (
+          <>
+            <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-primary-soft px-3 py-2 text-sm text-ink">{props.pendingQuestion}</div>
+            <p className="flex items-center gap-2 text-sm text-muted"><Spinner /> {props.step}</p>
+          </>
+        )}
+        <div ref={end} />
+      </div>
+      <div className="border-t border-line p-3">
+        {props.error && <Alert tone="error" className="mb-2">{props.error}</Alert>}
+        <form onSubmit={send} className="flex items-end gap-2">
+          <Textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault()
+                void send()
+              }
+            }}
+            placeholder="Ask a question…"
+            aria-label="Your question"
+            maxLength={2000}
+            className="flex-1 resize-y"
+            style={{ minHeight: '2.5rem', height: '2.5rem' }}
+            rows={1}
+          />
+          <Button type="submit" disabled={!text.trim() || props.busy} aria-label="Send">
+            <Send className="size-4" aria-hidden />
+          </Button>
+        </form>
+      </div>
+    </Card>
+  )
+}
+
+function NotCovered({ item }: { item: NotebookItem }) {
+  const note = (item.data as { not_covered?: string | null } | null)?.not_covered
+  if (!note) return null
+  return <p className="rounded-md bg-accent-soft px-2 py-1 text-xs text-ink">Not in your sources: {note}</p>
+}
+
+const STUDIO: { mode: Exclude<TeachMode, 'chat'>; label: string; hint: string; icon: typeof FileText }[] = [
+  { mode: 'explain', label: 'Teach me', hint: 'A step-by-step lesson with an example and self-check questions.', icon: GraduationCap },
+  { mode: 'study_guide', label: 'Study guide', hint: 'Key ideas, terms, how they connect, and a self-test.', icon: FileText },
+]
+
+const COMING: { label: string; hint: string; icon: typeof FileText }[] = [
+  { label: 'Mind map', hint: 'A map of how the ideas connect, built from your sources.', icon: Network },
+  { label: 'Audio overview', hint: 'A spoken lesson you can listen to.', icon: AudioLines },
+  { label: 'Handwritten notes', hint: 'Typing, pictures and Apple Pencil on an endless or paged canvas.', icon: PenTool },
+]
+
+function StudioPanel({ notebook, items, busy, step, onMake, onOpen }: { notebook: Notebook; items: NotebookItem[]; busy: boolean; step: string | null; onMake: (mode: TeachMode, prompt: string) => Promise<boolean>; onOpen: (i: NotebookItem) => void }) {
+  const [topic, setTopic] = useState(notebook.title.replace(/^\d+[A-Z]\s+/, ''))
+  const [making, setMaking] = useState<TeachMode | null>(null)
+  const saved = items.filter((i) => i.kind === 'explain' || i.kind === 'study_guide' || (i.kind === 'answer' && i.pinned)).reverse()
+  const remove = useMutation((r, id: string) => r.deleteNotebookItem(id))
+
+  return (
+    <Card>
+      <CardHeader title="Studio" icon={<Lightbulb className="size-4" />} description="Lessons made only from your sources, with page numbers." />
+      <CardBody className="space-y-3">
+        <Field label="Topic">{(id) => <Input id={id} value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={300} />}</Field>
+        <div className="grid grid-cols-2 gap-2">
+          {STUDIO.map((s) => (
+            <button
+              key={s.mode}
+              disabled={busy || !topic.trim()}
+              onClick={async () => {
+                setMaking(s.mode)
+                await onMake(s.mode, topic)
+                setMaking(null)
+              }}
+              className="flex flex-col items-start gap-1 rounded-lg border border-line bg-surface-2 p-2 text-left hover:border-primary disabled:opacity-50"
+            >
+              <s.icon className="size-4 text-primary" aria-hidden />
+              <span className="text-sm font-medium text-ink">{s.label}</span>
+              <span className="text-xs text-muted">{s.hint}</span>
+            </button>
+          ))}
+        </div>
+        {making && <p className="flex items-center gap-2 text-sm text-muted"><Spinner /> {step}</p>}
+        <div className="space-y-1">
+          {COMING.map((c) => (
+            <div key={c.label} className="flex items-start gap-2 rounded-lg border border-dashed border-line p-2 opacity-80">
+              <c.icon className="mt-0.5 size-4 text-muted" aria-hidden />
+              <div>
+                <p className="text-sm text-ink">{c.label} <Badge>Coming next</Badge></p>
+                <p className="text-xs text-muted">{c.hint}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div>
+          <p className="mb-1 text-xs font-medium text-muted">Saved in this notebook</p>
+          {saved.length === 0 ? (
+            <p className="text-sm text-muted">Nothing yet.</p>
+          ) : (
+            <ul className="space-y-1">
+              {saved.map((i) => (
+                <li key={i.id} className="flex items-center gap-2">
+                  <button onClick={() => onOpen(i)} className="min-w-0 flex-1 rounded px-1.5 py-1 text-left hover:bg-surface-2">
+                    <span className="block truncate text-sm text-ink">{i.title ?? i.body.slice(0, 80)}</span>
+                    <span className="text-xs text-muted">{i.kind === 'answer' ? 'Saved answer' : MODE_LABELS[i.kind as TeachMode]} · {new Date(i.created_at).toLocaleDateString()}</span>
+                  </button>
+                  {i.kind !== 'answer' && (
+                    <button onClick={() => remove.run(i.id)} className="text-muted hover:text-danger" aria-label={`Delete ${i.title ?? 'entry'}`}>
+                      <Trash2 className="size-3.5" aria-hidden />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </CardBody>
+    </Card>
+  )
+}
+
+function NotebookSettings({ notebook, onDeleted }: { notebook: Notebook; onDeleted: () => void }) {
+  const [title, setTitle] = useState(notebook.title)
+  const [confirm, setConfirm] = useState(false)
+  const rename = useMutation((r, t: string) => r.updateNotebook(notebook.id, { title: t }))
+  const remove = useMutation((r) => r.deleteNotebook(notebook.id))
+  return (
+    <details className="rounded-[var(--radius-card)] border border-line bg-surface px-4 py-3 text-sm">
+      <summary className="cursor-pointer font-medium text-ink">Notebook settings</summary>
+      <div className="mt-3 space-y-3">
+        {(rename.error || remove.error) && <Alert tone="error">{rename.error ?? remove.error}</Alert>}
+        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void rename.run(title) }}>
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Notebook name" maxLength={200} required className="h-8" />
+          <Button type="submit" size="sm" variant="secondary" loading={rename.pending}>Rename</Button>
+        </form>
+        {confirm ? (
+          <div className="space-y-2 rounded-lg border border-danger/30 bg-danger-soft p-2">
+            <p className="text-ink">Delete this notebook with its chat and lessons? Your books are not touched, and subtopic notebooks are kept.</p>
+            <div className="flex gap-2">
+              <Button size="sm" variant="danger" loading={remove.pending} onClick={async () => { await remove.run(); onDeleted() }}>Delete</Button>
+              <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button>
+            </div>
+          </div>
+        ) : (
+          <Button size="sm" variant="danger" onClick={() => setConfirm(true)}><Trash2 className="size-4" aria-hidden /> Delete notebook</Button>
+        )}
+      </div>
+    </details>
+  )
+}
+
+function Overlay({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-6" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-t-2xl border border-line bg-surface shadow-xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-3">
+          <h2 className="font-serif text-lg font-semibold text-ink">{title}</h2>
+          <button onClick={onClose} className="text-muted hover:text-ink" aria-label="Close"><X className="size-5" aria-hidden /></button>
+        </div>
+        <div className="overflow-y-auto px-5 py-4">{children}</div>
+      </div>
+    </div>
+  )
+}
+
+function ReaderOverlay({ item, onClose, onCite }: { item: NotebookItem; onClose: () => void; onCite: (c: Citation) => void }) {
+  return (
+    <Overlay title={item.title ?? MODE_LABELS[item.kind as TeachMode] ?? 'Saved answer'} onClose={onClose}>
+      <Markdown text={item.body} citations={item.citations} onCite={onCite} />
+      <div className="mt-3"><NotCovered item={item} /></div>
+      <p className="mt-3 text-xs text-muted">Made from your sources{item.model ? ` by ${item.model}` : ''}. Tap a number to check the page.</p>
+    </Overlay>
+  )
+}
+
+function CitationOverlay({ citation, resources, onClose }: { citation: Citation; resources: Resource[]; onClose: () => void }) {
+  const { repo } = useData()
+  const resource = resources.find((r) => r.id === citation.resource_id)
+  const page = useRepoQuery(`cite:${citation.resource_id}:${citation.page}`, (r) => r.getPageRange(citation.resource_id, citation.page, citation.page))
+  const [openError, setOpenError] = useState<string | null>(null)
+
+  async function open() {
+    if (!resource) return
+    setOpenError(null)
+    try {
+      const url = await repo.openResourceUrl(resource)
+      const pdf = resource.storage_path || /\.pdf($|\?)/i.test(url)
+      window.open(pdf ? `${url}#page=${citation.page}` : url, '_blank', 'noopener')
+    } catch (e) {
+      setOpenError(e instanceof Error ? e.message : String(e))
+    }
+  }
+
+  return (
+    <Overlay title={`${resource?.title ?? 'Source'}, page ${citation.page}`} onClose={onClose}>
+      {openError && <Alert tone="error" className="mb-3">{openError}</Alert>}
+      {page.loading && !page.data ? (
+        <Spinner />
+      ) : page.error ? (
+        <Alert tone="error">{page.error.message}</Alert>
+      ) : page.data?.[0] ? (
+        <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink">{page.data[0].text}</p>
+      ) : (
+        <p className="text-sm text-muted">The saved text of this page is no longer available.</p>
+      )}
+      {resource && (
+        <Button className="mt-4" variant="secondary" onClick={open}>
+          <ExternalLink className="size-4" aria-hidden /> Open the file
+        </Button>
+      )}
+    </Overlay>
+  )
+}

@@ -1,8 +1,8 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
-import { validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
-import type { BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import { compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository } from './repository'
+import type { Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -26,6 +26,9 @@ interface LocalDb {
   practiceSets: PracticeSet[]
   practiceQuestions: PracticeQuestion[]
   bankQuestions: BankQuestion[]
+  notebooks: Notebook[]
+  notebookSources: NotebookSource[]
+  notebookItems: NotebookItem[]
 }
 
 function now() {
@@ -56,6 +59,9 @@ function emptyDb(): LocalDb {
     practiceSets: [],
     practiceQuestions: [],
     bankQuestions: [],
+    notebooks: [],
+    notebookSources: [],
+    notebookItems: [],
   }
 }
 
@@ -529,9 +535,113 @@ export class LocalRepository implements Repository {
   async extractQuestions(_request: Parameters<Repository['extractQuestions']>[0]): Promise<Awaited<ReturnType<Repository['extractQuestions']>>> {
     throw new RepositoryError(NEEDS_SYNC)
   }
+  async listNotebooks() {
+    return [...this.read().notebooks].sort(compareNotebooks)
+  }
+
+  async createNotebook(notebook: Parameters<Repository['createNotebook']>[0]) {
+    const err = validateNotebook(notebook)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    if (notebook.parent_id && !db.notebooks.some((n) => n.id === notebook.parent_id)) throw new RepositoryError('That subject notebook no longer exists.')
+    const t = now()
+    const row: Notebook = { id: newId(), user_id: LOCAL_USER_ID, ...notebookDefaults(notebook), created_at: t, updated_at: t }
+    db.notebooks.push(row)
+    this.write(db)
+    return row
+  }
+
+  async updateNotebook(id: string, update: Parameters<Repository['updateNotebook']>[1]) {
+    const err = validateNotebook(update)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const i = db.notebooks.findIndex((n) => n.id === id)
+    if (i < 0) throw new RepositoryError('Notebook not found.')
+    if (update.parent_id === id) throw new RepositoryError('A notebook cannot sit inside itself.')
+    const fields = { ...update }
+    if (fields.title !== undefined) fields.title = fields.title.trim()
+    if (fields.description !== undefined) fields.description = fields.description?.trim() || null
+    db.notebooks[i] = { ...db.notebooks[i], ...fields, updated_at: now() }
+    this.write(db)
+    return db.notebooks[i]
+  }
+
+  async deleteNotebook(id: string) {
+    const db = this.read()
+    db.notebooks = db.notebooks.filter((n) => n.id !== id).map((n) => (n.parent_id === id ? { ...n, parent_id: null } : n))
+    db.notebookSources = db.notebookSources.filter((s) => s.notebook_id !== id)
+    db.notebookItems = db.notebookItems.filter((x) => x.notebook_id !== id)
+    this.write(db)
+  }
+
+  async listNotebookSources(notebookId?: string) {
+    return this.read().notebookSources.filter((s) => !notebookId || s.notebook_id === notebookId)
+  }
+
+  async addNotebookSource(source: Parameters<Repository['addNotebookSource']>[0]) {
+    const err = validateNotebookSource(source)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    if (!db.notebooks.some((n) => n.id === source.notebook_id)) throw new RepositoryError('Notebook not found.')
+    if (!db.resources.some((r) => r.id === source.resource_id)) throw new RepositoryError('That resource no longer exists.')
+    const range = { start_page: source.start_page ?? null, end_page: source.end_page ?? null }
+    const i = db.notebookSources.findIndex((s) => s.notebook_id === source.notebook_id && s.resource_id === source.resource_id)
+    if (i >= 0) db.notebookSources[i] = { ...db.notebookSources[i], ...range }
+    else db.notebookSources.push({ id: newId(), user_id: LOCAL_USER_ID, notebook_id: source.notebook_id, resource_id: source.resource_id, ...range, created_at: now() })
+    this.write(db)
+    return db.notebookSources[i >= 0 ? i : db.notebookSources.length - 1]
+  }
+
+  async removeNotebookSource(id: string) {
+    const db = this.read()
+    db.notebookSources = db.notebookSources.filter((s) => s.id !== id)
+    this.write(db)
+  }
+
+  async listNotebookItems(notebookId: string) {
+    return this.read().notebookItems.filter((x) => x.notebook_id === notebookId).sort((a, b) => a.created_at.localeCompare(b.created_at))
+  }
+
+  async createNotebookItem(item: Parameters<Repository['createNotebookItem']>[0]) {
+    const err = validateNotebookItem(item)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    if (!db.notebooks.some((n) => n.id === item.notebook_id)) throw new RepositoryError('Notebook not found.')
+    const row: NotebookItem = {
+      id: newId(), user_id: LOCAL_USER_ID, notebook_id: item.notebook_id, kind: item.kind, title: item.title ?? null, body: item.body,
+      citations: item.citations ?? [], data: item.data ?? null, model: item.model ?? null, pinned: item.pinned ?? false, created_at: now(),
+    }
+    db.notebookItems.push(row)
+    this.write(db)
+    return row
+  }
+
+  async updateNotebookItem(id: string, update: Parameters<Repository['updateNotebookItem']>[1]) {
+    const db = this.read()
+    const i = db.notebookItems.findIndex((x) => x.id === id)
+    if (i < 0) throw new RepositoryError('Entry not found.')
+    db.notebookItems[i] = { ...db.notebookItems[i], ...update }
+    this.write(db)
+    return db.notebookItems[i]
+  }
+
+  async deleteNotebookItem(id: string) {
+    const db = this.read()
+    db.notebookItems = db.notebookItems.filter((x) => x.id !== id)
+    this.write(db)
+  }
+
+  async searchPages(_ranges: Parameters<Repository['searchPages']>[0], _query: string, _limit?: number): Promise<Awaited<ReturnType<Repository['searchPages']>>> {
+    return []
+  }
+
+  async teach(_request: Parameters<Repository['teach']>[0]): Promise<Awaited<ReturnType<Repository['teach']>>> {
+    throw new RepositoryError('Teaching from your sources needs the synced version of MCAT OS (signed in with Supabase).')
+  }
+
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems }
   }
 }
 

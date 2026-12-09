@@ -163,6 +163,29 @@ parsed_by (parser, ai), created_at`. Private per user; never shared and never
 used as a source for AI-written questions. `resources` gained `bank_status`
 (none, imported, partial, failed, paired), `bank_count`, `bank_error`.
 
+### `notebooks` (NotebookLM-style study notebooks)
+`id, user_id, parent_id (→ notebooks, set null: deleting a subject keeps its
+subtopics), title (1–200), subject (biochem, biology, gen_chem, orgo, physics,
+psych_soc, cars, other), description (≤2000), category_codes text[] (AAMC
+codes; read chapters tagged with them are sources automatically), sort,
+created_at, updated_at`.
+
+### `notebook_sources`
+`id, user_id, notebook_id (cascade), resource_id (cascade), start_page,
+end_page` (both null = all pages). One row per notebook and resource.
+
+### `notebook_items` (chat turns and generated teaching)
+`id, user_id, notebook_id (cascade), kind (question, answer, explain,
+study_guide, mind_map, audio_script), title (≤300), body (Markdown, 1–100k;
+AI text marks sources as [n]), citations jsonb ([{n, resource_id, page}]),
+data jsonb (e.g. not_covered), model, pinned, created_at`. Ownership of the
+parent notebook and resources enforced by `check_notebook_refs`.
+
+### `search_pages(p_ranges jsonb, p_query text, p_limit int)` (function)
+Full-text search (English stemming, any word matches) over `resource_pages`
+inside the given page ranges, best first, at most 40. `security invoker`, so
+RLS limits it to the caller's own pages; only `authenticated` may run it.
+
 ## Migration history
 | File | Summary |
 | --- | --- |
@@ -175,6 +198,7 @@ used as a source for AI-written questions. `resources` gained `bank_status`
 | `20261208000800_resource_text_and_tags.sql` | resource text status, resource_pages, resource_sections, ai_usage |
 | `20261208000900_practice_sets.sql` | practice_sets, practice_questions |
 | `20261208001000_question_files.sql` | bank_questions; resources bank status; practice_sets.origin; practice_questions.bank_question_id |
+| `20261209001100_notebooks.sql` | notebooks, notebook_sources, notebook_items, search_pages() |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 
 ## Planned tables (not created yet)

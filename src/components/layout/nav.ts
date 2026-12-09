@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  BookMarked,
   BookOpen,
   Brain,
   CalendarDays,
@@ -85,6 +86,13 @@ export const NAV_GROUPS: NavGroup[] = [
         status: 'ready',
         summary: 'The AAMC content outline as subjects, topics and concepts, each with its own workspace.',
         upcoming: ['Four exam sections and ten disciplines', 'Topic workspaces with notes, resources, questions and mistakes', 'Add, edit, merge and reorganize topics'],
+      },
+      {
+        path: '/notebooks',
+        label: 'Notebooks',
+        icon: BookMarked,
+        status: 'ready',
+        summary: 'A notebook per subject and subtopic. An AI tutor teaches only from your own read books and cites the pages.',
       },
       {
         path: '/library',

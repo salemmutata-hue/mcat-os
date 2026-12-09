@@ -8,6 +8,8 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { ModulePlaceholder } from '@/features/modules/ModulePlaceholder'
 import { NotFound } from '@/features/modules/NotFound'
+import { NotebookPage } from '@/features/notebooks/NotebookPage'
+import { NotebooksPage } from '@/features/notebooks/NotebooksPage'
 import { NotesPage } from '@/features/notes/NotesPage'
 import { MistakeNotebookPage } from '@/features/practice/MistakeNotebookPage'
 import { QuestionBankPage } from '@/features/practice/QuestionBankPage'
@@ -27,6 +29,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/settings': <SettingsPage />,
   '/subjects': <TopicsPage />,
   '/notes': <NotesPage />,
+  '/notebooks': <NotebooksPage />,
   '/questions': <QuestionBankPage />,
   '/practice': <PracticeSetsPage />,
   '/mistakes': <MistakeNotebookPage />,
@@ -45,6 +48,7 @@ export function AppRoutes() {
           ))}
           <Route path="subjects/:topicId" element={<TopicWorkspacePage />} />
           <Route path="practice/:setId" element={<PracticeSetPage />} />
+          <Route path="notebooks/:notebookId" element={<NotebookPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Route>

@@ -1,0 +1,209 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { beforeEach, describe, expect, it } from 'vitest'
+import aiFunction from '../../supabase/functions/ai/index.ts?raw'
+import { AuthProvider } from '@/auth/AuthProvider'
+import { DataProvider } from '@/data/DataProvider'
+import { LocalRepository } from '@/data/localRepository'
+import type { Repository } from '@/data/repository'
+import type { Notebook, PageRange, Resource, TeachRequest, TeachResult } from '@/data/types'
+import { validateNotebook, validateNotebookSource } from '@/data/validation'
+import { Markdown } from '@/features/notebooks/Markdown'
+import { NotebookPage } from '@/features/notebooks/NotebookPage'
+import { NotebooksPage } from '@/features/notebooks/NotebooksPage'
+import { askNotebook, cleanCitations, gatherSources, notebookRanges } from '@/features/notebooks/sources'
+import { missingSubjectNotebooks, NOTEBOOK_SUBJECTS, outlineSubtopics } from '@/features/notebooks/subjects'
+import { ThemeProvider } from '@/theme/ThemeProvider'
+
+const PAGES: Record<number, string> = {
+  1: 'Enzymes lower the activation energy of a reaction.',
+  2: 'Competitive inhibitors raise the apparent Km; Vmax is unchanged.',
+  3: 'Noncompetitive inhibitors lower Vmax; Km is unchanged.',
+}
+
+/** Local repository with the server-only search and AI faked. */
+class FakeRepo extends LocalRepository {
+  teachRequests: TeachRequest[] = []
+  searches: { ranges: PageRange[]; query: string }[] = []
+  constructor() {
+    super()
+    ;(this as { kind: string }).kind = 'supabase'
+  }
+  override async getPageRange(_id: string, start: number, end: number) {
+    return Array.from({ length: end - start + 1 }, (_, i) => start + i).filter((p) => PAGES[p]).map((page) => ({ page, text: PAGES[page] }))
+  }
+  override async searchPages(ranges: PageRange[], query: string) {
+    this.searches.push({ ranges, query })
+    const words = query.toLowerCase().match(/\w+/g) ?? []
+    return ranges.flatMap((r) =>
+      Object.entries(PAGES)
+        .map(([p, text]) => ({ resource_id: r.resource_id, page: Number(p), text, rank: words.filter((w) => w.length > 3 && text.toLowerCase().includes(w)).length }))
+        .filter((h) => h.page >= r.start && h.page <= r.end && h.rank > 0),
+    ).sort((a, b) => b.rank - a.rank)
+  }
+  override async teach(request: TeachRequest): Promise<TeachResult> {
+    this.teachRequests.push(request)
+    const n = request.sources.find((s) => s.text.includes('Competitive'))?.n ?? 1
+    return {
+      model: 'gemini-3.5-flash-lite',
+      title: 'Enzyme inhibition',
+      body: `## Competitive inhibition\n- A competitive inhibitor raises the apparent **Km** [${n}].\n- Vmax stays the same [${n}, 99].`,
+      cited: [n],
+      not_covered: 'Uncompetitive inhibition.',
+    }
+  }
+}
+
+async function readBook(repo: Repository, title: string, codes = ['1A'], kind: Resource['kind'] = 'textbook') {
+  const r = await repo.createResource({ title, kind, url: `https://example.org/${encodeURIComponent(title)}` })
+  await repo.saveSections(r.id, [{ start_page: 1, end_page: 3, heading: 'Ch. 1 Enzymes', category_codes: codes, tagged_by: 'ai', model: 'm' }])
+  return repo.updateResource(r.id, { text_status: 'tagged', page_count: 3 })
+}
+
+function renderAt(repo: Repository, path: string) {
+  return render(
+    <ThemeProvider>
+      <AuthProvider>
+        <DataProvider repository={repo}>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes>
+              <Route path="/notebooks" element={<NotebooksPage />} />
+              <Route path="/notebooks/:notebookId" element={<NotebookPage sleep={async () => {}} />} />
+            </Routes>
+          </MemoryRouter>
+        </DataProvider>
+      </AuthProvider>
+    </ThemeProvider>,
+  )
+}
+
+beforeEach(() => localStorage.clear())
+
+describe('notebook subjects', () => {
+  it('offers the missing subject notebooks and AAMC subtopics', () => {
+    expect(missingSubjectNotebooks([]).map((n) => n.title)).toEqual(NOTEBOOK_SUBJECTS.map((s) => s.title))
+    const bio = { id: 'b', parent_id: null, subject: 'biology', category_codes: ['1B', '2A'], title: 'Biology' } as Notebook
+    expect(missingSubjectNotebooks([bio]).some((n) => n.subject === 'biology')).toBe(false)
+    const existing = [{ ...bio, id: 'c', parent_id: 'b', category_codes: ['1B'] }]
+    const subs = outlineSubtopics(bio, existing)
+    expect(subs).toHaveLength(1)
+    expect(subs[0]).toMatchObject({ parent_id: 'b', subject: 'biology', category_codes: ['2A'] })
+    expect(subs[0].title).toMatch(/^2A Assemblies of molecules/)
+  })
+
+  it('validates notebooks and page ranges', () => {
+    expect(validateNotebook({ title: ' ' })).toMatch(/name/)
+    expect(validateNotebook({ title: 'x', category_codes: ['ZZ'] })).toMatch(/Unknown AAMC/)
+    expect(validateNotebook({ title: 'x', subject: 'biology', category_codes: ['1A', 'CARS-1'] })).toBeNull()
+    expect(validateNotebookSource({ notebook_id: 'n', resource_id: 'r', start_page: 5, end_page: 2 })).toMatch(/after/)
+    expect(validateNotebookSource({ notebook_id: 'n', resource_id: 'r', start_page: 5, end_page: null })).toMatch(/both/)
+    expect(validateNotebookSource({ notebook_id: 'n', resource_id: 'r' })).toBeNull()
+  })
+})
+
+describe('notebook sources and citations', () => {
+  it('uses tagged chapters of teaching books and hand-added files, never question banks automatically', async () => {
+    const repo = new FakeRepo()
+    const book = await readBook(repo, 'Kaplan Biochemistry')
+    await readBook(repo, 'Block 2', ['1A'], 'question_bank')
+    const notes = await repo.createResource({ title: 'My enzyme notes', kind: 'notes', url: 'https://example.org/n' })
+    const nb = await repo.createNotebook({ title: 'Enzymes', category_codes: ['1A'] })
+    await repo.addNotebookSource({ notebook_id: nb.id, resource_id: notes.id, start_page: 2, end_page: 4 })
+    const ranges = notebookRanges(nb, await repo.listNotebookSources(nb.id), await repo.listSections(), await repo.listResources())
+    expect(ranges.map((r) => [r.resource.title, r.origin, r.start, r.end])).toEqual([
+      ['Kaplan Biochemistry', 'auto', 1, 3],
+      ['My enzyme notes', 'added', 2, 4],
+    ])
+    // Only read files are searched.
+    await gatherSources(repo, ranges, 'inhibitors')
+    expect(repo.searches[0].ranges).toEqual([{ resource_id: book.id, start: 1, end: 3 }])
+  })
+
+  it('keeps only citation markers that point to pages that were sent', () => {
+    expect(cleanCitations('A [1]. B [2, 7]. C [3–4]. D [x]', new Set([1, 2, 3]))).toEqual({ body: 'A [1]. B [2]. C [3]. D [x]', cited: [1, 2, 3] })
+    // The ai function applies the same rule.
+    const fn = aiFunction.slice(aiFunction.indexOf('function cleanCitations'))
+    expect(fn).toContain("text.replace(/\\[(\\d+(?:\\s*[,;–-]\\s*\\d+)*)\\]/g")
+    expect(aiFunction).toContain("payload.action === 'teach'")
+  })
+
+  it('saves a cited answer and carries the cited pages into follow-up questions', async () => {
+    const repo = new FakeRepo()
+    await readBook(repo, 'Kaplan Biochemistry')
+    const nb = await repo.createNotebook({ title: 'Enzymes', category_codes: ['1A'] })
+    const ranges = () => repo.listResources().then(async (res) => notebookRanges(nb, [], await repo.listSections(), res))
+    const saved = await askNotebook(repo, { notebook: nb, mode: 'chat', prompt: 'What do competitive inhibitors do?', ranges: await ranges(), items: [] })
+    expect(saved.map((i) => i.kind)).toEqual(['question', 'answer'])
+    const answer = saved[1]
+    expect(answer.body).not.toContain('99')
+    expect(answer.citations).toEqual([{ n: 1, resource_id: expect.any(String), page: 2 }])
+    expect(answer.data).toMatchObject({ not_covered: 'Uncompetitive inhibition.' })
+
+    await askNotebook(repo, { notebook: nb, mode: 'chat', prompt: 'Why?', ranges: await ranges(), items: await repo.listNotebookItems(nb.id) })
+    const second = repo.teachRequests[1]
+    expect(second.sources[0]).toMatchObject({ page: 2 }) // the page cited last time comes first
+    expect(second.history?.map((h) => h.role)).toEqual(['user', 'ai'])
+  })
+
+  it('explains honestly when nothing can be taught', async () => {
+    const repo = new FakeRepo()
+    const nb = await repo.createNotebook({ title: 'Empty' })
+    await expect(askNotebook(repo, { notebook: nb, mode: 'chat', prompt: 'Hi', ranges: [], items: [] })).rejects.toThrow(/no sources yet/)
+    await readBook(repo, 'Kaplan Biochemistry')
+    const nb2 = await repo.createNotebook({ title: 'Enzymes', category_codes: ['1A'] })
+    const ranges = notebookRanges(nb2, [], await repo.listSections(), await repo.listResources())
+    await expect(askNotebook(repo, { notebook: nb2, mode: 'chat', prompt: 'photosynthesis', ranges, items: [] })).rejects.toThrow(/No page/)
+    expect(repo.teachRequests).toHaveLength(0)
+  })
+
+  it('renders Markdown safely with clickable citations', () => {
+    const cites: { n: number; resource_id: string; page: number }[] = []
+    render(<Markdown text={'## Title\n- **Bold** point [1]\n<img src=x onerror=alert(1)>'} citations={[{ n: 1, resource_id: 'r', page: 42 }]} onCite={(c) => cites.push(c)} />)
+    expect(screen.getByRole('heading', { name: 'Title' })).toBeInTheDocument()
+    expect(screen.getByText('Bold').tagName).toBe('STRONG')
+    expect(document.querySelector('img')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Source 1, page 42' }))
+    expect(cites).toEqual([{ n: 1, resource_id: 'r', page: 42 }])
+  })
+})
+
+describe('notebook pages', () => {
+  it('creates the subject notebooks and opens one', async () => {
+    const repo = new FakeRepo()
+    await readBook(repo, 'Kaplan Biochemistry')
+    renderAt(repo, '/notebooks')
+    fireEvent.click(await screen.findByRole('button', { name: /Create 7 notebooks/ }))
+    expect(await screen.findByRole('link', { name: /Biochemistry/ })).toBeInTheDocument()
+    expect(screen.getByText('1 read source')).toBeInTheDocument()
+    expect((await repo.listNotebooks()).map((n) => n.title)).toContain('Psychology & Sociology')
+  })
+
+  it('chats with the sources and shows the cited page', async () => {
+    const repo = new FakeRepo()
+    await readBook(repo, 'Kaplan Biochemistry')
+    const nb = await repo.createNotebook({ title: 'Biochemistry', subject: 'biochem', category_codes: ['1A'] })
+    renderAt(repo, `/notebooks/${nb.id}`)
+    expect(await screen.findByText('Kaplan Biochemistry')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'What do competitive inhibitors do to Km?' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    expect(await screen.findByText('Not in your sources: Uncompetitive inhibition.')).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Source 1, page 2' })[0])
+    const dialog = await screen.findByRole('dialog', { name: 'Kaplan Biochemistry, page 2' })
+    expect(await within(dialog).findByText(PAGES[2])).toBeInTheDocument()
+  })
+
+  it('makes a study guide in the studio and adds subtopics from the outline', async () => {
+    const repo = new FakeRepo()
+    await readBook(repo, 'Kaplan Biochemistry')
+    const nb = await repo.createNotebook({ title: 'Biochemistry', subject: 'biochem', category_codes: ['1A', '1D'] })
+    renderAt(repo, `/notebooks/${nb.id}`)
+    fireEvent.change(await screen.findByLabelText('Topic'), { target: { value: 'enzyme inhibitors' } })
+    fireEvent.click(screen.getByRole('button', { name: /Study guide/ }))
+    expect(await screen.findByRole('dialog', { name: 'Enzyme inhibition' })).toBeInTheDocument()
+    expect(repo.teachRequests[0]).toMatchObject({ mode: 'study_guide', prompt: 'enzyme inhibitors' })
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add 2 from the AAMC outline' }))
+    await waitFor(async () => expect((await repo.listNotebooks()).filter((n) => n.parent_id === nb.id)).toHaveLength(2))
+  })
+})

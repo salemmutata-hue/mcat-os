@@ -101,6 +101,15 @@ Setup (once, done by Salem):
    `ai` → paste `supabase/functions/ai/index.ts` → Deploy.
 4. Run migration 000800 in the SQL editor.
 
+Notebooks (`teach` action, 2026-12-09): the browser finds the best-matching
+pages inside a notebook's sources with the `search_pages` database function,
+then sends up to 18 numbered pages (≤6000 characters each, ≤80,000 in all)
+plus the question and the last few chat turns. Gemini must answer only from
+those pages and mark each claim [n]; the function drops markers that point to
+pages it was not sent. At paid prices one answer costs roughly one cent
+(about 20k input + 1.5k output tokens). Salem moved to paid Gemini ($30
+prepay, auto-reload off) on 2026-12-09.
+
 Disconnect: delete the `ai` function or the secret; Read & tag then shows a
 "not set up" error and nothing else changes.
 
