@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Alert, Button, Card, CardBody, CardHeader, Field, Input } from '@/components/ui'
 import type { StudyTask } from '@/data/types'
 import { addDays, toDateKey } from '@/lib/dates'
+import { GoogleCalendarSync } from './GoogleCalendarSync'
 import { tasksToIcs } from './ics'
 
 /** Downloads planner tasks in a date range as an .ics file for Google, Apple or Outlook calendars. */
@@ -29,7 +30,7 @@ export function CalendarExport({ tasks, today, onClose }: { tasks: StudyTask[]; 
       <CardHeader
         title="Add to my calendar"
         icon={<CalendarArrowDown className="size-4" />}
-        description="Downloads your tasks as all-day events in an .ics file. Nothing is sent anywhere."
+        description="Sync your tasks to Google Calendar, or download them as an .ics file for any calendar app."
         action={<Button variant="ghost" size="sm" onClick={onClose} aria-label="Close calendar export"><X className="size-4" /></Button>}
       />
       <CardBody className="space-y-3 pt-0">
@@ -40,7 +41,9 @@ export function CalendarExport({ tasks, today, onClose }: { tasks: StudyTask[]; 
         <label className="flex items-center gap-2 text-sm text-ink">
           <input type="checkbox" className="size-4 accent-[var(--color-primary)]" checked={skipFinished} onChange={(e) => { setSkipFinished(e.target.checked); setDone(false) }} /> Leave out finished tasks
         </label>
-        <Button onClick={download} disabled={picked.length === 0}>
+        <GoogleCalendarSync tasks={tasks} from={from} to={to} skipFinished={skipFinished} />
+        <p className="text-xs text-muted">Or download a file (nothing is sent anywhere):</p>
+        <Button variant="secondary" onClick={download} disabled={picked.length === 0}>
           <CalendarArrowDown className="size-4" /> Download {picked.length} task{picked.length === 1 ? '' : 's'} (.ics)
         </Button>
         {done && (

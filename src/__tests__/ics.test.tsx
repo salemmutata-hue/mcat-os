@@ -22,7 +22,7 @@ describe('.ics export', () => {
     )
     expect(ics.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n')).toBe(true)
     expect(ics).toContain('DTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101')
-    expect(ics).toContain('SUMMARY:Read 1A\; amino acids\\, peptides')
+    expect(ics).toContain('SUMMARY:Read 1A\\; amino acids\\, peptides')
     expect(ics).toContain('UID:t1@mcat-os')
     expect(ics).toContain('DTSTAMP:20261209T100000Z')
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(1)

@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Google Calendar: sync planner tasks into a separate "MCAT OS study plan"
+  calendar (all-day, shown as free) after previewing every add, change and
+  removal; and "Check my Google Calendar" on the content review schedule reads
+  busy times (no event details) to suggest study hours per weekday. Narrow
+  scopes only: calendar.app.created and calendar.freebusy.
+### Fixed
+- .ics export: semicolons in task titles are now escaped.
 - Study Planner "Add to calendar": download tasks in a date range as an
   .ics file (all-day events with time and reading notes) for Google, Apple
   or Outlook calendars. Nothing is sent anywhere; no Google sign-in.
