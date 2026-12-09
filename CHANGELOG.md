@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Handwritten notes outside notebooks: Personal notes and each topic page
+  have their own handwritten notes (same Apple Pencil canvas, PDF import).
+- Note links: a note (handwritten or typed) can be general or for a topic,
+  and can list the books/files (and page) it was written from. Topic pages
+  and the Resource Library show the notes back. Needs migration 001300.
+- Partial eraser ("Rub out part") that removes only what it touches, next to
+  the whole-stroke eraser.
 - Audio lessons in notebooks (Studio → Audio lesson): a two-host
   conversation (Sam explains, Riley asks) written only from your sources,
   read aloud by your device's built-in voices (free, no extra AI cost), with
@@ -26,7 +33,12 @@ versions follow [SemVer](https://semver.org/).
   feature between Gemini and OpenAI and shows which keys the server has.
   Needs the `OPENAI_API_KEY` secret (optional `OPENAI_MODEL`, default
   `gpt-6.1-terra`) and the updated `ai` function.
+
 ### Fixed
+- "Draw with Apple Pencil only" is now strict: only the Pencil draws; fingers
+  and a mouse scroll and zoom, and a palm resting on the screen no longer
+  interrupts a stroke.
+- Deleting a notebook in local mode now removes its handwritten notes too.
 - Gemini "prepayment credits are depleted" errors now quote Google and say
   where the prepaid balance lives, and a per-minute or daily limit whose text
   mentions billing is no longer reported as a billing problem.

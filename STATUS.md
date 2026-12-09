@@ -41,8 +41,10 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
   answered only from your pages with tappable page citations. Needs migration
   001100 and the updated `ai` function. Handwritten notes (pen, highlighter,
   text, pictures, paged or endless paper, PDF import) and mind maps and
-  audio lessons (read aloud by the device's voices) built. Next: iPad feedback.
-- Tests: 135 Vitest tests (logic + UI flows) and database RLS tests pass.
+  audio lessons (read aloud by the device's voices) built. iPad feedback round 1:
+  strict Pencil-only mode, partial eraser, note ↔ topic/book links,
+  handwritten notes in Personal notes and topic pages (migration 001300).
+- Tests: 141 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).

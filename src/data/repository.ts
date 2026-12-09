@@ -27,7 +27,7 @@ import type {
   StudySession,
   StudySessionUpdate,
   StudyTask,
-  StudyTaskUpdate, GenerateRequest, GenerateResult, NewPracticeQuestion, NewPracticeSet, PracticeAnswer, PracticeQuestion, PracticeSet, PracticeSetUpdate, BankQuestion, BankQuestionSummary, ExtractRequest, ExtractResult, NewBankQuestion, NewNotebook, NewNotebookItem, NewNotebookSource, Notebook, NotebookItem, NotebookSource, NotebookUpdate, TeachRequest, TeachResult, PageRange, PageHit, CanvasNote, CanvasNoteSummary, CanvasNoteUpdate, NewCanvasNote } from './types'
+  StudyTaskUpdate, GenerateRequest, GenerateResult, NewPracticeQuestion, NewPracticeSet, PracticeAnswer, PracticeQuestion, PracticeSet, PracticeSetUpdate, BankQuestion, BankQuestionSummary, ExtractRequest, ExtractResult, NewBankQuestion, NewNotebook, NewNotebookItem, NewNotebookSource, Notebook, NotebookItem, NotebookSource, NotebookUpdate, TeachRequest, TeachResult, PageRange, PageHit, CanvasNote, CanvasNoteSummary, CanvasNoteUpdate, NewCanvasNote, NoteResource, NewNoteResource } from './types'
 
 /**
  * The single interface the UI uses for persistence. There are two
@@ -138,11 +138,18 @@ export interface Repository {
   searchPages(ranges: PageRange[], query: string, limit?: number): Promise<PageHit[]>
   /** Handwritten notes of a notebook, newest first, without their drawings (use getCanvasNote). */
   listCanvasNotes(notebookId: string): Promise<CanvasNoteSummary[]>
+  /** Every handwritten note (in notebooks and in Personal notes), newest first, without drawings. */
+  listAllCanvasNotes(): Promise<CanvasNoteSummary[]>
   getCanvasNote(id: string): Promise<CanvasNote>
   createCanvasNote(note: NewCanvasNote): Promise<CanvasNote>
   updateCanvasNote(id: string, update: CanvasNoteUpdate): Promise<void>
   /** Deletes the note and its pictures. */
   deleteCanvasNote(id: string): Promise<void>
+  /** Links between notes (handwritten or typed) and the books/files they were written from. */
+  listNoteResources(): Promise<NoteResource[]>
+  /** Links a note to a resource, or changes the page if they are already linked. */
+  addNoteResource(link: NewNoteResource): Promise<NoteResource>
+  removeNoteResource(id: string): Promise<void>
   /** Stores a picture for a note privately and returns a reference to put in the note. */
   uploadCanvasImage(noteId: string, image: Blob): Promise<string>
   /** Viewable links for picture references (private links last an hour). */
@@ -173,6 +180,7 @@ export interface ExportData {
   notebook_sources?: NotebookSource[]
   notebook_items?: NotebookItem[]
   canvas_notes?: CanvasNote[]
+  note_resources?: NoteResource[]
 }
 
 export interface AiStatus {

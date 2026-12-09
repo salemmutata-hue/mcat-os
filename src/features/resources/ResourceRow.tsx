@@ -1,4 +1,4 @@
-import { ChevronDown, ExternalLink, FileText, Folder, PenLine, Pencil, PlaySquare, Star, Trash2, Upload } from 'lucide-react'
+import { ChevronDown, ExternalLink, FileText, Folder, NotebookPen, PenLine, Pencil, PlaySquare, Star, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Badge } from '@/components/ui'
@@ -10,6 +10,7 @@ import { cn } from '@/lib/cn'
 import { formatBytes } from '@/lib/hash'
 import type { LinkProvider } from '@/lib/links'
 import { isTeachingSource } from '@/features/practice-sets/generate'
+import type { NoteRef } from '@/features/notes/noteIndex'
 import { guessPublisher, publisherName } from './publisher'
 import { resourceProvider } from './provider'
 import { ResourceForm } from './ResourceForm'
@@ -31,12 +32,15 @@ export function ResourceRow({
   resource,
   topics,
   showTopic,
+  notes,
   onUpdate,
   onDelete,
 }: {
   resource: Resource
   topics?: Topic[]
   showTopic?: boolean
+  /** Your notes written from this resource. */
+  notes?: NoteRef[]
   onUpdate(id: string, u: ResourceUpdate): Promise<boolean>
   onDelete(id: string): void
 }) {
@@ -111,6 +115,17 @@ export function ResourceRow({
           <Link to={`/practice?resource=${resource.id}`} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
             <PenLine className="size-3.5" /> Write practice questions from this
           </Link>
+        )}
+        {notes && notes.length > 0 && (
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
+            <NotebookPen className="size-3.5" aria-hidden />
+            <span>Your notes:</span>
+            {notes.map((n) => (
+              <Link key={n.key} to={n.to} className="text-primary hover:underline">
+                {n.title}{n.page ? ` (p. ${n.page})` : ''}{n.kind === 'handwritten' ? ' ✎' : ''}
+              </Link>
+            ))}
+          </p>
         )}
         {openError && <Alert tone="error" className="mt-2">{openError}</Alert>}
         {resource.description && <p className="mt-1.5 whitespace-pre-wrap text-sm text-ink">{resource.description}</p>}

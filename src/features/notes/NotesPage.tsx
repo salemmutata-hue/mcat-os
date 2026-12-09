@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Alert, Button, Card, CardBody, CardHeader, EmptyState, Input, PageHeader, Select, Spinner } from '@/components/ui'
 import { useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { NewNote } from '@/data/types'
+import { NotesPanel } from '@/features/canvas/NotesPanel'
 import { NoteCard } from './NoteCard'
 import { NoteEditor } from './NoteEditor'
 
@@ -24,7 +25,7 @@ export function NotesPage() {
 
   return (
     <>
-      <PageHeader title="Personal Notes" description="Your own notes, optionally attached to a topic." actions={<Button onClick={() => setAdding(true)}><Plus className="size-4" /> New note</Button>} />
+      <PageHeader title="Personal Notes" description="Typed and handwritten notes, general or for a topic, linked to the books you wrote them from." actions={<Button onClick={() => setAdding(true)}><Plus className="size-4" /> New note</Button>} />
       {adding && (
         <Card className="mb-6">
           <CardHeader title="New note" />
@@ -34,6 +35,11 @@ export function NotesPage() {
           </CardBody>
         </Card>
       )}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <aside className="lg:order-2">
+        <NotesPanel scope={{ personal: true }} description="Write with Apple Pencil, type, and add pictures. Notes made inside a notebook stay there." />
+      </aside>
+      <div className="min-w-0 lg:order-1">
       {(notesQ.error || update.error || remove.error) && <Alert tone="error" className="mb-4">{notesQ.error?.message ?? update.error ?? remove.error}</Alert>}
       <div className="mb-4 flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
@@ -51,12 +57,14 @@ export function NotesPage() {
       ) : notes.length === 0 ? (
         <Card><CardBody className="pt-5"><EmptyState icon={<NotebookPen className="size-6" />} title={notesQ.data?.length ? 'No notes match' : 'No notes yet'}>Notes you write here or inside a topic workspace appear in this list.</EmptyState></CardBody></Card>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 xl:grid-cols-2">
           {notes.map((n) => (
             <NoteCard key={n.id} note={n} topics={topics} showTopic onSave={async (id, u) => Boolean(await update.run(id, u))} onDelete={(id) => remove.run(id)} />
           ))}
         </div>
       )}
+      </div>
+      </div>
     </>
   )
 }

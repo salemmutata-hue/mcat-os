@@ -7,7 +7,7 @@ import { LocalRepository } from '@/data/localRepository'
 import type { CanvasStroke } from '@/data/types'
 import { validateCanvasNote } from '@/data/validation'
 import { CanvasNotePage } from '@/features/canvas/CanvasNotePage'
-import { emptyContent, erase, fitView, normalizeContent, packPoints, pageOrigins, PAGE_GAP, pushHistory, strokeHit } from '@/features/canvas/model'
+import { emptyContent, erase, eraseParts, fitView, normalizeContent, packPoints, pageOrigins, PAGE_GAP, pushHistory, strokeHit } from '@/features/canvas/model'
 import { hasPressure, strokePath } from '@/features/canvas/strokePath'
 import { NotebookPage } from '@/features/notebooks/NotebookPage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
@@ -38,6 +38,24 @@ describe('canvas model', () => {
     expect(strokeHit(line, 50, 5, 4)).toBe(true) // within radius + half the stroke width
     expect(strokeHit(line, 50, 20, 4)).toBe(false)
     expect(erase([line, dot], 301, 301, 3)).toEqual(new Set(['dot']))
+  })
+
+  it('rubs out only the part of a stroke under the eraser', () => {
+    let n = 0
+    const id = () => `new${++n}`
+    const line = stroke('line', [0, 0, 0.5, 100, 0, 0.5])
+    const dot = stroke('dot', [300, 300, 0.5])
+    const out = eraseParts([line, dot], 50, 0, 5, id)
+    // The line is split into a left and a right piece; the dot is untouched.
+    expect(out.map((s) => s.id)).toEqual(['new1', 'new2', 'dot'])
+    const [left, right] = out
+    expect(Math.max(...left.points.filter((_, i) => i % 3 === 0))).toBeLessThan(50 - 5)
+    expect(Math.min(...right.points.filter((_, i) => i % 3 === 0))).toBeGreaterThan(50 + 5)
+    // Rubbing one end keeps the rest under the same id.
+    expect(eraseParts([line], 0, 0, 5, id).map((s) => s.id)).toEqual(['line'])
+    // Nothing touched: the same array comes back.
+    const all = [line, dot]
+    expect(eraseParts(all, 200, 200, 5, id)).toBe(all)
   })
 
   it('stores points compactly and spots real pen pressure', () => {
@@ -97,14 +115,45 @@ describe('handwritten notes', () => {
     const nb = await repo.createNotebook({ title: 'Physics' })
     const note = await repo.createCanvasNote({ notebook_id: nb.id, title: 'Forces', layout: 'infinite', paper: 'dotted', content: emptyContent('infinite') })
     renderAt(repo, `/notebooks/${nb.id}/notes/${note.id}`)
-    fireEvent.click(await screen.findByLabelText('Draw with Apple Pencil only'))
+    fireEvent.click(await screen.findByLabelText(/Draw with Apple Pencil only/))
     const canvas = screen.getByRole('application', { name: 'Note canvas' })
-    fireEvent.pointerDown(canvas, { pointerId: 2, pointerType: 'touch', clientX: 10, clientY: 10 })
-    fireEvent.pointerMove(canvas, { pointerId: 2, pointerType: 'touch', clientX: 60, clientY: 10 })
-    fireEvent.pointerUp(canvas, { pointerId: 2, pointerType: 'touch', clientX: 60, clientY: 10 })
+    // A finger and a mouse only scroll.
+    for (const [pointerId, pointerType] of [[2, 'touch'], [3, 'mouse'], [4, '']] as const) {
+      fireEvent.pointerDown(canvas, { pointerId, pointerType, clientX: 10, clientY: 10 })
+      fireEvent.pointerMove(canvas, { pointerId, pointerType, clientX: 60, clientY: 10 })
+      fireEvent.pointerUp(canvas, { pointerId, pointerType, clientX: 60, clientY: 10 })
+    }
     await new Promise((r) => setTimeout(r, 1400))
     expect((await repo.getCanvasNote(note.id)).content.strokes).toHaveLength(0)
     expect(localStorage.getItem('mcat-os:pencil-only')).toBe('1')
+    // The Pencil draws, and a resting palm doesn't cancel or move the stroke.
+    fireEvent.pointerDown(canvas, { pointerId: 5, pointerType: 'pen', clientX: 10, clientY: 10, pressure: 0.5 })
+    fireEvent.pointerDown(canvas, { pointerId: 6, pointerType: 'touch', clientX: 200, clientY: 200 })
+    fireEvent.pointerMove(canvas, { pointerId: 6, pointerType: 'touch', clientX: 260, clientY: 260 })
+    fireEvent.pointerMove(canvas, { pointerId: 5, pointerType: 'pen', clientX: 50, clientY: 40, pressure: 0.5 })
+    fireEvent.pointerUp(canvas, { pointerId: 6, pointerType: 'touch', clientX: 260, clientY: 260 })
+    fireEvent.pointerUp(canvas, { pointerId: 5, pointerType: 'pen', clientX: 50, clientY: 40 })
+    await waitFor(async () => expect((await repo.getCanvasNote(note.id)).content.strokes).toHaveLength(1), { timeout: 3000 })
+  })
+
+  it('rubs out part of a stroke with the partial eraser, as one undo step', async () => {
+    const repo = new LocalRepository()
+    const nb = await repo.createNotebook({ title: 'Physics' })
+    const content = { ...emptyContent('infinite'), strokes: [stroke('line', [0, 100, 0.5, 400, 100, 0.5])] }
+    const note = await repo.createCanvasNote({ notebook_id: nb.id, title: 'Waves', layout: 'infinite', paper: 'blank', content })
+    renderAt(repo, `/notebooks/${nb.id}/notes/${note.id}`)
+    fireEvent.click(await screen.findByRole('button', { name: 'Eraser' }))
+    expect(screen.getByRole('button', { name: 'Rub out part' })).toHaveAttribute('aria-pressed', 'true')
+    const canvas = screen.getByRole('application', { name: 'Note canvas' })
+    // The view starts offset by 24px; world x = 200 is client x = 224.
+    fireEvent.pointerDown(canvas, { pointerId: 1, pointerType: 'pen', clientX: 224, clientY: 124 })
+    fireEvent.pointerMove(canvas, { pointerId: 1, pointerType: 'pen', clientX: 226, clientY: 124 })
+    fireEvent.pointerUp(canvas, { pointerId: 1, pointerType: 'pen', clientX: 226, clientY: 124 })
+    await waitFor(async () => expect((await repo.getCanvasNote(note.id)).content.strokes).toHaveLength(2), { timeout: 3000 })
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(async () => expect((await repo.getCanvasNote(note.id)).content.strokes.map((s) => s.id)).toEqual(['line']), { timeout: 3000 })
+    fireEvent.click(screen.getByRole('button', { name: 'Whole stroke' }))
+    expect(localStorage.getItem('mcat-os:eraser-mode')).toBe('stroke')
   })
 
   it('adds typed text with the text tool', async () => {

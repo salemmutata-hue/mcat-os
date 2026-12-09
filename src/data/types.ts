@@ -552,7 +552,10 @@ export interface CanvasContent {
 export interface CanvasNote {
   id: string
   user_id: string
-  notebook_id: string
+  /** The notebook it belongs to, or null for a note in Personal notes. */
+  notebook_id: string | null
+  /** The topic it is about, or null for a general note. */
+  topic_id: string | null
   title: string
   layout: CanvasLayout
   paper: CanvasPaper
@@ -561,7 +564,20 @@ export interface CanvasNote {
   updated_at: string
 }
 
-export type NewCanvasNote = Pick<CanvasNote, 'notebook_id' | 'title' | 'layout' | 'paper'> & { content?: CanvasContent }
-export type CanvasNoteUpdate = Partial<Pick<CanvasNote, 'title' | 'paper' | 'content'>>
+export type NewCanvasNote = Pick<CanvasNote, 'title' | 'layout' | 'paper'> & Partial<Pick<CanvasNote, 'notebook_id' | 'topic_id'>> & { content?: CanvasContent }
+export type CanvasNoteUpdate = Partial<Pick<CanvasNote, 'title' | 'paper' | 'content' | 'topic_id'>>
+
+/** Mirrors `note_resources`: a handwritten (canvas_note_id) or typed (note_id) note links to a book or file it was written from. */
+export interface NoteResource {
+  id: string
+  user_id: string
+  canvas_note_id: string | null
+  note_id: string | null
+  resource_id: string
+  page: number | null
+  created_at: string
+}
+
+export type NewNoteResource = Pick<NoteResource, 'resource_id'> & Partial<Pick<NoteResource, 'canvas_note_id' | 'note_id' | 'page'>>
 
 export type CanvasNoteSummary = Omit<CanvasNote, 'content'>

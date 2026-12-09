@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { NewNote, Note, Topic } from '@/data/types'
 import { NoteEditor } from './NoteEditor'
+import { NoteLinks } from './NoteLinks'
 
 export function NoteCard({
   note,
@@ -55,6 +56,10 @@ export function NoteCard({
         </div>
       </div>
       {note.body && <p className="mt-2 whitespace-pre-wrap text-sm text-ink">{note.body}</p>}
+      <details className="mt-2">
+        <summary className="cursor-pointer text-xs text-muted hover:text-ink">Books and files</summary>
+        <div className="mt-2"><NoteLinks target={{ note_id: note.id }} /></div>
+      </details>
     </article>
   )
 }

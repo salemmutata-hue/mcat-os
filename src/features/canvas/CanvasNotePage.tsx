@@ -1,4 +1,4 @@
-import { ArrowLeft, Eraser, FilePlus2, Hand, Highlighter, ImagePlus, Maximize, Minus, MousePointer2, PenLine, Plus, Redo2, Trash2, Type, Undo2 } from 'lucide-react'
+import { ArrowLeft, Eraser, Link2, FilePlus2, Hand, Highlighter, ImagePlus, Maximize, Minus, MousePointer2, PenLine, Plus, Redo2, Trash2, Type, Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Alert, EmptyState, Spinner } from '@/components/ui'
@@ -6,11 +6,13 @@ import { useData, useRepoQuery } from '@/data/DataProvider'
 import type { CanvasContent, CanvasNote, CanvasPaper } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { newId } from '@/lib/id'
+import { NoteLinks } from '@/features/notes/NoteLinks'
 import { prepareImage } from './images'
 import { contentBytes, fitView, HIGHLIGHT_COLORS, INK_COLORS, MAX_CONTENT_BYTES, normalizeContent, PAGE_SIZES, pushHistory } from './model'
 import { NoteCanvas, type Tool, type View } from './NoteCanvas'
 
 const PENCIL_KEY = 'mcat-os:pencil-only'
+const ERASER_KEY = 'mcat-os:eraser-mode'
 const SAVE_DELAY_MS = 1200
 
 const TOOLS: { id: Tool; label: string; icon: typeof PenLine }[] = [
@@ -36,7 +38,7 @@ export function CanvasNotePage() {
   if (q.loading && !q.data) return <div className="flex justify-center py-12"><Spinner /></div>
   if (q.error || !q.data) {
     return (
-      <EmptyState title="Note not found" action={<Link to={`/notebooks/${notebookId}`} className="text-primary hover:underline">Back to the notebook</Link>}>
+      <EmptyState title="Note not found" action={<Link to={notebookId ? `/notebooks/${notebookId}` : '/notes'} className="text-primary hover:underline">{notebookId ? 'Back to the notebook' : 'Back to Personal notes'}</Link>}>
         {q.error?.message ?? 'It may have been deleted.'}
       </EmptyState>
     )
@@ -49,11 +51,14 @@ function Editor({ note }: { note: CanvasNote }) {
   const [content, setContent] = useState<CanvasContent>(() => normalizeContent(note.content, note.layout))
   const [paper, setPaper] = useState<CanvasPaper>(note.paper)
   const [title, setTitle] = useState(note.title)
+  const [topicId, setTopicId] = useState<string | null>(note.topic_id ?? null)
+  const [showLinks, setShowLinks] = useState(false)
   const [tool, setTool] = useState<Tool>('pen')
   const [penColor, setPenColor] = useState<string>(INK_COLORS[0])
   const [hlColor, setHlColor] = useState<string>(HIGHLIGHT_COLORS[0])
   const [size, setSize] = useState(3)
   const [pencilOnly, setPencilOnly] = useState(() => localStorage.getItem(PENCIL_KEY) === '1')
+  const [eraserMode, setEraserMode] = useState<'stroke' | 'partial'>(() => (localStorage.getItem(ERASER_KEY) === 'stroke' ? 'stroke' : 'partial'))
   const [view, setView] = useState<View>({ x: 0, y: 0, zoom: 1 })
   const [selected, setSelected] = useState<string | null>(null)
   const [undo, setUndo] = useState<CanvasContent[]>([])
@@ -62,7 +67,7 @@ function Editor({ note }: { note: CanvasNote }) {
   const [error, setError] = useState<string | null>(null)
   const [imageUrls, setImageUrls] = useState<Map<string, string>>(new Map())
   const committed = useRef(content)
-  const pending = useRef<{ content?: CanvasContent; paper?: CanvasPaper; title?: string }>({})
+  const pending = useRef<{ content?: CanvasContent; paper?: CanvasPaper; title?: string; topic_id?: string | null }>({})
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const area = useRef<HTMLDivElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -228,7 +233,11 @@ function Editor({ note }: { note: CanvasNote }) {
   return (
     <div className="-mx-4 -my-6 flex h-[calc(100dvh-3.5rem)] flex-col sm:-mx-6 lg:-my-8">
       <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-3 py-2">
-        <Link to={`/notebooks/${note.notebook_id}`} className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink" aria-label="Back to the notebook">
+        <Link
+          to={note.notebook_id ? `/notebooks/${note.notebook_id}` : '/notes'}
+          className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink"
+          aria-label={note.notebook_id ? 'Back to the notebook' : 'Back to Personal notes'}
+        >
           <ArrowLeft className="size-5" aria-hidden />
         </Link>
         <input
@@ -241,6 +250,9 @@ function Editor({ note }: { note: CanvasNote }) {
         />
         <span className={cn('text-xs', status === 'error' ? 'text-danger' : 'text-muted')} role="status">{statusText}</span>
         <div className="ml-auto flex items-center gap-1">
+          <button className={cn(btn(showLinks), 'w-auto gap-1 px-2 text-sm')} onClick={() => setShowLinks((v) => !v)} aria-pressed={showLinks} aria-label="Topic and books" title="Topic and books">
+            <Link2 className="size-4" aria-hidden /><span className="hidden sm:inline">Links</span>
+          </button>
           <button className={btn(false)} onClick={() => step(undo, setRedo, setUndo)} disabled={!undo.length} aria-label="Undo"><Undo2 className="size-4" aria-hidden /></button>
           <button className={btn(false)} onClick={() => step(redo, setUndo, setRedo)} disabled={!redo.length} aria-label="Redo"><Redo2 className="size-4" aria-hidden /></button>
         </div>
@@ -253,6 +265,24 @@ function Editor({ note }: { note: CanvasNote }) {
           </button>
         ))}
         <span className="mx-1 h-6 w-px shrink-0 bg-line" />
+        {tool === 'eraser' ? (
+          <div className="flex shrink-0 rounded-lg border border-line p-0.5 text-xs" role="group" aria-label="Eraser">
+            {(['partial', 'stroke'] as const).map((m) => (
+              <button
+                key={m}
+                className={cn('rounded-md px-2 py-1.5', eraserMode === m ? 'bg-primary text-primary-ink' : 'text-ink hover:bg-surface-2')}
+                aria-pressed={eraserMode === m}
+                onClick={() => {
+                  setEraserMode(m)
+                  localStorage.setItem(ERASER_KEY, m)
+                }}
+              >
+                {m === 'partial' ? 'Rub out part' : 'Whole stroke'}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <>
         {colors.map((c) => (
           <button
             key={c}
@@ -269,6 +299,8 @@ function Editor({ note }: { note: CanvasNote }) {
             <span className="rounded-full bg-current" style={{ width: s + 3, height: s + 3 }} />
           </button>
         ))}
+          </>
+        )}
         <span className="mx-1 h-6 w-px shrink-0 bg-line" />
         <button className={btn(false)} onClick={() => fileInput.current?.click()} aria-label="Add a picture" title="Add a picture"><ImagePlus className="size-4" aria-hidden /></button>
         <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => { void addImages(e.target.files); e.target.value = '' }} data-testid="canvas-image-input" />
@@ -301,7 +333,7 @@ function Editor({ note }: { note: CanvasNote }) {
               localStorage.setItem(PENCIL_KEY, e.target.checked ? '1' : '0')
             }}
           />
-          Draw with Apple Pencil only
+          Draw with Apple Pencil only (fingers scroll)
         </label>
       </div>
 
@@ -316,12 +348,29 @@ function Editor({ note }: { note: CanvasNote }) {
           color={color}
           size={size}
           pencilOnly={pencilOnly}
+          eraserMode={eraserMode}
           imageUrls={imageUrls}
           view={view}
           onView={setView}
           selected={selected}
           onSelect={setSelected}
         />
+        {showLinks && (
+          <aside className="absolute inset-y-0 right-0 z-10 w-full overflow-y-auto border-l border-line bg-surface p-4 shadow-xl sm:w-80" aria-label="Topic and books">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="font-medium text-ink">Topic and books</h2>
+              <button className="text-muted hover:text-ink" onClick={() => setShowLinks(false)} aria-label="Close links">×</button>
+            </div>
+            <NoteLinks
+              target={{ canvas_note_id: note.id }}
+              topicId={topicId}
+              onTopic={(id) => {
+                setTopicId(id)
+                schedule({ topic_id: id })
+              }}
+            />
+          </aside>
+        )}
       </div>
     </div>
   )
