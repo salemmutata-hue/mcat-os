@@ -38,6 +38,9 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
 - Timed test mode and Exam Review (missed/unsure questions, redo sets).
 - Flashcards (FSRS): decks, study with flip and ratings, cards from missed
   questions, Anki text import/export, dashboard due count. Needs migration 001600.
+  Anki-style deck list, .apkg import with media, AI explain/mnemonic with
+  "Add to card" and "Cards you keep missing" with a study-plan button
+  (needs the `ai` redeploy).
   AI-written cards from read chapters.
 - Exam Simulator: full/half-length exams from your question files, AAMC order
   and pace, breaks, raw scores per section; optional AI fill for short

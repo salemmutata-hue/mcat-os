@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Flashcards: "Still fuzzy? Ask AI" after flipping a card (opens by itself
+  for cards missed 2+ times) and "AI help" in "Cards you keep missing":
+  explain the card or make a mnemonic, clearly labelled as AI-written from
+  general knowledge, and "Add to card" saves it to the card's Extra note.
+  "Cards you keep missing" groups leech cards by AAMC area or deck and can
+  add a review to the study plan. Needs the updated `ai` function
+  (action `card_help`).
 - Anki package import (.apkg/.colpkg, both the older and the current
   zstd format), read in the browser with sql.js: cards (including cloze),
   nested decks, tags, suspended cards, scheduling (Anki's FSRS values, or an
