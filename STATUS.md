@@ -72,7 +72,9 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
   Goals and Calendar pages, Settings → "Reset my test data".
 - Daily check-in on the Coach page (mood, learned, confused, review, focus;
   one per day) feeds the next day's briefing and can add the review to
-  tomorrow's plan. Needs migration 002200 (reflections).
+  tomorrow's plan. Migration 002200 (reflections) has been run.
+- Weekly summary on the Coach page (this week or last vs the week before,
+  rule-based tips for next week).
 - Tests: 199 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
@@ -93,8 +95,6 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
 
 - **Migration 001200 (handwritten notes)** must be run in the Supabase SQL editor.
 
-- **Migration 002200 (daily check-ins)** must be run in the Supabase SQL
-  editor before check-ins save on the live app.
 
 ## Not verified yet
 - Live Supabase end-to-end (cloud development sandbox cannot reach

@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- AI Study Coach: "Your week" for this week or last (Monday–Sunday): days
+  studied, planned tasks done, Study Log time, questions and raw percent,
+  flashcard reviews, areas checked off and check-in moods, each compared
+  with the week before. "For next week" gives simple rule-based tips that
+  name the numbers they come from, and lists what confused you with an
+  "Ask the tutor" link. No migration.
 - AI Study Coach: a 2-minute daily check-in (how today felt as one of five
   faces, what you learned, what confused you, what to review, tomorrow's
   focus), saved once per day (migration 002200, table `reflections`). The
