@@ -33,6 +33,8 @@ _Last updated: 2026-12-08 (v0.1.0 + unreleased Phase 2–5 work)_
   Gemini fallback with a cost estimate, practice sets from those questions.
   Each incomplete set now says why, and whether its answers file needs
   reading or downloading again.
+- Subjects & Topics shows library coverage per AAMC area, flags thin areas
+  and can add topics from the library.
   Needs migration 001000 and the updated `ai` function.
 - Tests: 101 Vitest tests (logic + UI flows) and database RLS tests pass.
 

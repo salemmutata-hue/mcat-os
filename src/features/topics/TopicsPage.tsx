@@ -1,13 +1,17 @@
-import { ChevronDown, ChevronRight, GraduationCap, Plus, Search } from 'lucide-react'
+import { BookOpen, ChevronDown, ChevronRight, GraduationCap, Library, ListChecks, Plus, Search, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Input, PageHeader, Spinner } from '@/components/ui'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Input, PageHeader, Select, Spinner } from '@/components/ui'
 import { EXAM_SECTIONS, labelOf, SUBJECTS } from '@/data/catalog'
 import { CARS_SKILLS, CONTENT_CATEGORIES, FOUNDATIONAL_CONCEPTS } from '@/data/curriculum'
-import { useMutation, useRepoQuery } from '@/data/DataProvider'
+import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { NewTopic, Topic } from '@/data/types'
 import { cn } from '@/lib/cn'
+import { ALL_CODES, type Coverage, coverageByCode, coverageGaps, coverageLevel, type CoverageLevel, FEW_QUESTIONS, suggestTopics } from './coverage'
 import { KIND_LABEL, TopicForm } from './TopicForm'
+
+type Show = 'all' | 'none' | 'thin' | 'ok'
+const SHOW_LABEL: Record<Show, string> = { all: 'All areas', none: 'Nothing in my library yet', thin: 'Need more reading or questions', ok: 'Well covered' }
 
 type View = 'outline' | 'subject'
 
@@ -17,6 +21,12 @@ export function TopicsPage() {
   const [view, setView] = useState<View>('outline')
   const [adding, setAdding] = useState<{ categories: string[] } | null>(null)
   const [query, setQuery] = useState('')
+  const [show, setShow] = useState<Show>('all')
+  const libraryQ = useRepoQuery('outline-coverage', async (r) => {
+    const [sections, resources, bank] = await Promise.all([r.listSections(), r.listResources(), r.listBankSummaries()])
+    return coverageByCode(sections, resources, bank)
+  })
+  const coverage = libraryQ.data
 
   const topics = useMemo(() => topicsQ.data ?? [], [topicsQ.data])
   const q = query.trim().toLowerCase()
@@ -52,6 +62,8 @@ export function TopicsPage() {
       )}
 
       {topicsQ.error && <Alert tone="error" title="Could not load topics" className="mb-4">{topicsQ.error.message}</Alert>}
+      {libraryQ.error && <Alert tone="error" title="Could not check your library" className="mb-4">{libraryQ.error.message}</Alert>}
+      {coverage && topicsQ.data && <CoverageCard coverage={coverage} topics={topics} show={show} onShow={setShow} />}
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="inline-flex rounded-lg border border-line bg-surface p-0.5 text-sm" role="tablist">
@@ -76,7 +88,7 @@ export function TopicsPage() {
           </CardBody>
         </Card>
       ) : view === 'outline' ? (
-        <OutlineView topics={topics} onAdd={(code) => setAdding({ categories: [code] })} />
+        <OutlineView topics={topics} coverage={coverage} show={show} onAdd={(code) => setAdding({ categories: [code] })} />
       ) : (
         <SubjectView topics={topics} />
       )}
@@ -102,7 +114,136 @@ function TopicList({ topics }: { topics: Topic[] }) {
   )
 }
 
-function OutlineView({ topics, onAdd }: { topics: Topic[]; onAdd(code: string): void }) {
+const LEVEL_BADGE: Record<CoverageLevel, { tone: 'neutral' | 'accent' | 'primary'; text: string }> = {
+  none: { tone: 'neutral', text: 'Nothing yet' },
+  thin: { tone: 'accent', text: 'Needs more' },
+  ok: { tone: 'primary', text: 'Covered' },
+}
+
+/** Summary of what the library covers, a filter for the outline, and one-click topics for areas with material. */
+function CoverageCard({ coverage, topics, show, onShow }: { coverage: Map<string, Coverage>; topics: Topic[]; show: Show; onShow(s: Show): void }) {
+  const { repo, invalidate } = useData()
+  const [reviewing, setReviewing] = useState(false)
+  const [skipped, setSkipped] = useState<Set<string>>(new Set())
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [made, setMade] = useState<number | null>(null)
+  const counts = { none: 0, thin: 0, ok: 0 }
+  for (const code of ALL_CODES) counts[coverageLevel(coverage.get(code))]++
+  const suggestions = suggestTopics(coverage, topics)
+  const chosen = suggestions.filter((t) => !skipped.has(t.category_codes![0]))
+
+  async function create() {
+    setBusy(true)
+    setError(null)
+    let n = 0
+    try {
+      for (const t of chosen) {
+        await repo.createTopic(t)
+        n++
+      }
+      setReviewing(false)
+      setMade(n)
+    } catch (e) {
+      setError(`Made ${n} of ${chosen.length} topics, then: ${e instanceof Error ? e.message : 'failed'}`)
+    } finally {
+      setBusy(false)
+      invalidate()
+    }
+  }
+
+  return (
+    <Card className="mb-4">
+      <CardHeader
+        title="What your library covers"
+        icon={<Library className="size-4" />}
+        description={`${counts.ok} of ${ALL_CODES.length} areas have reading and ${FEW_QUESTIONS}+ practice questions · ${counts.thin} need more · ${counts.none} have nothing yet`}
+      />
+      <CardBody className="space-y-3 pt-0">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <label htmlFor="coverage-show" className="text-sm text-muted">Show</label>
+          <Select id="coverage-show" className="sm:w-80" value={show} onChange={(e) => onShow(e.target.value as Show)}>
+            {(['all', 'thin', 'none', 'ok'] as Show[]).map((v) => (
+              <option key={v} value={v}>{SHOW_LABEL[v]}{v === 'all' ? '' : ` (${counts[v]})`}</option>
+            ))}
+          </Select>
+          {suggestions.length > 0 && !reviewing && (
+            <Button variant="secondary" className="sm:ml-auto" onClick={() => { setReviewing(true); setMade(null) }}>
+              <Sparkles className="size-4" /> Add topics from my library ({suggestions.length})
+            </Button>
+          )}
+        </div>
+        <p className="text-xs text-muted">
+          Counts come from the files you've read and tagged (Library → Read &amp; tag) and the questions imported from your question files. Question files don't count as reading.
+        </p>
+        {made != null && <Alert tone="success">Added {made} topic{made === 1 ? '' : 's'}. Open one to see where to read and what to practise.</Alert>}
+        {error && <Alert tone="error">{error}</Alert>}
+        {reviewing && (
+          <div className="space-y-2">
+            <p className="text-sm text-ink">One topic for each area that has material in your library but no topic yet. Untick any you don't want; you can rename or delete them later.</p>
+            <ul className="max-h-80 divide-y divide-line overflow-y-auto rounded-lg border border-line" aria-label="Topics to add">
+              {suggestions.map((t) => {
+                const code = t.category_codes![0]
+                const c = coverage.get(code)!
+                return (
+                  <li key={code} className="flex items-start gap-3 px-3 py-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="mt-1 accent-forest-700"
+                      aria-label={`Add ${t.name}`}
+                      checked={!skipped.has(code)}
+                      onChange={(e) => setSkipped((s) => { const n = new Set(s); if (e.target.checked) n.delete(code); else n.add(code); return n })}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-ink"><span className="font-semibold">{code.replace('CARS-', 'CARS ')}</span> {t.name}</p>
+                      <p className="text-xs text-muted">{c.teaching.length} reading source{c.teaching.length === 1 ? '' : 's'} · {c.questions} practice question{c.questions === 1 ? '' : 's'}</p>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setReviewing(false)} disabled={busy}>Cancel</Button>
+              <Button onClick={() => void create()} loading={busy} disabled={busy || chosen.length === 0}>Add {chosen.length} topic{chosen.length === 1 ? '' : 's'}</Button>
+            </div>
+          </div>
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
+/** Reading sources, question count and links for one outline area. */
+function AreaLibrary({ code, c }: { code: string; c: Coverage | undefined }) {
+  const gaps = coverageGaps(c)
+  const enc = encodeURIComponent(code)
+  return (
+    <div className="mt-2 space-y-1.5 text-xs">
+      {c && c.teaching.length > 0 && (
+        <p className="text-muted">
+          <BookOpen className="mr-1 inline size-3.5" />
+          Reading ({c.pages} page{c.pages === 1 ? '' : 's'}): {c.teaching.slice(0, 4).map((r) => r.title).join(' · ')}
+          {c.teaching.length > 4 && ` and ${c.teaching.length - 4} more`}
+        </p>
+      )}
+      {gaps.length > 0 && <p className="text-accent">{gaps.join(' · ')}. {(!c || c.teaching.length === 0) && <Link to="/library" className="font-medium underline">Add or read files in Library</Link>}</p>}
+      <p className="flex flex-wrap gap-x-4 gap-y-1">
+        {c && c.questions > 0 && (
+          <Link to={`/questions?codes=${enc}`} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+            <ListChecks className="size-3.5" /> Practise {c.questions} question{c.questions === 1 ? '' : 's'} from your files
+          </Link>
+        )}
+        {c && c.teaching.length > 0 && (
+          <Link to={`/practice?codes=${enc}`} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+            <Sparkles className="size-3.5" /> Make new questions from your reading
+          </Link>
+        )}
+      </p>
+    </div>
+  )
+}
+
+function OutlineView({ topics, coverage, show, onAdd }: { topics: Topic[]; coverage: Map<string, Coverage> | undefined; show: Show; onAdd(code: string): void }) {
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const uncategorized = topics.filter((t) => t.category_codes.length === 0)
 
@@ -118,15 +259,20 @@ function OutlineView({ topics, onAdd }: { topics: Topic[]; onAdd(code: string): 
                 cats: CONTENT_CATEGORIES.filter((c) => c.concept === f.number),
               }))
         const count = topics.filter((t) => groups.some((g) => g.cats.some((c) => t.category_codes.includes(c.code)))).length
+        const visible = (code: string) => !coverage || show === 'all' || coverageLevel(coverage.get(code)) === show
+        if (!groups.some((g) => g.cats.some((c) => visible(c.code)))) return null
         return (
           <Card key={section.id}>
             <CardHeader title={section.name} description={`${section.short} · ${count} of your topics`} />
             <CardBody className="space-y-3 pt-0">
-              {groups.map((g) => (
+              {groups.filter((g) => g.cats.some((c) => visible(c.code))).map((g) => (
                 <div key={g.key}>
                   {section.id !== 'cars' && <p className="mb-1 text-xs font-semibold text-muted">{g.title}</p>}
                   <ul className="space-y-1">
                     {g.cats.map((c) => {
+                      const cov = coverage?.get(c.code)
+                      const level = coverageLevel(cov)
+                      if (!visible(c.code)) return null
                       const inCat = topics.filter((t) => t.category_codes.includes(c.code))
                       const isOpen = open[c.code] ?? false
                       return (
@@ -136,11 +282,18 @@ function OutlineView({ topics, onAdd }: { topics: Topic[]; onAdd(code: string): 
                             <span className="min-w-0 flex-1">
                               <span className="font-semibold text-ink">{c.code.replace('CARS-', 'CARS ')}</span> <span className="text-ink">{c.title}</span>
                             </span>
-                            <Badge tone={inCat.length ? 'primary' : 'neutral'} className="shrink-0">{inCat.length}</Badge>
+                            {coverage && (
+                              <span className="hidden shrink-0 text-xs tabular-nums text-muted sm:inline">
+                                {cov?.questions ?? 0} Q · {cov?.teaching.length ?? 0} reading
+                              </span>
+                            )}
+                            {coverage && <Badge tone={LEVEL_BADGE[level].tone} className="shrink-0">{LEVEL_BADGE[level].text}</Badge>}
+                            <span title={`${inCat.length} of your topics`}><Badge tone={inCat.length ? 'primary' : 'neutral'} className="shrink-0">{inCat.length}</Badge></span>
                           </button>
                           {isOpen && (
                             <div className="border-t border-line px-3 pb-2 pl-9">
                               {inCat.length > 0 ? <TopicList topics={inCat} /> : <p className="py-2 text-xs text-muted">No topics here yet.</p>}
+                              {coverage && <AreaLibrary code={c.code} c={cov} />}
                               <button onClick={() => onAdd(c.code)} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
                                 <Plus className="size-3.5" /> Add a topic to {c.code.replace('CARS-', 'CARS ')}
                               </button>
