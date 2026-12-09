@@ -213,12 +213,18 @@ export function uncitedBeyond(body: string): string {
 
 const TEACH_TASKS: Record<string, string> = {
   chat: `Answer the student's latest question directly and clearly, like a tutor sitting next to them. Use short paragraphs or bullet points (usually under 300 words). Use the conversation so far for context.`,
-  explain: `Teach the topic below step by step, like a good tutor:
-1. "## The big idea": what it is and why it matters, in plain words.
-2. "## Step by step": build up the key concepts in a logical order, defining each term the first time it appears.
-3. "## Example": walk through one example, experiment, or analogy taken from the sources.
-4. "## Watch out": misconceptions or easily confused ideas that the sources point out or that follow directly from them.
-Do not put questions in "body". Instead put 3 self-check questions in "quiz", each with a short "answer" and a one or two sentence "explanation" of why, plus the numbers of the sources it uses in "sources".`,
+  explain: `Teach the topic below as an interactive, visual lesson (like a great tutor's whiteboard), as structured fields. No Markdown headings and no [n] markers inside the text; put source numbers in each part's "sources" instead. You may use **bold** for key words.
+- "hook": one "emoji" and one or two sentences on why this matters (what it explains, or how the MCAT tests it).
+- "steps": 4-7 short steps that build the idea in a logical order, one small idea per step. Each step has an "emoji", a "heading" (2-6 words), "text" (2-4 short sentences, defining each term the first time it appears), "sources", a "visual", and a "check".
+  - "visual" shows the step at a glance. Pick the "type" that fits best and fill only its fields (leave the others empty):
+    "flow": 3-6 "items" in order (each with a short "label" and a one-sentence "detail"), for a pathway, mechanism, or cause and effect.
+    "cycle": 3-8 "items" that loop back to the start (like the citric acid cycle).
+    "compare": a "left_title" and "right_title" and 2-6 "rows" (each with a "label", "left" and "right"), for two things that are easily confused.
+    "formula": the equation in "tex" (LaTeX, no dollar signs) and 2-5 "parts" (each with a "symbol" in LaTeX and its "meaning").
+    "none": when no picture helps. Give every visual a short "title".
+  - "check": one multiple-choice question that tests this step (not a copy of the text): a "question", exactly 4 "choices", the "answer" index (0-3) and a one or two sentence "explanation" of why the answer is right and the most tempting wrong choice is wrong. Make the wrong choices plausible.
+- "summary": 3-5 one-line key takeaways.
+- "quiz": 3 self-check questions on the whole lesson, each with a short "answer", a one or two sentence "explanation", and "sources".`,
   study_guide: `Write a visual, quick-but-complete study guide for the topic below, as structured fields (no Markdown, no [n] markers inside the text; put source numbers in each item's "sources" instead):
 - "ideas": 3-6 key-idea cards. Each has a fitting "emoji" (one emoji), a short "heading" (2-6 words) and "text" (1-3 sentences).
 - "terms": 6-14 key terms, each with "term" and a one-sentence "definition".
@@ -237,7 +243,7 @@ function fillRules(mode: string, cats: string[]): string {
   const mark =
     mode === 'mind_map'
       ? 'Give nodes that come from general knowledge an empty "sources" list; nodes with an empty list are shown to the student as general knowledge.'
-      : mode === 'study_guide'
+      : mode === 'study_guide' || mode === 'explain'
         ? 'Give items that come from general knowledge an empty "sources" list; items with an empty list are shown to the student as general knowledge.'
         : `Put all general-knowledge content at the end, under a heading written exactly "${BEYOND_HEADING}", with no [n] markers in that part. Everything above that heading must come from the sources.`
   return `Grounding rules (most important). The student turned on "Fill gaps":
@@ -268,7 +274,7 @@ ${rules}${fill.on ? '' : `
 Task:
 ${fill.on ? TEACH_TASKS[mode].replace('Only include ideas the sources teach.', 'Prefer ideas the sources teach.') : TEACH_TASKS[mode]}
 
-${mode === 'mind_map' ? 'Return the map as "nodes" (each with a unique integer id, the id of its parent, and a one-sentence "note" explaining it from the sources).' : mode === 'audio_script' ? 'Return the conversation as "lines", in order.' : mode === 'study_guide' || mode === 'activity' ? 'Fill in the fields described above.' : 'Write "body" in Markdown (## headings, - bullets, **bold**; no tables, no HTML).'} Write a short "title" (3-8 words) naming what this covers. Set "not_covered" to a short sentence about what the sources did not cover, or an empty string.
+${mode === 'mind_map' ? 'Return the map as "nodes" (each with a unique integer id, the id of its parent, and a one-sentence "note" explaining it from the sources).' : mode === 'audio_script' ? 'Return the conversation as "lines", in order.' : mode === 'study_guide' || mode === 'activity' || mode === 'explain' ? 'Fill in the fields described above.' : 'Write "body" in Markdown (## headings, - bullets, **bold**; no tables, no HTML).'} ${mode === 'audio_script' ? 'Say formulas and symbols in plain spoken words (no LaTeX, no symbols).' : 'Write formulas, symbols, units and chemical notation in LaTeX between dollar signs, for example $\\Delta G^\\circ = -RT \\ln K$ or $\\text{NAD}^+$; never leave LaTeX commands outside dollar signs.'} Write a short "title" (3-8 words) naming what this covers. Set "not_covered" to a short sentence about what the sources did not cover, or an empty string.
 ${convo}
 ${mode === 'chat' ? "Student's question" : 'Topic'}: ${prompt}
 
@@ -292,10 +298,49 @@ const QUIZ = {
   },
 }
 
-const EXPLAIN_SCHEMA = {
+const STR = { type: 'STRING' }
+const LESSON_SCHEMA = {
   type: 'OBJECT',
-  properties: { title: { type: 'STRING' }, body: { type: 'STRING' }, quiz: QUIZ, not_covered: { type: 'STRING' } },
-  required: ['title', 'body', 'quiz', 'not_covered'],
+  properties: {
+    title: STR,
+    hook: { type: 'OBJECT', properties: { emoji: STR, text: STR }, required: ['emoji', 'text'] },
+    steps: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          emoji: STR,
+          heading: STR,
+          text: STR,
+          sources: SOURCES,
+          visual: {
+            type: 'OBJECT',
+            properties: {
+              type: { type: 'STRING', enum: ['flow', 'cycle', 'compare', 'formula', 'none'] },
+              title: STR,
+              items: { type: 'ARRAY', items: { type: 'OBJECT', properties: { label: STR, detail: STR }, required: ['label', 'detail'] } },
+              left_title: STR,
+              right_title: STR,
+              rows: { type: 'ARRAY', items: { type: 'OBJECT', properties: { label: STR, left: STR, right: STR }, required: ['label', 'left', 'right'] } },
+              tex: STR,
+              parts: { type: 'ARRAY', items: { type: 'OBJECT', properties: { symbol: STR, meaning: STR }, required: ['symbol', 'meaning'] } },
+            },
+            required: ['type', 'title', 'items', 'left_title', 'right_title', 'rows', 'tex', 'parts'],
+          },
+          check: {
+            type: 'OBJECT',
+            properties: { question: STR, choices: { type: 'ARRAY', items: STR }, answer: { type: 'INTEGER' }, explanation: STR },
+            required: ['question', 'choices', 'answer', 'explanation'],
+          },
+        },
+        required: ['emoji', 'heading', 'text', 'sources', 'visual', 'check'],
+      },
+    },
+    summary: { type: 'ARRAY', items: STR },
+    quiz: QUIZ,
+    not_covered: STR,
+  },
+  required: ['title', 'hook', 'steps', 'summary', 'quiz', 'not_covered'],
 }
 
 const GUIDE_SCHEMA = {
@@ -330,8 +375,17 @@ const ACTIVITY_SCHEMA = {
 }
 
 /** Plain text for a structured field: no [n] markers, no Markdown symbols, length-capped. */
-function plain(v: unknown, max: number): string {
-  return typeof v === 'string' ? v.replace(/\[\d+(?:\s*[,;–-]\s*\d+)*\]/g, '').replace(/[*#_`]/g, '').replace(/\s+/g, ' ').replace(/\s+([.,;:!?])/g, '$1').trim().slice(0, max) : ''
+/** Cleans one text field: drops [n] markers and Markdown, but keeps $…$ formulas (which use _ and ^) intact. */
+export function plain(v: unknown, max: number): string {
+  if (typeof v !== 'string') return ''
+  return v
+    .split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/)
+    .map((part, i) => (i % 2 ? part : part.replace(/\[\d+(?:\s*[,;–-]\s*\d+)*\]/g, '').replace(/[*#_`]/g, '')))
+    .join('')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([.,;:!?])/g, '$1')
+    .trim()
+    .slice(0, max)
 }
 function srcs(v: unknown, valid: Set<number>): number[] {
   return [...new Set((Array.isArray(v) ? v : []).map(Number).filter((n) => valid.has(n)))].slice(0, 6)
@@ -356,6 +410,81 @@ export function cleanQuiz(raw: unknown, valid: Set<number>, max = 10): QuizItem[
     .map((q: Record<string, unknown>) => ({ question: plain(q?.question, 500), answer: plain(q?.answer, 500), explanation: plain(q?.explanation, 1000), sources: srcs(q?.sources, valid) }))
     .filter((q) => q.question && q.answer)
     .slice(0, max)
+}
+
+export type LessonVisual =
+  | { type: 'flow' | 'cycle'; title: string; items: { label: string; detail: string }[] }
+  | { type: 'compare'; title: string; left_title: string; right_title: string; rows: { label: string; left: string; right: string }[] }
+  | { type: 'formula'; title: string; tex: string; parts: { symbol: string; meaning: string }[] }
+  | { type: 'none' }
+export interface LessonStep {
+  emoji: string
+  heading: string
+  text: string
+  sources: number[]
+  visual: LessonVisual
+  check: { question: string; choices: string[]; answer: number; explanation: string } | null
+}
+export interface Lesson { hook: { emoji: string; text: string }; steps: LessonStep[]; summary: string[]; quiz: QuizItem[] }
+
+/** Keeps a lesson's parts well-formed; a broken visual becomes "none" and a broken check is dropped. */
+export function cleanLesson(raw: unknown, valid: Set<number>): Lesson {
+  const l = (raw ?? {}) as Record<string, unknown>
+  const arr = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : [])
+  const tex = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/^\s*\$+|\$+\s*$/g, '').trim().slice(0, max) : '')
+  const visual = (v: Record<string, unknown> | undefined): LessonVisual => {
+    const type = v?.type
+    const title = plain(v?.title, 120)
+    if (type === 'flow' || type === 'cycle') {
+      const items = arr(v?.items).map((i) => ({ label: plain(i?.label, 80), detail: plain(i?.detail, 300) })).filter((i) => i.label).slice(0, 8)
+      return items.length >= 3 ? { type, title, items } : { type: 'none' }
+    }
+    if (type === 'compare') {
+      const rows = arr(v?.rows).map((r) => ({ label: plain(r?.label, 80), left: plain(r?.left, 200), right: plain(r?.right, 200) })).filter((r) => r.label && (r.left || r.right)).slice(0, 8)
+      const left_title = plain(v?.left_title, 60)
+      const right_title = plain(v?.right_title, 60)
+      return rows.length >= 2 && left_title && right_title ? { type, title, left_title, right_title, rows } : { type: 'none' }
+    }
+    if (type === 'formula') {
+      const t = tex(v?.tex, 300)
+      const parts = arr(v?.parts).map((p) => ({ symbol: tex(p?.symbol, 60), meaning: plain(p?.meaning, 200) })).filter((p) => p.symbol && p.meaning).slice(0, 6)
+      return t ? { type, title, tex: t, parts } : { type: 'none' }
+    }
+    return { type: 'none' }
+  }
+  const check = (c: Record<string, unknown> | undefined): LessonStep['check'] => {
+    const choices = (Array.isArray(c?.choices) ? c.choices : []).map((x) => plain(x, 200))
+    const answer = Number(c?.answer)
+    const question = plain(c?.question, 500)
+    if (!question || choices.length !== 4 || choices.some((x) => !x) || new Set(choices).size !== 4 || !Number.isInteger(answer) || answer < 0 || answer > 3) return null
+    return { question, choices, answer, explanation: plain(c?.explanation, 800) }
+  }
+  const hook = (l.hook ?? {}) as Record<string, unknown>
+  return {
+    hook: { emoji: oneEmoji(hook.emoji), text: plain(hook.text, 500) },
+    steps: arr(l.steps)
+      .map((st) => ({ emoji: oneEmoji(st?.emoji), heading: plain(st?.heading, 120), text: plain(st?.text, 1500), sources: srcs(st?.sources, valid), visual: visual(st?.visual as Record<string, unknown>), check: check(st?.check as Record<string, unknown>) }))
+      .filter((st) => st.heading && st.text)
+      .slice(0, 9),
+    summary: (Array.isArray(l.summary) ? l.summary : []).map((x) => plain(x, 300)).filter(Boolean).slice(0, 6),
+    quiz: cleanQuiz(l.quiz, valid, 5),
+  }
+}
+
+/** The lesson as Markdown with [n] markers (outline view, search, older screens). */
+export function lessonMarkdown(l: Lesson): string {
+  const out: string[] = []
+  if (l.hook.text) out.push(`${l.hook.emoji} ${l.hook.text}`, '')
+  l.steps.forEach((st, i) => {
+    out.push(`## ${i + 1}. ${st.emoji} ${st.heading}`, `${st.text}${tag(st.sources)}`)
+    const v = st.visual
+    if (v.type === 'flow' || v.type === 'cycle') out.push('', ...v.items.map((it, j) => `${j + 1}. **${it.label}**${it.detail ? `: ${it.detail}` : ''}`))
+    if (v.type === 'compare') out.push('', ...v.rows.map((r) => `- **${r.label}**: ${v.left_title}: ${r.left}; ${v.right_title}: ${r.right}`))
+    if (v.type === 'formula') out.push('', `$$${v.tex}$$`, ...v.parts.map((p) => `- $${p.symbol}$: ${p.meaning}`))
+    out.push('')
+  })
+  if (l.summary.length) out.push('## Key takeaways', ...l.summary.map((x) => `- ${x}`))
+  return out.join('\n').trim()
 }
 
 /** First grapheme only, and only if it is an emoji (pictographic); otherwise a neutral bullet. */
@@ -874,7 +1003,7 @@ Deno.serve(async (req) => {
       .map((h) => ({ role: String(h.role), text: String(h.text).slice(0, 3000) }))
     const cats = (Array.isArray(payload.categories) ? payload.categories : []).filter((c) => typeof c === 'string' && CODES.has(c)).slice(0, 12)
     prompt = teachPrompt(mode, String(payload.notebook ?? 'Notebook').slice(0, 200), ask, history, sources, { on: fill, cats })
-    schema = { mind_map: MINDMAP_SCHEMA, audio_script: AUDIO_SCHEMA, study_guide: GUIDE_SCHEMA, activity: ACTIVITY_SCHEMA, explain: EXPLAIN_SCHEMA }[mode] ?? TEACH_SCHEMA
+    schema = { mind_map: MINDMAP_SCHEMA, audio_script: AUDIO_SCHEMA, study_guide: GUIDE_SCHEMA, activity: ACTIVITY_SCHEMA, explain: LESSON_SCHEMA }[mode] ?? TEACH_SCHEMA
   } else {
     return reply(400, { error: 'Unknown action.' })
   }
@@ -942,6 +1071,14 @@ Deno.serve(async (req) => {
     if (!activity.match.length && !activity.order && !activity.sort.length) return reply(502, { error: `${NAME} could not make games from these pages. Try a narrower topic.` })
     const cited = [...new Set([...activity.match, ...activity.sort, ...(activity.order ? [activity.order] : [])].flatMap((x) => x.sources))].sort((a, b) => a - b)
     return reply(200, { model, title: titleOf(t.title), body: activityMarkdown(activity), cited, activity, not_covered: notCovered(t.not_covered), usage: tokens })
+  }
+
+  if (payload.action === 'teach' && payload.mode === 'explain') {
+    const t = (parsed ?? {}) as Record<string, unknown>
+    const lesson = cleanLesson(t, pageSet)
+    if (lesson.steps.length < 2) return reply(502, { error: `${NAME} could not write a lesson from these pages. Try a narrower topic.` })
+    const cited = [...new Set([...lesson.steps, ...lesson.quiz].flatMap((x) => x.sources))].sort((a, b) => a - b)
+    return reply(200, { model, title: titleOf(t.title), body: lessonMarkdown(lesson), cited, lesson, quiz: lesson.quiz, ...(fill ? { filled: true } : {}), not_covered: notCovered(t.not_covered), usage: tokens })
   }
 
   if (payload.action === 'teach') {

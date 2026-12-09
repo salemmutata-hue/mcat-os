@@ -1,6 +1,7 @@
 import { withAiRetry } from '@/data/aiRetry'
 import type { Repository } from '@/data/repository'
 import type { AudioLine, LessonAudio, NotebookItem } from '@/data/types'
+import { mathToText } from '@/lib/math'
 
 const MAX_LINES = 14
 const MAX_CHARS = 5000
@@ -98,7 +99,7 @@ export async function recordLesson(
   let model = ''
   for (const [c, idx] of chunks.entries()) {
     onStep(`Recording part ${c + 1} of ${chunks.length}…`)
-    const out = await withAiRetry(() => repo.speakLines(idx.map((i) => ({ speaker: lines[i].speaker, text: lines[i].text }))), { sleep, onStep })
+    const out = await withAiRetry(() => repo.speakLines(idx.map((i) => ({ speaker: lines[i].speaker, text: mathToText(lines[i].text) }))), { sleep, onStep })
     const pcm = base64ToBytes(out.audio)
     parts.push(pcm)
     rate = out.sample_rate

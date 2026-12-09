@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { Citation } from '@/data/types'
+import { splitMath } from '@/lib/math'
 import { splitBeyond } from './general'
+import { TeX } from './MathText'
 
 /**
  * A small, safe Markdown renderer for AI teaching text: headings, bullet and
@@ -82,6 +84,13 @@ function MarkdownBlocks({ text, citations = [], onCite }: { text: string; citati
 }
 
 function renderInline(s: string, key: string, byN: Map<number, Citation>, onCite?: (c: Citation) => void): ReactNode[] {
+  // Formulas first, so * and _ inside LaTeX are not read as Markdown.
+  return splitMath(s).flatMap((part, j): ReactNode[] =>
+    part.kind === 'math' ? [<TeX key={`${key}-m${j}`} tex={part.tex} display={part.display} />] : renderMarks(part.text, `${key}-t${j}`, byN, onCite),
+  )
+}
+
+function renderMarks(s: string, key: string, byN: Map<number, Citation>, onCite?: (c: Citation) => void): ReactNode[] {
   const out: ReactNode[] = []
   const re = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[\d+\])/g
   let last = 0

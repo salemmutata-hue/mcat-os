@@ -5,6 +5,7 @@ import type { Activity, Citation } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { SourceChips } from './SourceChips'
 import { tint } from './tints'
+import { mathToText } from '@/lib/math'
 
 type Rand = () => number
 
@@ -25,7 +26,9 @@ type Game = 'match' | 'order' | 'sort'
 const GAME_LABEL: Record<Game, string> = { match: '🔗 Match', order: '🔢 Put in order', sort: '🗂️ Sort' }
 
 /** Practice games made from the student's sources. Tap to play (works with a finger, Pencil or mouse); drag also works on a computer. */
-export function Games({ activity, citations, onCite, random = Math.random }: { activity: Activity; citations: Citation[]; onCite: (c: Citation) => void; random?: Rand }) {
+export function Games({ activity: raw, citations, onCite, random = Math.random }: { activity: Activity; citations: Citation[]; onCite: (c: Citation) => void; random?: Rand }) {
+  // Game pieces are small buttons, so formulas become readable text (ΔG°) rather than typeset math.
+  const activity = plainActivity(raw)
   const games = (['match', 'order', 'sort'] as Game[]).filter((g) => (g === 'match' ? activity.match.length > 0 : g === 'order' ? Boolean(activity.order) : activity.sort.length > 0))
   const [game, setGame] = useState<Game>(games[0] ?? 'match')
   const [round, setRound] = useState(0)
@@ -274,4 +277,13 @@ function SortGame({ groups, random, onAgain, citations, onCite }: { groups: Acti
       {checked && right === items.length && <Win text="All sorted correctly!" onAgain={onAgain} />}
     </div>
   )
+}
+
+function plainActivity(a: Activity): Activity {
+  const t = mathToText
+  return {
+    match: a.match.map((m) => ({ ...m, left: t(m.left), right: t(m.right) })),
+    order: a.order ? { ...a.order, name: t(a.order.name), steps: a.order.steps.map(t) } : null,
+    sort: a.sort.map((g) => ({ ...g, name: t(g.name), items: g.items.map(t) })),
+  }
 }

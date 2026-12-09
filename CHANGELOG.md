@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- "Teach me" is now an interactive lesson: one small step at a time, each
+  with a picture (a tappable flow, a cycle, a side-by-side comparison, or a
+  formula with each symbol explained) and a quick multiple-choice check with
+  the reason, then key takeaways, a score and a self-test. Page chips and
+  "Fill gaps" marking work as before. Older lessons still open as text.
+- Formulas and symbols are typeset (KaTeX) in answers, lessons, study guides,
+  quizzes and mind-map notes; mind-map boxes, games and voices get readable
+  text (ΔG°) instead of raw LaTeX. The tutor is asked to write formulas in
+  LaTeX. New dependency: `katex` (typesetting; no network use).
 - Content review check-offs: mark topics and subtopics as learned (round
   check on Subjects & Topics, "Mark as learned" on a topic's page), with
   progress per AAMC area, per exam section and overall, and a "Topics not

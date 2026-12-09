@@ -4,6 +4,7 @@ import type { Citation, QuizItem } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { SourceChips } from './SourceChips'
 import { tint } from './tints'
+import { MathText } from './MathText'
 
 type Mark = 'right' | 'wrong'
 
@@ -35,7 +36,7 @@ export function Quiz({ items, citations, onCite, title = 'Check yourself' }: { i
             <li key={i} className={cn('rounded-xl border-l-4 bg-surface-2 p-3', t.border)}>
               <p className="flex gap-2 text-sm font-medium text-ink">
                 <span className={cn('grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold', t.soft, t.ink)}>{i + 1}</span>
-                <span>{q.question}</span>
+                <span><MathText text={q.question} /></span>
               </p>
               {!open ? (
                 <button
@@ -46,8 +47,8 @@ export function Quiz({ items, citations, onCite, title = 'Check yourself' }: { i
                 </button>
               ) : (
                 <div className="mt-2 space-y-1.5 pl-8">
-                  <p className="text-sm text-ink"><span className="font-semibold">Answer: </span>{q.answer}</p>
-                  {q.explanation && <p className="text-sm text-muted">{q.explanation}</p>}
+                  <p className="text-sm text-ink"><span className="font-semibold">Answer: </span><MathText text={q.answer} /></p>
+                  {q.explanation && <p className="text-sm text-muted"><MathText text={q.explanation} /></p>}
                   <SourceChips sources={q.sources} citations={citations} onCite={onCite} />
                   <div className="flex items-center gap-2 pt-1 text-xs">
                     <span className="text-muted">Did you get it?</span>

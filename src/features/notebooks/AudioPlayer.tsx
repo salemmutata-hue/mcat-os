@@ -6,6 +6,8 @@ import type { AudioLine, Citation, LessonAudio, NotebookItem } from '@/data/type
 import { estimateRecording, recordLesson } from './lessonAudio'
 import { SourceChips } from './SourceChips'
 import { cn } from '@/lib/cn'
+import { mathToText } from '@/lib/math'
+import { MathText } from './MathText'
 
 export const HOST_NAMES: Record<AudioLine['speaker'], string> = { A: 'Sam', B: 'Riley' }
 const RATES = [0.8, 1, 1.25, 1.5, 1.75, 2]
@@ -62,7 +64,7 @@ export function AudioPlayer({ lines, citations, onCite }: { lines: AudioLine[]; 
       }
       setIndex(i)
       setPlaying(true)
-      const u = new window.SpeechSynthesisUtterance(line.text)
+      const u = new window.SpeechSynthesisUtterance(mathToText(line.text))
       // Read the list each time: some browsers only fill it in after a moment.
       const voice = pickVoices(synth.getVoices())[line.speaker]
       if (voice) {
@@ -150,7 +152,7 @@ function LineList({ lines, index, active, onJump, citations, onCite }: { lines: 
             >
               <button className="w-full text-left" onClick={() => onJump?.(i)} disabled={!onJump}>
                 <span className={cn('mr-1 font-semibold', line.speaker === 'A' ? 'text-tint-1' : 'text-tint-3')}>{HOST_NAMES[line.speaker]}:</span>
-                <span className="text-ink">{line.text}</span>
+                <span className="text-ink"><MathText text={line.text} /></span>
               </button>
               <SourceChips className="mt-0.5" sources={line.sources} citations={citations} onCite={onCite} />
             </div>
