@@ -116,9 +116,9 @@ export const NAV_GROUPS: NavGroup[] = [
         path: '/knowledge-map',
         label: 'Knowledge Map',
         icon: Network,
-        status: 'planned',
+        status: 'ready',
         phase: 9,
-        summary: 'How concepts connect, and which prerequisites to shore up.',
+        summary: 'How the AAMC areas build on each other, where you stand in each, and which groundwork to shore up first.',
       },
       {
         path: '/notes',

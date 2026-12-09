@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Knowledge Map page (the last sidebar placeholder): all 31 AAMC areas per
+  section with arrows from groundwork to what builds on it (usual prep-book
+  order, labelled as general guidance), coloured by your status from your
+  own answers and checked-off topics (learned, strong, weak, started, not
+  started). Tap an area for its numbers, what to learn first and what it
+  leads to; "Shore these up first" lists weak areas with shaky groundwork.
 - AI Study Coach page (sidebar, was "Not built yet"): a daily briefing with
   days to the exam, your phase (content review, practice, final week), next
   goal, today/yesterday tasks, cards due and areas learned, then "Today's

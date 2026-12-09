@@ -1,3 +1,4 @@
+import { ALL_NAV_ITEMS } from '@/components/layout/nav'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
@@ -32,13 +33,14 @@ describe('app shell', () => {
     expect(screen.queryByText(/%/)).not.toBeInTheDocument()
   })
 
-  it('navigates via the sidebar to a planned module', async () => {
+  it('navigates via the sidebar, and no sidebar item is a placeholder any more', async () => {
     const user = userEvent.setup()
     renderApp('/')
     const nav = await screen.findByRole('complementary', { name: 'Main navigation' })
     await user.click(within(nav).getByRole('link', { name: /Knowledge Map/ }))
-    expect(await screen.findByText('Not built yet')).toBeInTheDocument()
-    expect(screen.getByText('Planned for phase 9')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Knowledge Map' })).toBeInTheDocument()
+    expect(screen.queryByText('Not built yet')).not.toBeInTheDocument()
+    expect(ALL_NAV_ITEMS.filter((i) => i.status !== 'ready').map((i) => i.label)).toEqual([])
   })
 
   it('shows not found for unknown routes', async () => {
