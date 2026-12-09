@@ -1,12 +1,15 @@
-import { BookMarked, CalendarDays, ExternalLink, Star } from 'lucide-react'
+import { BookMarked, CalendarDays, ClipboardCheck, Compass, ExternalLink, Star } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, Card, CardBody, CardHeader } from '@/components/ui'
+import { Alert, Card, CardBody, CardHeader, Stat } from '@/components/ui'
 import { useData, useRepoQuery } from '@/data/DataProvider'
 import type { Resource, StudyTask } from '@/data/types'
 import { kindOf } from '@/features/planner/milestones'
 import { cn } from '@/lib/cn'
 import { formatMinutes, parseDateKey } from '@/lib/dates'
+import { FocusSteps } from '@/features/coach/CoachPage'
+import { examLine } from '@/features/coach/briefing'
+import { useBriefing } from '@/features/coach/useBriefing'
 import { quickLinks, weekStrip } from './quickLinks'
 
 /** This week at a glance: planned time per day, with goal flags. */
@@ -90,5 +93,59 @@ function QuickLink({ r }: { r: Resource }) {
       )}
       {error && <p className="text-xs text-danger">{error}</p>}
     </li>
+  )
+}
+
+/** Today's coach briefing: phase, countdown and the first steps to take. */
+export function CoachCard() {
+  const { briefing: b, error } = useBriefing()
+  return (
+    <Card className="h-full">
+      <CardHeader
+        title="Your coach today"
+        icon={<Compass className="size-4" />}
+        description={b ? [examLine(b.daysToExam), b.phase?.name].filter(Boolean).join(' · ') : undefined}
+        action={<Link to="/coach" className="text-xs font-medium text-primary hover:underline">Full briefing</Link>}
+      />
+      <CardBody className="pt-0">
+        {error && !b ? (
+          <p className="text-sm text-muted">{error.message}</p>
+        ) : !b ? (
+          <p className="text-sm text-muted">Loading…</p>
+        ) : b.steps.length === 0 ? (
+          <p className="text-sm text-muted">You’re on track: today’s tasks are done, no cards are due and nothing is overdue.</p>
+        ) : (
+          <>
+            <FocusSteps steps={b.steps.slice(0, 3)} />
+            {b.steps.length > 3 && <p className="mt-2 text-xs text-muted">{b.steps.length - 3} more step{b.steps.length - 3 === 1 ? '' : 's'} in the <Link to="/coach" className="text-primary hover:underline">full briefing</Link>.</p>}
+          </>
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
+/** Finished exams, with a way into Exam Review. */
+export function ExamReviewsCard() {
+  const q = useRepoQuery('dashboard-exams', (r) => r.listExams())
+  const done = (q.data ?? []).filter((e) => e.status === 'done').sort((a, b) => (b.completed_at ?? '').localeCompare(a.completed_at ?? ''))
+  return (
+    <Card className="h-full">
+      <CardHeader title="Exam reviews" icon={<ClipboardCheck className="size-4" />} action={<Link to="/exam-review" className="text-xs font-medium text-primary hover:underline">Open</Link>} />
+      <CardBody className="pt-0">
+        {q.error && !q.data ? (
+          <p className="text-sm text-muted">{q.error.message}</p>
+        ) : !q.data ? (
+          <p className="text-sm text-muted">Loading…</p>
+        ) : done.length === 0 ? (
+          <p className="text-sm text-muted">No finished exams yet. Take one in the <Link to="/exam-simulator" className="text-primary hover:underline">Exam Simulator</Link>, then review every miss here.</p>
+        ) : (
+          <>
+            <Stat label="Finished exams" value={done.length} sub={`Latest: ${done[0].title}`} />
+            <Link to={`/analytics?exam=${done[0].id}`} className="mt-2 inline-block text-xs font-medium text-primary hover:underline">What I missed in the latest exam</Link>
+          </>
+        )}
+      </CardBody>
+    </Card>
   )
 }

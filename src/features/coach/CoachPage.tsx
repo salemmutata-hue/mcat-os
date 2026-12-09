@@ -1,36 +1,41 @@
 import { ArrowRight, Compass } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Alert, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner, Stat } from '@/components/ui'
-import { useRepoQuery } from '@/data/DataProvider'
-import { analyse } from '@/features/analytics/analysis'
-import { diagnose } from '@/features/analytics/diagnose'
-import { dueReviews } from '@/features/flashcards/decks'
 import { tint } from '@/features/notebooks/tints'
-import { learnedCodes } from '@/features/planner/schedule'
-import { matchesFilter, reviewItems } from '@/features/review/review'
 import { cn } from '@/lib/cn'
-import { formatMinutes, todayKey } from '@/lib/dates'
-import { buildBriefing } from './briefing'
+import { formatMinutes } from '@/lib/dates'
+import { examLine, type CoachStep } from './briefing'
+import { useBriefing } from './useBriefing'
+
+/** The ordered steps, as coloured rows with a link each. */
+export function FocusSteps({ steps }: { steps: CoachStep[] }) {
+  return (
+    <ol className="space-y-3">
+      {steps.map((s, i) => {
+        const t = tint(s.tint - 1)
+        return (
+          <li key={s.id} className={cn('flex flex-col gap-3 rounded-xl border-l-4 p-3 sm:flex-row sm:items-center', t.soft, t.border)}>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-lg" aria-hidden>{s.emoji}</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-ink"><span className="sr-only">Step {i + 1}: </span>{s.title}</p>
+              <p className="text-xs text-muted">{s.why}</p>
+            </div>
+            <Link to={s.to} className="inline-flex shrink-0 items-center gap-1 self-start rounded-lg bg-surface px-3 py-1.5 text-sm font-medium text-primary hover:underline sm:self-center">
+              {s.action} <ArrowRight className="size-3.5" aria-hidden />
+            </Link>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
 
 /** AI Study Coach: a daily briefing and next steps, from your real planner, cards, goals and answers. */
 export function CoachPage() {
-  const today = todayKey()
-  const q = useRepoQuery('coach', async (r) => {
-    const since = new Date(Date.now() - 31 * 86400000).toISOString()
-    const [profile, tasks, topics, milestones, cards, reviews, answered] = await Promise.all([
-      r.getProfile(), r.listTasks(), r.listTopics(), r.listMilestones().catch(() => []),
-      r.listFlashcards().catch(() => []), r.listFlashcardReviews(since).catch(() => []), r.listAnsweredPracticeQuestions(),
-    ])
-    return { profile, tasks, topics, milestones, cards, reviews, answered }
-  })
-  if (q.loading && !q.data) return <Spinner label="Getting your briefing" />
-  if (q.error && !q.data) return <Alert tone="error" title="Couldn't load your briefing">{q.error.message}</Alert>
-  const d = q.data!
-  const dueCards = dueReviews(d.cards).length
-  const analysis = analyse(d.answered)
-  const missedNow = reviewItems(d.answered).filter((i) => matchesFilter(i, 'missed')).length
-  const findings = analysis.answered ? diagnose({ analysis, learned: learnedCodes(d.topics), missedNow, tasks: d.tasks, reviews: d.reviews, dueCards, today }) : []
-  const b = buildBriefing({ today, examDate: d.profile?.exam_date ?? null, tasks: d.tasks, topics: d.topics, milestones: d.milestones, dueCards, findings })
+  const { loading, error, briefing: b, findings } = useBriefing()
+  if (loading && !b) return <Spinner label="Getting your briefing" />
+  if (error && !b) return <Alert tone="error" title="Couldn't load your briefing">{error.message}</Alert>
+  if (!b) return null
   const dateLabel = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
 
   return (
@@ -40,7 +45,7 @@ export function CoachPage() {
       <div className="mb-4 overflow-hidden rounded-2xl border border-line bg-tint-1-soft p-5">
         <p className="text-sm text-muted">{dateLabel}</p>
         <p className="mt-1 font-serif text-2xl font-semibold text-ink">
-          {b.daysToExam == null ? 'No exam date yet' : b.daysToExam < 0 ? 'Your exam date has passed' : b.daysToExam === 0 ? 'Exam day. You’ve got this.' : `${b.daysToExam} day${b.daysToExam === 1 ? '' : 's'} to your MCAT`}
+          {examLine(b.daysToExam)}
         </p>
         {b.phase && (
           <p className="mt-2 text-sm text-ink"><span className="font-semibold">{b.phase.name}.</span> {b.phase.detail}</p>
@@ -65,23 +70,7 @@ export function CoachPage() {
               Today’s tasks are done, no cards are due and nothing is overdue. Rest, or get ahead in the Study Planner.
             </EmptyState>
           ) : (
-            <ol className="space-y-3">
-              {b.steps.map((s, i) => {
-                const t = tint(s.tint - 1)
-                return (
-                  <li key={s.id} className={cn('flex flex-col gap-3 rounded-xl border-l-4 p-3 sm:flex-row sm:items-center', t.soft, t.border)}>
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-lg" aria-hidden>{s.emoji}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-ink"><span className="sr-only">Step {i + 1}: </span>{s.title}</p>
-                      <p className="text-xs text-muted">{s.why}</p>
-                    </div>
-                    <Link to={s.to} className="inline-flex shrink-0 items-center gap-1 self-start rounded-lg bg-surface px-3 py-1.5 text-sm font-medium text-primary hover:underline sm:self-center">
-                      {s.action} <ArrowRight className="size-3.5" aria-hidden />
-                    </Link>
-                  </li>
-                )
-              })}
-            </ol>
+            <FocusSteps steps={b.steps} />
           )}
         </CardBody>
       </Card>
