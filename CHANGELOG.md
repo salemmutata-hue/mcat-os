@@ -8,6 +8,14 @@ versions follow [SemVer](https://semver.org/).
 - Study Planner "Add to calendar": download tasks in a date range as an
   .ics file (all-day events with time and reading notes) for Google, Apple
   or Outlook calendars. Nothing is sent anywhere; no Google sign-in.
+- Study Planner month view: whole weeks with done/total, planned time and
+  coloured dots per task type for each day; missed days in red, finished
+  days in green; tap a day to open it.
+- Settings: delete your account (migration 001900, `delete_my_account()`):
+  uploaded files are removed first, then every row, after typing DELETE.
+  Local mode can erase this browser's data. Export now shows when you last
+  exported, reports errors, and can remind you on the Dashboard every 7, 14
+  or 30 days. The Anki integration now shows as available.
 - Performance Analytics "Week by week": raw percent for each of the last 8
   weeks (with the number of answers), a table by exam section, and the
   change between the last two weeks with 10+ answers.

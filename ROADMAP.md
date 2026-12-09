@@ -23,7 +23,7 @@ then improvements based on real daily use.
 - [x] Planner: week view, editing tasks, topic links, minutes logged per task
 - [x] PWA install (manifest + icons)
 - [x] Question-attempt and mistake logging (manual entry), feeding the dashboard
-- [ ] Settings: account deletion; scheduled data export reminder
+- [x] Settings: account deletion; scheduled data export reminder
 
 ## Phase 2 — Curriculum and topic workspaces (core done)
 Remaining: merge and reorder topics, learning objectives editor, prerequisites.

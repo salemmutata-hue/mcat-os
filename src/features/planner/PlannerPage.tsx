@@ -8,10 +8,12 @@ import { addDays, formatLongDate, formatMinutes, parseDateKey, startOfWeek, toDa
 import { cn } from '@/lib/cn'
 import { CalendarExport } from './CalendarExport'
 import { CatchUp } from './CatchUp'
+import { shiftMonth } from './month'
+import { MonthView } from './MonthView'
 import { TaskForm } from './TaskForm'
 import { TaskRow } from './TaskRow'
 
-type View = 'day' | 'week'
+type View = 'day' | 'week' | 'month'
 
 export function PlannerPage() {
   const today = todayKey()
@@ -41,7 +43,7 @@ export function PlannerPage() {
   const unscheduled = all.filter((t) => !t.scheduled_date && t.status !== 'done' && t.status !== 'skipped')
   const weekStart = startOfWeek(parseDateKey(day))
   const weekDays = Array.from({ length: 7 }, (_, i) => toDateKey(addDays(weekStart, i)))
-  const shift = (n: number) => setDay(toDateKey(addDays(parseDateKey(day), view === 'week' ? n * 7 : n)))
+  const shift = (n: number) => setDay(view === 'month' ? shiftMonth(day, n) : toDateKey(addDays(parseDateKey(day), view === 'week' ? n * 7 : n)))
   const mutationError = update.error || remove.error
 
   const rowProps = (t: StudyTask) => ({
@@ -58,7 +60,9 @@ export function PlannerPage() {
   const periodLabel =
     view === 'day'
       ? day === today ? 'Today' : formatLongDate(day)
-      : `${parseDateKey(weekDays[0]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${parseDateKey(weekDays[6]).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`
+      : view === 'month'
+        ? parseDateKey(day).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+        : `${parseDateKey(weekDays[0]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${parseDateKey(weekDays[6]).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`
 
   const dayTasks = all.filter((t) => t.scheduled_date === day)
   const planned = dayTasks.reduce((a, t) => a + (t.estimated_minutes ?? 0), 0)
@@ -125,7 +129,7 @@ export function PlannerPage() {
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex rounded-lg border border-line bg-surface p-0.5 text-sm" role="tablist" aria-label="Planner view">
-          {(['day', 'week'] as View[]).map((v) => (
+          {(['day', 'week', 'month'] as View[]).map((v) => (
             <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={cn('rounded-md px-3 py-1.5 capitalize', view === v ? 'bg-primary-soft font-medium text-primary' : 'text-muted hover:text-ink')}>
               {v}
             </button>
@@ -141,6 +145,8 @@ export function PlannerPage() {
 
       {tasksQ.loading && !tasksQ.data ? (
         <Spinner label="Loading tasks" />
+      ) : view === 'month' ? (
+        <MonthView month={day} today={today} tasks={all} onPick={(d) => { setDay(d); setView('day') }} />
       ) : view === 'week' ? (
         <div className="mb-6 grid gap-3 md:grid-cols-7">
           {weekDays.map((d) => {

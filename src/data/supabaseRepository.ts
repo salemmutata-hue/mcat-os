@@ -1026,6 +1026,41 @@ export class SupabaseRepository implements Repository {
       flashcards: flashcards as Flashcard[], flashcard_reviews: flashcardReviews as FlashcardReview[], flashcard_decks: flashcardDecks as FlashcardDeck[], exams: exams as Exam[],
     }
   }
+
+  /** Every file path under a folder of the bucket (Storage lists one level at a time). */
+  private async allFiles(folder: string): Promise<string[]> {
+    const out: string[] = []
+    for (let offset = 0; ; offset += 1000) {
+      const { data, error } = await this.sb.storage.from(BUCKET).list(folder, { limit: 1000, offset })
+      if (error) throw new RepositoryError(`Could not list your files: ${error.message}.`, { cause: error })
+      for (const f of data ?? []) {
+        const path = `${folder}/${f.name}`
+        // Folders have no id.
+        if (f.id == null) out.push(...(await this.allFiles(path)))
+        else out.push(path)
+      }
+      if (!data || data.length < 1000) break
+    }
+    return out
+  }
+
+  async deleteAccount(onStep: (label: string) => void = () => {}) {
+    onStep('Finding your uploaded files…')
+    const files = await this.allFiles(this.userId)
+    for (let i = 0; i < files.length; i += 100) {
+      onStep(`Deleting files (${Math.min(i + 100, files.length)} of ${files.length})…`)
+      const { error } = await this.sb.storage.from(BUCKET).remove(files.slice(i, i + 100))
+      if (error) throw new RepositoryError(`Could not delete your files: ${error.message}. Nothing else was deleted; try again.`, { cause: error })
+    }
+    onStep('Deleting your account and data…')
+    const { error } = await this.sb.rpc('delete_my_account')
+    if (error) {
+      if (/delete_my_account|PGRST202|42883/.test(`${error.code} ${error.message}`))
+        throw new RepositoryError('Account deletion needs migration 001900 (supabase-delete-account.sql) in the Supabase SQL editor first. Your uploaded files were already deleted; your other data is still there.', { cause: error })
+      throw wrap(error, 'delete your account')
+    }
+    await this.sb.auth.signOut().catch(() => {})
+  }
 }
 
 function wrap(error: PostgrestError, action: string) {

@@ -218,6 +218,13 @@ export interface Repository {
 
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
+
+  /**
+   * Deletes the account and everything in it: uploaded files first, then
+   * every row (Supabase: migration 001900's delete_my_account). Local mode
+   * erases this browser's data. Cannot be undone.
+   */
+  deleteAccount(onStep?: (label: string) => void): Promise<void>
 }
 
 export interface ExportData {
