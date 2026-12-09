@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-08 (v0.1.0 + unreleased Phase 2–5 work)_
+_Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
 
 ## Working now
 - App shell, navigation, light/dark/system theme, mobile layout.
@@ -36,7 +36,12 @@ _Last updated: 2026-12-08 (v0.1.0 + unreleased Phase 2–5 work)_
 - Subjects & Topics shows library coverage per AAMC area, flags thin areas
   and can add topics from the library.
   Needs migration 001000 and the updated `ai` function.
-- Tests: 101 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Notebooks (built, not yet verified live): subject and subtopic notebooks,
+  sources from tagged chapters and added files, chat / Teach me / study guide
+  answered only from your pages with tappable page citations. Needs migration
+  001100 and the updated `ai` function. Mind maps, audio overviews and the
+  handwriting canvas are next.
+- Tests: 120 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
@@ -48,6 +53,9 @@ _Last updated: 2026-12-08 (v0.1.0 + unreleased Phase 2–5 work)_
 - **Migration 000800 (reading + tags)** must be run in the Supabase SQL editor,
   and the Edge Function `ai` deployed with secret `GEMINI_API_KEY`
   (see INTEGRATIONS.md → Gemini) before Read & tag works live.
+
+- **Migration 001100 (notebooks)** must be run in the Supabase SQL editor and
+  the `ai` function redeployed before the notebook tutor works live.
 
 ## Not verified yet
 - Live Supabase end-to-end (cloud development sandbox cannot reach

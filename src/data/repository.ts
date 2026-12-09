@@ -27,7 +27,7 @@ import type {
   StudySession,
   StudySessionUpdate,
   StudyTask,
-  StudyTaskUpdate, GenerateRequest, GenerateResult, NewPracticeQuestion, NewPracticeSet, PracticeAnswer, PracticeQuestion, PracticeSet, PracticeSetUpdate, BankQuestion, BankQuestionSummary, ExtractRequest, ExtractResult, NewBankQuestion } from './types'
+  StudyTaskUpdate, GenerateRequest, GenerateResult, NewPracticeQuestion, NewPracticeSet, PracticeAnswer, PracticeQuestion, PracticeSet, PracticeSetUpdate, BankQuestion, BankQuestionSummary, ExtractRequest, ExtractResult, NewBankQuestion, NewNotebook, NewNotebookItem, NewNotebookSource, Notebook, NotebookItem, NotebookSource, NotebookUpdate, TeachRequest, TeachResult, PageRange, PageHit } from './types'
 
 /**
  * The single interface the UI uses for persistence. There are two
@@ -121,6 +121,24 @@ export interface Repository {
   /** Asks the AI (server side) to copy the questions out of a few pages of a question file. */
   extractQuestions(request: ExtractRequest): Promise<ExtractResult>
 
+  listNotebooks(): Promise<Notebook[]>
+  createNotebook(notebook: NewNotebook): Promise<Notebook>
+  updateNotebook(id: string, update: NotebookUpdate): Promise<Notebook>
+  /** Deletes a notebook with its sources and saved teaching. Its subtopic notebooks are kept (moved to the top level). */
+  deleteNotebook(id: string): Promise<void>
+  listNotebookSources(notebookId?: string): Promise<NotebookSource[]>
+  /** Adds a resource to a notebook, or changes its page range if it is already there. */
+  addNotebookSource(source: NewNotebookSource): Promise<NotebookSource>
+  removeNotebookSource(id: string): Promise<void>
+  listNotebookItems(notebookId: string): Promise<NotebookItem[]>
+  createNotebookItem(item: NewNotebookItem): Promise<NotebookItem>
+  updateNotebookItem(id: string, update: { pinned?: boolean; title?: string | null }): Promise<NotebookItem>
+  deleteNotebookItem(id: string): Promise<void>
+  /** The pages inside the given ranges that best match the words of a question (best first). */
+  searchPages(ranges: PageRange[], query: string, limit?: number): Promise<PageHit[]>
+  /** Asks the AI (server side) to teach from the given pages of the user's own material, citing them. */
+  teach(request: TeachRequest): Promise<TeachResult>
+
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
 }
@@ -137,6 +155,9 @@ export interface ExportData {
   practice_sets: PracticeSet[]
   practice_questions: PracticeQuestion[]
   bank_questions: BankQuestion[]
+  notebooks?: Notebook[]
+  notebook_sources?: NotebookSource[]
+  notebook_items?: NotebookItem[]
 }
 
 export class RepositoryError extends Error {
@@ -183,6 +204,21 @@ export function validatePracticeSet(set: NewPracticeSet, questions: NewPracticeQ
     if (!q.stem.trim() || !q.explanation.trim()) return 'Every question needs a question and an explanation.'
   }
   return null
+}
+
+export function notebookDefaults(n: NewNotebook) {
+  return {
+    parent_id: n.parent_id ?? null,
+    title: n.title.trim(),
+    subject: n.subject ?? null,
+    description: n.description?.trim() || null,
+    category_codes: [...new Set(n.category_codes ?? [])],
+    sort: n.sort ?? 0,
+  }
+}
+
+export function compareNotebooks(a: Notebook, b: Notebook): number {
+  return a.sort - b.sort || a.title.localeCompare(b.title)
 }
 
 export function taskDefaults(task: NewStudyTask) {

@@ -66,6 +66,12 @@ analytics with filters and observation counts; strongest/weakest topics;
 "Why am I stuck?" rule-based diagnostics.
 
 ## Phase 7 — AI (requires Salem's approval for paid API usage)
+Notebooks (started 2026-12-09, NotebookLM-style; there is no NotebookLM API,
+so MCAT OS has its own): [x] subject/subtopic notebooks with sources,
+[x] grounded chat, "Teach me" and study guides with page citations
+(full-text page search, not yet pgvector), [ ] notes canvas (typing,
+pictures, Apple Pencil; endless, paged portrait/landscape, blank),
+[ ] mind maps, [ ] audio overviews.
 Edge Functions holding keys, usage limits and cost dashboard, document
 extraction + chunking + pgvector retrieval with citations, AI tutor (modes,
 Socratic), AI coach and daily reflection, voice input and reasoning review.
