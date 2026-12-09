@@ -1,4 +1,6 @@
 import type {
+  CardRequest,
+  CardResult,
   Flashcard,
   FlashcardReview,
   FlashcardSchedule,
@@ -118,6 +120,8 @@ export interface Repository {
   listAnsweredPracticeQuestions(): Promise<PracticeQuestion[]>
   /** Asks the AI (server side) to write original questions from one section of the user's book. */
   generateQuestions(request: GenerateRequest): Promise<GenerateResult>
+  /** Asks the AI (server side) to write flashcards from the given pages of the user's own book. */
+  generateCards(request: CardRequest): Promise<CardResult>
 
   /** Replaces the Question Bank questions read from one question file. */
   saveBankQuestions(resourceId: string, questions: NewBankQuestion[]): Promise<void>

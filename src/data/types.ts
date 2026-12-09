@@ -744,3 +744,21 @@ export interface FlashcardReview {
 }
 
 export type NewFlashcardReview = Omit<FlashcardReview, 'id' | 'user_id' | 'card_id' | 'created_at'>
+
+/** Asks the AI to write flashcards from pages of one of the user's own books. */
+export interface CardRequest extends GenerateRequest {
+  count: number
+}
+
+/** A card the AI wrote, with the pages its answer comes from (only pages that were sent). */
+export interface GeneratedCard {
+  front: string
+  back: string
+  code: string
+  pages: number[]
+}
+
+export interface CardResult {
+  model: string
+  cards: GeneratedCard[]
+}
