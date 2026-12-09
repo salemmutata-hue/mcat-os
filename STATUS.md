@@ -35,6 +35,7 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
   reading or downloading again.
 - Subjects & Topics shows library coverage per AAMC area, flags thin areas
   and can add topics from the library.
+- Timed test mode and Exam Review (missed/unsure questions, redo sets).
   Needs migration 001000 and the updated `ai` function.
 - Notebooks (built, not yet verified live): subject and subtopic notebooks,
   sources from tagged chapters and added files, chat / Teach me / study guide

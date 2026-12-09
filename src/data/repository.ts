@@ -108,6 +108,8 @@ export interface Repository {
   updatePracticeSet(id: string, update: PracticeSetUpdate): Promise<PracticeSet>
   deletePracticeSet(id: string): Promise<void>
   answerPracticeQuestion(id: string, answer: PracticeAnswer): Promise<PracticeQuestion>
+  /** Every answered practice question, across all sets (for reviewing misses). */
+  listAnsweredPracticeQuestions(): Promise<PracticeQuestion[]>
   /** Asks the AI (server side) to write original questions from one section of the user's book. */
   generateQuestions(request: GenerateRequest): Promise<GenerateResult>
 

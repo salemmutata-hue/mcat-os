@@ -62,4 +62,28 @@ describe('outline coverage', () => {
     expect(await screen.findByText(/Added 1 topic/)).toBeInTheDocument()
     await waitFor(async () => expect((await repo.listTopics()).map((t) => t.category_codes)).toEqual([['2A']]))
   })
+
+  it('checks topics off as learned and shows progress per area', async () => {
+    const repo = new LocalRepository()
+    const t = await repo.createTopic({ name: 'Cell membranes', category_codes: ['2A'] })
+    await repo.createTopic({ name: 'Organelles', category_codes: ['2A'] })
+    render(
+      <ThemeProvider>
+        <AuthProvider>
+          <DataProvider repository={repo}>
+            <MemoryRouter><TopicsPage /></MemoryRouter>
+          </DataProvider>
+        </AuthProvider>
+      </ThemeProvider>,
+    )
+    expect(await screen.findByText('0/2')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('2A'))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Mark Cell membranes as learned' }))
+    expect(await screen.findByText('1/2')).toBeInTheDocument()
+    expect((await repo.listTopics()).find((x) => x.id === t.id)!.learned_at).toBeTruthy()
+    expect(screen.getAllByText('1/2 learned').length).toBeGreaterThan(0)
+    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'unlearned' } })
+    expect(screen.getByText('2A')).toBeInTheDocument()
+    expect(screen.queryByText('4A')).not.toBeInTheDocument()
+  })
 })

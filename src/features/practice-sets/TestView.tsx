@@ -1,0 +1,348 @@
+import { ArrowLeft, ArrowRight, Flag, Highlighter, LayoutGrid, Pause, Play, Timer } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Alert, Badge, Button, Card, CardBody, CardHeader } from '@/components/ui'
+import { CONFIDENCE_LEVELS, type Confidence } from '@/data/catalog'
+import { sectionOfCategory } from '@/data/curriculum'
+import { useData } from '@/data/DataProvider'
+import type { PracticeQuestion, PracticeSet, Resource } from '@/data/types'
+import { cn } from '@/lib/cn'
+import { LETTERS } from './generate'
+import { clearDraft, formatClock, saveDraft, splitHighlights, testScore, unrated, type TestDraft } from './testMode'
+
+type Screen = 'question' | 'review' | 'rate'
+
+/**
+ * A timed test like the real exam: one clock for the whole set, no answers until the end,
+ * flag, highlight and strike-out, and a review screen before ending.
+ */
+export function TestView({
+  set,
+  questions,
+  resources,
+  initial,
+  onDone,
+}: {
+  set: PracticeSet
+  questions: PracticeQuestion[]
+  resources: Resource[]
+  initial: TestDraft
+  onDone(): void
+}) {
+  const { repo, invalidate } = useData()
+  const [d, setD] = useState<TestDraft>(initial)
+  const [screen, setScreen] = useState<Screen>('question')
+  const [paused, setPaused] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const textRef = useRef<HTMLDivElement>(null)
+  const remaining = d.limitSeconds - d.usedSeconds
+  const timeUp = remaining <= 0
+  const q = questions[Math.min(d.current, questions.length - 1)]
+
+  const update = (f: (x: TestDraft) => TestDraft) =>
+    setD((x) => {
+      const n = f(x)
+      saveDraft(n)
+      return n
+    })
+
+  // One clock for the whole test; time is also added to the question on screen.
+  useEffect(() => {
+    if (paused || screen === 'rate' || timeUp) return
+    const t = setInterval(() => {
+      update((x) => {
+        const id = questions[x.current]?.id
+        return { ...x, usedSeconds: x.usedSeconds + 1, timeOn: id ? { ...x.timeOn, [id]: (x.timeOn[id] ?? 0) + 1 } : x.timeOn }
+      })
+    }, 1000)
+    return () => clearInterval(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paused, screen, timeUp])
+
+  useEffect(() => {
+    if (timeUp && screen !== 'rate') setScreen('rate')
+  }, [timeUp, screen])
+
+  const go = (i: number) => {
+    update((x) => ({ ...x, current: Math.max(0, Math.min(questions.length - 1, i)) }))
+    setScreen('question')
+  }
+  const flagged = d.flags.includes(q.id)
+
+  function highlight() {
+    const sel = window.getSelection()
+    const text = sel?.toString().trim() ?? ''
+    if (!text || !textRef.current || !sel?.anchorNode || !textRef.current.contains(sel.anchorNode)) return
+    update((x) => ({ ...x, highlights: { ...x.highlights, [q.id]: [...(x.highlights[q.id] ?? []), text.slice(0, 500)] } }))
+    sel.removeAllRanges()
+  }
+
+  async function save() {
+    setSaving(true)
+    setError(null)
+    try {
+      for (const question of questions) {
+        const selected = d.answers[question.id]
+        if (selected == null || question.selected !== null) continue
+        const conf = d.confidence[question.id]
+        const code = question.category_codes[0] ?? null
+        const isCorrect = selected === question.answer
+        const resource = resources.find((r) => r.id === question.resource_id)
+        const attempt = await repo.createAttempt({
+          source: set.origin === 'files' ? (resource?.title ?? 'Your question file').slice(0, 120) : 'MCAT OS practice set (AI-written)',
+          question_ref: `${set.title} · Q${question.position}`.slice(0, 120),
+          section_id: code ? sectionOfCategory(code) : null,
+          category_code: code,
+          question_type: question.question_type,
+          selected_answer: LETTERS[selected],
+          correct_answer: LETTERS[question.answer],
+          is_correct: isCorrect,
+          confidence: conf,
+          time_seconds: Math.min(7200, d.timeOn[question.id] ?? 0),
+        })
+        await repo.answerPracticeQuestion(question.id, {
+          selected,
+          confidence: conf,
+          is_correct: isCorrect,
+          time_seconds: attempt.time_seconds,
+          attempt_id: attempt.id,
+          answered_at: new Date().toISOString(),
+        })
+      }
+      await repo.updatePracticeSet(set.id, { status: 'done', completed_at: new Date().toISOString() })
+      clearDraft(set.id)
+      invalidate()
+      onDone()
+    } catch (e) {
+      setError(`Some answers were not saved yet: ${e instanceof Error ? e.message : 'unknown error'}. Press Save again; nothing is lost.`)
+      invalidate()
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const header = (
+    <div className="sticky top-0 z-10 mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface px-4 py-2.5 shadow-sm">
+      <span className="text-sm font-semibold text-ink">
+        {screen === 'question' ? `Item ${d.current + 1} of ${questions.length}` : screen === 'review' ? 'Review screen' : 'Test ended'}
+      </span>
+      <span className={cn('inline-flex items-center gap-1.5 text-sm tabular-nums', remaining < 300 ? 'font-semibold text-danger' : 'text-ink')} role="timer" aria-label="Time remaining">
+        <Timer className="size-4" /> {formatClock(remaining)} left
+      </span>
+      {screen !== 'rate' && (
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {screen === 'question' && (
+            <>
+              <Button size="sm" variant={flagged ? 'primary' : 'secondary'} aria-pressed={flagged} onClick={() => update((x) => ({ ...x, flags: flagged ? x.flags.filter((f) => f !== q.id) : [...x.flags, q.id] }))}>
+                <Flag className="size-4" /> {flagged ? 'Flagged' : 'Flag'}
+              </Button>
+              <Button size="sm" variant="secondary" onMouseDown={(e) => e.preventDefault()} onClick={highlight} title="Select text in the passage or question, then press Highlight">
+                <Highlighter className="size-4" /> Highlight
+              </Button>
+            </>
+          )}
+          <Button size="sm" variant="ghost" onClick={() => setPaused(!paused)}>
+            {paused ? <><Play className="size-4" /> Resume</> : <><Pause className="size-4" /> Pause</>}
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+
+  if (paused) {
+    return (
+      <>
+        {header}
+        <Card><CardBody className="py-12 text-center text-sm text-muted">The clock is paused and the question is hidden. Press Resume to go on.</CardBody></Card>
+      </>
+    )
+  }
+
+  if (screen === 'rate') {
+    const need = unrated(d)
+    const score = testScore(questions, d)
+    return (
+      <>
+        {header}
+        <Card>
+          <CardHeader title={timeUp ? 'Time is up' : 'Test ended'} description={`${score.answered} answered · ${score.omitted} omitted. Answers and explanations come next.`} />
+          <CardBody className="space-y-4 pt-0">
+            {need.length > 0 && (
+              <>
+                <p className="text-sm text-ink">How sure were you? Rate each answer so your Mistake Notebook and analytics can tell lucky guesses from solid answers.</p>
+                <ul className="space-y-3">
+                  {questions.filter((x) => need.includes(x.id)).map((x) => (
+                    <li key={x.id} className="rounded-lg border border-line p-3">
+                      <p className="line-clamp-2 text-sm text-ink"><span className="font-semibold">Q{x.position}.</span> {x.stem}</p>
+                      <p className="mb-2 text-xs text-muted">Your answer: {LETTERS[d.answers[x.id]]}. {x.options[d.answers[x.id]]}</p>
+                      <ConfidenceChips value={d.confidence[x.id]} onChange={(c) => update((y) => ({ ...y, confidence: { ...y.confidence, [x.id]: c } }))} />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {error && <Alert tone="error">{error}</Alert>}
+            <div className="flex flex-wrap justify-end gap-2">
+              {!timeUp && <Button variant="ghost" onClick={() => setScreen('review')} disabled={saving}>Back to the test</Button>}
+              <Button onClick={() => void save()} loading={saving} disabled={saving || need.length > 0}>
+                {need.length > 0 ? `Rate ${need.length} more to see results` : 'See results and explanations'}
+              </Button>
+            </div>
+          </CardBody>
+        </Card>
+      </>
+    )
+  }
+
+  if (screen === 'review') {
+    const answered = Object.keys(d.answers).length
+    return (
+      <>
+        {header}
+        <Card>
+          <CardHeader title="Review your answers" description={`${answered} of ${questions.length} answered · ${d.flags.length} flagged. Pick a question to go back to it.`} />
+          <CardBody className="space-y-4 pt-0">
+            <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {questions.map((x, i) => {
+                const a = d.answers[x.id]
+                return (
+                  <li key={x.id}>
+                    <button onClick={() => go(i)} className="flex w-full items-center gap-3 rounded-lg border border-line px-3 py-2 text-left text-sm hover:bg-surface-2">
+                      <span className="w-8 font-semibold tabular-nums text-ink">{x.position}</span>
+                      <span className={cn('flex-1', a == null ? 'text-danger' : 'text-ink')}>{a == null ? 'Not answered' : `Answered ${LETTERS[a]}`}</span>
+                      {d.flags.includes(x.id) && <Flag className="size-4 text-accent" aria-label="Flagged" />}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+            <div className="flex flex-wrap justify-end gap-2">
+              {d.flags.length > 0 && <Button variant="secondary" onClick={() => go(questions.findIndex((x) => d.flags.includes(x.id)))}>Review flagged</Button>}
+              {answered < questions.length && <Button variant="secondary" onClick={() => go(questions.findIndex((x) => d.answers[x.id] == null))}>Review unanswered</Button>}
+              <Button onClick={() => setScreen('rate')}>End test</Button>
+            </div>
+          </CardBody>
+        </Card>
+      </>
+    )
+  }
+
+  const marks = d.highlights[q.id] ?? []
+  const struck = d.struck[q.id] ?? []
+  const choice = d.answers[q.id]
+  return (
+    <>
+      {header}
+      <div ref={textRef} className={cn('grid gap-4', q.passage && 'lg:grid-cols-2')}>
+        {q.passage && (
+          <Card className="lg:max-h-[75vh] lg:overflow-y-auto">
+            <CardBody className="pt-5">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Passage</p>
+              {q.passage_title && <h2 className="mb-2 font-semibold text-ink">{q.passage_title}</h2>}
+              <div className="whitespace-pre-wrap text-sm leading-relaxed text-ink"><Marked text={q.passage} marks={marks} /></div>
+            </CardBody>
+          </Card>
+        )}
+        <Card>
+          <CardBody className="space-y-4 pt-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold text-ink">Question {q.position}</span>
+              <Badge>{q.question_type === 'passage' ? 'Passage-based' : 'Discrete'}</Badge>
+            </div>
+            <p className="whitespace-pre-wrap text-ink"><Marked text={q.stem} marks={marks} /></p>
+            <fieldset className="space-y-2">
+              <legend className="sr-only">Answer choices</legend>
+              {q.options.map((opt, i) => {
+                const out = struck.includes(i)
+                return (
+                  <div
+                    key={i}
+                    className={cn('flex items-start gap-2 rounded-lg border p-3 text-sm', choice === i ? 'border-primary bg-primary-soft' : 'border-line hover:bg-surface-2')}
+                    onContextMenu={(e) => {
+                      e.preventDefault()
+                      update((x) => ({ ...x, struck: { ...x.struck, [q.id]: out ? struck.filter((s) => s !== i) : [...struck, i] } }))
+                    }}
+                  >
+                    <label className="flex flex-1 cursor-pointer items-start gap-3">
+                      <input type="radio" name={`t-${q.id}`} className="mt-0.5 accent-forest-700" checked={choice === i} onChange={() => update((x) => ({ ...x, answers: { ...x.answers, [q.id]: i } }))} />
+                      <span className={cn('font-semibold text-ink', out && 'text-muted line-through')}>{LETTERS[i]}.</span>
+                      <span className={cn('flex-1 text-ink', out && 'text-muted line-through')}><Marked text={opt} marks={marks} /></span>
+                    </label>
+                    <button
+                      type="button"
+                      className="rounded px-1.5 text-xs text-muted hover:bg-surface-2 hover:text-ink"
+                      aria-label={out ? `Bring back choice ${LETTERS[i]}` : `Cross out choice ${LETTERS[i]}`}
+                      aria-pressed={out}
+                      onClick={() => update((x) => ({ ...x, struck: { ...x.struck, [q.id]: out ? struck.filter((s) => s !== i) : [...struck, i] } }))}
+                    >
+                      {out ? 'Undo' : 'Cross out'}
+                    </button>
+                  </div>
+                )
+              })}
+            </fieldset>
+            {marks.length > 0 && (
+              <button className="text-xs text-muted underline hover:text-ink" onClick={() => update((x) => ({ ...x, highlights: { ...x.highlights, [q.id]: [] } }))}>
+                Clear highlights on this question
+              </button>
+            )}
+            <div className="flex flex-wrap justify-between gap-2 border-t border-line pt-3">
+              <Button variant="ghost" onClick={() => go(d.current - 1)} disabled={d.current === 0}><ArrowLeft className="size-4" /> Previous</Button>
+              <Button variant="secondary" onClick={() => setScreen('review')}><LayoutGrid className="size-4" /> Review</Button>
+              {d.current < questions.length - 1 ? (
+                <Button onClick={() => go(d.current + 1)}>Next <ArrowRight className="size-4" /></Button>
+              ) : (
+                <Button onClick={() => setScreen('review')}>Finish <ArrowRight className="size-4" /></Button>
+              )}
+            </div>
+          </CardBody>
+        </Card>
+      </div>
+      <nav aria-label="Questions" className="mt-4 flex flex-wrap gap-1.5">
+        {questions.map((x, i) => (
+          <button
+            key={x.id}
+            onClick={() => go(i)}
+            aria-current={i === d.current ? 'step' : undefined}
+            aria-label={`Question ${x.position}${d.answers[x.id] != null ? ', answered' : ''}${d.flags.includes(x.id) ? ', flagged' : ''}`}
+            className={cn(
+              'relative size-8 rounded-md border text-sm font-medium',
+              d.answers[x.id] != null ? 'border-primary/40 bg-primary-soft text-primary' : 'border-line bg-surface text-ink',
+              i === d.current && 'ring-2 ring-primary',
+            )}
+          >
+            {x.position}
+            {d.flags.includes(x.id) && <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-accent" />}
+          </button>
+        ))}
+      </nav>
+    </>
+  )
+}
+
+function Marked({ text, marks }: { text: string; marks: string[] }) {
+  return (
+    <>
+      {splitHighlights(text, marks).map((p, i) => (p.marked ? <mark key={i} className="rounded bg-accent-soft px-0.5 text-ink">{p.text}</mark> : <span key={i}>{p.text}</span>))}
+    </>
+  )
+}
+
+export function ConfidenceChips({ value, onChange }: { value: Confidence | undefined; onChange(c: Confidence): void }) {
+  return (
+    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="How sure were you?">
+      {CONFIDENCE_LEVELS.map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          role="radio"
+          aria-checked={value === c.id}
+          onClick={() => onChange(c.id)}
+          className={cn('rounded-full border px-2.5 py-1 text-xs', value === c.id ? 'border-primary bg-primary-soft font-medium text-primary' : 'border-line text-muted hover:text-ink')}
+        >
+          {c.name}
+        </button>
+      ))}
+    </div>
+  )
+}

@@ -99,12 +99,14 @@ export interface Topic {
   objectives: string | null
   sort: number
   category_codes: string[]
+  /** When you checked the topic off as learned (content review); null = not yet. Missing before migration 001500. */
+  learned_at?: string | null
   created_at: string
   updated_at: string
 }
 
 export type NewTopic = Pick<Topic, 'name'> & Partial<Pick<Topic, 'parent_id' | 'kind' | 'subject' | 'summary' | 'objectives' | 'category_codes'>>
-export type TopicUpdate = Partial<Pick<Topic, 'parent_id' | 'kind' | 'name' | 'subject' | 'summary' | 'objectives' | 'sort' | 'category_codes'>>
+export type TopicUpdate = Partial<Pick<Topic, 'parent_id' | 'kind' | 'name' | 'subject' | 'summary' | 'objectives' | 'sort' | 'category_codes' | 'learned_at'>>
 
 /** Mirrors `notes`. */
 export interface Note {

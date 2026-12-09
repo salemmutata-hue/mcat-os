@@ -209,6 +209,7 @@ export class LocalRepository implements Repository {
       ...topicDefaults(topic),
       sort: 0,
       category_codes: [...new Set(topic.category_codes ?? [])],
+      learned_at: null,
       created_at: t,
       updated_at: t,
     }
@@ -472,6 +473,12 @@ export class LocalRepository implements Repository {
 
   async listPracticeSets() {
     return [...this.read().practiceSets].sort((a, b) => b.created_at.localeCompare(a.created_at))
+  }
+
+  async listAnsweredPracticeQuestions() {
+    return this.read()
+      .practiceQuestions.filter((q) => q.selected !== null)
+      .sort((a, b) => (b.answered_at ?? '').localeCompare(a.answered_at ?? ''))
   }
 
   async listPracticeQuestions(setId: string) {

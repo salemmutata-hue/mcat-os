@@ -141,6 +141,9 @@ export class SupabaseRepository implements Repository {
     if (fields.name !== undefined) fields.name = fields.name.trim()
     if (Object.keys(fields).length > 0) {
       const { error } = await this.sb.from('topics').update(fields).eq('id', id)
+      if (error && 'learned_at' in fields && /learned_at/.test(error.message)) {
+        throw new RepositoryError('Checking off topics needs a database update: run supabase-topic-learned.sql in the Supabase SQL editor.')
+      }
       if (error) throw wrap(error, 'update the topic')
     }
     if (category_codes) await this.setCategories(id, category_codes)
@@ -495,6 +498,17 @@ export class SupabaseRepository implements Repository {
   async deletePracticeSet(id: string) {
     const { error } = await this.sb.from('practice_sets').delete().eq('id', id)
     if (error) throw wrap(error, 'delete the practice set')
+  }
+
+  async listAnsweredPracticeQuestions() {
+    const out: PracticeQuestion[] = []
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await this.sb.from('practice_questions').select('*').not('selected', 'is', null).order('answered_at', { ascending: false }).order('id').range(from, from + 999)
+      if (error) throw wrap(error, 'load your answered questions')
+      out.push(...(data as PracticeQuestion[]))
+      if (data.length < 1000) break
+    }
+    return out
   }
 
   async answerPracticeQuestion(id: string, answer: Parameters<Repository['answerPracticeQuestion']>[1]) {

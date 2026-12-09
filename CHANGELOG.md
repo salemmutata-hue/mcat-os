@@ -14,6 +14,17 @@ versions follow [SemVer](https://semver.org/).
   quizzes and mind-map notes; mind-map boxes, games and voices get readable
   text (ΔG°) instead of raw LaTeX. The tutor is asked to write formulas in
   LaTeX. New dependency: `katex` (typesetting; no network use).
+- Content review check-offs: mark topics and subtopics as learned (round
+  check on Subjects & Topics, "Mark as learned" on a topic's page), with
+  progress per AAMC area, per exam section and overall, and a "Topics not
+  learned yet" filter. Needs migration 001500 (supabase-topic-learned.sql).
+- Timed test mode for any practice set, at the AAMC pace (95 min per 59
+  science questions, 90 per 53 CARS): one clock, pause, flag, highlight,
+  cross out choices, a review screen, confidence rated at the end, then
+  answers and explanations. Omitted questions count as not correct.
+- Exam Review page: every answered question judged by your latest try,
+  filtered to missed or right-but-unsure, by section, with the explanation
+  and a one-click redo set (up to 59 questions).
 - Link chips open a preview instead of a new tab, so the note stays in view:
   side by side (split screen; bottom half on a phone) or as a floating pop-up,
   remembered per device. Books show the linked page (drawn with pdf.js, page

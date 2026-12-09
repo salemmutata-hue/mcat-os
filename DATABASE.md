@@ -85,6 +85,7 @@ other exams later. Categories: `1A`…`10A` with `section_id` and
 | subject | text | discipline id |
 | summary, objectives | text | user-written |
 | sort | integer | display order |
+| learned_at | timestamptz | when checked off as learned (content review); null = not yet |
 
 ### `topic_categories` (many-to-many topic ↔ content category)
 `(topic_id, category_code)` primary key, `user_id` for RLS. Lets one topic
@@ -218,6 +219,7 @@ Library and topic pages list the notes linked to each resource.
 | `20261209001100_notebooks.sql` | notebooks, notebook_sources, notebook_items, search_pages() |
 | `20261209001200_canvas_notes.sql` | canvas_notes (handwritten notes) |
 | `20261209001400_notebook_activities.sql` | notebook_items.kind allows 'activity' (games) |
+| `20261209001500_topic_learned.sql` | topics.learned_at (check off topics as learned) |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 
