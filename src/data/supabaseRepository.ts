@@ -1,3 +1,4 @@
+import { uniqueVideos } from '@/lib/youtube'
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
@@ -1194,7 +1195,9 @@ export class SupabaseRepository implements Repository {
     return rows.sort(compareVideos)
   }
 
-  async saveVideos(videos: Parameters<Repository['saveVideos']>[0]) {
+  async saveVideos(input: Parameters<Repository['saveVideos']>[0]) {
+    // A video can be in several playlists; Postgres refuses to upsert one row twice in a batch.
+    const videos = uniqueVideos(input)
     for (const v of videos) {
       const err = validateVideo(v)
       if (err) throw new RepositoryError(`${v.title.slice(0, 60)}: ${err}`)
