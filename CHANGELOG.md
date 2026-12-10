@@ -15,6 +15,12 @@ versions follow [SemVer](https://semver.org/).
   at 360, 390, 768, 820, 1024, 1180 and 1366 px.
 
 ### Added
+- AI Study Coach: test-day rhythm. Set when your exam starts, how early
+  you get up and how much you sleep, and see bedtime, wake-up, start and
+  finish (7h 5m with breaks). "Add rehearsals to my plan" puts full-lengths
+  at test time on a weekday every 1 or 2 weeks, leaving the last week free.
+  The coach reminds you of your hours in the final weeks, or asks you to
+  set them 6 weeks out. Saved on this device; no migration.
 - Exam Review: spaced redo. Each missed question comes back 3 days later
   and once more 7 days after the miss; a wrong redo starts it over, and two
   right redos lock it in. "Redo n due questions" makes a set of the due
