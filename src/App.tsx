@@ -26,6 +26,7 @@ import { AnalyticsPage } from '@/features/analytics/AnalyticsPage'
 import { DrillsPage } from '@/features/drills/DrillsPage'
 import { ScoreLogPage } from '@/features/scores/ScoreLogPage'
 import { AamcPage } from '@/features/aamc/AamcPage'
+import { DataDrillsPage } from '@/features/data-drills/DataDrillsPage'
 import { DebriefPage } from '@/features/debrief/DebriefPage'
 import { CarsPage } from '@/features/cars/CarsPage'
 import { CalendarPage } from '@/features/planner/CalendarPage'
@@ -63,6 +64,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/calendar': <CalendarPage />,
   '/scores': <ScoreLogPage />,
   '/aamc': <AamcPage />,
+  '/data-drills': <DataDrillsPage />,
   '/drills': <DrillsPage />,
 }
 

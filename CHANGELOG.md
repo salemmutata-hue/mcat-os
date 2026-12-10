@@ -31,6 +31,13 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 🧪 Experiment & Data Drills (/data-drills): six quick items a day on reading
+  line and bar graphs, tables (proportions, not raw counts), experiment design
+  (independent/dependent variable, control, confounds) and statistics
+  (p-values, correlation, error bars, error types, power, skew). Written by the
+  app from its own templates (no AI, no copied questions), the same set on
+  every device for a given day; explanations after each answer; daily streak
+  and a 14-day chart saved to your account.
 - 🔎 Full-length debrief (Score Log → 🔎 Debrief on any full-length). Day 1:
   sort every miss by section, question # and topic into Content, Misread,
   Timing or Reasoning, and note why you picked your answer (It sounded right,

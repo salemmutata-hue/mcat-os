@@ -94,8 +94,9 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
 - Predicted score (labelled estimate) on Score Log and exam review.
 - Personal colors and icons (task types, decks, notes, notebooks); calendar task chips.
 - AAMC Materials tracker and schedule (/aamc).
+- Experiment & Data Drills (/data-drills).
 - Full-length debrief (Score Log → Debrief), migration 002600.
-- Tests: 372 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Tests: 377 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
