@@ -8,7 +8,8 @@ import { useData, useRepoQuery } from '@/data/DataProvider'
 import type { PracticeSet } from '@/data/types'
 import { LETTERS } from '@/features/practice-sets/generate'
 import { cn } from '@/lib/cn'
-import { matchesFilter, redoQuestions, reviewItems, sectionOf, type ReviewFilter, type ReviewItem } from './review'
+import { todayKey } from '@/lib/dates'
+import { matchesFilter, redoQueue, redoQuestions, reviewItems, sectionOf, type RedoQueue, type ReviewFilter, type ReviewItem } from './review'
 
 const FILTERS: { id: ReviewFilter; label: string }[] = [
   { id: 'missed', label: 'Missed (last try wrong)' },
@@ -22,7 +23,7 @@ export function ReviewPage() {
   const navigate = useNavigate()
   const q = useRepoQuery('review', async (r) => {
     const [answered, sets] = await Promise.all([r.listAnsweredPracticeQuestions(), r.listPracticeSets()])
-    return { items: reviewItems(answered), sets }
+    return { items: reviewItems(answered), sets, queue: redoQueue(answered, todayKey()) }
   })
   const [filter, setFilter] = useState<ReviewFilter>('missed')
   const [section, setSection] = useState('all')
@@ -32,13 +33,13 @@ export function ReviewPage() {
 
   if (q.loading && !q.data) return <Spinner label="Loading your answers" />
   if (q.error) return <Alert tone="error">{q.error.message}</Alert>
-  const { items, sets } = q.data!
+  const { items, sets, queue } = q.data!
   const setOf = new Map(sets.map((s) => [s.id, s]))
   const missed = items.filter((i) => matchesFilter(i, 'missed')).length
   const unsure = items.filter((i) => matchesFilter(i, 'unsure')).length
   const shown = items.filter((i) => matchesFilter(i, filter) && (section === 'all' || sectionOf(i.latest) === section))
 
-  async function redo(list: ReviewItem[]) {
+  async function redo(list: ReviewItem[], title?: string) {
     setBusy(true)
     setError(null)
     try {
@@ -47,7 +48,7 @@ export function ReviewPage() {
       const fromFiles = chosen.every((i) => i.latest.bank_question_id)
       const set = await repo.createPracticeSet(
         {
-          title: `Redo: ${FILTERS.find((f) => f.id === filter)!.label.toLowerCase()} · ${date}`.slice(0, 200),
+          title: title ?? `Redo: ${FILTERS.find((f) => f.id === filter)!.label.toLowerCase()} · ${date}`.slice(0, 200),
           category_codes: [...new Set(chosen.flatMap((i) => i.latest.category_codes))].slice(0, 20),
           origin: fromFiles ? 'files' : 'ai',
         },
@@ -69,6 +70,9 @@ export function ReviewPage() {
         <Stat label="Missed" value={items.length ? missed : null} sub="Last try was wrong" emptyHint="None yet" />
         <Stat label="Right but unsure" value={items.length ? unsure : null} sub="Worth reviewing too" emptyHint="None yet" />
       </div>
+      {(queue.due.length > 0 || queue.upcoming.length > 0 || queue.lockedIn > 0) && (
+        <SpacedRedo queue={queue} busy={busy} onRedo={() => void redo(queue.due.map((e) => e.item), `Spaced redo · ${new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`)} />
+      )}
       {items.length === 0 ? (
         <Card>
           <CardBody className="pt-5">
@@ -108,6 +112,33 @@ export function ReviewPage() {
         </Card>
       )}
     </>
+  )
+}
+
+function SpacedRedo({ queue, busy, onRedo }: { queue: RedoQueue; busy: boolean; onRedo(): void }) {
+  const n = Math.min(queue.due.length, 59)
+  const first = queue.due.filter((e) => e.stage === 1).length
+  const next = queue.upcoming[0]
+  return (
+    <Card className="mb-4">
+      <CardHeader
+        title="🔁 Spaced redo"
+        description="Each miss comes back 3 days later, then once more 7 days after the miss. A wrong redo starts it over. Right twice and it's locked in."
+      />
+      <CardBody className="space-y-3 pt-0">
+        <div className="grid grid-cols-3 gap-3">
+          <Stat label="Due now" value={queue.due.length} sub={queue.due.length ? `${first} first · ${queue.due.length - first} second redo` : 'All caught up'} />
+          <Stat label="Coming up" value={queue.upcoming.length} sub={next ? `Next on ${new Date(`${next.dueOn}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}` : 'Nothing waiting'} />
+          <Stat label="Locked in" value={queue.lockedIn} sub="Missed, then right twice" />
+        </div>
+        {queue.due.length > 0 && (
+          <Button onClick={onRedo} loading={busy} disabled={busy}>
+            <RotateCcw className="size-4" /> Redo {n} due question{n === 1 ? '' : 's'}
+          </Button>
+        )}
+        {queue.due.length > 59 && <p className="text-xs text-muted">A redo set holds up to 59 questions; the oldest due come first.</p>}
+      </CardBody>
+    </Card>
   )
 }
 

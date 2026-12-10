@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Exam Review: spaced redo. Each missed question comes back 3 days later
+  and once more 7 days after the miss; a wrong redo starts it over, and two
+  right redos lock it in. "Redo n due questions" makes a set of the due
+  ones, and the AI Study Coach adds a step when redos are due. Worked out
+  from your answers, so no migration.
 - Voice typing: a mic button next to the AI Tutor and notebook question box,
   the daily check-in answers, typed notes and the Mistake Notebook form. Tap
   to talk, tap again to stop. It uses the browser's free speech-to-text

@@ -3,7 +3,7 @@ import { analyse } from '@/features/analytics/analysis'
 import { diagnose, type Diagnosis } from '@/features/analytics/diagnose'
 import { dueReviews } from '@/features/flashcards/decks'
 import { learnedCodes } from '@/features/planner/schedule'
-import { matchesFilter, reviewItems } from '@/features/review/review'
+import { matchesFilter, redoQueue, reviewItems } from '@/features/review/review'
 import { addDays, parseDateKey, toDateKey, todayKey } from '@/lib/dates'
 import type { Reflection } from '@/data/types'
 import { buildBriefing } from './briefing'
@@ -27,6 +27,6 @@ export function useBriefing() {
   const analysis = analyse(d.answered)
   const missedNow = reviewItems(d.answered).filter((i) => matchesFilter(i, 'missed')).length
   const findings = analysis.answered ? diagnose({ analysis, learned: learnedCodes(d.topics), missedNow, tasks: d.tasks, reviews: d.reviews, dueCards, today }) : []
-  const briefing = buildBriefing({ today, examDate: d.profile?.exam_date ?? null, tasks: d.tasks, topics: d.topics, milestones: d.milestones, dueCards, findings, reflections: d.reflections })
+  const briefing = buildBriefing({ today, examDate: d.profile?.exam_date ?? null, tasks: d.tasks, topics: d.topics, milestones: d.milestones, dueCards, findings, reflections: d.reflections, dueRedos: redoQueue(d.answered, today).due.length })
   return { loading: q.loading, error: q.error, briefing, findings, reflections: d.reflections }
 }

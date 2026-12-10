@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
+_Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
 
 ## Working now
 - App shell, navigation, light/dark/system theme, mobile layout.
@@ -25,6 +25,7 @@ _Last updated: 2026-12-09 (v0.1.0 + unreleased Phase 2–5 work)_
 - Read & tag (built, not yet verified live): PDF text extraction in the browser,
   Gemini tags chapters to AAMC categories with real page ranges, "Where to
   read" in topic workspaces, AI usage card in Settings.
+- Exam Review: spaced redo of missed questions (3 and 7 days), with a coach step when due.
 - Question Bank (manual attempt logging with confidence) and Mistake Notebook;
   dashboard strongest/weakest topics and mistakes-to-review.
 - Study Log: timer (survives reloads) and manual session logging.
