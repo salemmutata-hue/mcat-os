@@ -854,3 +854,23 @@ export interface ReasoningRequest {
   explanation: string
   reasoning: string
 }
+
+/** Mirrors `score_logs`: a full-length practice exam score typed in by the user. */
+export interface ScoreLog {
+  id: string
+  user_id: string
+  taken_on: string // YYYY-MM-DD
+  exam_name: string
+  /** 'aamc' = official AAMC practice exam; 'third_party' = another company's. */
+  source: 'aamc' | 'third_party'
+  chem_phys: number | null
+  cars: number | null
+  bio_biochem: number | null
+  psych_soc: number | null
+  /** 472–528. The sum of the four sections when all are entered. */
+  total: number
+  notes: string | null
+  created_at: string
+  updated_at: string
+}
+export type NewScoreLog = Pick<ScoreLog, 'taken_on' | 'exam_name' | 'total'> & Partial<Pick<ScoreLog, 'source' | 'chem_phys' | 'cars' | 'bio_biochem' | 'psych_soc' | 'notes'>>

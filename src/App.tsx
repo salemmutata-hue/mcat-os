@@ -23,6 +23,7 @@ import { PracticeSetsPage } from '@/features/practice-sets/PracticeSetsPage'
 import { ResourcesPage } from '@/features/resources/ResourcesPage'
 import { PlannerPage } from '@/features/planner/PlannerPage'
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage'
+import { ScoreLogPage } from '@/features/scores/ScoreLogPage'
 import { CarsPage } from '@/features/cars/CarsPage'
 import { CalendarPage } from '@/features/planner/CalendarPage'
 import { GoalsPage } from '@/features/planner/GoalsPage'
@@ -57,6 +58,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/cars': <CarsPage />,
   '/goals': <GoalsPage />,
   '/calendar': <CalendarPage />,
+  '/scores': <ScoreLogPage />,
 }
 
 export function AppRoutes() {

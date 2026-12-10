@@ -107,6 +107,7 @@ const RESET_PARTS: { id: ResetPart; label: string; hint: string }[] = [
   { id: 'learned', label: 'Learned check-offs', hint: 'Topics go back to not learned. The topics themselves stay.' },
   { id: 'goals', label: 'Goals and milestones', hint: 'Every goal and its countdown.' },
   { id: 'reflections', label: 'Daily check-ins', hint: 'Every coach check-in (how you felt, what you learned).' },
+  { id: 'scores', label: 'Logged scores', hint: 'Every full-length score you typed into the Score Log.' },
 ]
 
 /** Clears chosen study records after testing, after typing RESET. Books, notes, notebooks and flashcards are never touched. */

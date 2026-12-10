@@ -13,13 +13,15 @@ export function useBriefing() {
   const today = todayKey()
   const q = useRepoQuery('coach', async (r) => {
     const since = new Date(Date.now() - 31 * 86400000).toISOString()
-    const [profile, tasks, topics, milestones, cards, reviews, answered, reflections] = await Promise.all([
+    const [profile, tasks, topics, milestones, cards, reviews, answered, reflections, scores] = await Promise.all([
       r.getProfile(), r.listTasks(), r.listTopics(), r.listMilestones().catch(() => []),
       r.listFlashcards().catch(() => []), r.listFlashcardReviews(since).catch(() => []), r.listAnsweredPracticeQuestions(),
       // Before migration 002200 there is no reflections table: brief without check-ins.
       r.listReflections(toDateKey(addDays(parseDateKey(today), -30))).catch(() => []),
+      // Before migration 002300 there is no score log: skip the full-length step.
+      r.listScoreLogs().catch(() => null),
     ])
-    return { profile, tasks, topics, milestones, cards, reviews, answered, reflections }
+    return { profile, tasks, topics, milestones, cards, reviews, answered, reflections, scores }
   })
   if (!q.data) return { loading: q.loading, error: q.error, briefing: null, findings: [] as Diagnosis[], reflections: [] as Reflection[] }
   const d = q.data
@@ -27,6 +29,6 @@ export function useBriefing() {
   const analysis = analyse(d.answered)
   const missedNow = reviewItems(d.answered).filter((i) => matchesFilter(i, 'missed')).length
   const findings = analysis.answered ? diagnose({ analysis, learned: learnedCodes(d.topics), missedNow, tasks: d.tasks, reviews: d.reviews, dueCards, today }) : []
-  const briefing = buildBriefing({ today, examDate: d.profile?.exam_date ?? null, tasks: d.tasks, topics: d.topics, milestones: d.milestones, dueCards, findings, reflections: d.reflections, dueRedos: redoQueue(d.answered, today).due.length })
+  const briefing = buildBriefing({ today, examDate: d.profile?.exam_date ?? null, tasks: d.tasks, topics: d.topics, milestones: d.milestones, dueCards, findings, reflections: d.reflections, dueRedos: redoQueue(d.answered, today).due.length, lastScoreOn: d.scores ? (d.scores.at(-1)?.taken_on ?? null) : undefined })
   return { loading: q.loading, error: q.error, briefing, findings, reflections: d.reflections }
 }

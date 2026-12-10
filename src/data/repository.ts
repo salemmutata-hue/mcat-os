@@ -2,6 +2,8 @@ import type {
   ReasoningRequest,
   ReasoningReview,
   NewReflection,
+  NewScoreLog,
+  ScoreLog,
   Reflection,
   Milestone,
   MilestoneUpdate,
@@ -237,6 +239,12 @@ export interface Repository {
   saveReflection(r: NewReflection): Promise<Reflection>
   deleteReflection(id: string): Promise<void>
 
+  /** Full-length scores you typed in, oldest first. */
+  listScoreLogs(): Promise<ScoreLog[]>
+  createScoreLog(r: NewScoreLog): Promise<ScoreLog>
+  updateScoreLog(id: string, r: NewScoreLog): Promise<ScoreLog>
+  deleteScoreLog(id: string): Promise<void>
+
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
 
@@ -256,7 +264,7 @@ export interface Repository {
 }
 
 /** What "Reset my test data" can clear. */
-export type ResetPart = 'tasks' | 'sessions' | 'answers' | 'attempts' | 'learned' | 'goals' | 'reflections'
+export type ResetPart = 'tasks' | 'sessions' | 'answers' | 'attempts' | 'learned' | 'goals' | 'reflections' | 'scores'
 
 /** Removes this browser's saved timed-test drafts and exam break timers (they belong to the answers being cleared). */
 export function clearAnswerDrafts(storage: Storage = localStorage) {
@@ -289,6 +297,7 @@ export interface ExportData {
   exams?: Exam[]
   milestones?: Milestone[]
   reflections?: Reflection[]
+  score_logs?: ScoreLog[]
 }
 
 export interface AiStatus {

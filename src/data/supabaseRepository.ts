@@ -1,11 +1,11 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
-import { cleanReflection, compareMilestones, compareTasks } from './localRepository'
+import { cleanReflection, cleanScoreLog, compareMilestones, compareTasks } from './localRepository'
 import { getAiProvider } from '@/lib/aiProvider'
 import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, clearAnswerDrafts, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, flashcardMediaKey, inDeck, MAX_UPLOAD_BYTES, mediaType, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
-import { validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
+import { validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Supabase-backed storage. Every table has Row Level Security so a user can
@@ -1050,6 +1050,40 @@ export class SupabaseRepository implements Repository {
     if (error) throw this.reflectionError(error, 'delete the check-in')
   }
 
+  private scoreError(error: PostgrestError, action: string) {
+    if (/PGRST205|42P01/.test(`${error.code}`)) return new RepositoryError('The score log is not set up yet: run the newest migration (score_logs) in the Supabase SQL editor.', { cause: error })
+    return wrap(error, action)
+  }
+
+  async listScoreLogs() {
+    const { data, error } = await this.sb.from('score_logs').select('*').order('taken_on').order('created_at').limit(1000)
+    if (error) throw this.scoreError(error, 'load your scores')
+    return data as ScoreLog[]
+  }
+
+  async createScoreLog(r: Parameters<Repository['createScoreLog']>[0]) {
+    const clean = cleanScoreLog(r)
+    const err = validateScoreLog(clean)
+    if (err) throw new RepositoryError(err)
+    const { data, error } = await this.sb.from('score_logs').insert({ ...clean, user_id: this.userId }).select().single()
+    if (error) throw this.scoreError(error, 'save the score')
+    return data as ScoreLog
+  }
+
+  async updateScoreLog(id: string, r: Parameters<Repository['updateScoreLog']>[1]) {
+    const clean = cleanScoreLog(r)
+    const err = validateScoreLog(clean)
+    if (err) throw new RepositoryError(err)
+    const { data, error } = await this.sb.from('score_logs').update(clean).eq('id', id).select().single()
+    if (error) throw this.scoreError(error, 'update the score')
+    return data as ScoreLog
+  }
+
+  async deleteScoreLog(id: string) {
+    const { error } = await this.sb.from('score_logs').delete().eq('id', id)
+    if (error) throw this.scoreError(error, 'delete the score')
+  }
+
   async exportAll() {
     const { data: practiceQuestions, error: pqError } = await this.sb.from('practice_questions').select('*').order('created_at')
     if (pqError) throw wrap(pqError, 'export practice questions')
@@ -1081,12 +1115,12 @@ export class SupabaseRepository implements Repository {
       return data
     }
     const [notebooks, notebookSources, notebookItems, canvasNotes, noteResources] = await Promise.all([notebookRows('notebooks'), notebookRows('notebook_sources'), notebookRows('notebook_items'), notebookRows('canvas_notes'), notebookRows('note_resources')])
-    const [flashcards, flashcardReviews, flashcardDecks, exams, milestones, reflections] = await Promise.all([notebookRows('flashcards'), notebookRows('flashcard_reviews'), notebookRows('flashcard_decks'), notebookRows('exams'), notebookRows('milestones'), notebookRows('reflections')])
+    const [flashcards, flashcardReviews, flashcardDecks, exams, milestones, reflections, scoreLogs] = await Promise.all([notebookRows('flashcards'), notebookRows('flashcard_reviews'), notebookRows('flashcard_decks'), notebookRows('exams'), notebookRows('milestones'), notebookRows('reflections'), notebookRows('score_logs')])
     return {
       profile, tasks, sessions, topics, notes, attempts, mistakes, resources,
       practice_sets: practiceSets, practice_questions: practiceQuestions as PracticeQuestion[], bank_questions: bankQuestions,
       notebooks: notebooks as Notebook[], notebook_sources: notebookSources as NotebookSource[], notebook_items: notebookItems as NotebookItem[], canvas_notes: canvasNotes as CanvasNote[], note_resources: noteResources as NoteResource[],
-      flashcards: flashcards as Flashcard[], flashcard_reviews: flashcardReviews as FlashcardReview[], flashcard_decks: flashcardDecks as FlashcardDeck[], exams: exams as Exam[], milestones: milestones as Milestone[], reflections: reflections as Reflection[],
+      flashcards: flashcards as Flashcard[], flashcard_reviews: flashcardReviews as FlashcardReview[], flashcard_decks: flashcardDecks as FlashcardDeck[], exams: exams as Exam[], milestones: milestones as Milestone[], reflections: reflections as Reflection[], score_logs: scoreLogs as ScoreLog[],
     }
   }
 
@@ -1129,6 +1163,7 @@ export class SupabaseRepository implements Repository {
     if (parts.includes('learned')) await run('Clearing learned check-offs…', this.sb.from('topics').update({ learned_at: null }).eq('user_id', uid).not('learned_at', 'is', null))
     if (parts.includes('goals')) await run('Removing goals…', this.sb.from('milestones').delete().eq('user_id', uid))
     if (parts.includes('reflections')) await run('Removing daily check-ins…', this.sb.from('reflections').delete().eq('user_id', uid))
+    if (parts.includes('scores')) await run('Removing logged scores…', this.sb.from('score_logs').delete().eq('user_id', uid))
     onStep('Done')
   }
 

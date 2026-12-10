@@ -48,6 +48,8 @@ export interface BriefingInput {
   reflections?: Reflection[]
   /** Missed questions due for a spaced redo today. */
   dueRedos?: number
+  /** Day of the latest full-length score in the Score Log (undefined = not loaded). */
+  lastScoreOn?: string | null
 }
 
 /** Shortens a check-in answer for a one-line step title. */
@@ -127,6 +129,9 @@ export function buildBriefing(input: BriefingInput): Briefing {
   if (lastCheckIn?.to_review) steps.push({ id: 'to-review', emoji: '🔁', title: `Review: ${clip(lastCheckIn.to_review)}`, why: `You flagged this to review ${checkInDay(lastCheckIn.day, today)}. The tutor can quiz you on it from your books.`, to: `/tutor?ask=${encodeURIComponent(`Quiz me on: ${lastCheckIn.to_review.slice(0, 800)}`)}`, action: 'Quiz me', tint: 3 })
   for (const f of input.findings.filter((x) => x.weight === 'high').slice(0, 2)) {
     steps.push({ id: `finding-${f.id}`, emoji: f.emoji, title: f.title, why: f.evidence, to: f.action?.to ?? '/analytics', action: f.action?.label ?? 'See why', tint: 5 })
+  }
+  if (input.lastScoreOn !== undefined && daysToExam != null && daysToExam > 7 && daysToExam <= 70 && (!input.lastScoreOn || dayDiff(input.lastScoreOn, today) > 14)) {
+    steps.push({ id: 'full-length', emoji: '🏁', title: 'Take a full-length and log the score', why: input.lastScoreOn ? `Your last logged score was ${dayDiff(input.lastScoreOn, today)} days ago. In the last 10 weeks, a full-length every 1–2 weeks shows where you stand.` : 'No full-length score logged yet. In the last 10 weeks, a full-length every 1–2 weeks shows where you stand.', to: '/scores', action: 'Open Score Log', tint: 5 })
   }
   const nextWeek = tasks.filter((t) => t.scheduled_date && t.scheduled_date >= today && t.scheduled_date <= toDateKey(addDays(parseDateKey(today), 6)) && open(t))
   if (!nextWeek.length) steps.push({ id: 'plan', emoji: '🗺️', title: 'Nothing planned for the next 7 days', why: 'Build a content review schedule from your own books, or add tasks.', to: '/planner/review-schedule', action: 'Build a schedule', tint: 6 })

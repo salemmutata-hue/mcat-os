@@ -246,6 +246,13 @@ created_at, updated_at`. Per-user RLS.
 to_review, focus (each ≤2000 chars), created_at, updated_at`. Per-user RLS.
 Saved with upsert on (user_id, day).
 
+### `score_logs` (Score Log)
+`id, user_id, taken_on, exam_name (1–120 chars), source ('aamc' | 'third_party'),
+chem_phys, cars, bio_biochem, psych_soc (each 118–132 or null), total (472–528;
+the app requires it to equal the sum when all four sections are entered),
+notes (≤2000), created_at, updated_at`. Per-user RLS. Only scores the user
+types in; nothing is estimated.
+
 ## Migration history
 | File | Summary |
 | --- | --- |
@@ -269,6 +276,7 @@ Saved with upsert on (user_id, day).
 | `20261209002000_milestones.sql` | milestones (dated goals with countdowns) |
 | `20261209002100_page_search_index.sql` | resource_pages.tsv (stored search words) + GIN index; faster search_pages() |
 | `20261209002200_reflections.sql` | reflections (daily check-ins for the coach) |
+| `20261210002300_score_log.sql` | score_logs (full-length scores typed in by the user) |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 

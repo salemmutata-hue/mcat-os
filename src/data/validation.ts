@@ -1,6 +1,6 @@
 import { MCAT_SCORE_MAX, MCAT_SCORE_MIN, RESOURCE_KINDS, SUBJECTS } from './catalog'
 import { ALL_CATEGORY_CODES } from './curriculum'
-import type { NewReflection, NewMilestone, NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
+import type { NewScoreLog, NewReflection, NewMilestone, NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
 
 /** Validation shared by the UI and both storage backends. Returns an error message or null. */
 
@@ -221,5 +221,22 @@ export function validateReflection(r: NewReflection): string | null {
   if (r.mood != null && (!Number.isInteger(r.mood) || r.mood < 1 || r.mood > 5)) return 'Pick how you felt from the five faces.'
   if (REFLECTION_FIELDS.some((f) => (r[f]?.length ?? 0) > 2000)) return 'Each answer can be up to 2000 characters.'
   if (r.mood == null && REFLECTION_FIELDS.every((f) => !r[f]?.trim())) return 'Pick how you felt or write at least one answer.'
+  return null
+}
+
+export const SCORE_SECTIONS = ['chem_phys', 'cars', 'bio_biochem', 'psych_soc'] as const
+
+export function validateScoreLog(r: NewScoreLog): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.taken_on)) return 'Pick the day you took it.'
+  if (!r.exam_name.trim()) return 'Name the exam, for example AAMC Full-Length 1.'
+  if (r.exam_name.length > 120) return 'The exam name can be up to 120 characters.'
+  if (r.source && r.source !== 'aamc' && r.source !== 'third_party') return 'Pick who made the exam.'
+  for (const f of SCORE_SECTIONS) {
+    const v = r[f]
+    if (v != null && (!Number.isInteger(v) || v < 118 || v > 132)) return 'Each section score is a whole number from 118 to 132.'
+  }
+  if (!Number.isInteger(r.total) || r.total < 472 || r.total > 528) return 'The total is a whole number from 472 to 528.'
+  if (SCORE_SECTIONS.every((f) => r[f] != null) && SCORE_SECTIONS.reduce((n, f) => n + (r[f] ?? 0), 0) !== r.total) return 'The total should be the sum of the four sections.'
+  if ((r.notes?.length ?? 0) > 2000) return 'Notes can be up to 2000 characters.'
   return null
 }
