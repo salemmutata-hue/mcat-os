@@ -276,3 +276,47 @@ export async function fillSections(need: Record<SectionId, number>, deps: BuildD
   }
   return out
 }
+
+/** Test-day mode for one exam, kept in this browser: no pause, breaks run on the clock, exam-style screen. */
+const testDayKey = (examId: string) => `mcat-os:exam-test-day:${examId}`
+
+export function isTestDayMode(examId: string): boolean {
+  return localStorage.getItem(testDayKey(examId)) === '1'
+}
+
+export function setTestDayMode(examId: string, on: boolean) {
+  if (on) localStorage.setItem(testDayKey(examId), '1')
+  else localStorage.removeItem(testDayKey(examId))
+}
+
+/** Seconds past the end of a break (0 while it's still running or when it was ended early). */
+export function breakOverrun(end: number | null, now = Date.now()): number {
+  if (end == null || end <= 1) return 0
+  return Math.max(0, Math.floor((now - end) / 1000))
+}
+
+/**
+ * Section clock in test-day mode: on test day, the next section starts when
+ * the break ends whether you're back or not, so time past the break comes off
+ * the section. Never less than a minute, so the section still opens.
+ */
+export function sectionLimitAfterBreak(limit: number, overrun: number): number {
+  return Math.max(60, limit - overrun)
+}
+
+export interface DayStep {
+  label: string
+  minutes: number
+  kind: 'admin' | 'section' | 'break'
+}
+
+/** The test-day sequence around the four sections (AAMC timing; the admin steps are the optional tutorial and the end-of-day questions). */
+export function testDaySteps(sections: SectionId[], sectionMinutes: number[]): DayStep[] {
+  const out: DayStep[] = [{ label: 'Optional tutorial', minutes: 10, kind: 'admin' }]
+  sections.forEach((s, i) => {
+    out.push({ label: sectionShort(s), minutes: sectionMinutes[i] ?? 0, kind: 'section' })
+    if (i < sections.length - 1) out.push({ label: BREAK_MINUTES[i] === 30 ? 'Lunch break' : 'Break', minutes: BREAK_MINUTES[i] ?? 10, kind: 'break' })
+  })
+  out.push({ label: 'Void or score question + survey', minutes: 5, kind: 'admin' })
+  return out
+}

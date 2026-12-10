@@ -10,7 +10,7 @@ import { TestView } from '@/features/practice-sets/TestView'
 import { isCarsSet } from '@/features/cars/cars'
 import { cn } from '@/lib/cn'
 import { confidenceMix, loggedRange, sectionTime } from './examReview'
-import { BREAK_MINUTES, breakEnd, endBreak, sectionScore, sectionShort, startBreak, totalScore } from './exam'
+import { BREAK_MINUTES, breakEnd, breakOverrun, endBreak, isTestDayMode, sectionLimitAfterBreak, sectionScore, sectionShort, setTestDayMode, startBreak, testDaySteps, totalScore } from './exam'
 
 /** Takes a full-length exam: each section as a timed test, with optional breaks between, then raw scores per section. */
 export function ExamPage() {
@@ -36,11 +36,16 @@ export function ExamPage() {
 
   const brk = data && current > 0 ? breakEnd(data.exam.id, current) : null
   const onBreak = brk != null && brk > now
+  // Re-render after the test-day switch changes (it lives in localStorage).
+  const [, setStrictTick] = useState(0)
+  const strict = data ? isTestDayMode(data.exam.id) : false
+  // In test-day mode the clock keeps counting after a break ends, so keep the overrun live.
+  const overrunning = strict && brk != null && brk > 1 && !onBreak && !(set && loadDraft(set.id))
   useEffect(() => {
-    if (!onBreak) return
+    if (!onBreak && !overrunning) return
     const t = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(t)
-  }, [onBreak])
+  }, [onBreak, overrunning])
 
   // When every section is done, mark the exam done once.
   useEffect(() => {
@@ -68,7 +73,10 @@ export function ExamPage() {
 
   if (set) {
     const qs = questions[current]
-    const limit = timeLimitSeconds(qs, isCarsSet(set))
+    const fullLimit = timeLimitSeconds(qs, isCarsSet(set))
+    const overrun = strict ? breakOverrun(brk, now) : 0
+    const limit = strict ? sectionLimitAfterBreak(fullLimit, overrun) : fullLimit
+    const minutesOf = (i: number) => (questions[i] && data.sets[i] ? Math.round(timeLimitSeconds(questions[i], isCarsSet(data.sets[i]!)) / 60) : 0)
     const breakMinutes = current > 0 ? BREAK_MINUTES[current - 1] : 0
     const offerBreak = current > 0 && brk == null
     return (
@@ -83,20 +91,32 @@ export function ExamPage() {
               <Coffee className="size-10 text-accent" />
               <p className="font-serif text-2xl font-semibold text-ink">Break</p>
               <p className="font-serif text-5xl font-semibold tabular-nums text-ink" role="timer">{formatClock(Math.max(0, Math.round((brk! - now) / 1000)))}</p>
-              <p className="max-w-sm text-sm text-muted">Stand up, drink water, eat something. On test day the next section starts when the break ends.</p>
-              <Button onClick={() => { endBreak(exam.id, current); setNow(Date.now()) }}><Play className="size-4" /> End break and continue</Button>
+              <p className="max-w-sm text-sm text-muted">Stand up, drink water, eat something. On test day the next section starts when the break ends.{strict && ' In test-day mode, any time past the break comes off the next section.'}</p>
+              <Button onClick={() => { endBreak(exam.id, current); setNow(Date.now()) }}><Play className="size-4" /> {strict ? 'Come back early' : 'End break and continue'}</Button>
             </CardBody>
           </Card>
         ) : (
           <Card>
-            <CardHeader title={`Section ${current + 1}: ${sectionShort(exam.sections[current])}`} description={`${qs.length} questions · ${formatClock(limit)}`} />
+            <CardHeader title={`Section ${current + 1}: ${sectionShort(exam.sections[current])}`} description={`${qs.length} questions · ${formatClock(limit)}${limit < fullLimit ? ` (of ${formatClock(fullLimit)})` : ''}`} />
             <CardBody className="space-y-3 pt-0">
-              <p className="text-sm text-muted">The clock starts when you press Start and keeps running until you end the section or time runs out. You can pause it, but the real exam has no pause.</p>
+              <p className="text-sm text-muted">
+                {strict
+                  ? 'Test-day mode: the clock starts when you press Start and runs until you end the section or time runs out. No pause, like the real exam.'
+                  : 'The clock starts when you press Start and keeps running until you end the section or time runs out. You can pause it, but the real exam has no pause.'}
+              </p>
+              {overrun > 0 && (
+                <Alert tone="warning">{`Your break ended ${formatClock(overrun)} ago. On test day the section would already be running, so that time comes off this section.`}</Alert>
+              )}
+              <label className="flex items-start gap-2 text-sm text-ink">
+                <input type="checkbox" className="mt-0.5 accent-forest-700" checked={strict} onChange={(e) => { setTestDayMode(exam.id, e.target.checked); setStrictTick((t) => t + 1) }} />
+                <span><span className="font-medium">🎬 Test-day mode</span><span className="block text-xs text-muted">No pause, breaks run on the clock (late returns cost section time), exam-style screen with Navigation and Flag for Review.</span></span>
+              </label>
+              {current === 0 && strict && <DayPlan steps={testDaySteps(exam.sections, exam.sections.map((_, i) => minutesOf(i)))} />}
               {error && <Alert tone="error">{error}</Alert>}
               <div className="flex flex-wrap gap-2">
                 <Button
                   onClick={() => {
-                    const d = newDraft(set.id, limit)
+                    const d: TestDraft = { ...newDraft(set.id, limit), ...(strict ? { testDay: true } : {}) }
                     saveDraft(d)
                     setDraft(d)
                   }}
@@ -167,6 +187,34 @@ function Progress({ sections, current }: { sections: string[]; current: number }
 const SCORE_KEYS = { cp: 'chem_phys', cars: 'cars', bb: 'bio_biochem', ps: 'psych_soc' } as const
 
 /** How the time went in each section, how sure you were, and your recent real AAMC scores next to it. */
+/** The test day from now: tutorial, sections, breaks and the end-of-day questions, with clock times. */
+function DayPlan({ steps }: { steps: ReturnType<typeof testDaySteps> }) {
+  const start = new Date()
+  let t = start.getTime()
+  const at = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  const total = steps.reduce((n, s) => n + s.minutes, 0)
+  return (
+    <div className="rounded-lg border border-line p-3">
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Your test day if you start now · about {Math.floor(total / 60)} h {total % 60} min</p>
+      <ol className="space-y-1 text-sm">
+        {steps.map((s, i) => {
+          const from = t
+          t += s.minutes * 60_000
+          return (
+            <li key={i} className="flex items-center gap-2">
+              <span className="w-20 shrink-0 tabular-nums text-muted">{at(from)}</span>
+              <span className={cn('size-2 shrink-0 rounded-full', s.kind === 'section' ? 'bg-primary' : s.kind === 'break' ? 'bg-accent' : 'bg-line')} />
+              <span className={cn('flex-1', s.kind === 'section' ? 'font-medium text-ink' : 'text-muted')}>{s.label}</span>
+              <span className="tabular-nums text-muted">{s.minutes} min</span>
+            </li>
+          )
+        })}
+      </ol>
+      <p className="mt-2 text-xs text-muted">The tutorial and end-of-day questions are on the real test; here they're just on the timeline.</p>
+    </div>
+  )
+}
+
 function ExamBreakdown({ exam, questions, logs }: { exam: Exam; questions: PracticeQuestion[][]; logs: ScoreLog[] }) {
   const times = exam.sections.map((s, i) => sectionTime(s, questions[i] ?? []))
   const mix = confidenceMix(questions.flat())

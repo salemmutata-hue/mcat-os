@@ -40,6 +40,8 @@ export interface TestDraft {
   /** Seconds spent on each question. */
   timeOn: Record<string, number>
   current: number
+  /** Test-day mode (full-length exams): no pause and an exam-style screen. */
+  testDay?: boolean
   /** Timing drills: the target seconds per question, shown as a per-question clock. */
   drill?: { perQuestion: number }
 }
