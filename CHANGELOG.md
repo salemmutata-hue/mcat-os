@@ -41,6 +41,10 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- Σ Equation Drills (/equations): 85 MCAT equations (physics, chemistry,
+  bio/biochem, stats & research). See the name, pick the formula out of 4;
+  the ones you know least come first. Full equation sheet with units and tips,
+  ✓ on the ones you know. Progress synced to your account.
 - 🎨 More ways to make it yours: 15 colors (new coral, lime, indigo, sky,
   brown, slate), about 80 emoji in groups (study, science, mood, nature, fun)
   plus any emoji from your keyboard (kept whole, like 👩‍⚕️). Notebooks now
