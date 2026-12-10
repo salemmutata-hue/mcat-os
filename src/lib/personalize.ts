@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import type { Repository } from '@/data/repository'
+import { savePreference } from './preferences'
 
 /**
  * Your own look: a color and an icon for task types, decks, notes and
@@ -113,7 +114,7 @@ export function setLook(repo: Repository | null, kind: LookKind, id: string, loo
   window.clearTimeout(saveTimer)
   saveTimer = window.setTimeout(() => {
     // Before migration 002500 the profile has no preferences column: the look stays on this device.
-    repo.updateProfile({ preferences: { personal: next } }).catch(() => undefined)
+    savePreference(repo, 'personal', next).catch(() => undefined)
   }, 600)
 }
 

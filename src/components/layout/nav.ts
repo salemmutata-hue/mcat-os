@@ -17,6 +17,7 @@ import {
   ListChecks,
   MessageSquare,
   Network,
+  Package,
   NotebookPen,
   PenLine,
   Settings,
@@ -197,6 +198,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: BarChart3,
         status: 'ready',
         summary: 'What kinds of questions you keep missing, with the number of answers behind every insight, and a study plan from it.',
+      },
+      {
+        path: '/aamc',
+        label: 'AAMC Materials',
+        icon: Package,
+        status: 'ready',
+        summary: 'Track the official AAMC practice material and schedule it, with your full-lengths saved for the final four weeks.',
       },
       {
         path: '/scores',
