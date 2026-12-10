@@ -17,6 +17,7 @@ export function validateProfile(u: ProfileUpdate): string | null {
     return 'Weekly hours goal must be between 0 and 100.'
   }
   if (u.display_name != null && u.display_name.length > 80) return 'Name is too long.'
+  if (u.preferences != null && JSON.stringify(u.preferences).length > 60000) return 'Too many personal settings to save.'
   return null
 }
 

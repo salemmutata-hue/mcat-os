@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthProvider'
 import { ScratchPad } from '@/features/scratch/ScratchPad'
+import { useData } from '@/data/DataProvider'
+import { useSyncPersonal } from '@/lib/personalize'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 
@@ -11,6 +13,8 @@ export function AppShell() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1')
   const [mobileOpen, setMobileOpen] = useState(false)
   const { mode } = useAuth()
+  const { repo } = useData()
+  useSyncPersonal(repo)
 
   const toggle = () => {
     setCollapsed((c) => {
