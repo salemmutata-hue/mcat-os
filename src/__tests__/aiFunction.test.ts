@@ -321,4 +321,9 @@ describe('ai function: reasoning review', () => {
     expect(fn.excerpt('short page', 'anything', 1000)).toBe('short page')
     expect(fn.excerpt('x'.repeat(2000), 'zzzz', 500)).toBe('x'.repeat(500))
   })
+
+  it('reports the version the app expects', async () => {
+    const { AI_FUNCTION_VERSION } = await import('@/lib/aiVersion')
+    expect((fn as unknown as { FUNCTION_VERSION: string }).FUNCTION_VERSION).toBe(AI_FUNCTION_VERSION)
+  })
 })

@@ -809,9 +809,9 @@ export class SupabaseRepository implements Repository {
   }
 
   async aiStatus() {
-    const r = (await this.invokeAi({ action: 'ping' })) as { model?: string; providers?: AiStatus['providers']; models?: AiStatus['models'] }
+    const r = (await this.invokeAi({ action: 'ping' })) as { version?: string; model?: string; providers?: AiStatus['providers']; models?: AiStatus['models'] }
     // An older `ai` function only knows Gemini.
-    return { providers: r.providers ?? { gemini: true, openai: false }, models: r.models ?? { gemini: r.model ?? null, openai: null } }
+    return { version: r.version ?? null, providers: r.providers ?? { gemini: true, openai: false }, models: r.models ?? { gemini: r.model ?? null, openai: null } }
   }
 
   async teach(request: Parameters<Repository['teach']>[0]) {

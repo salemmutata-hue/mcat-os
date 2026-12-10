@@ -142,3 +142,36 @@ export function bankToPractice(p: CarsPassage): NewPracticeQuestion[] {
     bank_question_id: q.id,
   }))
 }
+
+export const DAILY_TAG = 'Daily passage'
+
+/** "CARS · Daily passage · 2026-12-10": one per day, found again by its date. */
+export const dailyTitle = (day: string) => `CARS · ${DAILY_TAG} · ${day}`
+
+/** The same pseudo-random numbers for the same day, so today's passage doesn't change on reload. */
+export function dayRand(day: string): () => number {
+  let a = [...day].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7)
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** Days in a row (ending today, or yesterday if today isn't done yet) with a daily passage answered. */
+export function dailyStreak(sets: Pick<PracticeSet, 'id' | 'title'>[], answered: Pick<PracticeQuestion, 'set_id' | 'answered_at'>[], today: string): number {
+  const days = new Set<string>()
+  const daily = new Map(sets.filter((s) => s.title.startsWith(`CARS · ${DAILY_TAG} · `)).map((s) => [s.id, s.title.slice(-10)]))
+  for (const q of answered) if (q.answered_at && daily.has(q.set_id)) days.add(daily.get(q.set_id)!)
+  let d = parseKey(today)
+  if (!days.has(toDateKey(d))) d = addDays(d, -1)
+  let n = 0
+  while (days.has(toDateKey(d))) {
+    n++
+    d = addDays(d, -1)
+  }
+  return n
+}
+
+const parseKey = (k: string) => new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1, Number(k.slice(8, 10)))

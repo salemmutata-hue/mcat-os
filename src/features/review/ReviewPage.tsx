@@ -1,6 +1,6 @@
 import { CheckCircle2, ChevronDown, ChevronRight, RotateCcw, XCircle } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Select, Spinner, Stat } from '@/components/ui'
 import { CONFIDENCE_LEVELS, EXAM_SECTIONS, labelOf } from '@/data/catalog'
 import { categoryTitle } from '@/data/curriculum'
@@ -26,7 +26,10 @@ export function ReviewPage() {
     const [answered, sets] = await Promise.all([r.listAnsweredPracticeQuestions(), r.listPracticeSets()])
     return { items: reviewItems(answered), sets, queue: redoQueue(answered, todayKey()) }
   })
-  const [filter, setFilter] = useState<ReviewFilter>('missed')
+  // "?set=<id>" (e.g. from today's CARS passage) shows one set's questions.
+  const [params, setParams] = useSearchParams()
+  const onlySet = params.get('set')
+  const [filter, setFilter] = useState<ReviewFilter>(onlySet ? 'all' : 'missed')
   const [section, setSection] = useState('all')
   const [open, setOpen] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -38,7 +41,7 @@ export function ReviewPage() {
   const setOf = new Map(sets.map((s) => [s.id, s]))
   const missed = items.filter((i) => matchesFilter(i, 'missed')).length
   const unsure = items.filter((i) => matchesFilter(i, 'unsure')).length
-  const shown = items.filter((i) => matchesFilter(i, filter) && (section === 'all' || sectionOf(i.latest) === section))
+  const shown = items.filter((i) => matchesFilter(i, filter) && (section === 'all' || sectionOf(i.latest) === section) && (!onlySet || i.latest.set_id === onlySet))
 
   async function redo(list: ReviewItem[], title?: string) {
     setBusy(true)
@@ -98,6 +101,12 @@ export function ReviewPage() {
                 <RotateCcw className="size-4" /> Redo {Math.min(shown.length, 59)} question{Math.min(shown.length, 59) === 1 ? '' : 's'}
               </Button>
             </div>
+            {onlySet && (
+              <Alert tone="info">
+                Showing one set: {setOf.get(onlySet)?.title ?? 'practice set'}. Open a missed question and tap Check my reasoning.{' '}
+                <button className="font-medium text-primary hover:underline" onClick={() => setParams({})}>Show everything</button>
+              </Alert>
+            )}
             {shown.length > 59 && <p className="text-xs text-muted">A redo set holds up to 59 questions (one exam section); it takes the most recent ones.</p>}
             {error && <Alert tone="error">{error}</Alert>}
             {shown.length === 0 ? (
