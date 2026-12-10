@@ -4,6 +4,7 @@ import { newId } from '@/lib/id'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareVideos, mergeVideo, compareBookMarks, cleanDebriefItem, cleanReflection, cleanScoreLog, compareMilestones, compareTasks } from './localRepository'
 import { aiChoiceFor } from '@/lib/aiProvider'
+import { env } from '@/lib/env'
 import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, clearAnswerDrafts, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, flashcardMediaKey, inDeck, MAX_UPLOAD_BYTES, mediaType, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
 import type { Video, PushDevice, BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
 import { validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
@@ -1269,8 +1270,7 @@ export class SupabaseRepository implements Repository {
       } catch {
         /* keep the generic message */
       }
-      if (/Failed to send a request|not found|404/i.test(message)) message = 'The notify function is not deployed yet (Supabase → Edge Functions → notify).'
-      throw new RepositoryError(message)
+      throw new RepositoryError(notifyErrorMessage(message, (error as { context?: Response }).context?.status))
     }
     return data as { sent: number; devices: number }
   }
@@ -1397,4 +1397,15 @@ type TopicRow = Omit<Topic, 'category_codes'> & { topic_categories: { category_c
 function toTopic(row: TopicRow): Topic {
   const { topic_categories, ...rest } = row
   return { ...rest, category_codes: (topic_categories ?? []).map((c) => c.category_code).sort() }
+}
+
+/** Plain-language reasons why the notify function could not be reached. */
+export function notifyErrorMessage(message: string, status?: number): string {
+  const url = `${env.supabaseUrl.replace(/\/$/, '')}/functions/v1/notify`
+  if (status === 404 || /Requested function was not found|NOT_FOUND/i.test(message)) return 'The notify function is not deployed yet (Supabase → Edge Functions → Deploy a new function → name it exactly "notify").'
+  if (status === 401 && /authorization|jwt/i.test(message)) return 'The notify function refused the request. In Supabase → Edge Functions → notify → Details, turn OFF "Verify JWT" and save.'
+  if (/Failed to send a request|Failed to fetch|NetworkError|Load failed/i.test(message)) {
+    return `Couldn't reach the notify function (it may have crashed while starting). Open ${url} in a browser: it should show "ok": true. If it shows an error, open Supabase → Edge Functions → notify → Logs, or paste the newest notify-edge-function.ts and deploy again.`
+  }
+  return message
 }

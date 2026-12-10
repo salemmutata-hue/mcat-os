@@ -16,6 +16,11 @@ interface Mod {
   streakDays(days: Set<string>, today: string): number
   morningNote(d: { tasks: number; minutes: number; cardsDue: number; redos: number }): Note | null
   eveningNote(d: { checkedIn: boolean; studiedToday: boolean; streak: number }): Note | null
+  b64urlToBytes(s: string): Uint8Array
+  bytesToB64url(b: Uint8Array): string
+  vapidHeader(endpoint: string, publicKey: string, privateKey: string, subject: string, now?: number): Promise<string>
+  encryptPayload(p256dh: string, auth: string, payload: Uint8Array, salt?: Uint8Array): Promise<Uint8Array>
+  sendPush(sub: { endpoint: string; p256dh: string; auth: string }, payload: string, vapid: { publicKey: string; privateKey: string; subject: string }, fetcher?: typeof fetch): Promise<number>
 }
 const PATH = '../../supabase/functions/notify/index.ts'
 let fn: Mod
@@ -65,6 +70,64 @@ describe('notify function helpers', () => {
     expect(save.title).toContain('5 days streak')
     expect(save.body).toContain('check-in')
     expect(fn.eveningNote({ checkedIn: true, studiedToday: false, streak: 0 })).toBeNull()
+  })
+})
+
+async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, n: number) {
+  const k = await crypto.subtle.importKey('raw', ikm as BufferSource, 'HKDF', false, ['deriveBits'])
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: salt as BufferSource, info: info as BufferSource }, k, n * 8))
+}
+const te = new TextEncoder()
+const cat = (...a: Uint8Array[]) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length } return o }
+
+describe('Web Push without libraries', () => {
+  it('encrypts a payload that the browser can decrypt (RFC 8291)', async () => {
+    // Play the browser: a subscription key pair and auth secret.
+    const ua = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])) as CryptoKeyPair
+    const uaPublic = new Uint8Array(await crypto.subtle.exportKey('raw', ua.publicKey))
+    const auth = crypto.getRandomValues(new Uint8Array(16))
+    const body = await fn.encryptPayload(fn.bytesToB64url(uaPublic), fn.bytesToB64url(auth), te.encode('{"title":"hi"}'))
+
+    const salt = body.slice(0, 16)
+    expect(new DataView(body.buffer, body.byteOffset).getUint32(16)).toBe(4096)
+    const idlen = body[20]
+    const asPublic = body.slice(21, 21 + idlen)
+    const asKey = await crypto.subtle.importKey('raw', asPublic, { name: 'ECDH', namedCurve: 'P-256' }, false, [])
+    const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: asKey }, ua.privateKey, 256))
+    const ikm = await hkdf(auth, shared, cat(te.encode('WebPush: info\0'), uaPublic, asPublic), 32)
+    const cek = await hkdf(salt, ikm, te.encode('Content-Encoding: aes128gcm\0'), 16)
+    const nonce = await hkdf(salt, ikm, te.encode('Content-Encoding: nonce\0'), 12)
+    const aes = await crypto.subtle.importKey('raw', cek as BufferSource, 'AES-GCM', false, ['decrypt'])
+    const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce as BufferSource }, aes, body.slice(21 + idlen)))
+    expect(plain[plain.length - 1]).toBe(2)
+    expect(new TextDecoder().decode(plain.slice(0, -1))).toBe('{"title":"hi"}')
+  })
+
+  it('signs a VAPID token the push service can verify (RFC 8292)', async () => {
+    const kp = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])) as CryptoKeyPair
+    const pub = fn.bytesToB64url(new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey)))
+    const d = ((await crypto.subtle.exportKey('jwk', kp.privateKey)) as JsonWebKey).d!
+    const header = await fn.vapidHeader('https://web.push.apple.com/abc', pub, d, 'https://mcat-os.vercel.app', Date.UTC(2026, 11, 10))
+    const m = /^vapid t=([^.]+)\.([^.]+)\.([^,]+), k=(.+)$/.exec(header)!
+    expect(m[4]).toBe(pub)
+    const claims = JSON.parse(new TextDecoder().decode(fn.b64urlToBytes(m[2])))
+    expect(claims).toMatchObject({ aud: 'https://web.push.apple.com', sub: 'https://mcat-os.vercel.app', exp: Date.UTC(2026, 11, 10) / 1000 + 12 * 3600 })
+    const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, kp.publicKey, fn.b64urlToBytes(m[3]) as BufferSource, te.encode(`${m[1]}.${m[2]}`))
+    expect(ok).toBe(true)
+  })
+
+  it('posts the encrypted message with the right headers and returns the status', async () => {
+    const kp = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])) as CryptoKeyPair
+    const ua = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])) as CryptoKeyPair
+    const vapid = { publicKey: fn.bytesToB64url(new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey))), privateKey: ((await crypto.subtle.exportKey('jwk', kp.privateKey)) as JsonWebKey).d!, subject: 'https://mcat-os.vercel.app' }
+    const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/x', p256dh: fn.bytesToB64url(new Uint8Array(await crypto.subtle.exportKey('raw', ua.publicKey))), auth: fn.bytesToB64url(new Uint8Array(16).fill(7)) }
+    let seen: RequestInit | undefined
+    const status = await fn.sendPush(sub, 'hello', vapid, (async (_u: RequestInfo | URL, init?: RequestInit) => { seen = init; return new Response(null, { status: 410 }) }) as typeof fetch)
+    expect(status).toBe(410)
+    const h = seen!.headers as Record<string, string>
+    expect(h['Content-Encoding']).toBe('aes128gcm')
+    expect(h.Authorization).toMatch(/^vapid t=.+, k=/)
+    expect(h.TTL).toBe('21600')
   })
 })
 
@@ -145,5 +208,15 @@ describe('NotificationsCard', () => {
     renderWith(<NotificationsCard support="ok" endpoint={async () => null} subscribe={async () => { throw new Error('Notifications are blocked for this site.') }} />, new PushRepo())
     await userEvent.setup().click(await screen.findByRole('button', { name: /turn on notifications/i }))
     expect(await screen.findByText(/blocked for this site/)).toBeInTheDocument()
+  })
+})
+
+describe('notify error messages', () => {
+  it('tells apart not deployed, Verify JWT on, and unreachable', async () => {
+    const { notifyErrorMessage } = await import('@/data/supabaseRepository')
+    expect(notifyErrorMessage('Requested function was not found', 404)).toMatch(/not deployed/)
+    expect(notifyErrorMessage('Missing authorization header', 401)).toMatch(/Verify JWT/)
+    expect(notifyErrorMessage('Failed to send a request to the Edge Function')).toMatch(/Couldn't reach.*functions\/v1\/notify/)
+    expect(notifyErrorMessage('Please sign in again.', 401)).toBe('Please sign in again.')
   })
 })
