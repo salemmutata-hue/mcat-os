@@ -10,6 +10,8 @@ import { TestView } from '@/features/practice-sets/TestView'
 import { isCarsSet } from '@/features/cars/cars'
 import { cn } from '@/lib/cn'
 import { confetti } from '@/features/fun/confetti'
+import { PredictionCard } from '@/features/scores/PredictionCard'
+import { predictScore } from '@/features/scores/predict'
 import { confidenceMix, loggedRange, sectionTime } from './examReview'
 import { BREAK_MINUTES, breakEnd, breakOverrun, endBreak, isTestDayMode, sectionLimitAfterBreak, sectionScore, sectionShort, setTestDayMode, startBreak, testDaySteps, totalScore } from './exam'
 
@@ -23,8 +25,8 @@ export function ExamPage() {
     if (!exam) return null
     const questions = await Promise.all(exam.set_ids.map((id) => (sets.some((s) => s.id === id) ? r.listPracticeQuestions(id) : Promise.resolve([]))))
     // Before migration 002300 there is no score log: the review just leaves that part out.
-    const logs = await r.listScoreLogs().catch(() => [])
-    return { exam, sets: exam.set_ids.map((id) => sets.find((s) => s.id === id) ?? null), questions, resources, logs }
+    const [logs, answered] = await Promise.all([r.listScoreLogs().catch(() => []), r.listAnsweredPracticeQuestions()])
+    return { answered, exam, sets: exam.set_ids.map((id) => sets.find((s) => s.id === id) ?? null), questions, resources, logs }
   })
   const [draft, setDraft] = useState<TestDraft | null>(null)
   const [now, setNow] = useState(() => Date.now())
@@ -155,6 +157,7 @@ export function ExamPage() {
         </CardBody>
       </Card>
       <ExamBreakdown exam={exam} questions={questions} logs={data!.logs} />
+      <PredictionCard className="mb-4" p={predictScore(data!.answered, data!.logs, (exam.completed_at ?? new Date().toISOString()).slice(0, 10))} />
       <Card>
         <CardHeader title="Review" icon={<Flag className="size-4" />} />
         <CardBody className="space-y-2 pt-0">
