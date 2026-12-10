@@ -15,6 +15,11 @@ versions follow [SemVer](https://semver.org/).
   at 360, 390, 768, 820, 1024, 1180 and 1366 px.
 
 ### Added
+- Exam Review: spaced redo. Each missed question comes back 3 days later
+  and once more 7 days after the miss; a wrong redo starts it over, and two
+  right redos lock it in. "Redo n due questions" makes a set of the due
+  ones, and the AI Study Coach adds a step when redos are due. Worked out
+  from your answers, so no migration.
 - Exam Review: "Check my reasoning" under each missed question. Type or
   say how you chose your answer and the AI (labelled with its model) says
   which kind of mistake it was, what you got right, where it went wrong,

@@ -1,4 +1,5 @@
 import { isConfident } from '@/data/catalog'
+import { addDays, parseDateKey, toDateKey } from '@/lib/dates'
 import { sectionOfCategory } from '@/data/curriculum'
 import type { NewPracticeQuestion, PracticeQuestion } from '@/data/types'
 
@@ -62,4 +63,67 @@ export function redoQuestions(items: ReviewItem[]): NewPracticeQuestion[] {
     cited_pages: q.cited_pages,
     ...(q.bank_question_id ? { bank_question_id: q.bank_question_id } : {}),
   }))
+}
+
+/** Days after a miss for the first and second spaced redo. */
+export const REDO_DAYS = [3, 7] as const
+
+export interface RedoEntry {
+  item: ReviewItem
+  /** 1 = first redo (3 days after the miss), 2 = second redo (7 days after). */
+  stage: 1 | 2
+  /** Day (YYYY-MM-DD) the redo is due. */
+  dueOn: string
+}
+
+export interface RedoQueue {
+  due: RedoEntry[]
+  /** Redos coming up later, soonest first. */
+  upcoming: RedoEntry[]
+  /** Missed questions answered right on both spaced redos. */
+  lockedIn: number
+}
+
+const dayOf = (iso: string) => toDateKey(new Date(iso))
+
+/**
+ * Spaced redos of missed questions: redo each miss 3 days later, and once
+ * more 7 days after the miss. A wrong redo starts the clock again from that
+ * miss. Two right redos in a row after the last miss and it is locked in.
+ * Worked out from your answers alone, so nothing new is stored.
+ */
+export function redoQueue(answered: PracticeQuestion[], today: string): RedoQueue {
+  const history = new Map<string, PracticeQuestion[]>()
+  for (const q of answered) {
+    if (!q.answered_at) continue
+    const k = questionKey(q)
+    const list = history.get(k)
+    if (list) list.push(q)
+    else history.set(k, [q])
+  }
+  const due: RedoEntry[] = []
+  const upcoming: RedoEntry[] = []
+  let lockedIn = 0
+  for (const list of history.values()) {
+    list.sort((a, b) => a.answered_at!.localeCompare(b.answered_at!))
+    let last = -1
+    list.forEach((q, i) => { if (q.is_correct === false) last = i })
+    if (last < 0) continue
+    const after = list.length - 1 - last
+    if (after >= 2) { lockedIn++; continue }
+    const stage = (after + 1) as 1 | 2
+    const missDay = dayOf(list[last].answered_at!)
+    let dueOn = toDateKey(addDays(parseDateKey(missDay), REDO_DAYS[stage - 1]))
+    // The second redo is never due the same day as the first.
+    if (stage === 2) {
+      const firstRedo = toDateKey(addDays(parseDateKey(dayOf(list[last + 1].answered_at!)), 1))
+      if (firstRedo > dueOn) dueOn = firstRedo
+    }
+    const latest = list[list.length - 1]
+    const entry: RedoEntry = { item: { latest, tries: list.length, misses: list.filter((q) => q.is_correct === false).length }, stage, dueOn }
+    ;(dueOn <= today ? due : upcoming).push(entry)
+  }
+  due.sort((a, b) => a.dueOn.localeCompare(b.dueOn))
+  upcoming.sort((a, b) => a.dueOn.localeCompare(b.dueOn))
+  return { due, upcoming, lockedIn }
 }

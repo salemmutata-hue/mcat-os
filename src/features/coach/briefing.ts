@@ -46,6 +46,8 @@ export interface BriefingInput {
   findings: Diagnosis[]
   /** Recent daily check-ins (any order). */
   reflections?: Reflection[]
+  /** Missed questions due for a spaced redo today. */
+  dueRedos?: number
 }
 
 /** Shortens a check-in answer for a one-line step title. */
@@ -106,6 +108,7 @@ export function buildBriefing(input: BriefingInput): Briefing {
     steps.push({ id: 'today', emoji: '✅', title: `Do today's ${left.length} task${left.length === 1 ? '' : 's'}`, why: `${left.slice(0, 2).map((t) => t.title).join(' · ')}${left.length > 2 ? ` and ${left.length - 2} more` : ''}${minutes ? ` (about ${Math.round(minutes / 6) / 10}h)` : ''}.`, to: `/planner?day=${today}`, action: 'Open today', tint: 2 })
   }
   if (input.dueCards) steps.push({ id: 'cards', emoji: '🃏', title: `Review ${input.dueCards} due flashcard${input.dueCards === 1 ? '' : 's'}`, why: 'Due cards are the ones you are about to forget; skipping them costs the most.', to: '/flashcards', action: 'Study cards', tint: 3 })
+  if (input.dueRedos) steps.push({ id: 'redo', emoji: '🔁', title: `Redo ${input.dueRedos} missed question${input.dueRedos === 1 ? '' : 's'}`, why: 'Misses come back 3 and 7 days later. Getting them right on a delay is what makes them stick.', to: '/exam-review', action: 'Start the redo', tint: 4 })
   const next = orderAreas(CONTENT_CATEGORIES.map((c) => c.code), 'roadmap').find((c) => !learnedSet.has(c))
   if (next) {
     const pre = prereqsOf(next)
