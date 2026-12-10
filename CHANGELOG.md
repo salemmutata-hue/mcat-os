@@ -23,6 +23,7 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- Weak topics on repeat (Exam Review): topics where you missed 4+ of your last 10 come back 1, 3, 7 and 14 days after you practise them, stretching out as you string together good days (60%+ right). "Practise 10" builds a set from your files (fresh questions first), or from your past answers in that topic. Topics you've turned around show as 💪. The coach adds a "Practise …" step when one is due.
 - CARS Trainer: "Today's CARS passage": one passage a day from your files
   (the same one all day), timed at 10 minutes with a clock on every
   question, a day streak, and "Review my reasoning", which opens Exam
