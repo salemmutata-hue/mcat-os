@@ -19,7 +19,6 @@ export default defineConfig({
     // The `ai` Edge Function (Deno) imports Supabase from JSR; tests load its pure helpers with a stub.
     alias: {
       'jsr:@supabase/supabase-js@2': fileURLToPath(new URL('./test/stubs/supabase-jsr.ts', import.meta.url)),
-      'npm:web-push@3.6.7': fileURLToPath(new URL('./test/stubs/web-push-npm.ts', import.meta.url)),
       'npm:@anthropic-ai/sdk@^1.19.0': fileURLToPath(new URL('./test/stubs/anthropic-npm.ts', import.meta.url)),
     },
   },

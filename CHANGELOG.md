@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Fixed
+- Notifications: the `notify` function no longer uses the web-push npm
+  library (its Node crypto calls can fail in Supabase's runtime); it now
+  encrypts and signs pushes with the built-in Web Crypto API. Opening the
+  function's address shows whether it is running and has its keys, and the
+  Settings card no longer says "not deployed" for every failure: it tells
+  apart not deployed, Verify JWT on, and a function that crashed. Redeploy
+  `notify` with the newest notify-edge-function.ts.
 - Video library: adding playlists that share videos (for example a
   "Master Playlist" plus subject playlists) failed with "ON CONFLICT DO
   UPDATE command cannot affect row a second time". Each video is now saved

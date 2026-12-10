@@ -15,9 +15,8 @@
 // SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
-import webpush from 'npm:web-push@3.6.7'
 
-export const NOTIFY_VERSION = '2026-12-10a'
+export const NOTIFY_VERSION = '2026-12-10b'
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret' }
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
@@ -121,6 +120,94 @@ export function eveningNote(d: { checkedIn: boolean; studiedToday: boolean; stre
   return null
 }
 
+/* ---- Web Push with the built-in Web Crypto API (RFC 8291 + RFC 8292) ----
+   No npm library: Node's crypto shims are incomplete in Supabase's runtime. */
+
+const enc = new TextEncoder()
+
+export function b64urlToBytes(s: string): Uint8Array {
+  const pad = '='.repeat((4 - (s.length % 4)) % 4)
+  const raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'))
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0))
+}
+
+export function bytesToB64url(b: Uint8Array): string {
+  let s = ''
+  for (const x of b) s += String.fromCharCode(x)
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+function concat(...parts: Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
+  let i = 0
+  for (const p of parts) {
+    out.set(p, i)
+    i += p.length
+  }
+  return out
+}
+
+async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, bytes: number): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey('raw', ikm as BufferSource, 'HKDF', false, ['deriveBits'])
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: salt as BufferSource, info: info as BufferSource }, key, bytes * 8))
+}
+
+/** Signed VAPID header for one push service (the JWT's audience is its origin). */
+export async function vapidHeader(endpoint: string, publicKey: string, privateKey: string, subject: string, now = Date.now()): Promise<string> {
+  const pub = b64urlToBytes(publicKey)
+  if (pub.length !== 65 || pub[0] !== 4) throw new Error('VAPID_PUBLIC_KEY is not a P-256 public key.')
+  const jwk = { kty: 'EC', crv: 'P-256', x: bytesToB64url(pub.slice(1, 33)), y: bytesToB64url(pub.slice(33)), d: privateKey, ext: true }
+  const key = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign'])
+  const head = bytesToB64url(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })))
+  const body = bytesToB64url(enc.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(now / 1000) + 12 * 3600, sub: subject })))
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(`${head}.${body}`)))
+  return `vapid t=${head}.${body}.${bytesToB64url(sig)}, k=${publicKey}`
+}
+
+/** Encrypts a payload for one browser subscription (aes128gcm content coding). */
+export async function encryptPayload(p256dh: string, auth: string, payload: Uint8Array, salt = crypto.getRandomValues(new Uint8Array(16))): Promise<Uint8Array> {
+  const uaPublic = b64urlToBytes(p256dh)
+  const authSecret = b64urlToBytes(auth)
+  const local = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])) as CryptoKeyPair
+  const asPublic = new Uint8Array(await crypto.subtle.exportKey('raw', local.publicKey))
+  const uaKey = await crypto.subtle.importKey('raw', uaPublic as BufferSource, { name: 'ECDH', namedCurve: 'P-256' }, false, [])
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, local.privateKey, 256))
+  const ikm = await hkdf(authSecret, shared, concat(enc.encode('WebPush: info\0'), uaPublic, asPublic), 32)
+  const cek = await hkdf(salt, ikm, enc.encode('Content-Encoding: aes128gcm\0'), 16)
+  const nonce = await hkdf(salt, ikm, enc.encode('Content-Encoding: nonce\0'), 12)
+  const aes = await crypto.subtle.importKey('raw', cek as BufferSource, 'AES-GCM', false, ['encrypt'])
+  const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce as BufferSource }, aes, concat(payload, new Uint8Array([2])) as BufferSource))
+  const header = new Uint8Array(21)
+  header.set(salt, 0)
+  new DataView(header.buffer).setUint32(16, 4096)
+  header[20] = asPublic.length
+  return concat(header, asPublic, cipher)
+}
+
+export interface Vapid {
+  publicKey: string
+  privateKey: string
+  subject: string
+}
+
+/** Sends one push message; returns the push service's HTTP status. */
+export async function sendPush(sub: { endpoint: string; p256dh: string; auth: string }, payload: string, vapid: Vapid, fetcher: typeof fetch = (i, init) => fetch(i, init)): Promise<number> {
+  const body = await encryptPayload(sub.p256dh, sub.auth, enc.encode(payload))
+  const res = await fetcher(sub.endpoint, {
+    method: 'POST',
+    headers: {
+      Authorization: await vapidHeader(sub.endpoint, vapid.publicKey, vapid.privateKey, vapid.subject),
+      'Content-Encoding': 'aes128gcm',
+      'Content-Type': 'application/octet-stream',
+      TTL: String(6 * 3600),
+      Urgency: 'normal',
+    },
+    body: body as BodyInit,
+  })
+  if (!res.ok) console.error('push service said', res.status, await res.text().catch(() => ''))
+  return res.status
+}
+
 type Sub = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string; morning: boolean; morning_hour: number; evening: boolean; evening_hour: number; last_morning_on: string | null; last_evening_on: string | null }
 type Admin = ReturnType<typeof createClient>
 
@@ -145,26 +232,40 @@ async function userData(db: Admin, userId: string, today: string, tz: string | n
   }
 }
 
+let vapid: Vapid | null = null
+
 async function send(db: Admin, sub: Sub, note: Note): Promise<boolean> {
   try {
-    await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(note), { TTL: 6 * 3600 })
-    return true
-  } catch (e) {
-    const status = (e as { statusCode?: number }).statusCode
+    const status = await sendPush(sub, JSON.stringify(note), vapid!)
     // The device unsubscribed or the browser was reset: forget it.
     if (status === 404 || status === 410) await db.from('push_subscriptions').delete().eq('id', sub.id)
-    console.error('push failed', status, (e as Error).message)
+    return status >= 200 && status < 300
+  } catch (e) {
+    console.error('push failed', (e as Error).message)
     return false
   }
 }
 
 if (typeof Deno !== 'undefined' && Deno.serve) Deno.serve(async (req) => {
+  try {
+    return await handle(req)
+  } catch (e) {
+    console.error('notify failed', e)
+    return reply(500, { error: `The notify function hit an error: ${(e as Error).message}` })
+  }
+})
+
+async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+  // Opening the function's address in a browser shows whether it is deployed and set up.
+  if (req.method === 'GET') {
+    return reply(200, { ok: true, version: NOTIFY_VERSION, vapid_keys: Boolean(Deno.env.get('VAPID_PUBLIC_KEY') && Deno.env.get('VAPID_PRIVATE_KEY')), cron_secret: Boolean(Deno.env.get('CRON_SECRET')) })
+  }
   if (req.method !== 'POST') return reply(405, { error: 'Use POST.' })
   const pub = Deno.env.get('VAPID_PUBLIC_KEY') ?? ''
   const priv = Deno.env.get('VAPID_PRIVATE_KEY') ?? ''
   if (!pub || !priv) return reply(503, { error: 'Notifications are not set up yet: add the VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY secrets.' })
-  webpush.setVapidDetails('https://mcat-os.vercel.app', pub, priv)
+  vapid = { publicKey: pub, privateKey: priv, subject: 'https://mcat-os.vercel.app' }
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
   const body = (await req.json().catch(() => ({}))) as { action?: string }
 
@@ -213,4 +314,4 @@ if (typeof Deno !== 'undefined' && Deno.serve) Deno.serve(async (req) => {
     }
   }
   return reply(200, { ok: true, devices: all.length, sent })
-})
+}
