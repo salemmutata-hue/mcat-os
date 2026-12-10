@@ -1,4 +1,6 @@
 import { Pencil, Trash2, Trophy } from 'lucide-react'
+import { PredictionCard } from './PredictionCard'
+import { predictScore } from './predict'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, PageHeader, Select, Spinner, Stat, Textarea } from '@/components/ui'
@@ -14,8 +16,8 @@ const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
 /** Score Log: full-length scores you type in, a trend against your target, and section averages. */
 export function ScoreLogPage() {
   const q = useRepoQuery('scores', async (r) => {
-    const [logs, profile] = await Promise.all([r.listScoreLogs(), r.getProfile()])
-    return { logs, target: profile?.target_score ?? null }
+    const [logs, profile, answered] = await Promise.all([r.listScoreLogs(), r.getProfile(), r.listAnsweredPracticeQuestions()])
+    return { logs, target: profile?.target_score ?? null, prediction: predictScore(answered, logs, todayKey()) }
   })
   const [editing, setEditing] = useState<ScoreLog | null>(null)
   const [confirm, setConfirm] = useState<string | null>(null)
@@ -23,14 +25,14 @@ export function ScoreLogPage() {
 
   if (q.loading && !q.data) return <Spinner label="Loading your scores" />
   if (q.error) return <Alert tone="error">{q.error.message}</Alert>
-  const { logs, target } = q.data!
+  const { logs, target, prediction } = q.data!
   const s = summarize(logs, target)
 
   return (
     <>
       <PageHeader
         title="Score Log"
-        description="Type in your full-length practice exam scores (AAMC or other companies) to see your trend against your target. Only the scores you enter are shown; nothing is estimated."
+        description="Type in your full-length practice exam scores (AAMC or other companies) to see your trend against your target. Your trend shows only the scores you enter. The predicted score is a labelled estimate from your practice."
       />
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Latest" value={s.latest?.total ?? null} sub={s.latest ? `${s.latest.exam_name}${s.change != null ? ` · ${signed(s.change)} vs before` : ''}` : undefined} emptyHint="No scores yet" />
@@ -47,6 +49,7 @@ export function ScoreLogPage() {
       <div className="grid items-start gap-4 @3xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <ScoreForm key={editing?.id ?? 'new'} editing={editing} onDone={() => setEditing(null)} names={[...new Set(logs.map((l) => l.exam_name))]} />
         <div className="space-y-4">
+          <PredictionCard p={prediction} />
           <Card>
             <CardHeader title="📈 Your trend" description={target ? `Dashed line: your target of ${target}.` : <>Set a target score in <Link className="text-primary hover:underline" to="/settings">Settings</Link> to see it here.</>} />
             <CardBody className="pt-0">
