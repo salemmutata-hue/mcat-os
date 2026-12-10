@@ -13,7 +13,7 @@ export function PredictionCard({ p, className }: { p: Prediction; className?: st
   return (
     <Card className={className}>
       <CardHeader
-        title="🔮 Predicted score (estimate)"
+        title="Predicted score (estimate)"
         description={
           p.calibratedWith
             ? `From your last 60 days of practice, tuned to how your ${p.calibratedWith} logged AAMC score${p.calibratedWith === 1 ? '' : 's'} compared with your practice then. An estimate, not an AAMC score.`

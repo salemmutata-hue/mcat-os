@@ -8,6 +8,7 @@ import { useData, useRepoQuery } from '@/data/DataProvider'
 import type { Flashcard, GeneratedCard, Topic } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { CARD_COUNTS, chapterParts, codesWithChapters, defaultDeck, toNewCards, usedParts, type ChapterPart } from './aiCards'
+import { MathText } from '@/features/notebooks/MathText'
 
 interface Draft {
   part: ChapterPart
@@ -143,8 +144,8 @@ export function AiCards({ cards, topic }: { cards: Flashcard[]; topic: Topic | n
                       {draft.keep[i] && <Check className="size-3" />}
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-medium text-ink">{c.front}</span>
-                      <span className="mt-0.5 block whitespace-pre-wrap text-muted">{c.back}</span>
+                      <span className="block font-medium text-ink"><MathText text={c.front} /></span>
+                      <span className="mt-0.5 block whitespace-pre-wrap text-muted"><MathText text={c.back} /></span>
                       <span className="mt-0.5 block text-xs text-muted">{c.code} · p. {c.pages.join(', ')}</span>
                     </span>
                   </button>

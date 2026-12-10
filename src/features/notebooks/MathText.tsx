@@ -1,6 +1,6 @@
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
-import { splitMath } from '@/lib/math'
+import { prettyChem, splitMath } from '@/lib/math'
 
 /**
  * Typesets one formula. KaTeX builds its own HTML from the formula (with
@@ -16,13 +16,13 @@ export function TeX({ tex, display = false }: { tex: string; display?: boolean }
   )
 }
 
-/** Plain text that may hold $…$ formulas. */
+/** Plain text that may hold $…$ formulas or flattened chemistry ("H2O", "10^-7"). */
 export function MathText({ text }: { text: string }) {
   const parts = splitMath(text)
-  if (parts.length === 1 && parts[0].kind === 'text') return <>{text}</>
+  if (parts.length === 1 && parts[0].kind === 'text') return <>{prettyChem(text)}</>
   return (
     <>
-      {parts.map((p, i) => (p.kind === 'math' ? <TeX key={i} tex={p.tex} display={p.display} /> : <span key={i}>{p.text}</span>))}
+      {parts.map((p, i) => (p.kind === 'math' ? <TeX key={i} tex={p.tex} display={p.display} /> : <span key={i}>{prettyChem(p.text)}</span>))}
     </>
   )
 }

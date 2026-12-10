@@ -55,3 +55,24 @@ export function texToText(tex: string): string {
 export function mathToText(s: string): string {
   return splitMath(s).map((p) => (p.kind === 'math' ? texToText(p.tex) : p.text)).join('')
 }
+
+const ELEMENTS = new Set('H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Mo Ag Cd Sn Sb I Xe Cs Ba Pt Au Hg Pb Bi Rn Ra U'.split(' '))
+const SUB_DIGITS = (d: string) => [...d].map((c) => SUB[c]).join('')
+const SUP_TEXT = (d: string) => [...d].map((c) => SUP[c === '-' ? '−' : c] ?? SUP[c]).join('')
+
+/**
+ * Book and AI text often loses subscripts ("H2O", "CO2", "CH3COOH") and
+ * powers ("10^-7"). This writes them with Unicode sub/superscripts. A word
+ * only counts as a formula when every piece is a real element symbol and it
+ * has at least two pieces, so "B12", "PE1" or "A2" are left alone.
+ */
+export function prettyChem(s: string): string {
+  return s
+    .replace(/\b(?:[A-Z][a-z]?\d*|\((?:[A-Z][a-z]?\d*)+\)\d*){2,}\b/g, (word) => {
+      if (!/\d/.test(word)) return word
+      const pieces = word.match(/[A-Z][a-z]?|\d+|[()]/g) ?? []
+      if (!pieces.every((p) => /^\d+$/.test(p) || p === '(' || p === ')' || ELEMENTS.has(p))) return word
+      return word.replace(/(?<=[A-Za-z)])(\d+)/g, (d) => SUB_DIGITS(d))
+    })
+    .replace(/(\d|\b[a-zA-Z])\^\(?([-−+]?\d{1,3})\)?/g, (_m, base: string, exp: string) => base + SUP_TEXT(exp.replace('−', '-')))
+}

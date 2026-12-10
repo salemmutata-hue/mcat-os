@@ -570,13 +570,22 @@ export class SupabaseRepository implements Repository {
     return out
   }
   async getBankQuestions(ids: string[]) {
-    const out: BankQuestion[] = []
-    for (let i = 0; i < ids.length; i += 100) {
-      const { data, error } = await this.sb.from('bank_questions').select('*').in('id', ids.slice(i, i + 100))
-      if (error) throw wrap(error, 'load the questions')
-      out.push(...(data as BankQuestion[]))
+    // 100 ids per request (URL length), several requests at a time: thousands
+    // of questions one request after another took minutes.
+    const chunks: string[][] = []
+    for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100))
+    const results: BankQuestion[][] = new Array(chunks.length)
+    let next = 0
+    const worker = async () => {
+      while (next < chunks.length) {
+        const i = next++
+        const { data, error } = await this.sb.from('bank_questions').select('*').in('id', chunks[i])
+        if (error) throw wrap(error, 'load the questions')
+        results[i] = data as BankQuestion[]
+      }
     }
-    return out
+    await Promise.all(Array.from({ length: Math.min(6, chunks.length) }, worker))
+    return results.flat()
   }
   async listUsedBankQuestionIds() {
     const out: string[] = []

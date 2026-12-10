@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn'
 import { confetti } from '@/features/fun/confetti'
 import { LETTERS } from './generate'
 import { clearDraft, drillPace, formatClock, saveDraft, splitHighlights, testScore, unrated, type TestDraft } from './testMode'
+import { MathText } from '@/features/notebooks/MathText'
 
 type Screen = 'question' | 'review' | 'rate'
 
@@ -189,7 +190,7 @@ export function TestView({
                 <ul className="space-y-3">
                   {questions.filter((x) => need.includes(x.id)).map((x) => (
                     <li key={x.id} className="rounded-lg border border-line p-3">
-                      <p className="line-clamp-2 text-sm text-ink"><span className="font-semibold">Q{x.position}.</span> {x.stem}</p>
+                      <p className="line-clamp-2 text-sm text-ink"><span className="font-semibold">Q{x.position}.</span> <MathText text={x.stem} /></p>
                       <p className="mb-2 text-xs text-muted">Your answer: {LETTERS[d.answers[x.id]]}. {x.options[d.answers[x.id]]}</p>
                       <ConfidenceChips value={d.confidence[x.id]} onChange={(c) => update((y) => ({ ...y, confidence: { ...y.confidence, [x.id]: c } }))} />
                     </li>
@@ -339,7 +340,7 @@ export function TestView({
 function Marked({ text, marks }: { text: string; marks: string[] }) {
   return (
     <>
-      {splitHighlights(text, marks).map((p, i) => (p.marked ? <mark key={i} className="rounded bg-accent-soft px-0.5 text-ink">{p.text}</mark> : <span key={i}>{p.text}</span>))}
+      {splitHighlights(text, marks).map((p, i) => (p.marked ? <mark key={i} className="rounded bg-accent-soft px-0.5 text-ink"><MathText text={p.text} /></mark> : <span key={i}><MathText text={p.text} /></span>))}
     </>
   )
 }

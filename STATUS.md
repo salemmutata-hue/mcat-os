@@ -101,6 +101,7 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
 - Psych/Soc term cards (Flashcards starter deck, 6A–10A). The 99th-percentile road map is complete.
 - Settings → Show or hide; level badge in the top bar; daily line with countdown.
 - Tests: 389 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Tests: 387 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
