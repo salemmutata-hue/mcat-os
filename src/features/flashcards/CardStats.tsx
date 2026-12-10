@@ -49,10 +49,11 @@ function Heatmap({ perDay, streakDays, studiedToday }: { perDay: Map<string, num
         {!studiedToday && streakDays > 0 && <span className="text-xs text-muted">Review today to keep it going</span>}
         <span className="text-xs text-muted">Longest {longestStreak(perDay)} · studied {active} of the last {elapsed} days</span>
       </div>
-      <div className="overflow-x-auto">
+      <div className="@container overflow-x-auto">
         <div className="mx-auto flex w-max gap-[3px]" role="img" aria-label={`Reviews per day over the last 26 weeks; ${active} days with reviews`}>
-          {weeks.map((w) => (
-            <div key={w[0]} className="flex flex-col gap-[3px]">
+          {weeks.map((w, i) => (
+            // Narrow cards (phones, iPad split layouts) show the last 18 weeks so the grid fits.
+            <div key={w[0]} className={cn('flex flex-col gap-[3px]', i < weeks.length - 18 && 'hidden @md:flex')}>
               {w.map((d) => {
                 const n = perDay.get(d) ?? 0
                 return (

@@ -4,8 +4,8 @@ import type { Milestone, Reflection, StudyTask, Topic } from '@/data/types'
 import type { Diagnosis } from '@/features/analytics/diagnose'
 import { overdueTasks } from '@/features/planner/catchup'
 import { countdown, kindOf, upcoming } from '@/features/planner/milestones'
-import { learnedCodes, orderAreas } from '@/features/planner/schedule'
-import { addDays, parseDateKey, toDateKey } from '@/lib/dates'
+import { areaOfTask, learnedCodes, orderAreas, SCHEDULE_NOTE } from '@/features/planner/schedule'
+import { addDays, parseDateKey, startOfWeek, toDateKey } from '@/lib/dates'
 
 /** One thing to do today, with why and where. */
 export interface CoachStep {
@@ -30,6 +30,8 @@ export interface Briefing {
   nextGoal: { title: string; when: string; emoji: string } | null
   /** Your most recent check-in before today (within the last 3 days), if any. */
   lastCheckIn: Reflection | null
+  /** This Monday–Sunday's content review from your schedule: areas in plan order, and tasks done. */
+  weekPlan: { codes: string[]; done: number; total: number } | null
   checkedInToday: boolean
   steps: CoachStep[]
 }
@@ -79,6 +81,13 @@ export function buildBriefing(input: BriefingInput): Briefing {
   const daysToExam = input.examDate ? dayDiff(today, input.examDate) : null
   const goal = upcoming(input.milestones, today)[0] ?? null
   const reflections = input.reflections ?? []
+  const monday = toDateKey(startOfWeek(parseDateKey(today)))
+  const sunday = toDateKey(addDays(parseDateKey(monday), 6))
+  const weekTasks = tasks
+    .filter((t) => t.notes?.includes(SCHEDULE_NOTE) && t.scheduled_date && t.scheduled_date >= monday && t.scheduled_date <= sunday && t.status !== 'skipped')
+    .sort((a, b) => (a.scheduled_date ?? '').localeCompare(b.scheduled_date ?? ''))
+  const weekCodes = [...new Set(weekTasks.map((t) => areaOfTask(t.title)).filter((c): c is string => c != null))]
+  const weekPlan = weekTasks.length ? { codes: weekCodes, done: weekTasks.filter((t) => t.status === 'done').length, total: weekTasks.length } : null
   const checkedInToday = reflections.some((r) => r.day === today)
   const lastCheckIn = [...reflections].filter((r) => r.day < today && dayDiff(r.day, today) <= 3).sort((a, b) => b.day.localeCompare(a.day))[0] ?? null
 
@@ -132,6 +141,7 @@ export function buildBriefing(input: BriefingInput): Briefing {
     learned: { areas: learned, total },
     nextGoal: goal ? { title: goal.title, when: countdown(goal.due_date, today), emoji: kindOf(goal.kind).emoji } : null,
     lastCheckIn,
+    weekPlan,
     checkedInToday,
     steps: checkedInToday ? steps : [...steps, { id: 'checkin', emoji: '📝', title: 'Do your 2-minute check-in', why: 'How you felt, what stuck and what didn’t. Tomorrow’s briefing is built from it.', to: '/coach#check-in', action: 'Check in', tint: 6 }],
   }
@@ -140,4 +150,11 @@ export function buildBriefing(input: BriefingInput): Briefing {
 /** "Days to your MCAT" line. */
 export function examLine(days: number | null): string {
   return days == null ? 'No exam date yet' : days < 0 ? 'Your exam date has passed' : days === 0 ? 'Exam day. You’ve got this.' : `${days} day${days === 1 ? '' : 's'} to your MCAT`
+}
+
+/** "This week: 1A Proteins, 4A Motion…" for the coach. */
+export function weekPlanLine(w: NonNullable<Briefing['weekPlan']>, max = 4): string {
+  const names = w.codes.slice(0, max).map((c) => `${c} ${categoryTitle(c)}`)
+  const more = w.codes.length > max ? ` and ${w.codes.length - max} more` : ''
+  return w.codes.length ? `${names.join(' · ')}${more}` : 'the tasks in your schedule'
 }

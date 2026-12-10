@@ -26,6 +26,8 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
   Gemini tags chapters to AAMC categories with real page ranges, "Where to
   read" in topic workspaces, AI usage card in Settings.
 - Exam Review: spaced redo of missed questions (3 and 7 days), with a coach step when due.
+- Exam Review: AI reasoning review of missed questions (explain how you
+  chose, get the mistake type and the right path, save to Mistake Notebook).
 - Question Bank (manual attempt logging with confidence) and Mistake Notebook;
   dashboard strongest/weakest topics and mistakes-to-review.
 - Study Log: timer (survives reloads) and manual session logging.

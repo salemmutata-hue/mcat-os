@@ -9,6 +9,7 @@ import type { PracticeSet } from '@/data/types'
 import { LETTERS } from '@/features/practice-sets/generate'
 import { cn } from '@/lib/cn'
 import { todayKey } from '@/lib/dates'
+import { ReasoningReview } from './ReasoningReview'
 import { matchesFilter, redoQueue, redoQuestions, reviewItems, sectionOf, type RedoQueue, type ReviewFilter, type ReviewItem } from './review'
 
 const FILTERS: { id: ReviewFilter; label: string }[] = [
@@ -181,6 +182,7 @@ function ReviewRow({ item, set, open, onToggle }: { item: ReviewItem; set: Pract
             <p className="mb-1 text-xs font-semibold text-muted">Explanation</p>
             <p className="whitespace-pre-wrap text-ink">{q.explanation}</p>
           </div>
+          {!q.is_correct && <ReasoningReview q={q} />}
           <div className="flex flex-wrap items-center gap-1.5">
             {q.category_codes.map((c) => <Badge key={c} tone="primary">{c} · {categoryTitle(c)}</Badge>)}
             {q.time_seconds != null && <Badge>{q.time_seconds}s</Badge>}

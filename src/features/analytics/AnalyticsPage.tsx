@@ -165,20 +165,20 @@ function Trend({ answered }: { answered: PracticeQuestion[] }) {
           ))}
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[28rem] text-xs">
+          <table className="w-full text-xs">
             <thead>
               <tr className="text-muted">
                 <th className="py-1 text-left font-medium">Section</th>
-                {weeks.map((w) => <th key={w.start} className="py-1 text-right font-medium">{fmt(w.start)}</th>)}
+                {weeks.map((w, i) => <th key={w.start} className={cn('py-1 text-right font-medium', i < weeks.length - 4 && 'hidden sm:table-cell')}>{fmt(w.start)}</th>)}
               </tr>
             </thead>
             <tbody>
               {TREND_SECTIONS.map((s) => (
                 <tr key={s} className="border-t border-line">
                   <td className="py-1.5 pr-2 text-ink"><span className={cn('mr-1.5 inline-block size-2 rounded-full', SECTION_BAR[s])} aria-hidden />{SECTION_NAME[s]}</td>
-                  {weeks.map((w) => {
+                  {weeks.map((w, i) => {
                     const x = w.bySection[s]
-                    return <td key={w.start} className="py-1.5 text-right text-ink" title={x.n ? `${x.correct} of ${x.n}` : undefined}>{x.n ? <>{pct(x.correct / x.n)}<span className="text-muted"> ·{x.n}</span></> : <span className="text-muted">–</span>}</td>
+                    return <td key={w.start} className={cn('py-1.5 text-right text-ink', i < weeks.length - 4 && 'hidden sm:table-cell')} title={x.n ? `${x.correct} of ${x.n}` : undefined}>{x.n ? <>{pct(x.correct / x.n)}<span className="text-muted"> ·{x.n}</span></> : <span className="text-muted">–</span>}</td>
                   })}
                 </tr>
               ))}

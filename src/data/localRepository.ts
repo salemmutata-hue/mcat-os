@@ -547,6 +547,10 @@ export class LocalRepository implements Repository {
     throw new RepositoryError('Writing questions with AI needs the synced version of MCAT OS (signed in with Supabase).')
   }
 
+  async reviewReasoning(_request: Parameters<Repository['reviewReasoning']>[0]): Promise<Awaited<ReturnType<Repository['reviewReasoning']>>> {
+    throw new RepositoryError('AI reasoning review needs the synced version of MCAT OS (signed in with Supabase).')
+  }
+
   async cardHelp(_request: Parameters<Repository['cardHelp']>[0]): Promise<Awaited<ReturnType<Repository['cardHelp']>>> {
     throw new RepositoryError('AI help needs the synced version of MCAT OS (signed in with Supabase).')
   }
