@@ -7,6 +7,7 @@ import type { SectionId } from '@/data/curriculum'
 import { useData, useRepoQuery } from '@/data/DataProvider'
 import type { PracticeQuestion, PracticeSet } from '@/data/types'
 import { isCarsSet } from '@/features/cars/cars'
+import { sectionOfQuestion } from '@/features/exam/exam'
 import { formatClock, newDraft, saveDraft } from '@/features/practice-sets/testMode'
 import { setFromBank } from '@/features/question-bank/importFiles'
 import { sectionOf } from '@/features/review/review'
@@ -43,9 +44,13 @@ export function DrillsPage() {
   if (q.error) return <Alert tone="error">{q.error.message}</Alert>
   const { answered, sets, summaries, used, resources } = q.data!
   const setOf = new Map(sets.map((s) => [s.id, s]))
+  const resourceOf = new Map(resources.map((r) => [r.id, r]))
   const sectionOfAnswer = (x: PracticeQuestion): SectionId | null => {
     const set = setOf.get(x.set_id)
-    return (set && (drillSection(set) ?? (isCarsSet(set) ? 'cars' : null))) ?? (sectionOf(x) as SectionId | null)
+    // The set's section, then the question's AAMC categories, then the file it came from (e.g. "UWorld Biology").
+    return (set && (drillSection(set) ?? (isCarsSet(set) ? 'cars' : null)))
+      ?? (sectionOf(x) as SectionId | null)
+      ?? (x.resource_id ? sectionOfQuestion({ category_codes: [] }, resourceOf.get(x.resource_id)) : null)
   }
   const paces = paceBySection(answered, sectionOfAnswer)
   const pool = drillPool(summaries, resources, used, unusedOnly)
@@ -131,7 +136,21 @@ export function DrillsPage() {
               {paces.length === 0 ? (
                 <p className="text-sm text-muted">No timed answers yet. Do a drill or a timed test and your pace shows here.</p>
               ) : (
-                paces.map((p) => {
+                EXAM_SECTIONS.map(({ id }) => {
+                  const p = paces.find((x) => x.section === id)
+                  if (!p) {
+                    return (
+                      <div key={id} className="rounded-lg border border-dashed border-line p-3">
+                        <p className="font-semibold text-ink">{short(id as SectionId)}</p>
+                        <p className="mt-1 text-sm text-muted">
+                          No timed {short(id as SectionId)} answers yet.{' '}
+                          {pool[id as SectionId] > 0 ? (
+                            <button type="button" className="font-medium text-primary underline" onClick={() => setSection(id as SectionId)}>Pick {short(id as SectionId)} for your next drill</button>
+                          ) : `None of your question files are sorted into ${short(id as SectionId)} yet.`}
+                        </p>
+                      </div>
+                    )
+                  }
                   const tips = paceTips(p)
                   const over = p.avg > p.target
                   return (

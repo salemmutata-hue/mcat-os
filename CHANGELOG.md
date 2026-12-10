@@ -5,6 +5,10 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Fixed
+- Timing Drills: Bio/Biochem (and any section) was missing from "Your pace" when
+  its answers came from a question file without AAMC category tags. Answers are
+  now also sorted by the file they came from (e.g. "UWorld Biology"), and every
+  section always shows, with a "pick it for your next drill" link when empty.
 - AI Tutor: "Could not search your sources: canceling statement due to statement timeout" on big libraries with common words (e.g. "polar vs non polar amino acids"). Search now looks for pages with all the words first, then two, then any, ranks at most 3,000 pages per step and reads text only for the pages it returns; short bits like "vs" are ignored. About 20× faster on a 60,000-page test library. Needs migration 002400.
 - Phones and iPads: no screen scrolls sideways any more. Long words, links
   and file names wrap; one-column layouts can shrink; card headers wrap
