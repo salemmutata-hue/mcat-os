@@ -8,7 +8,7 @@ Status of each external service and how to set it up. The app's
 | GitHub (private repo `salemmutata-hue/mcat-os`) | Active | Free |
 | Supabase (project `pkkcfuwcrmcmgwsejsrv`) | Project created; migration must be run (see below) | Free tier |
 | Hosting (Vercel, https://mcat-os.vercel.app) | Active, deploys from `main` | Free (Hobby) |
-| Google Drive | Folder import (read-only), Client ID configured 2026-12-08 | Free |
+| Google Drive | Folder import (read-only), book reader downloads, uploads into a "MCAT OS" folder (`drive.file`); Client ID configured 2026-12-08 | Free |
 | Google Calendar | Sync to a dedicated calendar + busy times (scopes `calendar.app.created`, `calendar.freebusy`, `calendar.calendarlist.readonly`); same Client ID as Drive | Free |
 | YouTube | Planned | Free API |
 | OpenAI API | Planned — needs Salem's approval (paid, usage-based) | Paid |
@@ -85,6 +85,18 @@ browser asks Google for a 1-hour read-only token (`drive.readonly`) using
 Google Identity Services, lists the folder tree (names, types, links) and
 saves each file as a resource. The token stays in memory and is never stored.
 Nothing is downloaded yet; reading file text arrives in the next phase.
+
+**Uploads go to Drive (Salem's choice, 2026-12-10):** Resource Library →
+Upload, "My Google Drive" (default). The browser asks once for
+`drive.readonly` + `drive.file`. `drive.file` only lets MCAT OS see and change
+files it created itself, not the rest of the Drive. Files go into a folder
+named "MCAT OS" at the top of My Drive (its id is remembered in this
+browser), with a resumable upload so large books work. The library row is a
+normal Drive book (source google_drive). "App storage" (private Supabase
+bucket, 1 GB total, 50 MB per file) is still available as the other choice.
+In Testing mode Google shows the scope on the consent screen even when it
+isn't listed under Data access. Adding it there is optional:
+`https://www.googleapis.com/auth/drive.file`.
 
 Setup (once, free, done by Salem in the Google account that owns the files):
 1. console.cloud.google.com → create project "MCAT OS".

@@ -44,6 +44,13 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 📁 Uploads go to your Google Drive: Resource Library → Upload now puts
+  files in a "MCAT OS" folder in your Drive by default (15 GB free, no 50 MB
+  limit), with only the link and details saved in the app. Google asks once
+  to let MCAT OS add files (`drive.file`: it can only see files it made).
+  PDFs are also kept on this device so the reader opens them straight away.
+  "App storage" (Supabase) is still there as the other choice. Uploading to
+  Drive also works in local mode.
 - 📖 Book reader: your PDFs (from Drive or uploads) open inside the app at
   /library/:id/read instead of jumping to Google. Select words to highlight
   them (4 colours), pin typed notes, write with the pen or highlighter pen

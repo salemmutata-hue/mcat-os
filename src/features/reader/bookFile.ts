@@ -37,7 +37,8 @@ export async function cachedBook(id: string): Promise<ArrayBuffer | null> {
   return hit ? hit.arrayBuffer() : null
 }
 
-async function keep(id: string, bytes: ArrayBuffer) {
+/** Keeps a copy of a book on this device (for example right after uploading it). */
+export async function keepBook(id: string, bytes: ArrayBuffer) {
   const cache = await openCache()
   // Full storage or private browsing: the book still opens, it just isn't kept.
   await cache?.put(key(id), new Response(bytes.slice(0), { headers: { 'content-type': 'application/pdf' } })).catch(() => {})
@@ -74,6 +75,6 @@ export async function loadBook(r: Resource, repo: Repository, deps: { download?:
       throw e
     }
   }
-  await keep(r.id, bytes)
+  await keepBook(r.id, bytes)
   return bytes
 }
