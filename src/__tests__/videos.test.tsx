@@ -49,7 +49,15 @@ function fakeYouTube(calls: string[] = []): typeof fetch {
     calls.push(url.pathname.split('/').pop()!)
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
     switch (url.pathname.split('/').pop()) {
+      case 'channels': {
+        const h = url.searchParams.get('forHandle')
+        return json({ items: [{ id: `UC${h}`, snippet: { title: `${h} channel` }, contentDetails: { relatedPlaylists: { uploads: `UU${h}` } } }] })
+      }
       case 'playlists':
+        if (url.searchParams.get('channelId')) {
+          const c = url.searchParams.get('channelId')!
+          return json({ items: [{ id: 'PLbio', snippet: { title: `MCAT Biochemistry (${c})` }, contentDetails: { itemCount: 2 } }, { id: `PLother${c}`, snippet: { title: 'Cooking' }, contentDetails: { itemCount: 9 } }] })
+        }
         return json({ items: [{ id: 'PLbio', snippet: { title: 'MCAT Biochemistry', channelTitle: 'Teacher' }, contentDetails: { itemCount: 2 } }] })
       case 'playlistItems':
         return url.searchParams.get('pageToken')
@@ -74,6 +82,20 @@ describe('YouTube client', () => {
     expect(more).toBe(false)
     const vids = inPlaylist(await c.videos(ids), ids, { id: 'PLbio', title: 'MCAT Biochemistry' })
     expect(vids[1]).toMatchObject({ youtube_id: 'bbbbbbbbbbb', duration_s: 605, channel: 'Teacher', playlist_title: 'MCAT Biochemistry', position: 1 })
+  })
+
+  it('calls the browser fetch correctly when none is passed in', async () => {
+    const real = globalThis.fetch
+    // The browser's fetch throws "Illegal invocation" when called with another object as `this`.
+    globalThis.fetch = function (this: unknown, ...args: Parameters<typeof fetch>) {
+      if (this !== undefined && this !== globalThis) throw new TypeError("Failed to execute 'fetch' on 'Window': Illegal invocation")
+      return fakeYouTube()(...args)
+    } as typeof fetch
+    try {
+      expect((await new YouTubeClient('tok').videos(['aaaaaaaaaaa']))[0].title).toBe('Glycolysis explained')
+    } finally {
+      globalThis.fetch = real
+    }
   })
 
   it('turns API errors into messages', async () => {
@@ -183,6 +205,25 @@ describe('Video library page', () => {
     await user.selectOptions(screen.getByLabelText('Add an AAMC area'), '5E')
     await user.click(screen.getByRole('button', { name: 'Save areas' }))
     await waitFor(async () => expect((await repo.listVideos())[0]).toMatchObject({ category_codes: ['5E'], tag_source: 'you' }))
+  })
+
+  it('lets you pick playlists from several channels at once', async () => {
+    localStorage.clear()
+    const repo = new SortingRepo()
+    render(
+      <MemoryRouter><AuthProvider><DataProvider repository={repo}><VideosPage signIn={async () => 'tok'} fetcher={fakeYouTube()} /></DataProvider></AuthProvider></MemoryRouter>,
+    )
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('YouTube links'), 'https://www.youtube.com/@one https://www.youtube.com/@two')
+    await user.click(screen.getByRole('button', { name: 'Add from YouTube' }))
+    expect(await screen.findByText('@one channel')).toBeInTheDocument()
+    expect(screen.getByText('@two channel')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Filter playlists'), 'mcat')
+    expect(screen.queryByText('Cooking')).not.toBeInTheDocument()
+    await user.click(screen.getByLabelText(/MCAT Biochemistry \(UC@one\)/))
+    await user.click(screen.getByRole('button', { name: /Add 1 selected/ }))
+    expect(await screen.findByText(/Added 2 videos from @one channel, @two channel/)).toBeInTheDocument()
+    expect(await repo.listVideos()).toHaveLength(2)
   })
 
   it('rejects links that are not YouTube', async () => {

@@ -87,9 +87,11 @@ export function youTubeErrorMessage(status: number, reason: string | undefined, 
 export class YouTubeClient {
   private token: string
   private fetcher: Fetch
-  constructor(token: string, fetcher: Fetch = fetch) {
+  constructor(token: string, fetcher?: Fetch) {
     this.token = token
-    this.fetcher = fetcher
+    // Wrap the browser's fetch: called as this.fetcher(), a bare reference
+    // would run with the client as `this` and fail with "Illegal invocation".
+    this.fetcher = fetcher ?? ((input, init) => fetch(input, init))
   }
 
   private async get<T>(path: string, params: Record<string, string>): Promise<T> {
