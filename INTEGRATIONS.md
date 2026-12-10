@@ -102,7 +102,7 @@ out to need a $30 minimum, so the free tier (no billing) is the starting
 point. Free-tier limits are per minute and per day; the app waits on the
 minute limit and pauses until the next run on the daily one. Note: on the
 free tier Google may use the text sent to it to improve its products (only
-short chapter samples are sent). Paid tier can be turned on later. Model `gemini-3.5-flash-lite` (free tier; paid: $0.30 / 1M input, $2.50 / 1M output, checked 2026-12-08; override with the `GEMINI_MODEL` secret). Was `gemini-2.5-flash-lite`
+short chapter samples are sent). Paid tier can be turned on later. Model `gemini-3.5-flash-lite` (free tier; paid: $0.30 / 1M input, $2.50 / 1M output, checked 2026-12-08; override with the `GEMINI_MODEL` secret). Was `gemini-2.5-flash-lite` When that model is busy, `gemini-3.5-flash` is tried once at once (costs more per token than Flash-Lite; only used then; change or turn off with the `GEMINI_FALLBACK_MODEL` secret, `none` = off).
 ($0.10 / 1M input tokens, $0.40 / 1M output, checked 2026-12-08).
 
 How it works: the browser extracts PDF text itself (pdf.js), then sends short
