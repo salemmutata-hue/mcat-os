@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Fixed
+- Video library: adding playlists that share videos (for example a
+  "Master Playlist" plus subject playlists) failed with "ON CONFLICT DO
+  UPDATE command cannot affect row a second time". Each video is now saved
+  once, filed under its smallest (most specific) playlist. Channels now
+  load up to 1,000 playlists (was 200), the picker says when a channel has
+  more, and an empty filter on Khan Academy suggests topic words instead.
 - Video library: adding YouTube links failed with "Failed to execute
   'fetch' on 'Window': Illegal invocation" (the browser's fetch was called
   on the wrong object). Pasting several channels now lists playlists from

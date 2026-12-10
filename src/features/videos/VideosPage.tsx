@@ -8,7 +8,7 @@ import { CARS_SKILLS, CONTENT_CATEGORIES, categoryTitle, type SectionId } from '
 import type { NewVideo, Video } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { todayKey } from '@/lib/dates'
-import { embedUrl, formatDuration, inPlaylist, MAX_IMPORT, parseYouTubeLink, signInToYouTube, watchUrl, YouTubeClient, type ChannelInfo } from '@/lib/youtube'
+import { uniqueVideos, embedUrl, formatDuration, inPlaylist, MAX_IMPORT, parseYouTubeLink, signInToYouTube, watchUrl, YouTubeClient, type ChannelInfo } from '@/lib/youtube'
 import { channelsOf, filterVideos, groupByArea, NO_FILTER, sortVideos, watchTask, type VideoFilter } from './videos'
 
 interface Deps {
@@ -184,10 +184,18 @@ function AddVideos({ signIn, fetcher, saving, saveError, onImport }: { signIn: (
     try {
       const yt = await client()
       const out: NewVideo[] = []
-      for (const id of picked) {
+      // Smallest playlists first, so a video in both a subject playlist and a
+      // big "master" playlist is filed under the subject one.
+      const sizes = new Map(channels.flatMap((c) => c.playlists.map((p) => [p.id, p.count ?? Infinity] as const)))
+      const ordered = [...picked].sort((a, b) => (sizes.get(a) ?? Infinity) - (sizes.get(b) ?? Infinity))
+      for (const [n, id] of ordered.entries()) {
+        setBusy(`Reading playlist ${n + 1} of ${ordered.length}…`)
         const r = await fromPlaylist(yt, id, choices.get(id))
         out.push(...r.videos)
       }
+      const unique = uniqueVideos(out)
+      out.length = 0
+      out.push(...unique)
       setBusy(`Saving ${out.length} videos…`)
       const saved = await onImport(out)
       if (saved) {
@@ -246,7 +254,9 @@ function AddVideos({ signIn, fetcher, saving, saveError, onImport }: { signIn: (
                           </label>
                         </li>
                       ))}
-                      {lists.length === 0 && <li className="text-muted">{q ? 'No playlists match.' : 'This channel has no public playlists.'}</li>}
+                      {lists.length === 0 && <li className="text-muted">{q ? `No playlist titles contain "${playlistFilter.trim()}".` : 'This channel has no public playlists.'}</li>}
+                      {channel.total > channel.playlists.length && <li className="text-xs text-muted">Searched the first {channel.playlists.length} of {channel.total} playlists. Paste a playlist link directly to add one that isn't listed.</li>}
+                      {q && lists.length === 0 && /khan/i.test(channel.title) && <li className="text-xs text-muted">Khan Academy names playlists by topic, not "MCAT", and its health lessons may be on its separate "Khan Academy Medicine" channel. Try a topic word (for example "amino acids" or "behavior"), or paste a playlist link from the MCAT course directly.</li>}
                     </ul>
                   </div>
                 )

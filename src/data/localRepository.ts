@@ -1,3 +1,4 @@
+import { uniqueVideos } from '@/lib/youtube'
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import { flashcardDefaults, inDeck, renamedDeck, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, clearAnswerDrafts } from './repository'
@@ -1126,7 +1127,8 @@ export class LocalRepository implements Repository {
     return [...this.read().videos].sort(compareVideos)
   }
 
-  async saveVideos(videos: NewVideo[]) {
+  async saveVideos(input: NewVideo[]) {
+    const videos = uniqueVideos(input)
     for (const v of videos) {
       const err = validateVideo(v)
       if (err) throw new RepositoryError(`${v.title.slice(0, 60)}: ${err}`)

@@ -8,7 +8,7 @@ import { LocalRepository, mergeVideo } from '@/data/localRepository'
 import type { SectionText, TagResult, Video } from '@/data/types'
 import { filterVideos, groupByArea, NO_FILTER, sortVideos, videoCounts, videoSortText, watchTask } from '@/features/videos/videos'
 import { VideosPage } from '@/features/videos/VideosPage'
-import { embedUrl, formatDuration, inPlaylist, parseDuration, parseYouTubeLink, YouTubeClient, youTubeErrorMessage } from '@/lib/youtube'
+import { uniqueVideos, embedUrl, formatDuration, inPlaylist, parseDuration, parseYouTubeLink, YouTubeClient, youTubeErrorMessage } from '@/lib/youtube'
 
 describe('YouTube links', () => {
   it('understands video, playlist and channel links', () => {
@@ -224,6 +224,18 @@ describe('Video library page', () => {
     await user.click(screen.getByRole('button', { name: /Add 1 selected/ }))
     expect(await screen.findByText(/Added 2 videos from @one channel, @two channel/)).toBeInTheDocument()
     expect(await repo.listVideos()).toHaveLength(2)
+  })
+
+  it('saves a video once when picked playlists overlap', async () => {
+    localStorage.clear()
+    const repo = new LocalRepository()
+    const saved = await repo.saveVideos([
+      { youtube_id: 'aaaaaaaaaaa', title: 'Glycolysis', playlist_title: 'MCAT Biochemistry' },
+      { youtube_id: 'aaaaaaaaaaa', title: 'Glycolysis', playlist_title: 'MCAT Master Playlist' },
+    ])
+    expect(saved).toHaveLength(1)
+    expect((await repo.listVideos())[0].playlist_title).toBe('MCAT Biochemistry')
+    expect(uniqueVideos([{ youtube_id: 'x' }, { youtube_id: 'y' }, { youtube_id: 'x' }])).toHaveLength(2)
   })
 
   it('rejects links that are not YouTube', async () => {

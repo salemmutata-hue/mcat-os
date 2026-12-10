@@ -11,6 +11,8 @@ export const YOUTUBE_SCOPE = 'https://www.googleapis.com/auth/youtube.readonly'
 const API = 'https://www.googleapis.com/youtube/v3'
 /** Most videos one import brings in (a big channel can have thousands). */
 export const MAX_IMPORT = 500
+/** Most playlists loaded per channel (50 per page, 1 quota unit each). */
+export const MAX_PLAYLISTS = 1000
 
 export type YouTubeLink =
   | { kind: 'video'; id: string; playlist?: string }
@@ -151,12 +153,14 @@ export class YouTubeClient {
     if (!c) throw new YouTubeError('YouTube could not find that channel. Check the link.', 404)
     const playlists: PlaylistSummary[] = []
     let pageToken: string | undefined
+    let total: number | null = null
     do {
-      const p = await this.get<{ items?: YtPlaylist[]; nextPageToken?: string }>('playlists', { part: 'snippet,contentDetails', channelId: c.id, maxResults: '50', ...(pageToken ? { pageToken } : {}) })
+      const p = await this.get<{ items?: YtPlaylist[]; nextPageToken?: string; pageInfo?: { totalResults?: number } }>('playlists', { part: 'snippet,contentDetails', channelId: c.id, maxResults: '50', ...(pageToken ? { pageToken } : {}) })
+      total ??= p.pageInfo?.totalResults ?? null
       for (const it of p.items ?? []) playlists.push({ id: it.id, title: it.snippet?.title ?? 'Playlist', count: it.contentDetails?.itemCount ?? null })
       pageToken = p.nextPageToken
-    } while (pageToken && playlists.length < 200)
-    return { id: c.id, title: c.snippet?.title ?? 'Channel', uploads: c.contentDetails?.relatedPlaylists?.uploads ?? null, playlists }
+    } while (pageToken && playlists.length < MAX_PLAYLISTS)
+    return { id: c.id, title: c.snippet?.title ?? 'Channel', uploads: c.contentDetails?.relatedPlaylists?.uploads ?? null, playlists, total: Math.max(total ?? 0, playlists.length) }
   }
 }
 
@@ -170,6 +174,8 @@ export interface ChannelInfo {
   title: string
   uploads: string | null
   playlists: PlaylistSummary[]
+  /** How many public playlists the channel has (may be more than were loaded). */
+  total: number
 }
 
 interface YtThumbs { [k: string]: { url?: string } | undefined }
@@ -208,6 +214,16 @@ function toVideo(it: YtVideo): NewVideo {
     thumbnail_url: bestThumb(it.snippet?.thumbnails),
     duration_s: parseDuration(it.contentDetails?.duration),
   }
+}
+
+/**
+ * One entry per video: the same video often sits in several playlists (a
+ * "master" playlist and a subject one). The first one listed wins, so put
+ * the most specific playlists first.
+ */
+export function uniqueVideos<T extends { youtube_id: string }>(videos: T[]): T[] {
+  const seen = new Set<string>()
+  return videos.filter((v) => (seen.has(v.youtube_id) ? false : (seen.add(v.youtube_id), true)))
 }
 
 /** Puts playlist details and order on videos from a playlist. */
