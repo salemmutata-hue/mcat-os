@@ -1,6 +1,10 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { ReactElement } from 'react'
+import { AuthProvider } from '@/auth/AuthProvider'
+import { DataProvider } from '@/data/DataProvider'
+import { cachedBook } from '@/features/reader/bookFile'
 import { LocalRepository } from '@/data/localRepository'
 import { uploadPath } from '@/data/repository'
 import type { Resource } from '@/data/types'
@@ -77,7 +81,13 @@ describe('Drive re-scan', () => {
   })
 })
 
+function renderWith(ui: ReactElement, repo = new LocalRepository()) {
+  return render(<AuthProvider><DataProvider repository={repo}>{ui}</DataProvider></AuthProvider>)
+}
+
 describe('uploads', () => {
+  beforeEach(() => localStorage.clear())
+
   it('validates uploads and builds safe storage paths', () => {
     expect(validateNewResource({ title: 'x', source: 'upload', storage_path: 'u/1/x.pdf' })).toBeNull()
     expect(validateNewResource({ title: 'x' })).toMatch(/Paste the link/)
@@ -93,15 +103,19 @@ describe('uploads', () => {
 
   it('refuses uploads in local mode with an explanation', async () => {
     await expect(new LocalRepository().uploadResource(new File(['x'], 'x.pdf'), {})).rejects.toThrow(/synced version/)
-    render(<UploadForm existing={[]} available={false} onClose={() => {}} onUpload={async () => ({ ok: true })} />)
-    expect(screen.getByText('Uploads need the synced version')).toBeInTheDocument()
+    const user = userEvent.setup()
+    renderWith(<UploadForm existing={[]} available={false} onClose={() => {}} onUpload={async () => ({ ok: true })} />)
+    expect(screen.queryByText('App storage needs the synced version')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: /App storage/ }))
+    expect(screen.getByText('App storage needs the synced version')).toBeInTheDocument()
   })
 
   it('uploads new files and skips duplicates and oversized ones', async () => {
     const existing = [res({ title: 'Kaplan Physics', size_bytes: 3, source: 'upload', url: null, storage_path: 'u/1/a.pdf' })]
     const uploaded: string[] = []
     const user = userEvent.setup()
-    render(<UploadForm existing={existing} available onClose={() => {}} onUpload={async (file, meta) => { uploaded.push(`${file.name}|${meta.kind}|${meta.subject}|${meta.checksum?.slice(0, 7)}`); return { ok: true } }} />)
+    renderWith(<UploadForm existing={existing} available onClose={() => {}} onUpload={async (file, meta) => { uploaded.push(`${file.name}|${meta.kind}|${meta.subject}|${meta.checksum?.slice(0, 7)}`); return { ok: true } }} />)
+    await user.click(screen.getByRole('radio', { name: /App storage/ }))
     const big = new File(['x'], 'Huge Textbook.pdf', { type: 'application/pdf' })
     Object.defineProperty(big, 'size', { value: 60 * 1024 * 1024 })
     await user.upload(screen.getByLabelText('Choose files'), [
@@ -120,7 +134,8 @@ describe('uploads', () => {
   it('uploads a whole folder, using folder names for type and subject', async () => {
     const uploaded: string[] = []
     const user = userEvent.setup()
-    render(<UploadForm existing={[]} available onClose={() => {}} onUpload={async (file, meta) => { uploaded.push(`${file.name}|${meta.kind}|${meta.subject}|${meta.folder_path}`); return { ok: true } }} />)
+    renderWith(<UploadForm existing={[]} available onClose={() => {}} onUpload={async (file, meta) => { uploaded.push(`${file.name}|${meta.kind}|${meta.subject}|${meta.folder_path}`); return { ok: true } }} />)
+    await user.click(screen.getByRole('radio', { name: /App storage/ }))
     const inFolder = (name: string, path: string) => {
       const f = new File(['x' + name], name, { type: 'application/pdf' })
       Object.defineProperty(f, 'webkitRelativePath', { value: path })
@@ -135,5 +150,42 @@ describe('uploads', () => {
     await user.click(screen.getByRole('button', { name: 'Upload 2 files' }))
     expect(await screen.findByText('Uploaded 2 files.')).toBeInTheDocument()
     expect(uploaded).toEqual(['Chapter 1.pdf|textbook|orgo|MCAT / Organic Chemistry / Kaplan', 'Block 2.pdf|question_bank|null|MCAT / UWorld'])
+  })
+
+  it('puts files in the MCAT OS folder of your Drive by default, with no 50 MB limit', async () => {
+    const calls: string[] = []
+    const fakeFetch = (async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? 'GET'} ${url.split('?')[0]}`)
+      if (url.includes('/drive/v3/files?') && (init?.method ?? 'GET') === 'GET') return new Response(JSON.stringify({ files: [] }), { status: 200 })
+      if (url.startsWith('https://www.googleapis.com/drive/v3/files?fields=id')) return new Response(JSON.stringify({ id: 'folder1' }), { status: 200 })
+      if (url.startsWith('https://www.googleapis.com/upload/')) {
+        expect(JSON.parse(String(init?.body))).toMatchObject({ parents: ['folder1'] })
+        return new Response('', { status: 200, headers: { Location: 'https://upload.example/session1' } })
+      }
+      if (url === 'https://upload.example/session1') return new Response(JSON.stringify({ id: 'd1', name: 'Big Biochem.pdf', mimeType: 'application/pdf', webViewLink: 'https://drive.google.com/file/d/d1/view' }), { status: 200 })
+      throw new Error(`unexpected ${url}`)
+    }) as typeof fetch
+    const repo = new LocalRepository()
+    const user = userEvent.setup()
+    renderWith(<UploadForm existing={[]} available={false} onClose={() => {}} onUpload={async () => ({ ok: false, error: 'should not be used' })} signIn={async () => 'tok'} driveFetch={fakeFetch} />, repo)
+    const big = new File(['%PDF-1.4'], 'Big Biochem.pdf', { type: 'application/pdf' })
+    Object.defineProperty(big, 'size', { value: 80 * 1024 * 1024 })
+    await user.upload(screen.getByLabelText('Choose files'), [big])
+    expect(screen.queryByText('Too large')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Upload 1 file' }))
+    expect(await screen.findByText('Uploaded 1 file.')).toBeInTheDocument()
+    expect(calls).toEqual(['GET https://www.googleapis.com/drive/v3/files', 'POST https://www.googleapis.com/drive/v3/files', 'POST https://www.googleapis.com/upload/drive/v3/files', 'PUT https://upload.example/session1'])
+    const [r] = await repo.listResources()
+    expect(r).toMatchObject({ title: 'Big Biochem', source: 'google_drive', external_id: 'd1', url: 'https://drive.google.com/file/d/d1/view', folder_path: 'MCAT OS', size_bytes: 80 * 1024 * 1024, mime_type: 'application/pdf' })
+    expect(localStorage.getItem('mcat-os:drive-upload-folder')).toBe('folder1')
+    expect(await cachedBook(r.id)).toBeNull() // no Cache Storage in the test browser: nothing kept, nothing broken
+  })
+
+  it('shows a clear error when Google sign-in is refused', async () => {
+    const user = userEvent.setup()
+    renderWith(<UploadForm existing={[]} available onClose={() => {}} onUpload={async () => ({ ok: true })} signIn={async () => { throw new Error('Google access was not granted.') }} />)
+    await user.upload(screen.getByLabelText('Choose files'), [new File(['x'], 'a.pdf', { type: 'application/pdf' })])
+    await user.click(screen.getByRole('button', { name: 'Upload 1 file' }))
+    expect(await screen.findByText('Google access was not granted.')).toBeInTheDocument()
   })
 })

@@ -242,3 +242,75 @@ export async function downloadDriveFile(token: string, fileId: string, fetchFn: 
   }
   return res.arrayBuffer()
 }
+
+/** Lets the app create files in your Drive and see only the files it created (not the rest of your Drive). */
+export const DRIVE_FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file'
+/** The folder in your Drive that uploads from this computer go into. */
+export const UPLOAD_FOLDER_NAME = 'MCAT OS'
+
+async function driveJson<T>(res: Response, action: string): Promise<T> {
+  if (!res.ok) {
+    let detail = ''
+    try {
+      detail = ((await res.json()) as { error?: { message?: string } }).error?.message ?? ''
+    } catch {
+      /* no body */
+    }
+    throw new DriveError(
+      res.status === 401 ? 'Your Google sign-in expired. Try again to sign in.'
+      : res.status === 403 && /insufficient|scope/i.test(detail) ? 'Google did not give permission to save files to your Drive. Try again and tick the box that lets MCAT OS add files.'
+      : res.status === 403 && /quota|storage/i.test(detail) ? 'Your Google Drive is full.'
+      : `Google Drive error ${res.status} while trying to ${action}${detail ? `: ${detail}` : '.'}`,
+      res.status,
+    )
+  }
+  return res.json() as Promise<T>
+}
+
+/** Finds the "MCAT OS" folder the app made in your Drive, or makes it. */
+export async function ensureUploadFolder(token: string, fetchFn: Fetch = fetch, known?: string | null): Promise<string> {
+  const auth = { Authorization: `Bearer ${token}` }
+  if (known) {
+    const res = await fetchFn(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(known)}?fields=id,trashed&supportsAllDrives=true`, { headers: auth })
+    if (res.ok && !((await res.json()) as { trashed?: boolean }).trashed) return known
+  }
+  const q = `name = '${UPLOAD_FOLDER_NAME}' and mimeType = '${FOLDER_MIME}' and 'root' in parents and trashed = false`
+  const list = await driveJson<{ files: { id: string }[] }>(
+    await fetchFn(`https://www.googleapis.com/drive/v3/files?${new URLSearchParams({ q, fields: 'files(id)', spaces: 'drive' })}`, { headers: auth }),
+    'find the MCAT OS folder',
+  )
+  if (list.files[0]) return list.files[0].id
+  const made = await driveJson<{ id: string }>(
+    await fetchFn('https://www.googleapis.com/drive/v3/files?fields=id', {
+      method: 'POST',
+      headers: { ...auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: UPLOAD_FOLDER_NAME, mimeType: FOLDER_MIME, parents: ['root'] }),
+    }),
+    'make the MCAT OS folder',
+  )
+  return made.id
+}
+
+export interface UploadedDriveFile {
+  id: string
+  name: string
+  mimeType: string
+  webViewLink: string
+  size?: string
+}
+
+/** Uploads one file into a Drive folder (resumable upload, so big books work). */
+export async function uploadToDrive(token: string, file: File, folderId: string, fetchFn: Fetch = fetch): Promise<UploadedDriveFile> {
+  const type = file.type || 'application/octet-stream'
+  const start = await fetchFn('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,webViewLink,size', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': type, 'X-Upload-Content-Length': String(file.size) },
+    body: JSON.stringify({ name: file.name, parents: [folderId] }),
+  })
+  if (!start.ok) await driveJson(start, `upload ${file.name}`)
+  const session = start.headers.get('Location')
+  if (!session) throw new DriveError(`Google Drive did not start the upload of ${file.name}. Try again.`)
+  const done = await fetchFn(session, { method: 'PUT', headers: { 'Content-Type': type }, body: file })
+  const f = await driveJson<UploadedDriveFile>(done, `upload ${file.name}`)
+  return { ...f, webViewLink: f.webViewLink ?? `https://drive.google.com/file/d/${f.id}/view` }
+}
