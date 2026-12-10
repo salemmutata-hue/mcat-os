@@ -3,11 +3,13 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Alert, Button, Card, CardBody, CardHeader, PageHeader, Spinner, Stat } from '@/components/ui'
 import { useData, useRepoQuery } from '@/data/DataProvider'
+import type { Exam, PracticeQuestion, ScoreLog } from '@/data/types'
 import { NotFound } from '@/features/modules/NotFound'
 import { formatClock, loadDraft, newDraft, saveDraft, timeLimitSeconds, type TestDraft } from '@/features/practice-sets/testMode'
 import { TestView } from '@/features/practice-sets/TestView'
 import { isCarsSet } from '@/features/cars/cars'
 import { cn } from '@/lib/cn'
+import { confidenceMix, loggedRange, sectionTime } from './examReview'
 import { BREAK_MINUTES, breakEnd, endBreak, sectionScore, sectionShort, startBreak, totalScore } from './exam'
 
 /** Takes a full-length exam: each section as a timed test, with optional breaks between, then raw scores per section. */
@@ -19,7 +21,9 @@ export function ExamPage() {
     const exam = exams.find((e) => e.id === examId) ?? null
     if (!exam) return null
     const questions = await Promise.all(exam.set_ids.map((id) => (sets.some((s) => s.id === id) ? r.listPracticeQuestions(id) : Promise.resolve([]))))
-    return { exam, sets: exam.set_ids.map((id) => sets.find((s) => s.id === id) ?? null), questions, resources }
+    // Before migration 002300 there is no score log: the review just leaves that part out.
+    const logs = await r.listScoreLogs().catch(() => [])
+    return { exam, sets: exam.set_ids.map((id) => sets.find((s) => s.id === id) ?? null), questions, resources, logs }
   })
   const [draft, setDraft] = useState<TestDraft | null>(null)
   const [now, setNow] = useState(() => Date.now())
@@ -129,6 +133,7 @@ export function ExamPage() {
           ))}
         </CardBody>
       </Card>
+      <ExamBreakdown exam={exam} questions={questions} logs={data!.logs} />
       <Card>
         <CardHeader title="Review" icon={<Flag className="size-4" />} />
         <CardBody className="space-y-2 pt-0">
@@ -156,5 +161,84 @@ function Progress({ sections, current }: { sections: string[]; current: number }
         </li>
       ))}
     </ol>
+  )
+}
+
+const SCORE_KEYS = { cp: 'chem_phys', cars: 'cars', bb: 'bio_biochem', ps: 'psych_soc' } as const
+
+/** How the time went in each section, how sure you were, and your recent real AAMC scores next to it. */
+function ExamBreakdown({ exam, questions, logs }: { exam: Exam; questions: PracticeQuestion[][]; logs: ScoreLog[] }) {
+  const times = exam.sections.map((s, i) => sectionTime(s, questions[i] ?? []))
+  const mix = confidenceMix(questions.flat())
+  const day = (exam.completed_at ?? new Date().toISOString()).slice(0, 10)
+  const range = loggedRange(logs, day)
+  const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  return (
+    <div className="mb-4 grid items-start gap-4 @3xl:grid-cols-2">
+      <Card>
+        <CardHeader title="⏱️ How you spent your time" description="From the seconds on each question. AAMC pace is about 1:37 a science question and 1:42 a CARS question." />
+        <CardBody className="space-y-3 pt-0">
+          {times.map((t) => {
+            const share = t.limit ? Math.min(1, t.used / t.limit) : 0
+            return (
+              <div key={t.section}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm">
+                  <span className="font-medium text-ink">{sectionShort(t.section)}</span>
+                  <span className="text-xs text-muted">{formatClock(t.used)} of {formatClock(t.limit)} used</span>
+                </div>
+                <div className="mt-1 h-2 rounded-full bg-surface-2" role="img" aria-label={`${Math.round(share * 100)}% of the time used`}>
+                  <div className={cn('h-2 rounded-full', share > 0.97 ? 'bg-danger' : 'bg-tint-2')} style={{ width: `${Math.max(2, share * 100)}%` }} />
+                </div>
+                <p className="mt-1 text-xs text-muted">
+                  {t.perQuestion == null ? 'No timed answers.' : `${formatClock(t.perQuestion)} a question (pace ${formatClock(t.target)})`}
+                  {t.longOnes > 0 && ` · ${t.longOnes} took over twice the pace`}
+                  {t.wrongAvg != null && t.rightAvg != null && ` · ${formatClock(t.wrongAvg)} on misses vs ${formatClock(t.rightAvg)} on right answers`}
+                </p>
+              </div>
+            )
+          })}
+        </CardBody>
+      </Card>
+      <div className="space-y-4">
+        <Card>
+          <CardHeader title="🎯 How sure you were" description="Your confidence rating on each answer." />
+          <CardBody className="grid grid-cols-2 gap-2 pt-0 text-center">
+            {([
+              ['✅ Right and sure', mix.rightSure, 'Solid'],
+              ['🍀 Right but unsure', mix.rightUnsure, 'Review these too'],
+              ['⚠️ Wrong but sure', mix.wrongSure, 'Hidden gaps: top priority'],
+              ['🤷 Wrong and unsure', mix.wrongUnsure, 'Known gaps'],
+            ] as const).map(([label, n, sub]) => (
+              <div key={label} className="rounded-lg bg-surface-2 p-2">
+                <p className="text-xs text-muted">{label}</p>
+                <p className="text-xl font-semibold text-ink">{n}</p>
+                <p className="text-xs text-muted">{sub}</p>
+              </div>
+            ))}
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="📈 Your score range" description="From your real AAMC scores in the Score Log, not converted from this exam (your files have no official raw-to-scaled table)." />
+          <CardBody className="pt-0 text-sm">
+            {range ? (
+              <>
+                <p className="text-ink">
+                  <span className="text-2xl font-semibold">{range.total[0] === range.total[1] ? range.total[0] : `${range.total[0]}–${range.total[1]}`}</span>
+                  <span className="text-muted"> · your last {range.n} AAMC score{range.n === 1 ? '' : 's'} ({fmtDay(range.from)}{range.n > 1 ? `–${fmtDay(range.to)}` : ''})</span>
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  {exam.sections.map((s) => {
+                    const r = range.sections[SCORE_KEYS[s]]
+                    return `${sectionShort(s)} ${r ? (r[0] === r[1] ? r[0] : `${r[0]}–${r[1]}`) : '—'}`
+                  }).join(' · ')}
+                </p>
+              </>
+            ) : (
+              <p className="text-muted">No AAMC scores logged in the 60 days before this exam. <Link to="/scores" className="text-primary hover:underline">Log one in the Score Log</Link> and your range shows here.</p>
+            )}
+          </CardBody>
+        </Card>
+      </div>
+    </div>
   )
 }

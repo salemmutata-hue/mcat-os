@@ -23,6 +23,7 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- Full-length exam review: for each section, how you spent your time (pace vs AAMC, questions that took over twice the pace, time on right vs wrong answers), how sure you were (right/wrong × sure/unsure), and a score range taken only from your own logged AAMC scores (last 3 within 60 days), never an estimate.
 - CARS Trainer: "Today's CARS passage": one passage a day from your files
   (the same one all day), timed at 10 minutes with a clock on every
   question, a day streak, and "Review my reasoning", which opens Exam

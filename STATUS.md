@@ -83,7 +83,9 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
   Mistake Notebook.
 - Weekly summary on the Coach page (this week or last vs the week before,
   rule-based tips for next week).
-- Tests: 199 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Full-length review on each exam: time use per section, how sure you were,
+  and a score range from your own logged AAMC scores only.
+- Tests: 332 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
