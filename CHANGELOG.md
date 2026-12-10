@@ -44,6 +44,10 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 🎭 CARS Trainer → By passage type: accuracy and minutes a passage for
+  humanities vs social sciences passages. Sorted by the words in each passage
+  (a labelled best guess; unclear ones go to "Not sure"), minutes only from
+  fully timed passages.
 - 🔔 Coach → Weekly plan reminder: pick a day and time and download a
   repeating "Plan your MCAT week" event with an alert for Apple, Google or
   Outlook Calendar (free, no email service). Your next 7 days of open tasks

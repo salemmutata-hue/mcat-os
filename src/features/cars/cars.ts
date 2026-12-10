@@ -27,6 +27,8 @@ export interface PassageResult {
   correct: number
   /** Total seconds on its questions, when every one was timed. */
   seconds: number | null
+  /** The passage text, when the questions kept it. */
+  passage?: string | null
 }
 
 const passageKey = (setId: string, passage: string | null) => `${setId}:${(passage ?? '').replace(/\s+/g, ' ').trim().slice(0, 160)}`
@@ -36,7 +38,7 @@ export function passageResults(answers: CarsAnswer[]): PassageResult[] {
   const map = new Map<string, PassageResult & { untimed: boolean }>()
   for (const q of answers) {
     const key = passageKey(q.set_id, q.passage)
-    const p = map.get(key) ?? { key, setId: q.set_id, answeredAt: q.answered_at ?? '', questions: 0, correct: 0, seconds: 0, untimed: false }
+    const p = map.get(key) ?? { key, setId: q.set_id, answeredAt: q.answered_at ?? '', questions: 0, correct: 0, seconds: 0, untimed: false, passage: q.passage }
     p.questions++
     if (q.is_correct) p.correct++
     if (q.time_seconds == null) p.untimed = true
@@ -175,3 +177,58 @@ export function dailyStreak(sets: Pick<PracticeSet, 'id' | 'title'>[], answered:
 }
 
 const parseKey = (k: string) => new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1, Number(k.slice(8, 10)))
+
+// ---------- Passage types ----------
+
+export type PassageType = 'humanities' | 'social' | 'unsure'
+export const PASSAGE_TYPES: { id: PassageType; label: string; emoji: string }[] = [
+  { id: 'humanities', label: 'Humanities', emoji: '🎭' },
+  { id: 'social', label: 'Social sciences', emoji: '🌍' },
+  { id: 'unsure', label: 'Not sure', emoji: '❔' },
+]
+
+// Word stems for the AAMC's two CARS areas (humanities: arts, ethics, literature,
+// music, philosophy, religion, theater…; social sciences: anthropology,
+// economics, education, history, linguistics, politics, psychology, sociology…).
+const HUMANITIES = ['art', 'artist', 'painting', 'painter', 'sculpt', 'museum', 'aesthetic', 'beauty', 'music', 'musician', 'compos', 'jazz', 'symphon', 'opera', 'dance', 'theater', 'theatre', 'drama', 'play', 'poet', 'poem', 'poetry', 'novel', 'literature', 'literary', 'author', 'fiction', 'narrative', 'philosoph', 'ethic', 'moral', 'virtue', 'metaphys', 'kant', 'plato', 'aristotle', 'religio', 'god', 'sacred', 'theolog', 'architect', 'film', 'cinema', 'translation', 'critic', 'romantic', 'renaissance', 'style', 'genre', 'imagination']
+const SOCIAL = ['econom', 'market', 'price', 'wage', 'labor', 'capital', 'trade', 'polic', 'politic', 'government', 'state', 'democra', 'election', 'vote', 'law', 'legal', 'societ', 'social', 'sociolog', 'anthropolog', 'cultur', 'ritual', 'kinship', 'tribe', 'psycholog', 'cognit', 'behavior', 'behaviour', 'education', 'school', 'student', 'linguist', 'language', 'dialect', 'archaeolog', 'population', 'demograph', 'migration', 'urban', 'city', 'class', 'inequality', 'histor', 'war', 'empire', 'colonial', 'institution', 'survey', 'data', 'study', 'research', 'geograph', 'health']
+
+function score(words: string[], stems: string[]): number {
+  let n = 0
+  for (const w of words) if (stems.some((s) => w.startsWith(s))) n++
+  return n
+}
+
+/**
+ * A best guess at a passage's area from its words. Needs a clear lead (at
+ * least 1.5 times as many matches) or it says "unsure", so it never forces a
+ * label. Not an AAMC label.
+ */
+export function passageType(text: string | null | undefined): PassageType {
+  if (!text) return 'unsure'
+  const words = text.toLowerCase().match(/[a-z]+/g) ?? []
+  const h = score(words, HUMANITIES)
+  const s = score(words, SOCIAL)
+  if (h + s < 4) return 'unsure'
+  if (h >= s * 1.5) return 'humanities'
+  if (s >= h * 1.5) return 'social'
+  return 'unsure'
+}
+
+export interface TypeStats { type: PassageType; passages: number; questions: number; correct: number; minutesPerPassage: number | null; timed: number }
+
+/** Accuracy and pace by passage type (minutes only from fully timed passages). */
+export function statsByType(passages: PassageResult[]): TypeStats[] {
+  return PASSAGE_TYPES.map(({ id }) => {
+    const list = passages.filter((p) => passageType(p.passage) === id)
+    const timed = list.filter((p) => p.seconds != null)
+    return {
+      type: id,
+      passages: list.length,
+      questions: list.reduce((n, p) => n + p.questions, 0),
+      correct: list.reduce((n, p) => n + p.correct, 0),
+      minutesPerPassage: timed.length ? Math.round((timed.reduce((n, p) => n + p.seconds!, 0) / timed.length / 60) * 10) / 10 : null,
+      timed: timed.length,
+    }
+  })
+}

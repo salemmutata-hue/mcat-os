@@ -10,7 +10,7 @@ import { CARS_THEMES } from '@/features/exam/exam'
 import { cn } from '@/lib/cn'
 import { parseDateKey, todayKey } from '@/lib/dates'
 import { newDraft, saveDraft } from '@/features/practice-sets/testMode'
-import { bankToPractice, dailyStreak, dailyTitle, dayRand, carsAnswers, carsBankIds, carsStats, groupBankPassages, MINUTES_PER_PASSAGE, passageResults, pickPassages, type CarsPassage } from './cars'
+import { PASSAGE_TYPES, statsByType, type CarsAnswer, bankToPractice, dailyStreak, dailyTitle, dayRand, carsAnswers, carsBankIds, carsStats, groupBankPassages, MINUTES_PER_PASSAGE, passageResults, pickPassages, type CarsPassage } from './cars'
 
 interface Data {
   answered: PracticeQuestion[]
@@ -172,6 +172,8 @@ function Trainer({ data, passagesLoading, rand }: { data: Data; passagesLoading:
         </Card>
       </div>
 
+      {answers.length > 0 && <ByType answers={answers} />}
+
       {answers.length === 0 ? (
         <Card>
           <CardBody className="pt-5">
@@ -285,6 +287,34 @@ function DailyPassage({ data }: { data: Data }) {
             <Play className="size-4" /> Start today’s passage
           </Button>
         )}
+      </CardBody>
+    </Card>
+  )
+}
+
+/** Accuracy and minutes per passage for humanities vs social sciences passages. */
+function ByType({ answers }: { answers: CarsAnswer[] }) {
+  const rows = statsByType(passageResults(answers)).filter((r) => r.passages > 0)
+  return (
+    <Card className="mb-4">
+      <CardHeader title="By passage type" icon={<BookOpenText className="size-4" />} description="Humanities vs social sciences, sorted by the words in each passage: a best guess, not an AAMC label. Minutes only from fully timed passages; the AAMC pace is about 10." />
+      <CardBody className="pt-0">
+        <ul className="grid gap-3 sm:grid-cols-3">
+          {rows.map((r) => {
+            const t = PASSAGE_TYPES.find((x) => x.id === r.type)!
+            const slow = r.minutesPerPassage != null && r.minutesPerPassage > MINUTES_PER_PASSAGE + 1
+            return (
+              <li key={r.type} className="rounded-xl border border-line p-3">
+                <p className="text-sm font-medium text-ink">{t.emoji} {t.label}</p>
+                <p className="mt-1 font-serif text-2xl font-semibold tabular-nums text-ink">{r.questions ? pct(r.correct / r.questions) : '–'}</p>
+                <p className="text-xs text-muted">{r.correct}/{r.questions} right · {r.passages} passage{r.passages === 1 ? '' : 's'}</p>
+                <p className={cn('mt-1 text-xs', slow ? 'font-medium text-accent' : 'text-muted')}>
+                  {r.minutesPerPassage == null ? 'No timed passages yet' : `${r.minutesPerPassage} min a passage${slow ? ' · slower than pace' : ''} (${r.timed} timed)`}
+                </p>
+              </li>
+            )
+          })}
+        </ul>
       </CardBody>
     </Card>
   )
