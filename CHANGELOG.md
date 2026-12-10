@@ -41,6 +41,10 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 🌅 Yesterday's misses: a quick morning quiz (Coach and a Dashboard card) on
+  the questions you got wrong yesterday and haven't got right since, up to 10.
+  Practice only: it doesn't save answers, so scores and the 3/7-day redos are
+  unchanged.
 - 🎨 More ways to make it yours: 15 colors (new coral, lime, indigo, sky,
   brown, slate), about 80 emoji in groups (study, science, mood, nature, fun)
   plus any emoji from your keyboard (kept whole, like 👩‍⚕️). Notebooks now
