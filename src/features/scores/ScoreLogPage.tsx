@@ -9,6 +9,8 @@ import type { NewScoreLog, ScoreLog } from '@/data/types'
 import { todayKey } from '@/lib/dates'
 import { cn } from '@/lib/cn'
 import { SECTIONS, summarize, sumSections, type SectionKey } from './scores'
+import { DebriefTrends } from '@/features/debrief/DebriefTrends'
+import { STATUS_LABEL, statusOf } from '@/features/debrief/debrief'
 
 const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
@@ -16,8 +18,12 @@ const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
 /** Score Log: full-length scores you type in, a trend against your target, and section averages. */
 export function ScoreLogPage() {
   const q = useRepoQuery('scores', async (r) => {
-    const [logs, profile, answered] = await Promise.all([r.listScoreLogs(), r.getProfile(), r.listAnsweredPracticeQuestions()])
-    return { logs, target: profile?.target_score ?? null, prediction: predictScore(answered, logs, todayKey()) }
+    const [logs, profile, answered, debrief] = await Promise.all([
+      r.listScoreLogs(), r.getProfile(), r.listAnsweredPracticeQuestions(),
+      // Before migration 002600 there is no debrief table: the rest of the page still works.
+      r.listDebriefItems().catch((e: unknown) => (e instanceof Error ? e : new Error(String(e)))),
+    ])
+    return { logs, target: profile?.target_score ?? null, prediction: predictScore(answered, logs, todayKey()), debrief }
   })
   const [editing, setEditing] = useState<ScoreLog | null>(null)
   const [confirm, setConfirm] = useState<string | null>(null)
@@ -25,7 +31,8 @@ export function ScoreLogPage() {
 
   if (q.loading && !q.data) return <Spinner label="Loading your scores" />
   if (q.error) return <Alert tone="error">{q.error.message}</Alert>
-  const { logs, target, prediction } = q.data!
+  const { logs, target, prediction, debrief } = q.data!
+  const debriefItems = debrief instanceof Error ? null : debrief
   const s = summarize(logs, target)
 
   return (
@@ -74,6 +81,8 @@ export function ScoreLogPage() {
               </CardBody>
             </Card>
           )}
+          {debrief instanceof Error && <Alert tone="warning">Full-length debriefs need one more step: run supabase-fl-debrief.sql in the Supabase SQL editor. ({debrief.message})</Alert>}
+          {debriefItems && <DebriefTrends logs={logs} items={debriefItems} />}
           {logs.length > 0 && (
             <Card>
               <CardHeader title="All scores" />
@@ -91,6 +100,10 @@ export function ScoreLogPage() {
                         </span>
                         {l.notes && <span className="block text-xs whitespace-pre-wrap text-muted">{l.notes}</span>}
                       </span>
+                      {debriefItems && (() => {
+                        const st = statusOf(debriefItems.filter((i) => i.score_log_id === l.id))
+                        return <Link to={`/scores/${l.id}/debrief`} className={cn('rounded-full px-2.5 py-1 text-xs font-medium', st === 'done' ? 'bg-primary-soft text-primary' : 'bg-accent-soft text-accent')}>🔎 {st === 'not_started' ? 'Debrief' : STATUS_LABEL[st]}</Link>
+                      })()}
                       <Button variant="ghost" size="sm" aria-label={`Edit ${l.exam_name}`} onClick={() => setEditing(l)}><Pencil className="size-4" /></Button>
                       {confirm === l.id ? (
                         <Button variant="danger" size="sm" onClick={() => { setConfirm(null); void remove.run(l.id) }}>Delete it</Button>
