@@ -356,8 +356,31 @@ export function ChatPanel(props: {
   const [text, setText] = useState(props.initialText ?? '')
   const end = useRef<HTMLDivElement>(null)
   const chat = props.items.filter((i) => i.kind === 'question' || i.kind === 'answer')
+  // Older questions fold into "Past questions" so the newest answer isn't buried; nothing is removed.
+  const exchanges = groupExchanges(chat)
+  const latest = props.pendingQuestion ? null : (exchanges.at(-1) ?? null)
+  const past = props.pendingQuestion ? exchanges : exchanges.slice(0, -1)
+  const [showPast, setShowPast] = useState(false)
   const pin = useMutation((r, i: NotebookItem) => r.updateNotebookItem(i.id, { pinned: !i.pinned }))
   const remove = useMutation((r, id: string) => r.deleteNotebookItem(id))
+  const renderItem = (i: NotebookItem) =>
+    i.kind === 'question' ? (
+      <div key={i.id} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-primary-soft px-3 py-2 text-sm text-ink">{i.body}</div>
+    ) : (
+      <div key={i.id} className="space-y-2">
+        <Markdown text={i.body} citations={i.citations} onCite={props.onCite} />
+        <NotCovered item={i} />
+        <div className="flex items-center gap-2 text-xs text-muted">
+          <span>{i.citations.length ? `${i.citations.length} page${i.citations.length === 1 ? '' : 's'} cited` : 'No pages cited'}</span>
+          <button onClick={() => pin.run(i)} className={cn('inline-flex items-center gap-1 hover:text-ink', i.pinned && 'text-primary')} aria-pressed={i.pinned}>
+            <Pin className="size-3.5" aria-hidden /> {i.pinned ? 'Saved' : 'Save to notes'}
+          </button>
+          <button onClick={() => remove.run(i.id)} className="inline-flex items-center gap-1 hover:text-danger" aria-label="Delete answer">
+            <Trash2 className="size-3.5" aria-hidden />
+          </button>
+        </div>
+      </div>
+    )
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'nearest' })
@@ -381,24 +404,26 @@ export function ChatPanel(props: {
             {props.readable ? (props.example ?? 'For example: "Explain competitive vs noncompetitive inhibition" or "Quiz me on the Krebs cycle".') : (props.unreadableHint ?? 'Add a read source first (left panel), then ask.')}
           </EmptyState>
         )}
-        {chat.map((i) =>
-          i.kind === 'question' ? (
-            <div key={i.id} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-primary-soft px-3 py-2 text-sm text-ink">{i.body}</div>
-          ) : (
-            <div key={i.id} className="space-y-2">
-              <Markdown text={i.body} citations={i.citations} onCite={props.onCite} />
-              <NotCovered item={i} />
-              <div className="flex items-center gap-2 text-xs text-muted">
-                <span>{i.citations.length ? `${i.citations.length} page${i.citations.length === 1 ? '' : 's'} cited` : 'No pages cited'}</span>
-                <button onClick={() => pin.run(i)} className={cn('inline-flex items-center gap-1 hover:text-ink', i.pinned && 'text-primary')} aria-pressed={i.pinned}>
-                  <Pin className="size-3.5" aria-hidden /> {i.pinned ? 'Saved' : 'Save to notes'}
-                </button>
-                <button onClick={() => remove.run(i.id)} className="inline-flex items-center gap-1 hover:text-danger" aria-label="Delete answer">
-                  <Trash2 className="size-3.5" aria-hidden />
-                </button>
-              </div>
-            </div>
-          ),
+        {past.length > 0 && (
+          <details className="rounded-xl border border-line" open={showPast} onToggle={(e) => setShowPast((e.target as HTMLDetailsElement).open)}>
+            <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-ink">🗂️ Past questions ({past.length})</summary>
+            <ul className="divide-y divide-line border-t border-line">
+              {past.map((x, k) => (
+                <li key={x.question?.id ?? x.answers[0]?.id ?? k}>
+                  <details>
+                    <summary className="cursor-pointer px-3 py-2 text-sm text-ink hover:bg-surface-2">{x.question?.body ?? 'Answer'}</summary>
+                    <div className="space-y-3 px-3 pb-3">{x.answers.map(renderItem)}</div>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {latest && (
+          <>
+            {latest.question && renderItem(latest.question)}
+            {latest.answers.map(renderItem)}
+          </>
         )}
         {props.pendingQuestion && (
           <>
@@ -533,6 +558,16 @@ function StudioPanel({ notebook, items, busy, step, onMake, onOpen, fillGaps, on
       </CardBody>
     </Card>
   )
+}
+
+/** Pairs each question with the answers after it (in the order they were asked). */
+export function groupExchanges(chat: NotebookItem[]): { question: NotebookItem | null; answers: NotebookItem[] }[] {
+  const out: { question: NotebookItem | null; answers: NotebookItem[] }[] = []
+  for (const i of chat) {
+    if (i.kind === 'question' || out.length === 0) out.push({ question: i.kind === 'question' ? i : null, answers: i.kind === 'question' ? [] : [i] })
+    else out[out.length - 1].answers.push(i)
+  }
+  return out
 }
 
 function NotebookSettings({ notebook, onDeleted }: { notebook: Notebook; onDeleted: () => void }) {

@@ -187,7 +187,12 @@ export function dailyDrill(date: string): DrillItem[] {
   return [lineItem(r, int(r, 0, 2)), barItem(r, 1), tableItem(r, 2), designItem(r, int(r, 0, 3)), designItem(r, int(r, 0, 3) + 1), statsItem(r, 5)].map((it, i) => ({ ...it, id: `${date}-${i}-${it.id}` }))
 }
 
-export interface DrillDay { n: number; correct: number }
+export interface DrillDay {
+  n: number
+  correct: number
+  /** Your choice for each item id, so a reload keeps your answers and past days can be reopened. */
+  picks?: Record<string, number>
+}
 export type DrillHistory = Record<string, DrillDay>
 
 export function cleanHistory(raw: unknown): DrillHistory {
@@ -195,20 +200,59 @@ export function cleanHistory(raw: unknown): DrillHistory {
   const out: DrillHistory = {}
   for (const [k, v] of Object.entries(raw)) {
     const d = v as Partial<DrillDay>
-    if (/^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isInteger(d?.n) && Number.isInteger(d?.correct) && d.correct! >= 0 && d.correct! <= d.n! && d.n! <= 50) out[k] = { n: d.n!, correct: d.correct! }
+    if (!(/^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isInteger(d?.n) && Number.isInteger(d?.correct) && d.correct! >= 0 && d.correct! <= d.n! && d.n! <= 50)) continue
+    const day: DrillDay = { n: d.n!, correct: d.correct! }
+    if (d.picks && typeof d.picks === 'object') {
+      const picks = Object.fromEntries(Object.entries(d.picks).filter(([id, c]) => id.startsWith(k) && Number.isInteger(c) && (c as number) >= 0 && (c as number) < 8).slice(0, 50)) as Record<string, number>
+      if (Object.keys(picks).length) day.picks = picks
+    }
+    out[k] = day
   }
   return out
+}
+
+/** A day counts once every item has an answer (older entries saved only finished days). */
+export function isComplete(d: DrillDay | undefined): boolean {
+  return !!d && (!d.picks || Object.keys(d.picks).length >= d.n)
+}
+
+/** Your result for a day from your picks. */
+export function dayResult(date: string, picks: Record<string, number>): DrillDay {
+  const items = dailyDrill(date)
+  return { n: items.length, correct: items.filter((i) => picks[i.id] === i.answer).length, picks }
 }
 
 /** Days in a row with a finished drill, counting back from today (or yesterday if today isn't done yet). */
 export function streak(h: DrillHistory, today: string): number {
   const day = (d: Date) => d.toISOString().slice(0, 10)
   const d = new Date(`${today}T12:00:00Z`)
-  if (!h[today]) d.setUTCDate(d.getUTCDate() - 1)
+  if (!isComplete(h[today])) d.setUTCDate(d.getUTCDate() - 1)
   let n = 0
-  while (h[day(d)]) {
+  while (isComplete(h[day(d)])) {
     n++
     d.setUTCDate(d.getUTCDate() - 1)
   }
   return n
+}
+
+export interface KindTrend { kind: DrillKind; right: number; total: number; recentRight: number; recentTotal: number }
+
+/** Right/total by kind of item, all time and in the last 7 drill days (only days saved with your answers). */
+export function kindTrends(h: DrillHistory): KindTrend[] {
+  const kinds: DrillKind[] = ['graph', 'table', 'design', 'stats']
+  const out = new Map(kinds.map((k) => [k, { kind: k, right: 0, total: 0, recentRight: 0, recentTotal: 0 }]))
+  const days = Object.keys(h).filter((d) => h[d].picks).sort()
+  const recent = new Set(days.slice(-7))
+  for (const day of days) {
+    const picks = h[day].picks!
+    for (const it of dailyDrill(day)) {
+      if (picks[it.id] == null) continue
+      const t = out.get(it.kind)!
+      const ok = picks[it.id] === it.answer ? 1 : 0
+      t.total++
+      t.right += ok
+      if (recent.has(day)) { t.recentTotal++; t.recentRight += ok }
+    }
+  }
+  return kinds.map((k) => out.get(k)!)
 }

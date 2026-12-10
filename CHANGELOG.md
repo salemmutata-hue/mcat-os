@@ -5,6 +5,9 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Fixed
+- Data Drills: answered items came back unanswered after leaving the page.
+  Your answers are now saved as you go, so done items stay done. The "Your
+  drills" chart is now one labelled column per day instead of one wide block.
 - Formulas: question passages, stems, choices and explanations (practice,
   timed tests, exams, Exam Review) and flashcards now typeset $…$ formulas
   instead of showing raw dollar signs. Book text that lost its subscripts
@@ -41,6 +44,13 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- Data Drills: trends by kind of item (graph, table, design, statistics),
+  "How to work it" lessons for each kind (steps, a common trap, and a link
+  to ask the AI Tutor), and a "Past drills" log to reopen any earlier day.
+- AI Tutor and notebooks: older questions fold into a "Past questions" list,
+  so the newest answer isn't buried. Nothing is deleted.
+- Dashboard "Today's plan": the next 5 open tasks with "Show more", and
+  finished tasks move to a "Done today" list at the bottom, crossed out.
 - Σ Equation Drills (/equations): 85 MCAT equations (physics, chemistry,
   bio/biochem, stats & research). See the name, pick the formula out of 4;
   the ones you know least come first. Full equation sheet with units and tips,
