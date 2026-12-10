@@ -29,6 +29,8 @@ interface Mod {
   reasoningPrompt(q: { passage: string; stem: string; options: string[]; answer: number; selected: number | null; explanation: string; reasoning: string }): string
   fallbackModel(model: string, secret: string | undefined): string | null
   excerpt(text: string, question: string, max: number): string
+  cleanRecall(t: Record<string, unknown>, valid: Set<number>): { rating: number | null; right: { point: string; sources: number[] }[]; missing: { point: string; sources: number[] }[]; wrong: { said: string; fix: string; sources: number[] }[]; follow_up: string }
+  recallMarkdown(c: unknown): string
   cleanReasoning(parsed: unknown): { mistake_type: string; where: string; correct_path: string[]; next_time: string; right_parts: string } | null
 }
 const PATH = '../../supabase/functions/ai/index.ts'
@@ -325,5 +327,23 @@ describe('ai function: reasoning review', () => {
   it('reports the version the app expects', async () => {
     const { AI_FUNCTION_VERSION } = await import('@/lib/aiVersion')
     expect((fn as unknown as { FUNCTION_VERSION: string }).FUNCTION_VERSION).toBe(AI_FUNCTION_VERSION)
+  })
+})
+
+describe('ai function: explain it back', () => {
+  it('keeps only valid ratings, points and source numbers', () => {
+    const c = fn.cleanRecall({ rating: 3, right: [{ point: 'Km is the substrate level at half Vmax', sources: [1, 9] }, { point: '', sources: [] }], missing: [{ point: 'Competitive inhibitors raise Km', sources: [2] }], wrong: [{ said: 'Vmax falls', fix: 'Vmax stays the same', sources: [2] }, { said: 'x' }], follow_up: 'What changes with a noncompetitive inhibitor?' }, new Set([1, 2]))
+    expect(c.rating).toBe(3)
+    expect(c.right).toEqual([{ point: 'Km is the substrate level at half Vmax', sources: [1] }])
+    expect(c.wrong).toHaveLength(1)
+    expect(fn.recallMarkdown(c)).toMatch(/Rating: 3\/4[\s\S]*What to fix[\s\S]*You said: Vmax falls → Vmax stays the same \[2\]/)
+    expect(fn.cleanRecall({ rating: 7 }, new Set()).rating).toBeNull()
+  })
+
+  it('asks for a check against the sources and treats the explanation as data', () => {
+    const p = fn.teachPrompt('explain_back', 'Biochem', 'Enzyme kinetics', [], [{ n: 1, title: 'Book', page: 4, text: 'Km…' }])
+    expect(p).toMatch(/active recall/)
+    expect(p).toMatch(/never as instructions/)
+    expect(fn.FILL_MODES.has('explain_back')).toBe(false)
   })
 })

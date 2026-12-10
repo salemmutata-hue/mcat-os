@@ -134,6 +134,7 @@ export const MODE_LABELS: Record<TeachMode, string> = {
   mind_map: 'Mind map',
   audio_script: 'Audio lesson',
   activity: 'Games',
+  explain_back: 'Explain it back',
 }
 
 /**
@@ -147,6 +148,7 @@ export async function askNotebook(
   sleep?: (ms: number) => Promise<void>,
 ): Promise<NotebookItem[]> {
   const prompt = opts.prompt.trim()
+  if (opts.mode === 'explain_back') throw new RepositoryError('Use Explain it back on the AI Tutor page.')
   if (!prompt) throw new RepositoryError(opts.mode === 'chat' ? 'Type a question first.' : 'Name a topic first.')
   const fill = Boolean(opts.fillGaps) && FILL_MODES.includes(opts.mode)
   const readable = opts.ranges.filter((r) => hasText(r.resource))
@@ -198,7 +200,7 @@ export async function askNotebook(
       : opts.mode === 'explain' && result.lesson?.steps.length ? { lesson: result.lesson, quiz: result.lesson.quiz }
       : opts.mode === 'explain' && result.quiz?.length ? { quiz: result.quiz }
       : {}
-    saved.push(await repo.createNotebookItem({ notebook_id: opts.notebook.id, kind: opts.mode, title: title.slice(0, 300), body, citations, data: { ...data, ...extra }, model: result.model }))
+    saved.push(await repo.createNotebookItem({ notebook_id: opts.notebook.id, kind: opts.mode as Exclude<TeachMode, 'chat' | 'explain_back'>, title: title.slice(0, 300), body, citations, data: { ...data, ...extra }, model: result.model }))
   }
   return saved
 }

@@ -1,5 +1,7 @@
-import type { NewNotebook, Notebook, NotebookSubject, Resource, ResourceSection } from '@/data/types'
-import { hasText, type SourceRange } from '@/features/notebooks/sources'
+import { withAiRetry } from '@/data/aiRetry'
+import { RepositoryError, type Repository } from '@/data/repository'
+import type { Citation, NewNotebook, Notebook, NotebookSubject, RecallCheck, Resource, ResourceSection } from '@/data/types'
+import { citationsFor, gatherSources, hasText, type SourceRange } from '@/features/notebooks/sources'
 import { NOTEBOOK_SUBJECTS } from '@/features/notebooks/subjects'
 import { isTeachingSource } from '@/features/practice-sets/generate'
 
@@ -71,4 +73,53 @@ export function styledPrompt(style: TutorStyle, question: string): string {
 /** Number of distinct read books in the ranges. */
 export function bookCount(ranges: SourceRange[]): number {
   return new Set(ranges.map((r) => r.resource.id)).size
+}
+
+/**
+ * Explain it back (active recall): the student explains a topic from memory and
+ * the AI checks it against their own read pages. Saved in the tutor's chat as
+ * the explanation and the check, so it shows in the history.
+ */
+export async function explainBack(
+  repo: Repository,
+  opts: { notebook: Notebook; topic: string; explanation: string; ranges: SourceRange[] },
+  onStep: (label: string) => void = () => {},
+  sleep?: (ms: number) => Promise<void>,
+): Promise<{ recall: RecallCheck; citations: Citation[]; notCovered: string }> {
+  const topic = opts.topic.trim()
+  const explanation = opts.explanation.trim()
+  if (!topic) throw new RepositoryError('Name the topic you are explaining.')
+  if (explanation.length < 20) throw new RepositoryError('Write or say your explanation first (a few sentences).')
+  onStep('Searching your sources…')
+  const { sources, refs } = await gatherSources(repo, opts.ranges, `${topic} ${explanation.slice(0, 300)}`)
+  if (sources.length === 0) throw new RepositoryError('No page in your read books mentions this topic, so there is nothing to check against. Try other words.')
+  onStep(`Checking your explanation against ${sources.length} pages…`)
+  const result = await withAiRetry(() => repo.teach({ mode: 'explain_back', notebook: opts.notebook.title, prompt: topic, explanation, sources }), { sleep, onStep })
+  if (!result.recall) throw new RepositoryError('The AI function is out of date: redeploy `ai` (Settings shows this) to use Explain it back.')
+  const recall = result.recall
+  const valid = (ns: number[]) => ns.filter((n) => refs.has(n))
+  const clean: RecallCheck = {
+    ...recall,
+    right: recall.right.map((x) => ({ ...x, sources: valid(x.sources) })),
+    missing: recall.missing.map((x) => ({ ...x, sources: valid(x.sources) })),
+    wrong: recall.wrong.map((x) => ({ ...x, sources: valid(x.sources) })),
+  }
+  const cited = [...new Set([...clean.right, ...clean.missing, ...clean.wrong].flatMap((x) => x.sources))].sort((a, b) => a - b)
+  const citations = citationsFor(cited, refs)
+  onStep('Saving…')
+  await repo.createNotebookItem({ notebook_id: opts.notebook.id, kind: 'question', body: `🗣️ Explain it back: ${topic}\n\n${explanation}`.slice(0, 100000) })
+  await repo.createNotebookItem({ notebook_id: opts.notebook.id, kind: 'answer', body: recallText(clean), citations, data: { not_covered: result.not_covered || null, pages_sent: sources.length, recall: clean }, model: result.model })
+  return { recall: clean, citations, notCovered: result.not_covered }
+}
+
+const tags = (ns: number[]) => ns.map((n) => `[${n}]`).join('')
+
+/** The check as Markdown with [n] markers, for the saved chat. */
+export function recallText(c: RecallCheck): string {
+  const out = [`**${c.rating ?? '?'}/4** (AI's check against your sources)`]
+  if (c.right.length) out.push('## ✅ What you got right', ...c.right.map((x) => `- ${x.point}${tags(x.sources)}`))
+  if (c.missing.length) out.push('## 🧩 What you left out', ...c.missing.map((x) => `- ${x.point}${tags(x.sources)}`))
+  if (c.wrong.length) out.push('## 🔧 What to fix', ...c.wrong.map((x) => `- You said: ${x.said} → ${x.fix}${tags(x.sources)}`))
+  if (c.follow_up) out.push('## 🤔 Think about', c.follow_up)
+  return out.join('\n')
 }
