@@ -20,7 +20,9 @@ interface Mod {
   bytesToB64url(b: Uint8Array): string
   vapidHeader(endpoint: string, publicKey: string, privateKey: string, subject: string, now?: number): Promise<string>
   encryptPayload(p256dh: string, auth: string, payload: Uint8Array, salt?: Uint8Array): Promise<Uint8Array>
-  sendPush(sub: { endpoint: string; p256dh: string; auth: string }, payload: string, vapid: { publicKey: string; privateKey: string; subject: string }, fetcher?: typeof fetch): Promise<number>
+  sendPush(sub: { endpoint: string; p256dh: string; auth: string }, payload: string, vapid: { publicKey: string; privateKey: string; subject: string }, fetcher?: typeof fetch): Promise<{ status: number; detail?: string }>
+  pkcs8FromRaw(d: Uint8Array, pub: Uint8Array): Uint8Array
+  cleanSecret(v: string | undefined): string
 }
 const PATH = '../../supabase/functions/notify/index.ts'
 let fn: Mod
@@ -122,12 +124,29 @@ describe('Web Push without libraries', () => {
     const vapid = { publicKey: fn.bytesToB64url(new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey))), privateKey: ((await crypto.subtle.exportKey('jwk', kp.privateKey)) as JsonWebKey).d!, subject: 'https://mcat-os.vercel.app' }
     const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/x', p256dh: fn.bytesToB64url(new Uint8Array(await crypto.subtle.exportKey('raw', ua.publicKey))), auth: fn.bytesToB64url(new Uint8Array(16).fill(7)) }
     let seen: RequestInit | undefined
-    const status = await fn.sendPush(sub, 'hello', vapid, (async (_u: RequestInfo | URL, init?: RequestInit) => { seen = init; return new Response(null, { status: 410 }) }) as typeof fetch)
-    expect(status).toBe(410)
+    const out = await fn.sendPush(sub, 'hello', vapid, (async (_u: RequestInfo | URL, init?: RequestInit) => { seen = init; return new Response('{"reason":"Unregistered"}', { status: 410 }) }) as typeof fetch)
+    expect(out).toEqual({ status: 410, detail: '{"reason":"Unregistered"}' })
     const h = seen!.headers as Record<string, string>
     expect(h['Content-Encoding']).toBe('aes128gcm')
     expect(h.Authorization).toMatch(/^vapid t=.+, k=/)
     expect(h.TTL).toBe('21600')
+  })
+})
+
+describe('Web Push key handling', () => {
+  it('wraps a raw private key as PKCS#8 that Web Crypto accepts', async () => {
+    const kp = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])) as CryptoKeyPair
+    const pub = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey))
+    const d = fn.b64urlToBytes(((await crypto.subtle.exportKey('jwk', kp.privateKey)) as JsonWebKey).d!)
+    const key = await crypto.subtle.importKey('pkcs8', fn.pkcs8FromRaw(d, pub) as BufferSource, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign'])
+    const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, te.encode('x'))
+    expect(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, kp.publicKey, sig, te.encode('x'))).toBe(true)
+  })
+
+  it('cleans pasted secrets and says which step failed', async () => {
+    expect(fn.cleanSecret(' "abc"\n')).toBe('abc')
+    const sub = { endpoint: 'https://web.push.apple.com/x', p256dh: 'not-a-key', auth: 'AAAAAAAAAAAAAAAAAAAAAA' }
+    await expect(fn.sendPush(sub, 'hi', { publicKey: 'x', privateKey: 'y', subject: 's' })).rejects.toThrow(/^encrypting the message:/)
   })
 })
 
@@ -229,5 +248,6 @@ describe('test notification summary', () => {
     const mixed = testSummary({ sent: 1, devices: 2, results: [{ device: 'iPhone', status: 201 }, { device: 'Windows computer', status: 403 }] })
     expect(mixed).toMatch(/Windows computer: the push service rejected the app's keys \(403\)/)
     expect(testSummary({ sent: 0, devices: 1, results: [{ device: 'iPhone', status: 410 }] })).toMatch(/expired/)
+    expect(testSummary({ sent: 0, devices: 1, results: [{ device: 'iPhone', status: 0, detail: 'signing with the VAPID keys: bad key' }] })).toBe('Nothing was delivered. iPhone: the message could not be sent (signing with the VAPID keys: bad key).')
   })
 })

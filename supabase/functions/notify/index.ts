@@ -16,7 +16,7 @@
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
-export const NOTIFY_VERSION = '2026-12-10c'
+export const NOTIFY_VERSION = '2026-12-10d'
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret' }
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
@@ -152,12 +152,31 @@ async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, bytes: 
   return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: salt as BufferSource, info: info as BufferSource }, key, bytes * 8))
 }
 
+/** A P-256 private key (32 bytes + its 65-byte public key) as PKCS#8 DER. */
+export function pkcs8FromRaw(d: Uint8Array, pub: Uint8Array): Uint8Array {
+  const head = b64urlToBytes('MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg')
+  const mid = new Uint8Array([0xa1, 0x44, 0x03, 0x42, 0x00])
+  return concat(head, d, mid, pub)
+}
+
 /** Signed VAPID header for one push service (the JWT's audience is its origin). */
 export async function vapidHeader(endpoint: string, publicKey: string, privateKey: string, subject: string, now = Date.now()): Promise<string> {
   const pub = b64urlToBytes(publicKey)
   if (pub.length !== 65 || pub[0] !== 4) throw new Error('VAPID_PUBLIC_KEY is not a P-256 public key.')
   const jwk = { kty: 'EC', crv: 'P-256', x: bytesToB64url(pub.slice(1, 33)), y: bytesToB64url(pub.slice(33)), d: privateKey, ext: true }
-  const key = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign'])
+  const d = b64urlToBytes(privateKey)
+  if (d.length !== 32) throw new Error(`VAPID_PRIVATE_KEY should be 32 bytes, got ${d.length}. Copy it again from the secrets file.`)
+  let key: CryptoKey
+  try {
+    key = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign'])
+  } catch (e) {
+    // Some runtimes only take PKCS#8 for private keys: wrap the raw key in DER.
+    try {
+      key = await crypto.subtle.importKey('pkcs8', pkcs8FromRaw(d, pub) as BufferSource, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign'])
+    } catch {
+      throw new Error(`Could not read the VAPID keys (${(e as Error).message}). Check that VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are the pair from the secrets file.`)
+    }
+  }
   const head = bytesToB64url(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })))
   const body = bytesToB64url(enc.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(now / 1000) + 12 * 3600, sub: subject })))
   const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(`${head}.${body}`)))
@@ -190,22 +209,39 @@ export interface Vapid {
   subject: string
 }
 
-/** Sends one push message; returns the push service's HTTP status. */
-export async function sendPush(sub: { endpoint: string; p256dh: string; auth: string }, payload: string, vapid: Vapid, fetcher: typeof fetch = (i, init) => fetch(i, init)): Promise<number> {
-  const body = await encryptPayload(sub.p256dh, sub.auth, enc.encode(payload))
-  const res = await fetcher(sub.endpoint, {
+export interface PushOutcome {
+  status: number
+  /** What went wrong, in words: the push service's answer, or the step that failed. */
+  detail?: string
+}
+
+async function step<T>(name: string, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run()
+  } catch (e) {
+    throw new Error(`${name}: ${(e as Error).message}`)
+  }
+}
+
+/** Sends one push message; returns the push service's HTTP status (and its answer when it refused). */
+export async function sendPush(sub: { endpoint: string; p256dh: string; auth: string }, payload: string, vapid: Vapid, fetcher: typeof fetch = (i, init) => fetch(i, init)): Promise<PushOutcome> {
+  const body = await step('encrypting the message', () => encryptPayload(sub.p256dh, sub.auth, enc.encode(payload)))
+  const authorization = await step('signing with the VAPID keys', () => vapidHeader(sub.endpoint, vapid.publicKey, vapid.privateKey, vapid.subject))
+  const res = await step(`reaching ${new URL(sub.endpoint).host}`, () => fetcher(sub.endpoint, {
     method: 'POST',
     headers: {
-      Authorization: await vapidHeader(sub.endpoint, vapid.publicKey, vapid.privateKey, vapid.subject),
+      Authorization: authorization,
       'Content-Encoding': 'aes128gcm',
       'Content-Type': 'application/octet-stream',
       TTL: String(6 * 3600),
       Urgency: 'normal',
     },
     body: body as BodyInit,
-  })
-  if (!res.ok) console.error('push service said', res.status, await res.text().catch(() => ''))
-  return res.status
+  }))
+  if (res.ok) return { status: res.status }
+  const text = (await res.text().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 200)
+  console.error('push service said', res.status, text)
+  return { status: res.status, detail: text || res.statusText || undefined }
 }
 
 type Sub = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string; morning: boolean; morning_hour: number; evening: boolean; evening_hour: number; last_morning_on: string | null; last_evening_on: string | null }
@@ -234,22 +270,27 @@ async function userData(db: Admin, userId: string, today: string, tz: string | n
 
 let vapid: Vapid | null = null
 
-/** Sends one note; returns the push service's status (0 when it could not be sent). */
-async function sendStatus(db: Admin, sub: Sub, note: Note): Promise<number> {
+/** Sends one note; status 0 means it could not be sent (detail says why). */
+async function sendStatus(db: Admin, sub: Sub, note: Note): Promise<PushOutcome> {
   try {
-    const status = await sendPush(sub, JSON.stringify(note), vapid!)
+    const out = await sendPush(sub, JSON.stringify(note), vapid!)
     // The device unsubscribed or the browser was reset: forget it.
-    if (status === 404 || status === 410) await db.from('push_subscriptions').delete().eq('id', sub.id)
-    return status
+    if (out.status === 404 || out.status === 410) await db.from('push_subscriptions').delete().eq('id', sub.id)
+    return out
   } catch (e) {
     console.error('push failed', (e as Error).message)
-    return 0
+    return { status: 0, detail: (e as Error).message.slice(0, 300) }
   }
 }
 
 async function send(db: Admin, sub: Sub, note: Note): Promise<boolean> {
-  const status = await sendStatus(db, sub, note)
+  const { status } = await sendStatus(db, sub, note)
   return status >= 200 && status < 300
+}
+
+/** A secret as pasted: without spaces, line breaks or quotes around it. */
+export function cleanSecret(v: string | undefined): string {
+  return (v ?? '').trim().replace(/^["']|["']$/g, '').trim()
 }
 
 if (typeof Deno !== 'undefined' && Deno.serve) Deno.serve(async (req) => {
@@ -268,8 +309,8 @@ async function handle(req: Request): Promise<Response> {
     return reply(200, { ok: true, version: NOTIFY_VERSION, vapid_keys: Boolean(Deno.env.get('VAPID_PUBLIC_KEY') && Deno.env.get('VAPID_PRIVATE_KEY')), cron_secret: Boolean(Deno.env.get('CRON_SECRET')) })
   }
   if (req.method !== 'POST') return reply(405, { error: 'Use POST.' })
-  const pub = Deno.env.get('VAPID_PUBLIC_KEY') ?? ''
-  const priv = Deno.env.get('VAPID_PRIVATE_KEY') ?? ''
+  const pub = cleanSecret(Deno.env.get('VAPID_PUBLIC_KEY'))
+  const priv = cleanSecret(Deno.env.get('VAPID_PRIVATE_KEY'))
   if (!pub || !priv) return reply(503, { error: 'Notifications are not set up yet: add the VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY secrets.' })
   vapid = { publicKey: pub, privateKey: priv, subject: 'https://mcat-os.vercel.app' }
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
@@ -286,10 +327,10 @@ async function handle(req: Request): Promise<Response> {
     const { data: subs, error: subsError } = await asUser.from('push_subscriptions').select('*')
     if (subsError) return reply(500, { error: `Could not read your devices: ${subsError.message}` })
     let sent = 0
-    const results: { device: string | null; status: number }[] = []
+    const results: { device: string | null; status: number; detail?: string }[] = []
     for (const s of (subs ?? []) as (Sub & { device: string | null })[]) {
-      const status = await sendStatus(asUser as Admin, s, { title: '✅ Notifications work', body: 'This is how MCAT OS reminders will look.', url: '/settings', tag: 'test' })
-      results.push({ device: s.device, status })
+      const { status, detail } = await sendStatus(asUser as Admin, s, { title: '✅ Notifications work', body: 'This is how MCAT OS reminders will look.', url: '/settings', tag: 'test' })
+      results.push({ device: s.device, status, detail })
       if (status >= 200 && status < 300) sent++
     }
     return reply(200, { sent, devices: (subs ?? []).length, results })

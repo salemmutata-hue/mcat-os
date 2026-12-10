@@ -346,7 +346,7 @@ export interface PushTestResult {
   sent: number
   devices: number
   /** Each device's push service answer (0 = could not send). */
-  results?: { device: string | null; status: number }[]
+  results?: { device: string | null; status: number; detail?: string }[]
 }
 
 export interface AiStatus {

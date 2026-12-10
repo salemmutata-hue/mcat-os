@@ -191,7 +191,7 @@ export function testSummary(r: PushTestResult): string {
   const why = (s: number) =>
     s === 404 || s === 410 ? 'this subscription expired, so it was removed. Turn notifications on again on that device'
     : s === 401 || s === 403 ? `the push service rejected the app's keys (${s}). Check that VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are the pair from the secrets file`
-    : s === 0 ? 'the message could not be sent (see Supabase → Edge Functions → notify → Logs)'
+    : s === 0 ? 'the message could not be sent'
     : `the push service answered ${s}`
-  return `${head} ${failed.map((f) => `${f.device ?? 'A device'}: ${why(f.status)}.`).join(' ')}`
+  return `${head} ${failed.map((f) => `${f.device ?? 'A device'}: ${why(f.status)}${f.detail ? ` (${f.detail})` : ''}.`).join(' ')}`
 }
