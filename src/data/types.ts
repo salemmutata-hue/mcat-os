@@ -9,7 +9,7 @@ export interface Profile {
   target_score: number | null // 472-528
   timezone: string | null
   weekly_hours_goal: number | null
-  /** Personal look (colors, icons). Missing before migration 002400. */
+  /** Personal look (colors, icons). Missing before migration 002500. */
   preferences?: Record<string, unknown>
   created_at: string
   updated_at: string

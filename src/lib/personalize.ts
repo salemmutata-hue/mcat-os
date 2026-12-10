@@ -4,7 +4,7 @@ import type { Repository } from '@/data/repository'
 /**
  * Your own look: a color and an icon for task types, decks, notes and
  * notebooks. Saved in this browser right away and synced to your profile
- * (profiles.preferences, migration 002400) so other devices get it too.
+ * (profiles.preferences, migration 002500) so other devices get it too.
  */
 
 export const COLORS = ['tint-1', 'tint-2', 'tint-3', 'tint-4', 'tint-5', 'tint-6', 'accent', 'primary', 'danger'] as const
@@ -112,7 +112,7 @@ export function setLook(repo: Repository | null, kind: LookKind, id: string, loo
   if (!repo) return
   window.clearTimeout(saveTimer)
   saveTimer = window.setTimeout(() => {
-    // Before migration 002400 the profile has no preferences column: the look stays on this device.
+    // Before migration 002500 the profile has no preferences column: the look stays on this device.
     repo.updateProfile({ preferences: { personal: next } }).catch(() => undefined)
   }, 600)
 }
