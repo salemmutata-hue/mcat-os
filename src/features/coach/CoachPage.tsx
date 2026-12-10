@@ -9,6 +9,7 @@ import { CheckInCard, CheckInHistory } from './CheckIn'
 import { useBriefing } from './useBriefing'
 import { TestDayCard } from './TestDayCard'
 import { WeeklySummary } from './WeeklySummary'
+import { YesterdayQuiz } from '@/features/review/YesterdayQuiz'
 import { ReadinessCard } from '@/features/readiness/ReadinessCard'
 
 /** The ordered steps, as coloured rows with a link each. */
@@ -93,6 +94,7 @@ export function CoachPage() {
       )}
 
       <div className="mt-4 space-y-4">
+        <YesterdayQuiz />
         <CheckInCard today={todayKey()} reflections={reflections} />
         <CheckInHistory today={todayKey()} reflections={reflections} />
         <WeeklySummary today={todayKey()} />
