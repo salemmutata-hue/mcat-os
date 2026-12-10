@@ -5,6 +5,9 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Fixed
+- Vercel no longer builds a preview for every `claude/*` and `codex/*` branch
+  push, only `main`. The free plan allows 100 deployments a day, and previews
+  used them up on 2026-12-10, which blocks the live site from updating.
 - Timing Drills: Bio/Biochem (and any section) was missing from "Your pace" when
   its answers came from a question file without AAMC category tags. Answers are
   now also sorted by the file they came from (e.g. "UWorld Biology"), and every
