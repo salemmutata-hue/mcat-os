@@ -19,6 +19,7 @@ import { attemptSummary, mistakePatterns, mistakesDue, MIN_ATTEMPTS_FOR_INSIGHT,
 import { addDays, daysUntil, formatLongDate, formatMinutes, parseDateKey } from '@/lib/dates'
 import { cn } from '@/lib/cn'
 import { TaskRow } from '@/features/planner/TaskRow'
+import { WinsCard } from '@/features/fun/WinsCard'
 import { CoachCard, ExamReviewsCard, QuickLinksCard, WeekStripCard } from './DashboardCards'
 import { countdown, kindOf, upcoming } from '@/features/planner/milestones'
 import { useRepoQuery } from '@/data/DataProvider'
@@ -91,6 +92,7 @@ function NextGoalStat({ today }: { today: string }) {
 
 export const WIDGETS: WidgetDef[] = [
   { id: 'coach', title: 'Your coach today', span: 3, render: () => <CoachCard /> },
+  { id: 'wins', title: "Today's wins (points, goals, quotes)", span: 3, render: () => <WinsCard /> },
   {
     id: 'exam',
     title: 'Exam countdown and goals',

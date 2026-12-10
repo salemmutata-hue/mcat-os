@@ -9,6 +9,7 @@ import { formatClock, loadDraft, newDraft, saveDraft, timeLimitSeconds, type Tes
 import { TestView } from '@/features/practice-sets/TestView'
 import { isCarsSet } from '@/features/cars/cars'
 import { cn } from '@/lib/cn'
+import { confetti } from '@/features/fun/confetti'
 import { confidenceMix, loggedRange, sectionTime } from './examReview'
 import { BREAK_MINUTES, breakEnd, breakOverrun, endBreak, isTestDayMode, sectionLimitAfterBreak, sectionScore, sectionShort, setTestDayMode, startBreak, testDaySteps, totalScore } from './exam'
 
@@ -50,7 +51,7 @@ export function ExamPage() {
   // When every section is done, mark the exam done once.
   useEffect(() => {
     if (!data || current !== -1 || data.exam.status === 'done') return
-    repo.updateExam(data.exam.id, { status: 'done', completed_at: new Date().toISOString() }).then(invalidate, (e: unknown) => setError(e instanceof Error ? e.message : 'Could not finish the exam.'))
+    repo.updateExam(data.exam.id, { status: 'done', completed_at: new Date().toISOString() }).then(() => { confetti(); invalidate() }, (e: unknown) => setError(e instanceof Error ? e.message : 'Could not finish the exam.'))
   }, [data, current, repo, invalidate])
 
   if (q.loading && !data) return <Spinner label="Loading the exam" />

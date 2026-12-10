@@ -6,6 +6,7 @@ import { sectionOfCategory } from '@/data/curriculum'
 import { useData } from '@/data/DataProvider'
 import type { PracticeQuestion, PracticeSet, Resource } from '@/data/types'
 import { cn } from '@/lib/cn'
+import { confetti } from '@/features/fun/confetti'
 import { LETTERS } from './generate'
 import { clearDraft, drillPace, formatClock, saveDraft, splitHighlights, testScore, unrated, type TestDraft } from './testMode'
 
@@ -114,6 +115,7 @@ export function TestView({
       await repo.updatePracticeSet(set.id, { status: 'done', completed_at: new Date().toISOString() })
       clearDraft(set.id)
       invalidate()
+      confetti()
       onDone()
     } catch (e) {
       setError(`Some answers were not saved yet: ${e instanceof Error ? e.message : 'unknown error'}. Press Save again; nothing is lost.`)
