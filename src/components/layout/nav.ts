@@ -9,6 +9,7 @@ import {
   Compass,
   FileQuestion,
   Flag,
+  FlaskConical,
   Gauge,
   GraduationCap,
   Layers,
@@ -155,6 +156,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Gauge,
         status: 'ready',
         summary: 'Short timed sets with a clock for every question, and your pace by section from every timed answer.',
+      },
+      {
+        path: '/data-drills',
+        label: 'Data Drills',
+        icon: FlaskConical,
+        status: 'ready',
+        summary: 'Six quick items a day on graphs, tables, experiment design and statistics (AAMC Skills 3 and 4).',
       },
       {
         path: '/questions',

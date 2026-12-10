@@ -31,6 +31,13 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 🧪 Experiment & Data Drills (/data-drills): six quick items a day on reading
+  line and bar graphs, tables (proportions, not raw counts), experiment design
+  (independent/dependent variable, control, confounds) and statistics
+  (p-values, correlation, error bars, error types, power, skew). Written by the
+  app from its own templates (no AI, no copied questions), the same set on
+  every device for a given day; explanations after each answer; daily streak
+  and a 14-day chart saved to your account.
 - 📦 AAMC Materials (/aamc): check off the official AAMC material (Sample Test,
   Practice Exams 1–6, question packs, Independent Question Bank, Section Bank
   Vol. 1–2, CARS Question Bank) with questions done per product, or skip what
