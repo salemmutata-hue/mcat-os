@@ -323,8 +323,8 @@ export interface ExportData {
 export interface AiStatus {
   /** The deployed function's FUNCTION_VERSION; null for versions before it reported one. */
   version?: string | null
-  providers: { gemini: boolean; openai: boolean }
-  models: { gemini: string | null; openai: string | null }
+  providers: { gemini: boolean; openai: boolean; claude?: boolean }
+  models: { gemini: string | null; openai: string | null; claude?: string | null }
 }
 
 export class RepositoryError extends Error {

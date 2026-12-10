@@ -11,7 +11,8 @@ Status of each external service and how to set it up. The app's
 | Google Drive | Folder import (read-only), book reader downloads, uploads into a "MCAT OS" folder (`drive.file`); Client ID configured 2026-12-08 | Free |
 | Google Calendar | Sync to a dedicated calendar + busy times (scopes `calendar.app.created`, `calendar.freebusy`, `calendar.calendarlist.readonly`); same Client ID as Drive | Free |
 | YouTube | Planned | Free API |
-| OpenAI API | Planned — needs Salem's approval (paid, usage-based) | Paid |
+| OpenAI API | Optional AI provider (OPENAI_API_KEY secret) | Paid |
+| Claude API (Anthropic) | Optional AI provider, approved by Salem 2026-12-10 (ANTHROPIC_API_KEY secret; CLAUDE_MODEL optional; Sonnet 5.5 default, Opus 5.5 / Haiku 5.5 in Settings) | Paid, usage-based |
 | Speech-to-text / text-to-speech | Built: browser speech-to-text (voice typing) and device voices are free; expressive Gemini voices are opt-in and priced | Web Speech API; Gemini TTS via `ai` |
 | Anki (.apkg and plain-text import, text export) | Ready (no AnkiConnect sync) | Free |
 

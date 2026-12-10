@@ -44,6 +44,13 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 🤖 Claude as a third AI choice: Settings → AI provider → Claude
+  (Anthropic), with a model picker. Sonnet 5.5 is the default (fast, $2/$10
+  per million tokens), Opus 5.5 is for hard explanations ($4/$20), and Haiku
+  5.5 is the cheapest. Answers use strict JSON output, so they always fit
+  the app. If a safety check declines a request, the API retries on a
+  suitable model in the same call. Needs the ANTHROPIC_API_KEY secret and
+  the `ai` redeploy (version 2026-12-10c).
 - 📁 Uploads go to your Google Drive: Resource Library → Upload now puts
   files in a "MCAT OS" folder in your Drive by default (15 GB free, no 50 MB
   limit), with only the link and details saved in the app. Google asks once
