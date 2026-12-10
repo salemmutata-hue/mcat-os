@@ -3,7 +3,8 @@ import type { Milestone, StudyTask } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { formatMinutes, parseDateKey } from '@/lib/dates'
 import { kindOf } from './milestones'
-import { monthGrid, TYPE_DOT } from './month'
+import { COLOR_CLASS, lookOf, usePersonal } from '@/lib/personalize'
+import { monthGrid } from './month'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -13,6 +14,8 @@ export function MonthView({ month, today, tasks, milestones = [], onPick }: { mo
   const m = parseDateKey(month).getMonth()
   const byDay = new Map<string, StudyTask[]>()
   for (const t of tasks) if (t.scheduled_date) byDay.set(t.scheduled_date, [...(byDay.get(t.scheduled_date) ?? []), t])
+  const personal = usePersonal()
+  const look = (type: string) => lookOf(personal, 'taskType', type)
   const types = [...new Set(tasks.filter((t) => t.scheduled_date && days.includes(t.scheduled_date)).map((t) => t.task_type))]
 
   return (
@@ -50,8 +53,16 @@ export function MonthView({ month, today, tasks, milestones = [], onPick }: { mo
               ))}
               {list.length > 0 && (
                 <>
-                  <span className="flex flex-wrap gap-0.5" aria-hidden>
-                    {list.slice(0, 8).map((t) => <span key={t.id} className={cn('size-1.5 rounded-full', TYPE_DOT[t.task_type] ?? 'bg-muted', t.status === 'done' && 'opacity-40')} />)}
+                  <span className="flex w-full flex-col gap-0.5" aria-hidden>
+                    {list.slice(0, 3).map((t) => {
+                      const l = look(t.task_type)
+                      return (
+                        <span key={t.id} className={cn('flex w-full min-w-0 items-center gap-0.5 rounded px-0.5 text-[10px] font-medium leading-4', COLOR_CLASS[l.color ?? 'primary'].chip, t.status === 'done' && 'line-through opacity-50')}>
+                          <span className="shrink-0">{l.icon}</span><span className="hidden truncate sm:inline">{t.title}</span>
+                        </span>
+                      )
+                    })}
+                    {list.length > 3 && <span className="text-[10px] leading-3 text-muted">+{list.length - 3} more</span>}
                   </span>
                   <span className="hidden text-[11px] leading-tight text-muted sm:block">
                     {done}/{list.length} done{mins ? ` · ${formatMinutes(mins)}` : ''}
@@ -67,7 +78,7 @@ export function MonthView({ month, today, tasks, milestones = [], onPick }: { mo
         <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 px-1 text-[11px] text-muted" aria-label="Colours">
           {types.map((t) => (
             <li key={t} className="flex items-center gap-1">
-              <span className={cn('size-2 rounded-full', TYPE_DOT[t] ?? 'bg-muted')} aria-hidden /> {labelOf(TASK_TYPES, t)}
+              <span className={cn('rounded px-1', COLOR_CLASS[look(t).color ?? 'primary'].chip)} aria-hidden>{look(t).icon}</span> {labelOf(TASK_TYPES, t)}
             </li>
           ))}
         </ul>

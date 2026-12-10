@@ -5,6 +5,7 @@ import { labelOf, PRIORITIES, SUBJECTS, TASK_TYPES } from '@/data/catalog'
 import type { StudyTask, StudyTaskUpdate } from '@/data/types'
 import { formatMinutes } from '@/lib/dates'
 import { cn } from '@/lib/cn'
+import { COLOR_CLASS, useLook } from '@/lib/personalize'
 
 export function TaskRow({
   task,
@@ -26,6 +27,7 @@ export function TaskRow({
   compact?: boolean
 }) {
   const done = task.status === 'done'
+  const look = useLook('taskType', task.task_type)
   const [confirming, setConfirming] = useState(false)
 
   function toggle() {
@@ -47,7 +49,10 @@ export function TaskRow({
         {done && <Check className="size-3.5" strokeWidth={3} />}
       </button>
       <div className="min-w-0 flex-1">
-        <p className={cn('text-sm text-ink', done && 'text-muted line-through')}>{task.title}</p>
+        <p className={cn('text-sm text-ink', done && 'text-muted line-through')}>
+          {look.icon && <span className={cn('mr-1.5 inline-block rounded px-1 text-xs no-underline', COLOR_CLASS[look.color ?? 'primary'].chip)} aria-hidden>{look.icon}</span>}
+          {task.title}
+        </p>
         <div className={cn('mt-1 flex-wrap items-center gap-1.5 text-xs text-muted', compact ? 'hidden' : 'flex')}>
           {task.priority === 'high' && <Badge tone="danger">High</Badge>}
           {task.priority === 'low' && <Badge>{labelOf(PRIORITIES, task.priority)}</Badge>}
