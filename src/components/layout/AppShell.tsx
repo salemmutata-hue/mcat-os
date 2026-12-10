@@ -34,7 +34,7 @@ export function AppShell() {
           </div>
         )}
         <Topbar onOpenMobile={() => setMobileOpen(true)} />
-        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
+        <main id="main" className="@container mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
           <Outlet />
         </main>
       </div>

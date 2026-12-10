@@ -17,15 +17,15 @@ export function CardHeader({
   description?: ReactNode
 }) {
   return (
-    <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-2">
-      <div className="min-w-0">
+    <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-5 pt-4 pb-2">
+      <div className="min-w-[min(12rem,100%)] flex-1">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
           {icon && <span className="text-primary">{icon}</span>}
           {title}
         </h2>
         {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="max-w-full shrink-0">{action}</div>}
     </div>
   )
 }

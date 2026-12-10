@@ -35,11 +35,11 @@ export function NotesPage() {
           </CardBody>
         </Card>
       )}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <aside className="lg:order-2">
+      <div className="grid gap-6 @3xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <aside className="@3xl:order-2">
         <NotesPanel scope={{ personal: true }} description="Write with Apple Pencil, type, and add pictures. Notes made inside a notebook stay there." />
       </aside>
-      <div className="min-w-0 lg:order-1">
+      <div className="min-w-0 @3xl:order-1">
       {(notesQ.error || update.error || remove.error) && <Alert tone="error" className="mb-4">{notesQ.error?.message ?? update.error ?? remove.error}</Alert>}
       <div className="mb-4 flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">

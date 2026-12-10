@@ -116,7 +116,7 @@ export function NotebookPage({ sleep }: { sleep?: (ms: number) => Promise<void> 
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,19rem)]">
+      <div className="grid gap-4 @5xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,19rem)]">
         <div className={cn('space-y-4', tab !== 'sources' && 'hidden lg:block')}>
           <SourcesPanel notebook={notebook} ranges={ranges} resources={resources} />
           <SubtopicsPanel notebook={notebook} subtopics={children} />
