@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, CalendarPlus, Coffee } from 'lucide-react'
+import { ArrowLeft, BookOpen, CalendarPlus, Coffee, RefreshCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Spinner, Stat } from '@/components/ui'
@@ -11,7 +11,7 @@ import { cn } from '@/lib/cn'
 import { daysUntil, formatMinutes, parseDateKey, todayKey } from '@/lib/dates'
 import { DaysOff, WeekHours } from './Availability'
 import { FreeTimeFromGoogle } from './GoogleCalendarSync'
-import { buildSchedule, learnedCodes, publishersInLibrary, SCHEDULE_NOTE, type ScheduleOptions } from './schedule'
+import { buildSchedule, learnedCodes, planUpdate, progressFrom, publishersInLibrary, SCHEDULE_NOTE, type ScheduleOptions } from './schedule'
 
 interface Data {
   sections: ResourceSection[]
@@ -67,13 +67,17 @@ function Builder({ data }: { data: Data }) {
     cars: true,
     flashcards: true,
   }))
-  const [replace, setReplace] = useState(false)
+  // Unfinished tasks from earlier schedules (overdue ones too): updating moves these instead of adding duplicates.
+  const existing = useMemo(() => data.tasks.filter((t) => t.notes?.includes(SCHEDULE_NOTE) && (t.status === 'todo' || t.status === 'in_progress')), [data.tasks])
+  const [mode, setMode] = useState<'update' | 'add'>(existing.length ? 'update' : 'add')
+  const updating = mode === 'update' && existing.length > 0
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [added, setAdded] = useState<number | null>(null)
+  const [done, setDone] = useState<string | null>(null)
+  const added = done
 
   const set = (patch: Partial<ScheduleOptions>) => {
-    setAdded(null)
+    setDone(null)
     setOpts((o) => ({ ...o, ...patch }))
   }
   const byDay = opts.weekMinutes != null
@@ -82,8 +86,22 @@ function Builder({ data }: { data: Data }) {
   const daysOffKey = (opts.daysOff ?? []).join()
   // Remember your usual week for next time (and for Catch up).
   useEffect(() => saveAvailability({ week: weekKey.split(',').map(Number), daysOff: daysOffKey ? daysOffKey.split(',') : [] }), [weekKey, daysOffKey])
-  const schedule = useMemo(() => buildSchedule(opts, data.sections, data.resources, data.topics), [opts, data])
-  const earlier = data.tasks.filter((t) => t.notes?.includes(SCHEDULE_NOTE) && t.scheduled_date && t.scheduled_date >= opts.start && (t.status === 'todo' || t.status === 'in_progress'))
+  const progress = useMemo(() => progressFrom(data.tasks), [data.tasks])
+  // Time your own planner tasks already take on each day (not from a schedule).
+  const busyMinutes = useMemo(() => {
+    const out: Record<string, number> = {}
+    for (const t of data.tasks) {
+      if (!t.scheduled_date || t.notes?.includes(SCHEDULE_NOTE) || t.status === 'done' || t.status === 'skipped') continue
+      out[t.scheduled_date] = (out[t.scheduled_date] ?? 0) + (t.estimated_minutes ?? 0)
+    }
+    return out
+  }, [data.tasks])
+  const schedule = useMemo(
+    () => buildSchedule(updating ? { ...opts, progress, busy: busyMinutes } : opts, data.sections, data.resources, data.topics),
+    [opts, data, updating, progress, busyMinutes],
+  )
+  const update = useMemo(() => (updating ? planUpdate(existing, schedule.tasks) : null), [updating, existing, schedule.tasks])
+  const overdue = existing.filter((t) => t.scheduled_date && t.scheduled_date < todayKey()).length
   const tagged = new Set(data.sections.flatMap((s) => s.category_codes))
 
   const weeks = useMemo(() => {
@@ -110,15 +128,29 @@ function Builder({ data }: { data: Data }) {
     setError(null)
     let n = 0
     try {
-      if (replace) for (const t of earlier) await repo.deleteTask(t.id)
-      for (const p of schedule.tasks) {
-        await repo.createTask(p.task)
-        n++
+      if (update) {
+        for (const m of update.moves) {
+          await repo.updateTask(m.id, { scheduled_date: m.scheduled_date, estimated_minutes: m.estimated_minutes })
+          n++
+        }
+        for (const t of update.adds) {
+          await repo.createTask(t)
+          n++
+        }
+        for (const t of update.removes) {
+          await repo.deleteTask(t.id)
+          n++
+        }
+        setDone(`Plan updated: ${update.moves.length} moved, ${update.adds.length} added, ${update.removes.length} old unfinished removed, ${update.unchanged} unchanged. Finished tasks and your own tasks were not touched.`)
+      } else {
+        for (const p of schedule.tasks) {
+          await repo.createTask(p.task)
+          n++
+        }
+        setDone(`Added ${n} task${n === 1 ? '' : 's'} to your planner.`)
       }
-      setAdded(n)
-      setReplace(false)
     } catch (e) {
-      setError(`${n ? `Added ${n} task${n === 1 ? '' : 's'}, then stopped: ` : ''}${e instanceof Error ? e.message : 'Could not add the tasks.'}`)
+      setError(`${n ? `Made ${n} change${n === 1 ? '' : 's'}, then stopped: ` : ''}${e instanceof Error ? e.message : 'Could not save the plan.'}`)
     } finally {
       invalidate()
       setBusy(false)
@@ -132,6 +164,25 @@ function Builder({ data }: { data: Data }) {
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] [&>*]:min-w-0">
       <div className="space-y-4">
+        {existing.length > 0 && (
+          <Card>
+            <CardHeader title="You already have a plan" icon={<RefreshCw className="size-4" />} description={`${existing.length} unfinished task${existing.length === 1 ? '' : 's'} from your schedule${overdue ? `, ${overdue} of them overdue` : ''}.`} />
+            <CardBody className="space-y-2 pt-0" role="radiogroup" aria-label="What to do with it">
+              {([
+                ['update', 'Update it (recommended)', 'Re-plans from your start day in the order below. Pages and practice sets you finished are skipped, unfinished tasks are moved instead of copied, and time your own tasks take is left free.'],
+                ['add', 'Add a separate plan', 'Keeps your current plan and adds this one next to it. Use it for a second pass, not to change the order.'],
+              ] as const).map(([id, label, hint]) => (
+                <label key={id} className={cn('flex cursor-pointer gap-2 rounded-xl border p-3 text-sm', mode === id ? 'border-primary bg-primary-soft' : 'border-line')}>
+                  <input type="radio" name="plan-mode" className="mt-1 size-4 accent-[var(--color-primary)]" checked={mode === id} onChange={() => { setMode(id); setDone(null) }} />
+                  <span>
+                    <span className="block font-medium text-ink">{label}</span>
+                    <span className="block text-xs text-muted">{hint}</span>
+                  </span>
+                </label>
+              ))}
+            </CardBody>
+          </Card>
+        )}
         <Card>
           <CardHeader title="Your time" icon={<Coffee className="size-4" />} />
           <CardBody className="space-y-3 pt-0">
@@ -320,19 +371,26 @@ function Builder({ data }: { data: Data }) {
               </div>
             </>
           )}
-          {earlier.length > 0 && added == null && (
-            <Alert tone="warning">
-              <p>You have {earlier.length} unfinished task{earlier.length === 1 ? '' : 's'} from an earlier schedule on or after {fmtDay(opts.start)}. Adding this one as well would double up.</p>
-              <label className="mt-2 flex items-center gap-2">
-                <input type="checkbox" className="size-4 accent-[var(--color-primary)]" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Remove those {earlier.length} first (finished tasks stay)
-              </label>
-            </Alert>
+          {update && added == null && (
+            <div className="rounded-xl border border-line bg-tint-5-soft p-3 text-sm text-ink">
+              <p className="font-semibold">What updating changes</p>
+              <ul className="mt-1 space-y-0.5">
+                <li>🔀 {update.moves.length} task{update.moves.length === 1 ? '' : 's'} move to a new day</li>
+                <li>➕ {update.adds.length} new task{update.adds.length === 1 ? '' : 's'}</li>
+                <li>🗑️ {update.removes.length} old unfinished task{update.removes.length === 1 ? '' : 's'} the new order no longer needs</li>
+                <li>✅ {update.unchanged} stay as they are; finished tasks and your own tasks are never touched</li>
+              </ul>
+            </div>
           )}
           {error && <Alert tone="error">{error}</Alert>}
           {added != null ? (
             <Alert tone="success">
-              Added {added} task{added === 1 ? '' : 's'} to your planner. <Link to="/planner" className="font-medium underline">Open the Study Planner</Link>
+              {added} <Link to="/planner" className="font-medium underline">Open the Study Planner</Link>
             </Alert>
+          ) : update ? (
+            <Button onClick={() => void add()} loading={busy} disabled={busy || update.moves.length + update.adds.length + update.removes.length === 0}>
+              <CalendarPlus className="size-4" /> Update my plan
+            </Button>
           ) : (
             schedule.tasks.length > 0 && (
               <Button onClick={() => void add()} loading={busy} disabled={busy}>

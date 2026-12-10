@@ -104,7 +104,7 @@ export function CoachCard() {
       <CardHeader
         title="Your coach today"
         icon={<Compass className="size-4" />}
-        description={b ? [examLine(b.daysToExam), b.phase?.name].filter(Boolean).join(' · ') : undefined}
+        description={b ? [examLine(b.daysToExam), b.phase?.name, b.weekPlan?.codes.length ? `This week: ${b.weekPlan.codes.slice(0, 4).join(', ')}${b.weekPlan.codes.length > 4 ? '…' : ''}` : null].filter(Boolean).join(' · ') : undefined}
         action={<Link to="/coach" className="text-xs font-medium text-primary hover:underline">Full briefing</Link>}
       />
       <CardBody className="pt-0">

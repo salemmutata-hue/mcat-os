@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { DataProvider } from '@/data/DataProvider'
 import { LocalRepository } from '@/data/localRepository'
-import type { ResourceSection } from '@/data/types'
+import type { ResourceSection, StudyTask } from '@/data/types'
 import { ReviewSchedulePage } from '@/features/planner/ReviewSchedulePage'
-import { buildSchedule, learnedCodes, orderAreas, publishersInLibrary, SCHEDULE_NOTE, type BookResource, type ScheduleOptions } from '@/features/planner/schedule'
+import { areaOfTask, buildSchedule, learnedCodes, orderAreas, planUpdate, progressFrom, publishersInLibrary, SCHEDULE_NOTE, type BookResource, type ScheduleOptions } from '@/features/planner/schedule'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
 beforeEach(() => localStorage.clear())
@@ -28,6 +28,63 @@ const base: ScheduleOptions = {
   cars: false,
   flashcards: false,
 }
+
+describe('updating a plan', () => {
+  const task = (o: Partial<StudyTask>): StudyTask => ({
+    id: Math.random().toString(36), user_id: 'u', title: 'T', subject: null, topic: null, topic_id: null, task_type: 'content_review', priority: 'medium', status: 'todo',
+    scheduled_date: '2026-12-14', estimated_minutes: 60, actual_minutes: null, resource_note: null, notes: SCHEDULE_NOTE, completed_at: null, created_at: '', updated_at: '', ...o,
+  })
+
+  it('reads what finished schedule tasks covered', () => {
+    const p = progressFrom([
+      task({ title: 'Read 1A: Proteins', resource_note: 'Kaplan Biochemistry pp. 1–10 (Amino acids)', status: 'done' }),
+      task({ title: 'Read 1A: Proteins', resource_note: 'Kaplan Biochemistry pp. 11–20', status: 'todo' }),
+      task({ title: '10 practice questions on 4A', status: 'done' }),
+      task({ title: 'Read 2A: Cells', resource_note: 'Other pp. 1–5', status: 'done', notes: null }),
+    ])
+    expect([...p.pagesRead.get('Kaplan Biochemistry')!]).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    expect(p.pagesRead.has('Other')).toBe(false)
+    expect([...p.practiced]).toEqual(['4A'])
+    expect(areaOfTask('Read 1A: Proteins')).toBe('1A')
+    expect(areaOfTask('10 practice questions on 4A')).toBe('4A')
+    expect(areaOfTask('Flashcards: due reviews and new cards')).toBeNull()
+  })
+
+  it('skips read pages and done practice, and leaves time your own tasks take', () => {
+    const books = [book('k', 'Kaplan Biochemistry')]
+    const sections = [sec({ resource_id: 'k', category_codes: ['1A'], start_page: 1, end_page: 20 }), sec({ resource_id: 'k', category_codes: ['4A'], start_page: 30, end_page: 34 })]
+    const progress = progressFrom([
+      task({ title: 'Read 1A: x', resource_note: 'Kaplan Biochemistry pp. 1–10', status: 'done' }),
+      task({ title: 'Read 4A: x', resource_note: 'Kaplan Biochemistry pp. 30–34', status: 'done' }),
+      task({ title: '10 practice questions on 4A', status: 'done' }),
+    ])
+    const s = buildSchedule({ ...base, codes: ['1A', '4A'], progress, busy: { '2026-12-14': 60 } }, sections, books, [])
+    const notes = s.tasks.map((t) => t.task.resource_note)
+    expect(notes.filter((n) => n?.startsWith('Kaplan'))).toEqual(['Kaplan Biochemistry pp. 11–20'])
+    expect(s.tasks.map((t) => t.task.title)).not.toContain('10 practice questions on 4A')
+    expect(s.tasks.map((t) => t.task.title)).toContain('10 practice questions on 1A')
+    const firstDay = s.tasks.filter((t) => t.task.scheduled_date === s.usedDays[0]).reduce((a, t) => a + (t.task.estimated_minutes ?? 0), 0)
+    expect(firstDay).toBeLessThanOrEqual(base.minutesPerDay - 60 + 5)
+  })
+
+  it('moves matching unfinished tasks, adds new ones and removes dropped ones', () => {
+    const keep = task({ id: 'keep', title: '10 practice questions on 1A', scheduled_date: '2026-12-20', estimated_minutes: 25 })
+    const same = task({ id: 'same', title: 'Read 1A: x', resource_note: 'K pp. 1–5', scheduled_date: '2026-12-14', estimated_minutes: 15 })
+    const gone = task({ id: 'gone', title: 'Read 9Z: old', scheduled_date: '2026-12-01' })
+    const done = task({ id: 'done', title: 'Read 1A: x', resource_note: 'K pp. 1–5', status: 'done' })
+    const mine = task({ id: 'mine', title: '10 practice questions on 1A', notes: null })
+    const next = [
+      { key: 'a', task: { title: 'Read 1A: x', resource_note: 'K pp. 1–5', scheduled_date: '2026-12-14', estimated_minutes: 15 } },
+      { key: 'b', task: { title: '10 practice questions on 1A', scheduled_date: '2026-12-15', estimated_minutes: 25 } },
+      { key: 'c', task: { title: 'Read 4A: y', resource_note: 'K pp. 6–9', scheduled_date: '2026-12-16', estimated_minutes: 15 } },
+    ]
+    const u = planUpdate([keep, same, gone, done, mine], next)
+    expect(u.unchanged).toBe(1)
+    expect(u.moves).toEqual([{ id: 'keep', scheduled_date: '2026-12-15', estimated_minutes: 25 }])
+    expect(u.adds.map((t) => t.title)).toEqual(['Read 4A: y'])
+    expect(u.removes.map((t) => t.id)).toEqual(['gone'])
+  })
+})
 
 describe('content review schedule', () => {
   it('orders areas in AAMC order, mixed or one section at a time', () => {
@@ -121,29 +178,50 @@ function renderPage(repo: LocalRepository) {
 }
 
 describe('Content review schedule page', () => {
-  it('previews a schedule from your books and adds it to the planner, replacing an earlier one on request', async () => {
+  it('updates an existing plan instead of doubling it, and a second update changes nothing', async () => {
     const repo = new LocalRepository()
     const r = await repo.createResource({ title: 'Kaplan Biochemistry', kind: 'textbook', url: 'https://example.com/k' })
     await repo.saveSections(r.id, [{ start_page: 3, end_page: 12, heading: 'Amino acids', category_codes: ['1A'] }])
     await repo.createTask({ title: 'Old schedule task', scheduled_date: '2099-01-01', notes: SCHEDULE_NOTE })
+    await repo.createTask({ title: 'My own task', scheduled_date: '2099-01-01' })
 
-    renderPage(repo)
+    const { unmount } = renderPage(repo)
+    expect(await screen.findByText('You already have a plan')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /Update it/ })).toBeChecked()
     fireEvent.click(await screen.findByRole('button', { name: 'None' }))
-    expect(screen.getByText('Tick at least one area to build a schedule.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('checkbox', { name: /^1A Structure and function of proteins/ }))
     expect(await screen.findByText('Kaplan Biochemistry pp. 3–12 (Amino acids)')).toBeInTheDocument()
-    expect(screen.getByText('10 practice questions on 1A')).toBeInTheDocument()
+    expect(screen.getByText(/1 old unfinished task the new order no longer needs/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Update my plan/ }))
+    expect(await screen.findByText(/Plan updated: 0 moved, \d+ added, 1 old unfinished removed/)).toBeInTheDocument()
+    const after = (await repo.listTasks()).map((t) => t.title)
+    expect(after).not.toContain('Old schedule task')
+    expect(after).toContain('My own task')
+    expect(after).toContain('10 practice questions on 1A')
+    unmount()
 
-    fireEvent.click(screen.getByRole('checkbox', { name: /Remove those 1 first/ }))
-    const add = screen.getByRole('button', { name: /Add \d+ tasks to my plan/ })
+    // Same choices again: everything matches, so nothing would change.
+    renderPage(repo)
+    fireEvent.click(await screen.findByRole('button', { name: 'None' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /^1A Structure and function of proteins/ }))
+    expect(await screen.findByText(/0 new tasks/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Update my plan/ })).toBeDisabled()
+    expect(await repo.listTasks()).toHaveLength(after.length)
+  })
+
+  it('can still add a separate plan next to the current one', async () => {
+    const repo = new LocalRepository()
+    const r = await repo.createResource({ title: 'Kaplan Biochemistry', kind: 'textbook', url: 'https://example.com/k' })
+    await repo.saveSections(r.id, [{ start_page: 3, end_page: 12, heading: 'Amino acids', category_codes: ['1A'] }])
+    await repo.createTask({ title: 'Old schedule task', scheduled_date: '2099-01-01', notes: SCHEDULE_NOTE })
+    renderPage(repo)
+    fireEvent.click(await screen.findByRole('radio', { name: /Add a separate plan/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'None' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /^1A Structure and function of proteins/ }))
+    const add = await screen.findByRole('button', { name: /Add \d+ tasks to my plan/ })
     const count = Number(add.textContent!.match(/Add (\d+)/)![1])
     fireEvent.click(add)
     expect(await screen.findByText(new RegExp(`Added ${count} tasks to your planner`))).toBeInTheDocument()
-    await waitFor(async () => {
-      const titles = (await repo.listTasks()).map((t) => t.title)
-      expect(titles).not.toContain('Old schedule task')
-      expect(titles).toContain('10 practice questions on 1A')
-      expect(titles).toHaveLength(count)
-    })
+    await waitFor(async () => expect(await repo.listTasks()).toHaveLength(count + 1))
   })
 })

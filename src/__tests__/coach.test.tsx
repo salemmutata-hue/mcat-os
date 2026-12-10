@@ -97,3 +97,25 @@ describe('Coach on the Dashboard', () => {
     expect(await screen.findByText(/No finished exams yet/)).toBeInTheDocument()
   })
 })
+
+describe('Coach and the study plan', () => {
+  it('says which areas this week’s schedule covers', async () => {
+    const { buildBriefing: build, weekPlanLine } = await import('@/features/coach/briefing')
+    const { SCHEDULE_NOTE } = await import('@/features/planner/schedule')
+    // 2026-12-09 is a Wednesday; the week runs Mon 7th to Sun 13th.
+    const b = build({
+      today: TODAY, examDate: null, topics: [], milestones: [], dueCards: 0, findings: [],
+      tasks: [
+        task({ title: 'Read 1A: Proteins', scheduled_date: '2026-12-07', status: 'done', notes: SCHEDULE_NOTE }),
+        task({ title: '10 practice questions on 1A', scheduled_date: '2026-12-08', notes: SCHEDULE_NOTE }),
+        task({ title: 'Read 4A: Motion', scheduled_date: '2026-12-12', notes: SCHEDULE_NOTE }),
+        task({ title: 'Flashcards: due reviews and new cards', scheduled_date: '2026-12-10', notes: SCHEDULE_NOTE }),
+        task({ title: 'Read 6A: Sensing', scheduled_date: '2026-12-14', notes: SCHEDULE_NOTE }),
+        task({ title: 'Read 5A: my own', scheduled_date: '2026-12-10' }),
+      ],
+    })
+    expect(b.weekPlan).toEqual({ codes: ['1A', '4A'], done: 1, total: 4 })
+    expect(weekPlanLine(b.weekPlan!)).toMatch(/^1A .+ · 4A /)
+    expect(build({ today: TODAY, examDate: null, tasks: [], topics: [], milestones: [], dueCards: 0, findings: [] }).weekPlan).toBeNull()
+  })
+})
