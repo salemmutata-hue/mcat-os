@@ -23,6 +23,7 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- Full-length exam review: for each section, how you spent your time (pace vs AAMC, questions that took over twice the pace, time on right vs wrong answers), how sure you were (right/wrong × sure/unsure), and a score range taken only from your own logged AAMC scores (last 3 within 60 days), never an estimate.
 - Timing Drills (/drills): short timed sets (5–20 questions) from your
   question files in one section, kept in file order so passages stay
   together, at AAMC pace or 15% faster. A clock for each question shows

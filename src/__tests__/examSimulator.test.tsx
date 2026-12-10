@@ -103,6 +103,8 @@ describe('Exam Simulator', () => {
     await finishSection()
 
     expect(await screen.findByText('2 of 2 correct')).toBeInTheDocument()
+    expect(screen.getByText('⏱️ How you spent your time')).toBeInTheDocument()
+    expect(screen.getByText(/No AAMC scores logged in the 60 days/)).toBeInTheDocument()
     await waitFor(async () => expect((await repo.listExams())[0].status).toBe('done'))
     expect((await repo.listExams())[0].sections).toEqual(['cp', 'ps'])
   })
