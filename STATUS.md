@@ -102,7 +102,7 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
 - Settings → Show or hide; level badge in the top bar; daily line with countdown.
 - 15 colors and ~80 emoji for looks; notebook look in Notebook settings.
 - Equation Drills (/equations).
-- Tests: 398 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Tests: 396 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
