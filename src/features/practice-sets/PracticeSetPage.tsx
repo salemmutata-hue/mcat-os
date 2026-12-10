@@ -13,6 +13,7 @@ import { cn } from '@/lib/cn'
 import { LETTERS, setScore } from './generate'
 import { formatClock, loadDraft, newDraft, saveDraft, timeLimitSeconds, type TestDraft } from './testMode'
 import { TestView } from './TestView'
+import { MathText } from '@/features/notebooks/MathText'
 
 const SKILL_NAMES: Record<number, string> = {
   1: 'Skill 1 · Knowledge of concepts',
@@ -243,7 +244,7 @@ function QuestionView({
           <CardBody className="pt-5">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Passage</p>
             {question.passage_title && <h2 className="mb-2 font-semibold text-ink">{question.passage_title}</h2>}
-            <div className="space-y-3 whitespace-pre-wrap text-sm leading-relaxed text-ink">{question.passage}</div>
+            <div className="space-y-3 whitespace-pre-wrap text-sm leading-relaxed text-ink"><MathText text={question.passage} /></div>
           </CardBody>
         </Card>
       )}
@@ -254,7 +255,7 @@ function QuestionView({
             <Badge>{question.question_type === 'passage' ? 'Passage-based' : 'Discrete'}</Badge>
             {question.skill && <Badge>{SKILL_NAMES[question.skill]}</Badge>}
           </div>
-          <p className="whitespace-pre-wrap text-ink">{question.stem}</p>
+          <p className="whitespace-pre-wrap text-ink"><MathText text={question.stem} /></p>
           <fieldset className="space-y-2" disabled={answered}>
             <legend className="sr-only">Answer choices</legend>
             {question.options.map((opt, i) => {
@@ -271,7 +272,7 @@ function QuestionView({
                 >
                   <input type="radio" name={`q-${question.id}`} className="mt-0.5 accent-forest-700" checked={choice === i} onChange={() => setChoice(i)} />
                   <span className="font-semibold text-ink">{LETTERS[i]}.</span>
-                  <span className="flex-1 text-ink">{opt}</span>
+                  <span className="flex-1 text-ink"><MathText text={opt} /></span>
                   {isAnswer && <CheckCircle2 className="size-4 shrink-0 text-primary" aria-label="Correct answer" />}
                   {isWrongPick && <XCircle className="size-4 shrink-0 text-danger" aria-label="Your answer" />}
                 </label>
@@ -302,7 +303,7 @@ function QuestionView({
           ) : (
             <div className="space-y-3">
               <Alert tone={question.is_correct ? 'success' : 'error'} title={question.is_correct ? 'Correct' : `Incorrect: the answer is ${LETTERS[question.answer]}`}>
-                <p className="whitespace-pre-wrap">{question.explanation}</p>
+                <p className="whitespace-pre-wrap"><MathText text={question.explanation} /></p>
               </Alert>
               <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
                 <BookOpen className="size-4" />
