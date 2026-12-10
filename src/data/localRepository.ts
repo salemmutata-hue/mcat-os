@@ -1,8 +1,8 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import { flashcardDefaults, inDeck, renamedDeck, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, clearAnswerDrafts } from './repository'
-import type { DebriefItem, DebriefItemUpdate, NewDebriefItem, NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { BookMark, BookMarkUpdate, NewBookMark, DebriefItem, DebriefItemUpdate, NewDebriefItem, NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -39,6 +39,7 @@ interface LocalDb {
   reflections: Reflection[]
   scoreLogs: ScoreLog[]
   debriefItems: DebriefItem[]
+  bookMarks: BookMark[]
 }
 
 function now() {
@@ -82,6 +83,7 @@ function emptyDb(): LocalDb {
     reflections: [],
     scoreLogs: [],
     debriefItems: [],
+    bookMarks: [],
   }
 }
 
@@ -113,6 +115,7 @@ export class LocalRepository implements Repository {
       db.reflections = db.reflections ?? []
       db.scoreLogs = db.scoreLogs ?? []
       db.debriefItems = db.debriefItems ?? []
+      db.bookMarks = db.bookMarks ?? []
       db.practiceSets = db.practiceSets.map((x) => ({ ...x, origin: x.origin ?? 'ai' }))
       return db
     } catch (cause) {
@@ -446,6 +449,7 @@ export class LocalRepository implements Repository {
     db.resources = db.resources.filter((r) => r.id !== id)
     db.sections = db.sections.filter((s) => s.resource_id !== id)
     db.noteResources = db.noteResources.filter((l) => l.resource_id !== id)
+    db.bookMarks = db.bookMarks.filter((m) => m.resource_id !== id)
     const gone = new Set(db.bankQuestions.filter((q) => q.resource_id === id).map((q) => q.id))
     db.bankQuestions = db.bankQuestions.filter((q) => q.resource_id !== id).map((q) => (q.answer_resource_id === id ? { ...q, answer_resource_id: null } : q))
     db.practiceQuestions = db.practiceQuestions.map((q) => (q.bank_question_id && gone.has(q.bank_question_id) ? { ...q, bank_question_id: null } : q))
@@ -1087,6 +1091,39 @@ export class LocalRepository implements Repository {
     this.write(db)
   }
 
+  async listBookMarks(resourceId?: string) {
+    return this.read().bookMarks.filter((m) => !resourceId || m.resource_id === resourceId).sort(compareBookMarks)
+  }
+
+  async createBookMark(m: NewBookMark) {
+    const err = validateBookMark(m)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    if (!db.resources.some((r) => r.id === m.resource_id)) throw new RepositoryError('That book is no longer in your library.')
+    const t = new Date().toISOString()
+    const row: BookMark = { id: newId(), user_id: LOCAL_USER_ID, color: 'tint-3', data: {}, quote: null, note: null, ...m, created_at: t, updated_at: t }
+    db.bookMarks.push(row)
+    this.write(db)
+    return row
+  }
+
+  async updateBookMark(id: string, m: BookMarkUpdate) {
+    const err = validateBookMark(m)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const i = db.bookMarks.findIndex((x) => x.id === id)
+    if (i < 0) throw new RepositoryError('That mark was not found.')
+    db.bookMarks[i] = { ...db.bookMarks[i], ...m, updated_at: new Date().toISOString() }
+    this.write(db)
+    return db.bookMarks[i]
+  }
+
+  async deleteBookMark(id: string) {
+    const db = this.read()
+    db.bookMarks = db.bookMarks.filter((m) => m.id !== id)
+    this.write(db)
+  }
+
 
   async deleteReflection(id: string) {
     const db = this.read()
@@ -1102,7 +1139,7 @@ export class LocalRepository implements Repository {
 
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones, reflections: db.reflections, score_logs: db.scoreLogs, debrief_items: db.debriefItems }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones, reflections: db.reflections, score_logs: db.scoreLogs, debrief_items: db.debriefItems, book_marks: db.bookMarks }
   }
 
   async deleteAccount() {
@@ -1163,6 +1200,14 @@ export function cleanReflection(r: NewReflection) {
 }
 
 /** Oldest first, then by when it was entered. */
+/** Book marks in reading order: page, then top to bottom. */
+export function compareBookMarks(a: BookMark, b: BookMark): number {
+  return a.page - b.page || markTop(a) - markTop(b) || a.created_at.localeCompare(b.created_at)
+}
+function markTop(m: BookMark): number {
+  return m.data.rects?.[0]?.[1] ?? m.data.y ?? 0
+}
+
 export function compareScoreLogs(a: ScoreLog, b: ScoreLog): number {
   return a.taken_on.localeCompare(b.taken_on) || a.created_at.localeCompare(b.created_at)
 }

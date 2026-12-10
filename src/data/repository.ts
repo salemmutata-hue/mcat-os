@@ -3,6 +3,9 @@ import type {
   ReasoningReview,
   NewReflection,
   NewScoreLog,
+  BookMark,
+  BookMarkUpdate,
+  NewBookMark,
   DebriefItem,
   DebriefItemUpdate,
   NewDebriefItem,
@@ -254,6 +257,11 @@ export interface Repository {
   createDebriefItem(r: NewDebriefItem): Promise<DebriefItem>
   updateDebriefItem(id: string, r: DebriefItemUpdate): Promise<DebriefItem>
   deleteDebriefItem(id: string): Promise<void>
+  /** Highlights, notes and ink in the book reader; all of them, or one book's. */
+  listBookMarks(resourceId?: string): Promise<BookMark[]>
+  createBookMark(m: NewBookMark): Promise<BookMark>
+  updateBookMark(id: string, m: BookMarkUpdate): Promise<BookMark>
+  deleteBookMark(id: string): Promise<void>
 
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
@@ -309,6 +317,7 @@ export interface ExportData {
   reflections?: Reflection[]
   score_logs?: ScoreLog[]
   debrief_items?: DebriefItem[]
+  book_marks?: BookMark[]
 }
 
 export interface AiStatus {

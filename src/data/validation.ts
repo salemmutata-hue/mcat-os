@@ -1,6 +1,6 @@
 import { MCAT_SCORE_MAX, MCAT_SCORE_MIN, RESOURCE_KINDS, SUBJECTS } from './catalog'
 import { ALL_CATEGORY_CODES } from './curriculum'
-import type { NewDebriefItem, NewScoreLog, NewReflection, NewMilestone, NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
+import type { BookMarkUpdate, NewBookMark, NewDebriefItem, NewScoreLog, NewReflection, NewMilestone, NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
 
 /** Validation shared by the UI and both storage backends. Returns an error message or null. */
 
@@ -252,5 +252,18 @@ export function validateScoreLog(r: NewScoreLog): string | null {
   if (!Number.isInteger(r.total) || r.total < 472 || r.total > 528) return 'The total is a whole number from 472 to 528.'
   if (SCORE_SECTIONS.every((f) => r[f] != null) && SCORE_SECTIONS.reduce((n, f) => n + (r[f] ?? 0), 0) !== r.total) return 'The total should be the sum of the four sections.'
   if ((r.notes?.length ?? 0) > 2000) return 'Notes can be up to 2000 characters.'
+  return null
+}
+
+/** Largest saved ink for one page (the database allows about 1 MB of JSON). */
+export const BOOK_INK_MAX_CHARS = 900_000
+
+export function validateBookMark(r: Partial<NewBookMark> & BookMarkUpdate): string | null {
+  if (r.page != null && (!Number.isInteger(r.page) || r.page < 1 || r.page > 20000)) return 'That page number is not in the book.'
+  if (r.kind != null && !['highlight', 'note', 'ink'].includes(r.kind)) return 'Pick a highlight, note or ink.'
+  if (r.color != null && (r.color.length < 1 || r.color.length > 20)) return 'Pick a colour.'
+  if ((r.quote?.length ?? 0) > 5000) return 'A highlight can be up to 5000 characters. Select a shorter part.'
+  if ((r.note?.length ?? 0) > 4000) return 'A note can be up to 4000 characters.'
+  if (r.data != null && JSON.stringify(r.data).length > BOOK_INK_MAX_CHARS) return 'This page has too much ink to save. Erase some strokes first.'
   return null
 }

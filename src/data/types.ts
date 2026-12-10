@@ -915,3 +915,42 @@ export interface DebriefItem {
 }
 export type NewDebriefItem = Pick<DebriefItem, 'score_log_id' | 'section' | 'kind'> & Partial<Pick<DebriefItem, 'question_ref' | 'topic' | 'pick_reason' | 'why' | 'fix' | 'fixed'>>
 export type DebriefItemUpdate = Partial<Pick<DebriefItem, 'section' | 'question_ref' | 'topic' | 'kind' | 'pick_reason' | 'why' | 'fix' | 'fixed'>>
+
+export type BookMarkKind = 'highlight' | 'note' | 'ink'
+/** One Pencil or finger stroke on a book page; x/y are fractions of the page width (so zoom doesn't matter). */
+export interface BookStroke {
+  /** Flat [x, y, pressure, x, y, pressure, …]. */
+  points: number[]
+  /** Pen width as a fraction of the page width. */
+  size: number
+  color: string
+  tool: 'pen' | 'marker'
+}
+export interface BookMarkData {
+  /** highlight: [x, y, w, h] boxes as fractions of the page width/height. */
+  rects?: [number, number, number, number][]
+  /** note: where the pin sits, as fractions of the page. */
+  x?: number
+  y?: number
+  /** ink: every stroke on the page. */
+  strokes?: BookStroke[]
+}
+
+/** Mirrors `book_marks`: a highlight, pinned note or the ink on one page of a book in the reader. */
+export interface BookMark {
+  id: string
+  user_id: string
+  resource_id: string
+  page: number
+  kind: BookMarkKind
+  /** A tint token name such as 'tint-3'. */
+  color: string
+  data: BookMarkData
+  /** The highlighted words. */
+  quote: string | null
+  note: string | null
+  created_at: string
+  updated_at: string
+}
+export type NewBookMark = Pick<BookMark, 'resource_id' | 'page' | 'kind'> & Partial<Pick<BookMark, 'color' | 'data' | 'quote' | 'note'>>
+export type BookMarkUpdate = Partial<Pick<BookMark, 'color' | 'data' | 'quote' | 'note'>>

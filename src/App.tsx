@@ -21,6 +21,7 @@ import { QuestionBankPage } from '@/features/practice/QuestionBankPage'
 import { PracticeSetPage } from '@/features/practice-sets/PracticeSetPage'
 import { PracticeSetsPage } from '@/features/practice-sets/PracticeSetsPage'
 import { ResourcesPage } from '@/features/resources/ResourcesPage'
+import { ReaderPage } from '@/features/reader/ReaderPage'
 import { PlannerPage } from '@/features/planner/PlannerPage'
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage'
 import { DrillsPage } from '@/features/drills/DrillsPage'
@@ -82,6 +83,7 @@ export function AppRoutes() {
           ))}
           <Route path="planner/review-schedule" element={<ReviewSchedulePage />} />
           <Route path="scores/:logId/debrief" element={<DebriefPage />} />
+          <Route path="library/:resourceId/read" element={<ReaderPage />} />
           <Route path="subjects/:topicId" element={<TopicWorkspacePage />} />
           <Route path="practice/:setId" element={<PracticeSetPage />} />
           <Route path="exam-simulator/:examId" element={<ExamPage />} />

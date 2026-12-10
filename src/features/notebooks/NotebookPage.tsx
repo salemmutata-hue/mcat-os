@@ -20,6 +20,7 @@ import { LessonView } from './LessonView'
 import { askNotebook, groupByResource, hasText, type MapParent, MODE_LABELS, notebookRanges, type SourceRange } from './sources'
 import { outlineSubtopics, subjectTitle } from './subjects'
 import { LookPanel } from '@/components/personal/LookPicker'
+import { canOpenInReader, readerUrl } from '@/features/reader/bookFile'
 
 type Tab = 'sources' | 'chat' | 'studio'
 
@@ -739,6 +740,7 @@ function ReaderOverlay({
 
 export function CitationOverlay({ citation, resources, onClose }: { citation: Citation; resources: Resource[]; onClose: () => void }) {
   const { repo } = useData()
+  const navigate = useNavigate()
   const resource = resources.find((r) => r.id === citation.resource_id)
   const page = useRepoQuery(`cite:${citation.resource_id}:${citation.page}`, (r) => r.getPageRange(citation.resource_id, citation.page, citation.page))
   const [openError, setOpenError] = useState<string | null>(null)
@@ -746,6 +748,7 @@ export function CitationOverlay({ citation, resources, onClose }: { citation: Ci
   async function open() {
     if (!resource) return
     setOpenError(null)
+    if (canOpenInReader(resource)) return navigate(readerUrl(resource.id, citation.page))
     try {
       const url = await repo.openResourceUrl(resource)
       const pdf = resource.storage_path || /\.pdf($|\?)/i.test(url)
