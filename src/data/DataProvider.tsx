@@ -18,12 +18,16 @@ export function DataProvider({ children, repository }: { children: ReactNode; re
   const { user, mode } = useAuth()
   const [version, setVersion] = useState(0)
 
+  // Keyed on the user id, not the user object: Supabase hands out a new user
+  // object on every token refresh and when the tab regains focus, which made
+  // a new repository and restarted every loading page (slow ones never finished).
+  const userId = user?.id ?? null
   const repo = useMemo<Repository>(() => {
     if (repository) return repository
     const sb = getSupabase()
-    if (mode === 'supabase' && sb && user) return new SupabaseRepository(sb, user.id)
+    if (mode === 'supabase' && sb && userId) return new SupabaseRepository(sb, userId)
     return new LocalRepository()
-  }, [repository, mode, user])
+  }, [repository, mode, userId])
 
   const invalidate = useCallback(() => setVersion((v) => v + 1), [])
   const value = useMemo(() => ({ repo, version, invalidate }), [repo, version, invalidate])

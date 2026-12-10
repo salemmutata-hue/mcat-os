@@ -25,22 +25,34 @@ const fmtDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { mo
 
 /** CARS Trainer: passage practice from your own files or AI-written passages, with pace and skill tracking. */
 export function CarsPage({ rand }: { rand?: () => number }) {
-  const q = useRepoQuery('cars', async (r): Promise<Data> => {
-    const [answered, sets, summaries, resources, used] = await Promise.all([r.listAnsweredPracticeQuestions(), r.listPracticeSets(), r.listBankSummaries(), r.listResources(), r.listUsedBankQuestionIds()])
-    const ids = carsBankIds(summaries, resources)
-    const full = []
-    for (let i = 0; i < ids.length; i += 200) full.push(...(await r.getBankQuestions(ids.slice(i, i + 200))))
-    return { answered, sets, passages: groupBankPassages(full), used: new Set(used) }
+  // Your answers load fast; passages from question files can be thousands of
+  // rows, so they load on their own and the page shows while they arrive.
+  const q = useRepoQuery('cars', async (r) => {
+    const [answered, sets, used] = await Promise.all([r.listAnsweredPracticeQuestions(), r.listPracticeSets(), r.listUsedBankQuestionIds()])
+    return { answered, sets, used: new Set(used) }
+  })
+  const files = useRepoQuery('cars:passages', async (r) => {
+    const [summaries, resources] = await Promise.all([r.listBankSummaries(), r.listResources()])
+    return groupBankPassages(await r.getBankQuestions(carsBankIds(summaries, resources)))
   })
   return (
     <>
       <PageHeader title="CARS Trainer" description="Passage practice at AAMC pace (10 minutes a passage), from your own question files or AI-written original passages, with your accuracy by skill and your pace over time." />
-      {q.loading && !q.data ? <Spinner label="Loading your CARS practice" /> : q.error ? <Alert tone="error">{q.error.message}</Alert> : <Trainer data={q.data!} rand={rand} />}
+      {q.loading && !q.data ? (
+        <Spinner label="Loading your CARS practice" />
+      ) : q.error && !q.data ? (
+        <Alert tone="error">{q.error.message}</Alert>
+      ) : (
+        <>
+          {files.error && !files.data && <Alert tone="error" className="mb-4">Could not load the passages in your question files: {files.error.message}</Alert>}
+          <Trainer data={{ ...q.data!, passages: files.data ?? [] }} passagesLoading={!files.data && !files.error} rand={rand} />
+        </>
+      )}
     </>
   )
 }
 
-function Trainer({ data, rand }: { data: Data; rand?: () => number }) {
+function Trainer({ data, passagesLoading, rand }: { data: Data; passagesLoading: boolean; rand?: () => number }) {
   const { repo, invalidate } = useData()
   const navigate = useNavigate()
   const answers = carsAnswers(data.answered, data.sets)
@@ -48,7 +60,8 @@ function Trainer({ data, rand }: { data: Data; rand?: () => number }) {
   const recent = passageResults(answers).slice(-10).reverse()
   const fresh = data.passages.filter((p) => p.questions.every((x) => !data.used.has(x.id))).length
   const [count, setCount] = useState(3)
-  const [source, setSource] = useState<'files' | 'ai'>(data.passages.length ? 'files' : 'ai')
+  const [picked, setSource] = useState<'files' | 'ai' | null>(null)
+  const source = picked ?? (data.passages.length || passagesLoading ? 'files' : 'ai')
   const [step, setStep] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const aiReady = repo.kind === 'supabase'
@@ -102,7 +115,7 @@ function Trainer({ data, rand }: { data: Data; rand?: () => number }) {
         <Stat label="Passages done" value={stats.passages || null} sub={stats.questions ? `${stats.questions} questions` : undefined} emptyHint="None yet" />
         <Stat label="Raw score" value={stats.questions ? pct(stats.correct / stats.questions) : null} sub={stats.questions ? `${stats.correct} of ${stats.questions} · raw %, not scaled` : undefined} emptyHint="No answers yet" />
         <Stat label="Minutes a passage" value={pace == null ? null : pace.toFixed(1)} sub={pace == null ? undefined : `${pace > MINUTES_PER_PASSAGE + 1 ? 'Slower than' : pace < MINUTES_PER_PASSAGE - 3 ? 'Much faster than' : 'Near'} the 10-min pace · ${stats.timedPassages} timed`} emptyHint="Do a timed set" />
-        <Stat label="Passages in your files" value={data.passages.length || null} sub={data.passages.length ? `${fresh} not done yet` : undefined} emptyHint="None found" />
+        <Stat label="Passages in your files" value={data.passages.length || null} sub={data.passages.length ? `${fresh} not done yet` : undefined} emptyHint={passagesLoading ? 'Loading…' : 'None found'} />
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">
@@ -114,7 +127,7 @@ function Trainer({ data, rand }: { data: Data; rand?: () => number }) {
                 <input type="radio" name="cars-source" className="mt-0.5 accent-[var(--color-primary)]" checked={source === 'files'} disabled={!data.passages.length} onChange={() => setSource('files')} />
                 <span>
                   <span className="block font-medium text-ink">📄 From my files</span>
-                  <span className="block text-xs text-muted">{data.passages.length ? `${data.passages.length} passages; new ones first.` : 'No CARS passages found yet. Import your CARS question files in the Question Bank.'}</span>
+                  <span className="block text-xs text-muted">{data.passages.length ? `${data.passages.length} passages; new ones first.` : passagesLoading ? 'Finding the passages in your question files…' : 'No CARS passages found yet. Import your CARS question files in the Question Bank.'}</span>
                 </span>
               </label>
               <label className={cn('flex cursor-pointer gap-2 rounded-lg border p-3 text-sm', source === 'ai' ? 'border-primary bg-primary-soft' : 'border-line', !aiReady && 'opacity-60')}>
