@@ -21,6 +21,7 @@ import {
   Settings,
   Timer,
   TriangleAlert,
+  Trophy,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -188,6 +189,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: BarChart3,
         status: 'ready',
         summary: 'What kinds of questions you keep missing, with the number of answers behind every insight, and a study plan from it.',
+      },
+      {
+        path: '/scores',
+        label: 'Score Log',
+        icon: Trophy,
+        status: 'ready',
+        summary: 'Full-length practice exam scores you type in, with your trend against your target and section averages.',
       },
       {
         path: '/coach',

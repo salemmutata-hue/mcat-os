@@ -97,6 +97,7 @@ Done: structure and pace verified on the AAMC site; simulator built from the
 user's question files (sections, AAMC pace, breaks, highlight/strikeout/flag,
 autosave); raw scores; Exam Review. AI-written questions fill short sections
 (CARS original passages). Remediation: "What I missed + study plan" from each exam (Performance Analytics).
+Score Log for scores typed in from official/third-party full-lengths (trend vs target, section averages); spaced redo of misses; AI reasoning review.
 
 ## Phase 9 — Knowledge map, CARS training, polish
 Done: CARS Trainer (passages from files or AI, pace per passage, skill and

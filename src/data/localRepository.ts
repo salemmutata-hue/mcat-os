@@ -1,8 +1,8 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import { flashcardDefaults, inDeck, renamedDeck, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, clearAnswerDrafts } from './repository'
-import type { NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -37,6 +37,7 @@ interface LocalDb {
   exams: Exam[]
   milestones: Milestone[]
   reflections: Reflection[]
+  scoreLogs: ScoreLog[]
 }
 
 function now() {
@@ -78,6 +79,7 @@ function emptyDb(): LocalDb {
     exams: [],
     milestones: [],
     reflections: [],
+    scoreLogs: [],
   }
 }
 
@@ -107,6 +109,7 @@ export class LocalRepository implements Repository {
       db.exams = db.exams ?? []
       db.milestones = db.milestones ?? []
       db.reflections = db.reflections ?? []
+      db.scoreLogs = db.scoreLogs ?? []
       db.practiceSets = db.practiceSets.map((x) => ({ ...x, origin: x.origin ?? 'ai' }))
       return db
     } catch (cause) {
@@ -1008,6 +1011,40 @@ export class LocalRepository implements Repository {
     return row
   }
 
+  async listScoreLogs() {
+    return [...this.read().scoreLogs].sort(compareScoreLogs)
+  }
+
+  async createScoreLog(r: NewScoreLog) {
+    const clean = cleanScoreLog(r)
+    const err = validateScoreLog(clean)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const t = new Date().toISOString()
+    const row: ScoreLog = { id: newId(), user_id: LOCAL_USER_ID, ...clean, created_at: t, updated_at: t }
+    db.scoreLogs.push(row)
+    this.write(db)
+    return row
+  }
+
+  async updateScoreLog(id: string, r: NewScoreLog) {
+    const clean = cleanScoreLog(r)
+    const err = validateScoreLog(clean)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const i = db.scoreLogs.findIndex((x) => x.id === id)
+    if (i < 0) throw new RepositoryError('That score no longer exists.')
+    db.scoreLogs[i] = { ...db.scoreLogs[i], ...clean, updated_at: new Date().toISOString() }
+    this.write(db)
+    return db.scoreLogs[i]
+  }
+
+  async deleteScoreLog(id: string) {
+    const db = this.read()
+    db.scoreLogs = db.scoreLogs.filter((r) => r.id !== id)
+    this.write(db)
+  }
+
   async deleteReflection(id: string) {
     const db = this.read()
     db.reflections = db.reflections.filter((r) => r.id !== id)
@@ -1022,7 +1059,7 @@ export class LocalRepository implements Repository {
 
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones, reflections: db.reflections }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones, reflections: db.reflections, score_logs: db.scoreLogs }
   }
 
   async deleteAccount() {
@@ -1048,6 +1085,7 @@ export class LocalRepository implements Repository {
     if (parts.includes('learned')) db.topics = db.topics.map((x) => (x.learned_at ? { ...x, learned_at: null, updated_at: t } : x))
     if (parts.includes('goals')) db.milestones = []
     if (parts.includes('reflections')) db.reflections = []
+    if (parts.includes('scores')) db.scoreLogs = []
     this.write(db)
   }
 }
@@ -1076,4 +1114,19 @@ export function compareMilestones(a: Milestone, b: Milestone): number {
 export function cleanReflection(r: NewReflection) {
   const t = (v: string | null | undefined) => v?.trim() || null
   return { day: r.day, mood: r.mood ?? null, learned: t(r.learned), confused: t(r.confused), to_review: t(r.to_review), focus: t(r.focus) }
+}
+
+/** Oldest first, then by when it was entered. */
+export function compareScoreLogs(a: ScoreLog, b: ScoreLog): number {
+  return a.taken_on.localeCompare(b.taken_on) || a.created_at.localeCompare(b.created_at)
+}
+
+/** A score with the name and notes trimmed and missing sections as null. */
+export function cleanScoreLog(r: NewScoreLog) {
+  const n = (v: number | null | undefined) => (v == null || Number.isNaN(v) ? null : v)
+  return {
+    taken_on: r.taken_on, exam_name: r.exam_name.trim(), source: r.source ?? 'aamc',
+    chem_phys: n(r.chem_phys), cars: n(r.cars), bio_biochem: n(r.bio_biochem), psych_soc: n(r.psych_soc),
+    total: r.total, notes: r.notes?.trim() || null,
+  } satisfies NewScoreLog
 }
