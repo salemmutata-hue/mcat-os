@@ -7,6 +7,7 @@ import { formatMinutes, todayKey } from '@/lib/dates'
 import { examLine, weekPlanLine, type CoachStep } from './briefing'
 import { CheckInCard, CheckInHistory } from './CheckIn'
 import { useBriefing } from './useBriefing'
+import { TestDayCard } from './TestDayCard'
 import { WeeklySummary } from './WeeklySummary'
 
 /** The ordered steps, as coloured rows with a link each. */
@@ -94,6 +95,7 @@ export function CoachPage() {
         <CheckInCard today={todayKey()} reflections={reflections} />
         <CheckInHistory today={todayKey()} reflections={reflections} />
         <WeeklySummary today={todayKey()} />
+        <TestDayCard today={todayKey()} />
       </div>
     </>
   )

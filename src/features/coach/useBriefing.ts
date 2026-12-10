@@ -7,6 +7,7 @@ import { matchesFilter, redoQueue, reviewItems } from '@/features/review/review'
 import { addDays, parseDateKey, toDateKey, todayKey } from '@/lib/dates'
 import type { Reflection } from '@/data/types'
 import { buildBriefing } from './briefing'
+import { loadTestDay } from './testDay'
 
 /** Loads your records and works out today's briefing (shared by the Coach page and the Dashboard). */
 export function useBriefing() {
@@ -29,6 +30,6 @@ export function useBriefing() {
   const analysis = analyse(d.answered)
   const missedNow = reviewItems(d.answered).filter((i) => matchesFilter(i, 'missed')).length
   const findings = analysis.answered ? diagnose({ analysis, learned: learnedCodes(d.topics), missedNow, tasks: d.tasks, reviews: d.reviews, dueCards, today }) : []
-  const briefing = buildBriefing({ today, examDate: d.profile?.exam_date ?? null, tasks: d.tasks, topics: d.topics, milestones: d.milestones, dueCards, findings, reflections: d.reflections, dueRedos: redoQueue(d.answered, today).due.length, lastScoreOn: d.scores ? (d.scores.at(-1)?.taken_on ?? null) : undefined })
+  const briefing = buildBriefing({ today, examDate: d.profile?.exam_date ?? null, tasks: d.tasks, topics: d.topics, milestones: d.milestones, dueCards, findings, reflections: d.reflections, dueRedos: redoQueue(d.answered, today).due.length, lastScoreOn: d.scores ? (d.scores.at(-1)?.taken_on ?? null) : undefined, testDay: loadTestDay() })
   return { loading: q.loading, error: q.error, briefing, findings, reflections: d.reflections }
 }

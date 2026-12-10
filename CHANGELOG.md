@@ -23,6 +23,12 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- AI Study Coach: test-day rhythm. Set when your exam starts, how early
+  you get up and how much you sleep, and see bedtime, wake-up, start and
+  finish (7h 5m with breaks). "Add rehearsals to my plan" puts full-lengths
+  at test time on a weekday every 1 or 2 weeks, leaving the last week free.
+  The coach reminds you of your hours in the final weeks, or asks you to
+  set them 6 weeks out. Saved on this device; no migration.
 - Score Log (/scores): type in full-length practice exam scores (AAMC or
   other companies) with the four section scores; the total adds itself up.
   Shows latest, best, recent average and points to your target, a trend

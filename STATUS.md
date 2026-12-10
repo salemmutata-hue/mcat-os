@@ -25,6 +25,7 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
 - Read & tag (built, not yet verified live): PDF text extraction in the browser,
   Gemini tags chapters to AAMC categories with real page ranges, "Where to
   read" in topic workspaces, AI usage card in Settings.
+- Test-day rhythm on the AI Study Coach (times, rehearsals at test time, coach reminders).
 - Score Log: full-length scores you type in, trend vs target, section averages (needs migration 002300).
 - Exam Review: spaced redo of missed questions (3 and 7 days), with a coach step when due.
 - Exam Review: AI reasoning review of missed questions (explain how you
