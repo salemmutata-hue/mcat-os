@@ -65,7 +65,7 @@ describe('CARS Trainer page', () => {
       </ThemeProvider>,
     )
     expect(await screen.findByText('No CARS answers yet')).toBeInTheDocument()
-    expect(screen.getByText('2 passages; new ones first.')).toBeInTheDocument()
+    expect(await screen.findByText('2 passages; new ones first.')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Passages'), { target: { value: '2' } })
     fireEvent.click(screen.getByRole('button', { name: 'Start 2 passages' }))
     expect(await screen.findByText('Practice set page')).toBeInTheDocument()
@@ -74,5 +74,16 @@ describe('CARS Trainer page', () => {
       expect(set.title).toBe('CARS · 2 passages from your files')
       expect((await repo.listPracticeQuestions(set.id)).map((x) => x.stem).sort()).toEqual(['Q1?', 'Q2?', 'Q3?'])
     })
+  })
+
+  it('shows your CARS stats while passages from files are still loading', async () => {
+    const repo = new LocalRepository()
+    repo.getBankQuestions = () => new Promise(() => {})
+    render(
+      <ThemeProvider><AuthProvider><DataProvider repository={repo}><MemoryRouter><CarsPage /></MemoryRouter></DataProvider></AuthProvider></ThemeProvider>,
+    )
+    expect(await screen.findByText('No CARS answers yet')).toBeInTheDocument()
+    expect(screen.getByText('Finding the passages in your question files…')).toBeInTheDocument()
+    expect(screen.queryByText(/Loading your CARS practice/)).toBeNull()
   })
 })
