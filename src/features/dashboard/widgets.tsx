@@ -18,10 +18,9 @@ import { categoryTitle } from '@/data/curriculum'
 import { attemptSummary, mistakePatterns, mistakesDue, MIN_ATTEMPTS_FOR_INSIGHT, performanceBy } from '@/features/practice/stats'
 import { addDays, daysUntil, formatLongDate, formatMinutes, parseDateKey } from '@/lib/dates'
 import { cn } from '@/lib/cn'
-import { TaskRow } from '@/features/planner/TaskRow'
 import { WinsCard } from '@/features/fun/WinsCard'
 import { YesterdayQuiz } from '@/features/review/YesterdayQuiz'
-import { CoachCard, ExamReviewsCard, QuickLinksCard, WeekStripCard } from './DashboardCards'
+import { CoachCard, ExamReviewsCard, QuickLinksCard, TodayList, WeekStripCard } from './DashboardCards'
 import { countdown, kindOf, upcoming } from '@/features/planner/milestones'
 import { useRepoQuery } from '@/data/DataProvider'
 import { countsOf, studyable } from '@/features/flashcards/decks'
@@ -145,7 +144,7 @@ export const WIDGETS: WidgetDef[] = [
             {t.forToday.length === 0 ? (
               <EmptyState compact icon={<ListChecks className="size-4" />} title="No tasks planned for today" action={<Link to="/planner"><Button size="sm" variant="secondary">Plan today</Button></Link>} />
             ) : (
-              <div className="divide-y divide-line">{t.forToday.map((task) => <TaskRow key={task.id} task={task} onUpdate={updateTask} />)}</div>
+              <TodayList tasks={t.forToday} onUpdate={updateTask} />
             )}
             {t.overdue.length > 0 && (
               <p className="mt-3 text-xs text-accent">

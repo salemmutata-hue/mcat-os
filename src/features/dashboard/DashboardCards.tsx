@@ -3,7 +3,9 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Card, CardBody, CardHeader, Stat } from '@/components/ui'
 import { useData, useRepoQuery } from '@/data/DataProvider'
-import type { Resource, StudyTask } from '@/data/types'
+import type { Resource, StudyTask, StudyTaskUpdate } from '@/data/types'
+import { TaskRow } from '@/features/planner/TaskRow'
+import { orderToday } from './stats'
 import { kindOf } from '@/features/planner/milestones'
 import { cn } from '@/lib/cn'
 import { formatMinutes, parseDateKey } from '@/lib/dates'
@@ -147,5 +149,40 @@ export function ExamReviewsCard() {
         )}
       </CardBody>
     </Card>
+  )
+}
+
+export const TODAY_SHOWN = 5
+
+/**
+ * Today's tasks: the next few open ones on top with "show more", and
+ * finished ones moved to the bottom, crossed out, so progress stays in view.
+ */
+export function TodayList({ tasks, onUpdate }: { tasks: StudyTask[]; onUpdate(id: string, u: StudyTaskUpdate): void }) {
+  const [all, setAll] = useState(false)
+  const [showDone, setShowDone] = useState(true)
+  const { open, finished } = orderToday(tasks)
+  const shown = all ? open : open.slice(0, TODAY_SHOWN)
+  return (
+    <div>
+      {open.length === 0 ? (
+        <p className="py-2 text-sm font-medium text-primary">Everything for today is done. 🎉</p>
+      ) : (
+        <div className="divide-y divide-line">{shown.map((task) => <TaskRow key={task.id} task={task} onUpdate={onUpdate} />)}</div>
+      )}
+      {open.length > TODAY_SHOWN && (
+        <button type="button" onClick={() => setAll(!all)} className="mt-1 text-xs font-medium text-primary hover:underline" aria-expanded={all}>
+          {all ? 'Show fewer' : `Show ${open.length - TODAY_SHOWN} more`}
+        </button>
+      )}
+      {finished.length > 0 && (
+        <div className="mt-3 border-t border-line pt-2">
+          <button type="button" onClick={() => setShowDone(!showDone)} className="text-xs font-semibold text-muted hover:text-ink" aria-expanded={showDone}>
+            {showDone ? '▾' : '▸'} Done today ({finished.length})
+          </button>
+          {showDone && <div className="divide-y divide-line opacity-80">{finished.map((task) => <TaskRow key={task.id} task={task} onUpdate={onUpdate} />)}</div>}
+        </div>
+      )}
+    </div>
   )
 }

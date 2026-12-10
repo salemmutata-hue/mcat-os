@@ -67,3 +67,8 @@ export function upcomingTasks(tasks: StudyTask[], today: string, days = 7) {
   const end = toDateKey(addDays(new Date(), days))
   return tasks.filter((t) => t.scheduled_date && t.scheduled_date > today && t.scheduled_date <= end && t.status !== 'done' && t.status !== 'skipped')
 }
+
+/** Today's tasks to show: open ones first (in plan order), then finished or skipped ones at the bottom. */
+export function orderToday<T extends Pick<StudyTask, 'status'>>(tasks: T[]): { open: T[]; finished: T[] } {
+  return { open: tasks.filter((t) => t.status === 'todo' || t.status === 'in_progress'), finished: tasks.filter((t) => t.status === 'done' || t.status === 'skipped') }
+}

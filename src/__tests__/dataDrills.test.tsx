@@ -6,7 +6,7 @@ import { DataProvider } from '@/data/DataProvider'
 import { LocalRepository } from '@/data/localRepository'
 import { DataDrillsPage } from '@/features/data-drills/DataDrillsPage'
 import { cleanHistory, dailyDrill, streak } from '@/features/data-drills/generate'
-import { todayKey } from '@/lib/dates'
+import { addDays, parseDateKey, todayKey, toDateKey } from '@/lib/dates'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
 beforeEach(() => localStorage.clear())
@@ -72,6 +72,25 @@ describe('data drills page', () => {
     }
     expect(screen.getAllByText(/✅ Right\./)).toHaveLength(6)
     expect(await screen.findByText('6/6 right ✓')).toBeInTheDocument()
-    await waitFor(async () => expect((await repo.getProfile())?.preferences?.dataDrills).toEqual({ [todayKey()]: { n: 6, correct: 6 } }))
+    const picks = Object.fromEntries(items.map((i) => [i.id, i.answer]))
+    await waitFor(async () => expect((await repo.getProfile())?.preferences?.dataDrills).toEqual({ [todayKey()]: { n: 6, correct: 6, picks } }))
+  })
+
+  it('keeps answers after a reload, shows trends and reopens past days', async () => {
+    const repo = new LocalRepository()
+    const today = todayKey()
+    const items = dailyDrill(today)
+    const y = toDateKey(addDays(parseDateKey(today), -1))
+    const yItems = dailyDrill(y)
+    await repo.updateProfile({ preferences: { dataDrills: {
+      [today]: { n: 6, correct: 1, picks: { [items[0].id]: items[0].answer } },
+      [y]: { n: 6, correct: 6, picks: Object.fromEntries(yItems.map((i) => [i.id, i.answer])) },
+    } } })
+    render(<ThemeProvider><AuthProvider><DataProvider repository={repo}><MemoryRouter><DataDrillsPage /></MemoryRouter></DataProvider></AuthProvider></ThemeProvider>)
+    expect(await screen.findByText(/1\/6 answered/)).toBeInTheDocument()
+    expect(screen.getAllByText('Done ✓')).toHaveLength(1)
+    expect(screen.getByText(/Experiment design/, { selector: 'span.text-ink' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /6\/6$/ }))
+    expect(await screen.findByRole('region', { name: /Drill for/ })).toBeInTheDocument()
   })
 })
