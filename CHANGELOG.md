@@ -51,6 +51,10 @@ versions follow [SemVer](https://semver.org/).
   when there is nothing real to say. iPhone/iPad: the card walks through
   Add to Home Screen first (Apple only allows it there). Needs migration
   002800, the hourly schedule SQL, the `notify` function and 3 secrets.
+- 🎚️ AI per task (Settings): choose the company and model separately for
+  reading & sorting books, teaching & tutor, writing questions & cards, and
+  quick help. For example, Claude Haiku for Read & tag and Claude Opus for
+  the tutor. Tasks left on "Same as the main choice" follow AI provider.
 - 🤖 Claude as a third AI choice: Settings → AI provider → Claude
   (Anthropic), with a model picker. Sonnet 5.5 is the default (fast, $2/$10
   per million tokens), Opus 5.5 is for hard explanations ($4/$20), and Haiku
