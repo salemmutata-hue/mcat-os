@@ -1,6 +1,5 @@
 import { cn } from '@/lib/cn'
 import { BookMarked, ChevronRight, Plus, Sparkles } from 'lucide-react'
-import { LookPicker } from '@/components/personal/LookPicker'
 import { COLOR_CLASS, lookOf, usePersonal } from '@/lib/personalize'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -138,7 +137,6 @@ export function NotebooksPage() {
                 const books = bookCount(n)
                 return (
                   <Card key={n.id} className={cn('relative flex flex-col', lookOf(personal, 'notebook', n.id).color && `border-l-4 ${COLOR_CLASS[lookOf(personal, 'notebook', n.id).color!].border}`)}>
-                    <LookPicker kind="notebook" id={n.id} label={n.title} className="absolute top-3 right-9 z-10" />
                     <Link to={`/notebooks/${n.id}`} className="group block px-5 pt-4 pb-2">
                       <div className="flex items-start justify-between gap-2">
                         <h2 className="font-serif text-lg font-semibold text-ink group-hover:text-primary">{lookOf(personal, 'notebook', n.id).icon && <span className="mr-1.5" aria-hidden>{lookOf(personal, 'notebook', n.id).icon}</span>}{n.title}</h2>

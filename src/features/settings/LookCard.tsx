@@ -9,7 +9,7 @@ export function LookCard() {
   const personal = usePersonal()
   return (
     <Card id="look">
-      <CardHeader title="🎨 Make it yours" description="Pick a color and an icon for each kind of task. They show in the planner, calendar and week view. Decks, notes and notebooks have their own 🎨 button. Saved to your account, so every device matches." />
+      <CardHeader title="🎨 Make it yours" description="Pick a color and an icon for each kind of task. They show in the planner, calendar and week view. Decks and notes have their own 🎨 button; notebooks have it in each notebook’s settings, next to Rename. Saved to your account, so every device matches." />
       <CardBody className="pt-0">
         <ul className="grid gap-2 sm:grid-cols-2">
           {TASK_TYPES.map((t) => {

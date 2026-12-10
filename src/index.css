@@ -69,6 +69,18 @@
   --color-tint-5-soft: var(--app-tint-5-soft);
   --color-tint-6: var(--app-tint-6);
   --color-tint-6-soft: var(--app-tint-6-soft);
+  --color-tint-7: var(--app-tint-7);
+  --color-tint-7-soft: var(--app-tint-7-soft);
+  --color-tint-8: var(--app-tint-8);
+  --color-tint-8-soft: var(--app-tint-8-soft);
+  --color-tint-9: var(--app-tint-9);
+  --color-tint-9-soft: var(--app-tint-9-soft);
+  --color-tint-10: var(--app-tint-10);
+  --color-tint-10-soft: var(--app-tint-10-soft);
+  --color-tint-11: var(--app-tint-11);
+  --color-tint-11-soft: var(--app-tint-11-soft);
+  --color-tint-12: var(--app-tint-12);
+  --color-tint-12-soft: var(--app-tint-12-soft);
 
   --radius-card: 0.875rem;
 }
@@ -103,6 +115,18 @@
   --app-tint-5-soft: #e3f6f3;
   --app-tint-6: #a16207;
   --app-tint-6-soft: #fdf5d8;
+  --app-tint-7: #dc2626;
+  --app-tint-7-soft: #fdeaea;
+  --app-tint-8: #4d7c0f;
+  --app-tint-8-soft: #eef7dc;
+  --app-tint-9: #4338ca;
+  --app-tint-9-soft: #ebebff;
+  --app-tint-10: #0369a1;
+  --app-tint-10-soft: #e2f3fc;
+  --app-tint-11: #92400e;
+  --app-tint-11-soft: #f7ece2;
+  --app-tint-12: #475569;
+  --app-tint-12-soft: #eef1f5;
   color-scheme: light;
 }
 
@@ -135,6 +159,18 @@
   --app-tint-5-soft: #11302c;
   --app-tint-6: #fcd34d;
   --app-tint-6-soft: #352b10;
+  --app-tint-7: #fca5a5;
+  --app-tint-7-soft: #3a1717;
+  --app-tint-8: #bef264;
+  --app-tint-8-soft: #1f2c0e;
+  --app-tint-9: #a5b4fc;
+  --app-tint-9-soft: #1c1d3d;
+  --app-tint-10: #7dd3fc;
+  --app-tint-10-soft: #0f2736;
+  --app-tint-11: #d6a37a;
+  --app-tint-11-soft: #2f2015;
+  --app-tint-12: #cbd5e1;
+  --app-tint-12-soft: #20262f;
   color-scheme: dark;
 }
 
