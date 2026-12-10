@@ -1,4 +1,5 @@
 import { Monitor, Moon, Sun } from 'lucide-react'
+import { LookCard } from './LookCard'
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
 import { Alert, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Spinner } from '@/components/ui'
@@ -68,6 +69,7 @@ export function SettingsPage() {
               )}
             </CardBody>
           </Card>
+          <LookCard />
 
           <Card id="integrations">
             <CardHeader title="Integrations" description="Real connection status. Nothing is marked connected unless it has been verified." />

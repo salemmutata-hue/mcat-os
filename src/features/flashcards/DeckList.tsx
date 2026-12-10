@@ -1,4 +1,6 @@
 import { CalendarClock, ChevronDown, ChevronRight, FolderPlus, Layers, Play, Settings2, Trash2 } from 'lucide-react'
+import { LookPicker } from '@/components/personal/LookPicker'
+import { COLOR_CLASS, useLook } from '@/lib/personalize'
 import { useState } from 'react'
 import { Alert, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, Select } from '@/components/ui'
 import { useData } from '@/data/DataProvider'
@@ -70,9 +72,10 @@ function DeckRow({ node, studyCards, reviews, onStudy }: { node: DeckNode; study
   const [settings, setSettings] = useState(false)
   const { fresh, learn, due } = node.counts
   const goal = targetSummary(node, reviews)
+  const look = useLook('deck', node.name)
   const study = () => onStudy({ title: node.name.split(DECK_SEPARATOR).join(' › '), cards: studyCards.filter((c) => c.deck === node.name || c.deck.startsWith(node.name + DECK_SEPARATOR)) })
   return (
-    <li className="border-b border-line last:border-b-0">
+    <li className={cn('border-b border-line last:border-b-0', look.color && `border-l-4 ${COLOR_CLASS[look.color].border}`)}>
       <div className={cn('grid grid-cols-[1fr_2.25rem_2.5rem_2.25rem_1.75rem] items-center gap-1 px-2 py-2 text-sm hover:bg-surface-2 sm:px-3 sm:grid-cols-[1fr_4rem_4rem_4rem_2.5rem]', settings && 'bg-surface-2')}>
         <span className="flex min-w-0 items-center gap-1" style={{ paddingLeft: `${node.depth * 0.75}rem` }}>
           {node.children.length ? (
@@ -81,8 +84,9 @@ function DeckRow({ node, studyCards, reviews, onStudy }: { node: DeckNode; study
             </button>
           ) : <span className="w-5 shrink-0" />}
           <button type="button" onClick={study} disabled={!(fresh + learn + due)} className="line-clamp-2 min-w-0 break-words text-left font-medium text-ink enabled:hover:text-primary enabled:hover:underline disabled:cursor-default" title={`Study ${node.name}`}>
-            {node.label}
+            {look.icon && <span className="mr-1" aria-hidden>{look.icon}</span>}{node.label}
           </button>
+          <LookPicker kind="deck" id={node.name} label={node.label} className="shrink-0" />
           {goal && <CalendarClock className="size-3.5 shrink-0 text-accent" aria-label={goal} />}
         </span>
         {num(fresh, 'text-tint-1 font-semibold')}

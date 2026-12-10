@@ -9,11 +9,13 @@ export interface Profile {
   target_score: number | null // 472-528
   timezone: string | null
   weekly_hours_goal: number | null
+  /** Personal look (colors, icons). Missing before migration 002500. */
+  preferences?: Record<string, unknown>
   created_at: string
   updated_at: string
 }
 
-export type ProfileUpdate = Partial<Pick<Profile, 'display_name' | 'exam_date' | 'target_score' | 'timezone' | 'weekly_hours_goal'>>
+export type ProfileUpdate = Partial<Pick<Profile, 'display_name' | 'exam_date' | 'target_score' | 'timezone' | 'weekly_hours_goal' | 'preferences'>>
 
 /** Mirrors the `study_tasks` table. A planned unit of study. */
 export interface StudyTask {
