@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Fixed
+- Formulas: question passages, stems, choices and explanations (practice,
+  timed tests, exams, Exam Review) and flashcards now typeset $…$ formulas
+  instead of showing raw dollar signs. Book text that lost its subscripts
+  ("H2O", "CO2", "10^-7") is shown as H₂O, CO₂, 10⁻⁷; words like B12 or PE1
+  are left alone.
 - Vercel no longer builds a preview for every `claude/*` and `codex/*` branch
   push, only `main`. The free plan allows 100 deployments a day, and previews
   used them up on 2026-12-10, which blocks the live site from updating.

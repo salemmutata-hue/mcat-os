@@ -2,6 +2,7 @@ import { ImageOff } from 'lucide-react'
 import { useRepoQuery } from '@/data/DataProvider'
 import { cn } from '@/lib/cn'
 import { splitCardText } from './cardMedia'
+import { MathText } from '@/features/notebooks/MathText'
 
 const stored = (ref: string) => ref.startsWith('storage:')
 
@@ -13,7 +14,7 @@ export function CardText({ text, className }: { text: string; className?: string
   return (
     <div className={cn('whitespace-pre-wrap', className)}>
       {parts.map((p, i) => {
-        if (p.kind === 'text') return <span key={i}>{p.text}</span>
+        if (p.kind === 'text') return <span key={i}><MathText text={p.text} /></span>
         const url = stored(p.ref) ? urls.data?.get(p.ref) : null
         if (!stored(p.ref)) {
           return (

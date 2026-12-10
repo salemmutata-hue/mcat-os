@@ -12,6 +12,7 @@ import { todayKey } from '@/lib/dates'
 import { ReasoningReview } from './ReasoningReview'
 import { buildFileSet } from '@/features/question-bank/importFiles'
 import { matchesFilter, redoQueue, redoQuestions, reviewItems, sectionOf, weakTopicQueue, TOPIC_DAYS, type RedoQueue, type ReviewFilter, type ReviewItem, type TopicEntry, type TopicQueue } from './review'
+import { MathText } from '@/features/notebooks/MathText'
 
 const FILTERS: { id: ReviewFilter; label: string }[] = [
   { id: 'missed', label: 'Missed (last try wrong)' },
@@ -230,7 +231,7 @@ function ReviewRow({ item, set, open, onToggle }: { item: ReviewItem; set: Pract
         {open ? <ChevronDown className="mt-0.5 size-4 shrink-0 text-muted" /> : <ChevronRight className="mt-0.5 size-4 shrink-0 text-muted" />}
         {q.is_correct ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-label="Right" /> : <XCircle className="mt-0.5 size-4 shrink-0 text-danger" aria-label="Wrong" />}
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-sm text-ink">{q.stem}</span>
+          <span className="line-clamp-2 text-sm text-ink"><MathText text={q.stem} /></span>
           <span className="mt-0.5 block text-xs text-muted">
             {set?.title ?? 'Practice set'} · {when}
             {item.tries > 1 && ` · tried ${item.tries} times, missed ${item.misses}`}
@@ -243,14 +244,14 @@ function ReviewRow({ item, set, open, onToggle }: { item: ReviewItem; set: Pract
           {q.passage && (
             <details className="rounded-lg bg-surface-2 p-3">
               <summary className="cursor-pointer text-xs font-semibold text-muted">Passage{q.passage_title ? `: ${q.passage_title}` : ''}</summary>
-              <p className="mt-2 whitespace-pre-wrap text-ink">{q.passage}</p>
+              <p className="mt-2 whitespace-pre-wrap text-ink"><MathText text={q.passage} /></p>
             </details>
           )}
-          <p className="whitespace-pre-wrap text-ink">{q.stem}</p>
+          <p className="whitespace-pre-wrap text-ink"><MathText text={q.stem} /></p>
           <ul className="space-y-1">
             {q.options.map((o, i) => (
               <li key={i} className={cn('rounded-md border px-3 py-1.5', i === q.answer ? 'border-primary bg-primary-soft' : i === q.selected ? 'border-danger bg-danger-soft' : 'border-line')}>
-                <span className="font-semibold">{LETTERS[i]}.</span> {o}
+                <span className="font-semibold">{LETTERS[i]}.</span> <MathText text={o} />
                 {i === q.answer && <span className="ml-2 text-xs font-medium text-primary">Correct</span>}
                 {i === q.selected && i !== q.answer && <span className="ml-2 text-xs font-medium text-danger">Your answer</span>}
               </li>
@@ -258,7 +259,7 @@ function ReviewRow({ item, set, open, onToggle }: { item: ReviewItem; set: Pract
           </ul>
           <div className="rounded-lg border border-line p-3">
             <p className="mb-1 text-xs font-semibold text-muted">Explanation</p>
-            <p className="whitespace-pre-wrap text-ink">{q.explanation}</p>
+            <p className="whitespace-pre-wrap text-ink"><MathText text={q.explanation} /></p>
           </div>
           {!q.is_correct && <ReasoningReview q={q} />}
           <div className="flex flex-wrap items-center gap-1.5">

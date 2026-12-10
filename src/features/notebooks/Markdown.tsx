@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Citation } from '@/data/types'
-import { splitMath } from '@/lib/math'
+import { prettyChem, splitMath } from '@/lib/math'
 import { splitBeyond } from './general'
 import { TeX } from './MathText'
 
@@ -86,7 +86,7 @@ function MarkdownBlocks({ text, citations = [], onCite }: { text: string; citati
 function renderInline(s: string, key: string, byN: Map<number, Citation>, onCite?: (c: Citation) => void): ReactNode[] {
   // Formulas first, so * and _ inside LaTeX are not read as Markdown.
   return splitMath(s).flatMap((part, j): ReactNode[] =>
-    part.kind === 'math' ? [<TeX key={`${key}-m${j}`} tex={part.tex} display={part.display} />] : renderMarks(part.text, `${key}-t${j}`, byN, onCite),
+    part.kind === 'math' ? [<TeX key={`${key}-m${j}`} tex={part.tex} display={part.display} />] : renderMarks(prettyChem(part.text), `${key}-t${j}`, byN, onCite),
   )
 }
 
