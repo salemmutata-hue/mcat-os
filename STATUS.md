@@ -21,6 +21,7 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
 - Resource Library: Google Drive / YouTube / web links per topic (link only,
   no Google sign-in), favorites, search, bulk paste.
 - Import from Google Drive (read-only folder scan; Client ID configured).
+- AI per task in Settings (reading / teaching / writing / quick help can each use their own provider and Claude model).
 - AI provider in Settings: Gemini, OpenAI or Claude (Sonnet 5.5 default; Opus 5.5 and Haiku 5.5 options). Claude needs ANTHROPIC_API_KEY + the `ai` redeploy.
 - Book reader: PDFs open in the app with highlights, pinned notes and Pencil ink (needs migration 002700).
 - Find duplicates; upload files or whole folders from the computer, into a "MCAT OS" folder in Google Drive (default) or private app storage (≤50 MB each).
@@ -108,7 +109,7 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
 - Coach: sleep and test-day routine checks.
 - Coach: weekly plan reminder (.ics) and shareable week plan.
 - CARS Trainer: accuracy and pace by passage type.
-- Tests: 419 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Tests: 422 Vitest tests (logic + UI flows) and database RLS tests pass.
 - Morning quiz on yesterday's misses (Coach, Dashboard).
 
 ## Blockers / needs Salem
