@@ -261,6 +261,14 @@ pick_reason ('sounded_right'|'outside_knowledge'|'two_left'|'guessed'|'changed_a
 why, fix (each ≤2000), fixed (bool), created_at, updated_at`. Per-user RLS; the
 score log must also be the user's. Typed in by the user.
 
+### `book_marks` (book reader highlights, notes and ink)
+`id, user_id, resource_id (→ resources, cascade), page (1–20000), kind ('highlight'|'note'|'ink'),
+color (≤20, a hex colour), data (jsonb ≤1 MB: highlight {rects: [[x,y,w,h]…]} as page fractions;
+note {x, y}; ink {strokes: [{points [x,y,pressure…] as fractions of page width, size, color, tool}]}),
+quote (≤5000, the highlighted words), note (≤4000), created_at, updated_at`. Per-user RLS;
+the book must also be the user's. Ink is one row per page. The PDF itself is never stored here:
+Drive books stay in Drive, and the reader keeps a copy in the browser's Cache Storage on each device.
+
 ## Migration history
 | File | Summary |
 | --- | --- |
@@ -288,6 +296,7 @@ score log must also be the user's. Typed in by the user.
 | `20261210002400_faster_page_search.sql` | search_pages() searches in steps (all words → two words → any word), ranks at most 3,000 pages per step, reads text only for returned pages |
 | `20261210002500_profile_preferences.sql` | profiles.preferences jsonb (your colors and icons, synced across devices) |
 | `20261210002600_fl_debrief.sql` | debrief_items (each full-length miss sorted by kind, why you picked it, the fix) |
+| `20261210002700_book_marks.sql` | book_marks (highlights, pinned notes and Pencil ink in the book reader) |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 

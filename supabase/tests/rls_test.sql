@@ -787,6 +787,42 @@ do $$ declare a_log uuid; begin
   end;
 end $$;
 
+-- ---- Book reader marks ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ declare res uuid; begin
+  select id into res from public.resources limit 1;
+  insert into public.book_marks (resource_id, page, kind, color, data, quote) values (res, 12, 'highlight', 'tint-2', '{"rects": [[0.1, 0.2, 0.5, 0.02]]}', 'Km is the substrate concentration');
+  assert (select count(*) from public.book_marks) = 1, 'A highlights a page';
+  begin
+    insert into public.book_marks (resource_id, page, kind) values (res, 12, 'sticker');
+    raise exception 'expected kind check';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.book_marks (resource_id, page, kind) values (res, 0, 'note');
+    raise exception 'expected page check';
+  exception when check_violation then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare n int; begin
+  assert (select count(*) from public.book_marks) = 0, 'B cannot read A''s marks';
+  update public.book_marks set note = 'x';
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot change A''s marks';
+end $$;
+-- B cannot mark A's book
+do $$ declare a_res uuid; begin
+  reset role;
+  select id into a_res from public.resources where user_id = '11111111-1111-1111-1111-111111111111' limit 1;
+  set role authenticated;
+  begin
+    insert into public.book_marks (resource_id, page, kind) values (a_res, 1, 'note');
+    raise exception 'expected RLS error';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -859,6 +895,7 @@ do $$ begin
   assert (select count(*) from public.reflections) = 0, 'check-ins cascade on user delete';
   assert (select count(*) from public.score_logs) = 0, 'scores cascade on user delete';
   assert (select count(*) from public.debrief_items) = 0, 'debrief cascades on user delete';
+  assert (select count(*) from public.book_marks) = 0, 'book marks cascade on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

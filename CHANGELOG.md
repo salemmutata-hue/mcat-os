@@ -44,6 +44,17 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 📖 Book reader: your PDFs (from Drive or uploads) open inside the app at
+  /library/:id/read instead of jumping to Google. Select words to highlight
+  them (4 colours), pin typed notes, write with the pen or highlighter pen
+  (Apple Pencil pressure, "Pencil only" lets fingers scroll), erase ink, zoom,
+  jump to a page, and it reopens where you stopped. A side list shows your
+  marks, Pencil pages and notes linked to the book. A highlight can become a
+  flashcard (deck "Book highlights") or a question for the AI Tutor. Book
+  links, notebook citations and note links now open the reader at the page.
+  The book is kept in this device's browser storage after the first open, so
+  it opens instantly and without Google sign-in next time. Needs migration
+  002700 (book_marks).
 - 🎭 CARS Trainer → By passage type: accuracy and minutes a passage for
   humanities vs social sciences passages. Sorted by the words in each passage
   (a labelled best guess; unclear ones go to "Not sure"), minutes only from

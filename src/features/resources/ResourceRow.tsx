@@ -1,4 +1,4 @@
-import { ChevronDown, ExternalLink, FileText, Folder, NotebookPen, PenLine, Pencil, PlaySquare, Star, Trash2, Upload } from 'lucide-react'
+import { BookOpen, ChevronDown, ExternalLink, FileText, Folder, NotebookPen, PenLine, Pencil, PlaySquare, Star, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Badge } from '@/components/ui'
@@ -14,6 +14,7 @@ import type { NoteRef } from '@/features/notes/noteIndex'
 import { guessPublisher, publisherName } from './publisher'
 import { resourceProvider } from './provider'
 import { ResourceForm } from './ResourceForm'
+import { canOpenInReader, readerUrl } from '@/features/reader/bookFile'
 
 const PROVIDER_LABEL: Record<LinkProvider | 'upload', string> = { google_drive: 'Google Drive', youtube: 'YouTube', web: 'Web', upload: 'Uploaded file' }
 
@@ -82,7 +83,22 @@ export function ResourceRow({
     <li className="group flex items-start gap-3 rounded-lg border border-line p-3">
       <ResourceIcon resource={resource} />
       <div className="min-w-0 flex-1">
-        {resource.url ? (
+        {canOpenInReader(resource) ? (
+          <span className="inline-flex max-w-full items-center gap-1.5">
+            <Link to={readerUrl(resource.id)} className="inline-flex min-w-0 items-center gap-1 text-sm font-semibold text-ink hover:text-primary hover:underline" title="Open in the reader (highlight and write on it)">
+              <BookOpen className="size-3.5 shrink-0 text-primary" aria-hidden />
+              <span className="truncate">{resource.title}</span>
+            </Link>
+            {resource.url ? (
+              <a href={resource.url} target="_blank" rel="noopener noreferrer" className="shrink-0 text-muted hover:text-ink" aria-label={`Open ${resource.title} in Google Drive`} title="Open in Google Drive"
+                onClick={() => void onUpdate(resource.id, { last_opened_at: new Date().toISOString() })}>
+                <ExternalLink className="size-3.5" aria-hidden />
+              </a>
+            ) : (
+              <button type="button" onClick={openUpload} className="shrink-0 text-muted hover:text-ink" aria-label={`Open ${resource.title} as a file`} title="Open the file"><ExternalLink className="size-3.5" aria-hidden /></button>
+            )}
+          </span>
+        ) : resource.url ? (
           <a
             href={resource.url}
             target="_blank"

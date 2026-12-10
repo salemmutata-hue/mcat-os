@@ -1,6 +1,7 @@
 import { ExternalLink, Plus, X } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { canOpenInReader, readerUrl } from '@/features/reader/bookFile'
 import { Alert, Button, Field, Input, Select } from '@/components/ui'
 import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { NoteResource, Resource } from '@/data/types'
@@ -15,6 +16,7 @@ const sameNote = (l: NoteResource, t: Target) => ('canvas_note_id' in t ? l.canv
  */
 export function NoteLinks({ target, topicId, onTopic }: { target: Target; topicId?: string | null; onTopic?: (id: string | null) => void }) {
   const { repo } = useData()
+  const navigate = useNavigate()
   const id = 'canvas_note_id' in target ? target.canvas_note_id : target.note_id
   const q = useRepoQuery(`note-links:${id}`, async (r) => {
     const [topics, resources] = await Promise.all([r.listTopics(), r.listResources()])
@@ -40,6 +42,7 @@ export function NoteLinks({ target, topicId, onTopic }: { target: Target; topicI
 
   async function open(resource: Resource, p: number | null) {
     setOpenError(null)
+    if (canOpenInReader(resource)) return void navigate(readerUrl(resource.id, p))
     try {
       const url = await repo.openResourceUrl(resource)
       const pdf = resource.storage_path || /\.pdf($|\?)/i.test(url)
