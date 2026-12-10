@@ -39,6 +39,7 @@ export function TestView({
   const timeUp = remaining <= 0
   const q = questions[Math.min(d.current, questions.length - 1)]
   const pace = drillPace(d, q?.id)
+  const strict = Boolean(d.testDay)
 
   const update = (f: (x: TestDraft) => TestDraft) =>
     setD((x) => {
@@ -123,11 +124,11 @@ export function TestView({
   }
 
   const header = (
-    <div className="sticky top-0 z-10 mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface px-4 py-2.5 shadow-sm">
+    <div className={cn('sticky top-0 z-10 mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-2.5 shadow-sm', strict ? 'border-primary border-2 bg-primary-soft' : 'border-line bg-surface')} data-test-day={strict || undefined}>
       <span className="text-sm font-semibold text-ink">
         {screen === 'question' ? `Item ${d.current + 1} of ${questions.length}` : screen === 'review' ? 'Review screen' : 'Test ended'}
       </span>
-      <span className={cn('inline-flex items-center gap-1.5 text-sm tabular-nums', remaining < 300 ? 'font-semibold text-danger' : 'text-ink')} role="timer" aria-label="Time remaining">
+      <span className={cn('inline-flex items-center gap-1.5 text-sm tabular-nums', remaining < 300 ? (strict ? 'rounded bg-danger-soft px-1.5 font-semibold text-danger' : 'font-semibold text-danger') : 'text-ink')} role="timer" aria-label="Time remaining">
         <Timer className="size-4" /> {formatClock(remaining)} left
       </span>
       {pace && screen === 'question' && (
@@ -143,16 +144,20 @@ export function TestView({
           {screen === 'question' && (
             <>
               <Button size="sm" variant={flagged ? 'primary' : 'secondary'} aria-pressed={flagged} onClick={() => update((x) => ({ ...x, flags: flagged ? x.flags.filter((f) => f !== q.id) : [...x.flags, q.id] }))}>
-                <Flag className="size-4" /> {flagged ? 'Flagged' : 'Flag'}
+                <Flag className="size-4" /> {strict ? (flagged ? 'Flagged for Review' : 'Flag for Review') : flagged ? 'Flagged' : 'Flag'}
               </Button>
               <Button size="sm" variant="secondary" onMouseDown={(e) => e.preventDefault()} onClick={highlight} title="Select text in the passage or question, then press Highlight">
                 <Highlighter className="size-4" /> Highlight
               </Button>
             </>
           )}
-          <Button size="sm" variant="ghost" onClick={() => setPaused(!paused)}>
-            {paused ? <><Play className="size-4" /> Resume</> : <><Pause className="size-4" /> Pause</>}
-          </Button>
+          {strict ? (
+            <span className="text-xs text-muted">Test-day mode · no pause</span>
+          ) : (
+            <Button size="sm" variant="ghost" onClick={() => setPaused(!paused)}>
+              {paused ? <><Play className="size-4" /> Resume</> : <><Pause className="size-4" /> Pause</>}
+            </Button>
+          )}
         </div>
       )}
     </div>
@@ -209,7 +214,7 @@ export function TestView({
       <>
         {header}
         <Card>
-          <CardHeader title="Review your answers" description={`${answered} of ${questions.length} answered · ${d.flags.length} flagged. Pick a question to go back to it.`} />
+          <CardHeader title={strict ? 'Navigation' : 'Review your answers'} description={`${answered} of ${questions.length} answered · ${d.flags.length} flagged. Pick a question to go back to it.`} />
           <CardBody className="space-y-4 pt-0">
             <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {questions.map((x, i) => {
@@ -297,7 +302,7 @@ export function TestView({
             )}
             <div className="flex flex-wrap justify-between gap-2 border-t border-line pt-3">
               <Button variant="ghost" onClick={() => go(d.current - 1)} disabled={d.current === 0}><ArrowLeft className="size-4" /> Previous</Button>
-              <Button variant="secondary" onClick={() => setScreen('review')}><LayoutGrid className="size-4" /> Review</Button>
+              <Button variant="secondary" onClick={() => setScreen('review')}><LayoutGrid className="size-4" /> {strict ? 'Navigation' : 'Review'}</Button>
               {d.current < questions.length - 1 ? (
                 <Button onClick={() => go(d.current + 1)}>Next <ArrowRight className="size-4" /></Button>
               ) : (
@@ -307,7 +312,7 @@ export function TestView({
           </CardBody>
         </Card>
       </div>
-      <nav aria-label="Questions" className="mt-4 flex flex-wrap gap-1.5">
+      {!strict && <nav aria-label="Questions" className="mt-4 flex flex-wrap gap-1.5">
         {questions.map((x, i) => (
           <button
             key={x.id}
@@ -324,7 +329,7 @@ export function TestView({
             {d.flags.includes(x.id) && <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-accent" />}
           </button>
         ))}
-      </nav>
+      </nav>}
     </>
   )
 }
