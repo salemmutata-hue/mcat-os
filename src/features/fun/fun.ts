@@ -122,3 +122,15 @@ export function firstTime(key: string): boolean {
   localStorage.setItem(k, '1')
   return true
 }
+
+/** Everything points are worked out from (light queries, so it can run on every page). */
+export async function loadActivity(r: import('@/data/repository').Repository): Promise<Activity> {
+  const [answers, reviews, tasks, exams, checkIns] = await Promise.all([
+    r.listAnswerMarks(),
+    r.listFlashcardReviews().catch(() => []),
+    r.listTasks(),
+    r.listExams().catch(() => []),
+    r.listReflections().catch(() => []),
+  ])
+  return { answers, reviews, tasks, exams, checkIns }
+}

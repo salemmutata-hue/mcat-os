@@ -1,9 +1,11 @@
+import { isShown } from '@/lib/visibility'
 /**
  * A tiny confetti burst (no library): colored squares fall from the top of the
  * screen and are removed after 2.5 s. Skipped when the system asks for reduced
  * motion. Colors come from the app's tint tokens so they match light and dark.
  */
 export function confetti(pieces = 80) {
+  if (!isShown('confetti')) return
   if (typeof window === 'undefined' || typeof document === 'undefined') return
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
   const layer = document.createElement('div')

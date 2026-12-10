@@ -135,6 +135,8 @@ export interface Repository {
   answerPracticeQuestion(id: string, answer: PracticeAnswer): Promise<PracticeQuestion>
   /** Every answered practice question, across all sets (for reviewing misses). */
   listAnsweredPracticeQuestions(): Promise<PracticeQuestion[]>
+  /** Just when and whether each answered question was right: a light list for points and streaks. */
+  listAnswerMarks(): Promise<Pick<PracticeQuestion, 'is_correct' | 'answered_at'>[]>
   /** Asks the AI (server side) to write original questions from one section of the user's book. */
   generateQuestions(request: GenerateRequest): Promise<GenerateResult>
   /** Asks the AI (server side) to write flashcards from the given pages of the user's own book. */

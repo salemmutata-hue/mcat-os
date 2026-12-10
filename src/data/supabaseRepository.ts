@@ -511,6 +511,17 @@ export class SupabaseRepository implements Repository {
     return out
   }
 
+  async listAnswerMarks() {
+    const out: Pick<PracticeQuestion, 'is_correct' | 'answered_at'>[] = []
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await this.sb.from('practice_questions').select('id, is_correct, answered_at').not('selected', 'is', null).order('id').range(from, from + 999)
+      if (error) throw wrap(error, 'load your answers')
+      out.push(...(data as { is_correct: boolean | null; answered_at: string | null }[]).map((r) => ({ is_correct: r.is_correct, answered_at: r.answered_at })))
+      if (data.length < 1000) break
+    }
+    return out
+  }
+
   async answerPracticeQuestion(id: string, answer: Parameters<Repository['answerPracticeQuestion']>[1]) {
     const { data, error } = await this.sb.from('practice_questions').update(answer).eq('id', id).select().single()
     if (error) throw wrap(error, 'save your answer')
