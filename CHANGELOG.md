@@ -31,6 +31,11 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 🚦 Readiness gate (Coach and Score Log): two plain checks from your own
+  records. 1) Your last 3 AAMC full-lengths all at or above your target score,
+  shown as three tiles. 2) Content gaps down to zero: every AAMC area that is
+  weak in your answers (40%+ missed with 5+ answers) or not reviewed yet,
+  weak ones first. Not a prediction; CARS counts only in the scores.
 - 🗣️ AI Tutor → Explain it back (active recall): pick a topic, explain it from
   memory (typed or said out loud), and the AI checks it against your own read
   pages only: what you got right, what you left out and what to fix, each with

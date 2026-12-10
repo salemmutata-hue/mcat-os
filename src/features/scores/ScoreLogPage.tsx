@@ -10,6 +10,7 @@ import { todayKey } from '@/lib/dates'
 import { cn } from '@/lib/cn'
 import { SECTIONS, summarize, sumSections, type SectionKey } from './scores'
 import { DebriefTrends } from '@/features/debrief/DebriefTrends'
+import { ReadinessCard } from '@/features/readiness/ReadinessCard'
 import { STATUS_LABEL, statusOf } from '@/features/debrief/debrief'
 
 const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
@@ -83,6 +84,7 @@ export function ScoreLogPage() {
           )}
           {debrief instanceof Error && <Alert tone="warning">Full-length debriefs need one more step: run supabase-fl-debrief.sql in the Supabase SQL editor. ({debrief.message})</Alert>}
           {debriefItems && <DebriefTrends logs={logs} items={debriefItems} />}
+          <ReadinessCard />
           {logs.length > 0 && (
             <Card>
               <CardHeader title="All scores" />
