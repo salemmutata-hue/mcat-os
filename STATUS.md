@@ -21,6 +21,7 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
 - Resource Library: Google Drive / YouTube / web links per topic (link only,
   no Google sign-in), favorites, search, bulk paste.
 - Import from Google Drive (read-only folder scan; Client ID configured).
+- AI per task in Settings (reading / teaching / writing / quick help can each use their own provider and Claude model).
 - AI provider in Settings: Gemini, OpenAI or Claude (Sonnet 5.5 default; Opus 5.5 and Haiku 5.5 options). Claude needs ANTHROPIC_API_KEY + the `ai` redeploy.
 - Video library (/videos): YouTube videos/playlists/channels with real metadata, AI-sorted into AAMC areas (editable), embedded player, watched, add to plan; topic pages list videos (needs migration 002900 + YouTube Data API enabled).
 - Phone notifications (web push): Settings → Notifications, morning plan + evening check-in/streak nudge per device; iPhone needs Add to Home Screen (needs migration 002800, `notify` function, 3 secrets and the schedule SQL).
@@ -110,7 +111,7 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
 - Coach: sleep and test-day routine checks.
 - Coach: weekly plan reminder (.ics) and shareable week plan.
 - CARS Trainer: accuracy and pace by passage type.
-- Tests: 419 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Tests: 422 Vitest tests (logic + UI flows) and database RLS tests pass.
 - Morning quiz on yesterday's misses (Coach, Dashboard).
 
 ## Blockers / needs Salem

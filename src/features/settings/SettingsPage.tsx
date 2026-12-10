@@ -12,6 +12,7 @@ import { useTheme, type ThemePreference } from '@/theme/ThemeProvider'
 import { IntegrationsList, type IntegrationInfo } from './IntegrationsList'
 import { ProfileForm } from './ProfileForm'
 import { AiProviderCard } from './AiProviderCard'
+import { AiPerTaskCard } from './AiPerTaskCard'
 import { AiUsageCard } from './AiUsageCard'
 import { NotificationsCard } from './NotificationsCard'
 import { DataCard, DeleteAccountCard, ResetDataCard } from './DataCards'
@@ -84,6 +85,7 @@ export function SettingsPage() {
           <AppearanceCard />
           <NotificationsCard local={mode !== 'supabase'} />
           {mode === 'supabase' && <AiProviderCard />}
+          {mode === 'supabase' && <AiPerTaskCard />}
           {mode === 'supabase' && <AiUsageCard />}
           {mode === 'supabase' && user && <AccountCard email={user.email} />}
           <DataCard local={mode === 'local'} />
