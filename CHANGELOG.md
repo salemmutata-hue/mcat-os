@@ -24,6 +24,16 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 📦 AAMC Materials (/aamc): check off the official AAMC material (Sample Test,
+  Practice Exams 1–6, question packs, Independent Question Bank, Section Bank
+  Vol. 1–2, CARS Question Bank) with questions done per product, or skip what
+  you don't have. Full-lengths logged as AAMC in the Score Log tick themselves.
+  A schedule puts one full-length a week on your chosen day, the last one a week
+  before test day (so the last four sit in the final four weeks), each with a
+  two-day review; packs first, Section Bank in the last 8 weeks, CARS
+  throughout; rest days and days off respected. "Add to my plan" creates
+  planner tasks, and "Update my plan" replaces only its own open tasks.
+  Progress is saved to your account (profile preferences; no new migration).
 - Pop-up scratch pad on every page: a side tab opens a whiteboard you can
   keep small or make big, draw with Apple Pencil or a finger (palm rejection
   once a pen is seen), pick from 5 inks, erase, undo, start a new sheet, and
