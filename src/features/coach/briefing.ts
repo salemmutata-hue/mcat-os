@@ -49,6 +49,8 @@ export interface BriefingInput {
   reflections?: Reflection[]
   /** Missed questions due for a spaced redo today. */
   dueRedos?: number
+  /** Weak topics due for a spaced review today, worst first. */
+  weakTopics?: { code: string; label: string }[]
   /** Day of the latest full-length score in the Score Log (undefined = not loaded). */
   lastScoreOn?: string | null
   /** Test-day times saved on this device (undefined = not loaded). */
@@ -113,6 +115,10 @@ export function buildBriefing(input: BriefingInput): Briefing {
     steps.push({ id: 'today', emoji: '✅', title: `Do today's ${left.length} task${left.length === 1 ? '' : 's'}`, why: `${left.slice(0, 2).map((t) => t.title).join(' · ')}${left.length > 2 ? ` and ${left.length - 2} more` : ''}${minutes ? ` (about ${Math.round(minutes / 6) / 10}h)` : ''}.`, to: `/planner?day=${today}`, action: 'Open today', tint: 2 })
   }
   if (input.dueCards) steps.push({ id: 'cards', emoji: '🃏', title: `Review ${input.dueCards} due flashcard${input.dueCards === 1 ? '' : 's'}`, why: 'Due cards are the ones you are about to forget; skipping them costs the most.', to: '/flashcards', action: 'Study cards', tint: 3 })
+  if (input.weakTopics?.length) {
+    const [first, ...rest] = input.weakTopics
+    steps.push({ id: 'weak-topic', emoji: '🧩', title: `Practise ${first.label}${rest.length ? ` (+${rest.length} more weak topic${rest.length === 1 ? '' : 's'})` : ''}`, why: 'You missed 4+ of your last 10 here. Weak topics come back 1, 3, 7 and 14 days apart as you get them right.', to: '/exam-review#weak-topics', action: 'Practise it', tint: 2 })
+  }
   if (input.dueRedos) steps.push({ id: 'redo', emoji: '🔁', title: `Redo ${input.dueRedos} missed question${input.dueRedos === 1 ? '' : 's'}`, why: 'Misses come back 3 and 7 days later. Getting them right on a delay is what makes them stick.', to: '/exam-review', action: 'Start the redo', tint: 4 })
   const next = orderAreas(CONTENT_CATEGORIES.map((c) => c.code), 'roadmap').find((c) => !learnedSet.has(c))
   if (next) {

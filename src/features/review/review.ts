@@ -127,3 +127,80 @@ export function redoQueue(answered: PracticeQuestion[], today: string): RedoQueu
   upcoming.sort((a, b) => a.dueOn.localeCompare(b.dueOn))
   return { due, upcoming, lockedIn }
 }
+
+/** Days until a weak topic comes back, by how many good days in a row it has had. */
+export const TOPIC_DAYS = [1, 3, 7, 14] as const
+/** A day of practice in a topic counts as good at this share right or better. */
+export const GOOD_DAY = 0.6
+/** A topic is weak when at least this share of its last answers were wrong. */
+export const WEAK_TOPIC = 0.4
+/** How many recent answers in a topic decide whether it is weak. */
+export const TOPIC_WINDOW = 10
+/** Fewest answers before a topic can be called weak. */
+export const TOPIC_MIN = 5
+
+export interface TopicEntry {
+  code: string
+  label: string
+  /** Answers in this topic, all time. */
+  answers: number
+  /** Share wrong among the last TOPIC_WINDOW answers. */
+  recentMissRate: number
+  /** Good practice days in a row, newest backwards. */
+  goodDays: number
+  lastDay: string
+  dueOn: string
+}
+
+export interface TopicQueue {
+  due: TopicEntry[]
+  upcoming: TopicEntry[]
+  /** Topics that were weak overall but whose recent answers are now mostly right. */
+  strengthened: TopicEntry[]
+}
+
+/**
+ * Spaced review of weak topics (AAMC content categories). A topic is weak when
+ * 40%+ of its last 10 answers were wrong. It comes back 1 day after you last
+ * practised it, then 3, 7 and 14 days as you string together good days (60%+
+ * right). Worked out from your answers alone, so nothing new is stored.
+ */
+export function weakTopicQueue(answered: Pick<PracticeQuestion, 'category_codes' | 'is_correct' | 'answered_at'>[], today: string, labelOf: (code: string) => string): TopicQueue {
+  const byCode = new Map<string, { day: string; right: boolean }[]>()
+  for (const q of answered) {
+    if (!q.answered_at || q.is_correct == null) continue
+    const day = dayOf(q.answered_at)
+    for (const code of new Set(q.category_codes)) {
+      const list = byCode.get(code) ?? []
+      list.push({ day, right: q.is_correct })
+      byCode.set(code, list)
+    }
+  }
+  const out: TopicQueue = { due: [], upcoming: [], strengthened: [] }
+  for (const [code, list] of byCode) {
+    if (list.length < TOPIC_MIN) continue
+    list.sort((a, b) => a.day.localeCompare(b.day))
+    const recent = list.slice(-TOPIC_WINDOW)
+    const recentMissRate = recent.filter((x) => !x.right).length / recent.length
+    const overallMissRate = list.filter((x) => !x.right).length / list.length
+    const days = new Map<string, { n: number; right: number }>()
+    for (const x of list) {
+      const d = days.get(x.day) ?? { n: 0, right: 0 }
+      d.n++
+      if (x.right) d.right++
+      days.set(x.day, d)
+    }
+    const ordered = [...days.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+    let goodDays = 0
+    for (let i = ordered.length - 1; i >= 0 && ordered[i][1].right / ordered[i][1].n >= GOOD_DAY; i--) goodDays++
+    const lastDay = ordered[ordered.length - 1][0]
+    const dueOn = toDateKey(addDays(parseDateKey(lastDay), TOPIC_DAYS[Math.min(goodDays, TOPIC_DAYS.length - 1)]))
+    const entry: TopicEntry = { code, label: labelOf(code), answers: list.length, recentMissRate, goodDays, lastDay, dueOn }
+    if (recentMissRate >= WEAK_TOPIC) (dueOn <= today ? out.due : out.upcoming).push(entry)
+    else if (overallMissRate >= WEAK_TOPIC) out.strengthened.push(entry)
+  }
+  out.due.sort((a, b) => b.recentMissRate - a.recentMissRate || a.dueOn.localeCompare(b.dueOn) || a.code.localeCompare(b.code))
+  out.upcoming.sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.code.localeCompare(b.code))
+  out.strengthened.sort((a, b) => a.code.localeCompare(b.code))
+  return out
+}

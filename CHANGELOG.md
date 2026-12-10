@@ -23,6 +23,7 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- Weak topics on repeat (Exam Review): topics where you missed 4+ of your last 10 come back 1, 3, 7 and 14 days after you practise them, stretching out as you string together good days (60%+ right). "Practise 10" builds a set from your files (fresh questions first), or from your past answers in that topic. Topics you've turned around show as 💪. The coach adds a "Practise …" step when one is due.
 - Full-length exam review: for each section, how you spent your time (pace vs AAMC, questions that took over twice the pace, time on right vs wrong answers), how sure you were (right/wrong × sure/unsure), and a score range taken only from your own logged AAMC scores (last 3 within 60 days), never an estimate.
 - CARS Trainer: "Today's CARS passage": one passage a day from your files
   (the same one all day), timed at 10 minutes with a clock on every

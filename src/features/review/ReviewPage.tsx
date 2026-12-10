@@ -10,7 +10,8 @@ import { LETTERS } from '@/features/practice-sets/generate'
 import { cn } from '@/lib/cn'
 import { todayKey } from '@/lib/dates'
 import { ReasoningReview } from './ReasoningReview'
-import { matchesFilter, redoQueue, redoQuestions, reviewItems, sectionOf, type RedoQueue, type ReviewFilter, type ReviewItem } from './review'
+import { buildFileSet } from '@/features/question-bank/importFiles'
+import { matchesFilter, redoQueue, redoQuestions, reviewItems, sectionOf, weakTopicQueue, TOPIC_DAYS, type RedoQueue, type ReviewFilter, type ReviewItem, type TopicEntry, type TopicQueue } from './review'
 
 const FILTERS: { id: ReviewFilter; label: string }[] = [
   { id: 'missed', label: 'Missed (last try wrong)' },
@@ -24,7 +25,7 @@ export function ReviewPage() {
   const navigate = useNavigate()
   const q = useRepoQuery('review', async (r) => {
     const [answered, sets] = await Promise.all([r.listAnsweredPracticeQuestions(), r.listPracticeSets()])
-    return { items: reviewItems(answered), sets, queue: redoQueue(answered, todayKey()) }
+    return { items: reviewItems(answered), sets, queue: redoQueue(answered, todayKey()), topics: weakTopicQueue(answered, todayKey(), categoryTitle) }
   })
   // "?set=<id>" (e.g. from today's CARS passage) shows one set's questions.
   const [params, setParams] = useSearchParams()
@@ -37,7 +38,7 @@ export function ReviewPage() {
 
   if (q.loading && !q.data) return <Spinner label="Loading your answers" />
   if (q.error) return <Alert tone="error">{q.error.message}</Alert>
-  const { items, sets, queue } = q.data!
+  const { items, sets, queue, topics } = q.data!
   const setOf = new Map(sets.map((s) => [s.id, s]))
   const missed = items.filter((i) => matchesFilter(i, 'missed')).length
   const unsure = items.filter((i) => matchesFilter(i, 'unsure')).length
@@ -66,6 +67,33 @@ export function ReviewPage() {
     }
   }
 
+  async function practiseTopic(t: TopicEntry) {
+    setBusy(true)
+    setError(null)
+    const title = `Weak topic · ${t.label} · ${new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`.slice(0, 200)
+    try {
+      let set: PracticeSet | null = null
+      // Fresh questions from your files first, then ones you've done, then your own past answers.
+      for (const unusedOnly of [true, false]) {
+        try {
+          set = await buildFileSet(repo, { resourceIds: [], codes: [t.code], size: 10, unusedOnly }, title)
+          break
+        } catch { /* try the next source */ }
+      }
+      if (!set) {
+        const own = items.filter((i) => i.latest.category_codes.includes(t.code)).sort((a, b) => Number(a.latest.is_correct) - Number(b.latest.is_correct))
+        if (own.length === 0) throw new Error(`No questions on ${t.label} in your files or past answers.`)
+        await redo(own.slice(0, 10), title)
+        return
+      }
+      invalidate()
+      navigate(`/practice/${set.id}`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not make the practice set.')
+      setBusy(false)
+    }
+  }
+
   return (
     <>
       <PageHeader title="Exam Review" description="Every question you've answered in practice sets and timed tests, as you last answered it. Go over what you missed, then redo it." />
@@ -77,6 +105,10 @@ export function ReviewPage() {
       {(queue.due.length > 0 || queue.upcoming.length > 0 || queue.lockedIn > 0) && (
         <SpacedRedo queue={queue} busy={busy} onRedo={() => void redo(queue.due.map((e) => e.item), `Spaced redo · ${new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`)} />
       )}
+      {(topics.due.length > 0 || topics.upcoming.length > 0 || topics.strengthened.length > 0) && (
+        <WeakTopics topics={topics} busy={busy} onPractise={(t) => void practiseTopic(t)} />
+      )}
+      {error && <Alert tone="error" className="mb-4">{error}</Alert>}
       {items.length === 0 ? (
         <Card>
           <CardBody className="pt-5">
@@ -108,7 +140,6 @@ export function ReviewPage() {
               </Alert>
             )}
             {shown.length > 59 && <p className="text-xs text-muted">A redo set holds up to 59 questions (one exam section); it takes the most recent ones.</p>}
-            {error && <Alert tone="error">{error}</Alert>}
             {shown.length === 0 ? (
               <p className="py-4 text-sm text-muted">No questions match. Try another filter.</p>
             ) : (
@@ -147,6 +178,44 @@ function SpacedRedo({ queue, busy, onRedo }: { queue: RedoQueue; busy: boolean; 
           </Button>
         )}
         {queue.due.length > 59 && <p className="text-xs text-muted">A redo set holds up to 59 questions; the oldest due come first.</p>}
+      </CardBody>
+    </Card>
+  )
+}
+
+const shortDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+
+function WeakTopics({ topics, busy, onPractise }: { topics: TopicQueue; busy: boolean; onPractise(t: TopicEntry): void }) {
+  return (
+    <Card className="mb-4" id="weak-topics">
+      <CardHeader
+        title="🧩 Weak topics on repeat"
+        description={`Topics where you missed 4+ of your last 10. Each comes back ${TOPIC_DAYS.join(', ')} days after you practise it, stretching out as you have good days (60%+ right).`}
+      />
+      <CardBody className="space-y-3 pt-0">
+        {topics.due.length > 0 ? (
+          <ul className="space-y-2">
+            {topics.due.slice(0, 6).map((t) => (
+              <li key={t.code} className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-ink">{t.label}</span>
+                  <span className="block text-xs text-muted">
+                    {Math.round(t.recentMissRate * 100)}% wrong in your last {Math.min(t.answers, 10)} · {t.goodDays ? `${t.goodDays} good day${t.goodDays === 1 ? '' : 's'} in a row` : 'last day was rough'} · last practised {shortDay(t.lastDay)}
+                  </span>
+                </span>
+                <Button size="sm" onClick={() => onPractise(t)} loading={busy} disabled={busy}>Practise 10</Button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">No weak topic is due today. 🎉</p>
+        )}
+        {topics.due.length > 6 && <p className="text-xs text-muted">{topics.due.length - 6} more due; the worst come first.</p>}
+        <div className="flex flex-wrap gap-2 text-xs">
+          {topics.upcoming.slice(0, 6).map((t) => <Badge key={t.code} tone="neutral">{t.label} · {shortDay(t.dueOn)}</Badge>)}
+          {topics.strengthened.slice(0, 6).map((t) => <Badge key={t.code} tone="primary">💪 {t.label}</Badge>)}
+        </div>
+        {topics.strengthened.length > 0 && <p className="text-xs text-muted">💪 = was weak overall, now mostly right in your last 10.</p>}
       </CardBody>
     </Card>
   )
