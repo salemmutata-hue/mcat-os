@@ -277,6 +277,7 @@ types in; nothing is estimated.
 | `20261209002100_page_search_index.sql` | resource_pages.tsv (stored search words) + GIN index; faster search_pages() |
 | `20261209002200_reflections.sql` | reflections (daily check-ins for the coach) |
 | `20261210002300_score_log.sql` | score_logs (full-length scores typed in by the user) |
+| `20261210002400_faster_page_search.sql` | search_pages() searches in steps (all words → two words → any word), ranks at most 3,000 pages per step, reads text only for returned pages |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 
