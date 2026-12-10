@@ -1181,7 +1181,7 @@ export class LocalRepository implements Repository {
 
   async deletePushDevice(_id: string) {}
 
-  async testPush(): Promise<{ sent: number; devices: number }> {
+  async testPush(): Promise<Awaited<ReturnType<Repository['testPush']>>> {
     throw new RepositoryError('Phone notifications need the synced version of MCAT OS (signed in with Supabase).')
   }
 

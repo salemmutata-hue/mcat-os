@@ -16,7 +16,7 @@
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
-export const NOTIFY_VERSION = '2026-12-10b'
+export const NOTIFY_VERSION = '2026-12-10c'
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret' }
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
@@ -234,16 +234,22 @@ async function userData(db: Admin, userId: string, today: string, tz: string | n
 
 let vapid: Vapid | null = null
 
-async function send(db: Admin, sub: Sub, note: Note): Promise<boolean> {
+/** Sends one note; returns the push service's status (0 when it could not be sent). */
+async function sendStatus(db: Admin, sub: Sub, note: Note): Promise<number> {
   try {
     const status = await sendPush(sub, JSON.stringify(note), vapid!)
     // The device unsubscribed or the browser was reset: forget it.
     if (status === 404 || status === 410) await db.from('push_subscriptions').delete().eq('id', sub.id)
-    return status >= 200 && status < 300
+    return status
   } catch (e) {
     console.error('push failed', (e as Error).message)
-    return false
+    return 0
   }
+}
+
+async function send(db: Admin, sub: Sub, note: Note): Promise<boolean> {
+  const status = await sendStatus(db, sub, note)
+  return status >= 200 && status < 300
 }
 
 if (typeof Deno !== 'undefined' && Deno.serve) Deno.serve(async (req) => {
@@ -275,10 +281,18 @@ async function handle(req: Request): Promise<Response> {
     const { data: u } = await asUser.auth.getUser()
     if (!u?.user) return reply(401, { error: 'Please sign in again.' })
     if (body.action === 'ping') return reply(200, { ok: true, version: NOTIFY_VERSION })
-    const { data: subs } = await db.from('push_subscriptions').select('*').eq('user_id', u.user.id)
+    // Read your devices as you (row-level security), so the test works without
+    // any extra database grants for the service role.
+    const { data: subs, error: subsError } = await asUser.from('push_subscriptions').select('*')
+    if (subsError) return reply(500, { error: `Could not read your devices: ${subsError.message}` })
     let sent = 0
-    for (const s of (subs ?? []) as Sub[]) if (await send(db, s, { title: '✅ Notifications work', body: 'This is how MCAT OS reminders will look.', url: '/settings', tag: 'test' })) sent++
-    return reply(200, { sent, devices: (subs ?? []).length })
+    const results: { device: string | null; status: number }[] = []
+    for (const s of (subs ?? []) as (Sub & { device: string | null })[]) {
+      const status = await sendStatus(asUser as Admin, s, { title: '✅ Notifications work', body: 'This is how MCAT OS reminders will look.', url: '/settings', tag: 'test' })
+      results.push({ device: s.device, status })
+      if (status >= 200 && status < 300) sent++
+    }
+    return reply(200, { sent, devices: (subs ?? []).length, results })
   }
 
   // The hourly run from pg_cron.
@@ -286,7 +300,7 @@ async function handle(req: Request): Promise<Response> {
   if (!secret || req.headers.get('x-cron-secret') !== secret) return reply(401, { error: 'Not allowed.' })
   const now = new Date()
   const { data: subs, error } = await db.from('push_subscriptions').select('*').or('morning.eq.true,evening.eq.true').limit(1000)
-  if (error) return reply(500, { error: error.message })
+  if (error) return reply(500, { error: `${error.message} (run supabase-notify-grants.sql so the hourly reminders can read your data)` })
   const all = (subs ?? []) as Sub[]
   const users = [...new Set(all.map((s) => s.user_id))]
   const { data: profiles } = await db.from('profiles').select('id, timezone').in('id', users.length ? users : ['00000000-0000-0000-0000-000000000000'])

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Alert, Button, Card, CardBody, CardHeader } from '@/components/ui'
 import { useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { PushDevice, PushDeviceUpdate } from '@/data/types'
+import type { PushTestResult } from '@/data/repository'
 import { env } from '@/lib/env'
 import { currentEndpoint, deviceName, isIos, pushSupport, subscribeThisDevice, unsubscribeThisDevice, type DeviceKeys, type PushSupport } from '@/lib/push'
 
@@ -69,7 +70,7 @@ export function NotificationsCard({ local = false, support, subscribe = subscrib
   async function sendTest() {
     setNote(null)
     const r = await test.run()
-    if (r) setNote(r.sent > 0 ? `Sent to ${r.sent} of ${r.devices} device${r.devices === 1 ? '' : 's'}. It should appear in a few seconds.` : `Nothing was delivered (${r.devices} device${r.devices === 1 ? '' : 's'} saved). Turn notifications off and on again on this device.`)
+    if (r) setNote(testSummary(r))
   }
 
   const error = onError ?? save.error ?? update.error ?? remove.error ?? test.error ?? devicesQ.error?.message ?? null
@@ -179,4 +180,18 @@ function IosSteps() {
       </ol>
     </div>
   )
+}
+
+/** What the test did, per device, in plain words. */
+export function testSummary(r: PushTestResult): string {
+  if (r.devices === 0) return 'No devices are saved for your account yet. Tap "Turn on notifications on this device" first.'
+  const head = r.sent > 0 ? `Sent to ${r.sent} of ${r.devices} device${r.devices === 1 ? '' : 's'}. It should appear in a few seconds.` : 'Nothing was delivered.'
+  const failed = (r.results ?? []).filter((x) => x.status < 200 || x.status >= 300)
+  if (failed.length === 0) return head
+  const why = (s: number) =>
+    s === 404 || s === 410 ? 'this subscription expired, so it was removed. Turn notifications on again on that device'
+    : s === 401 || s === 403 ? `the push service rejected the app's keys (${s}). Check that VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are the pair from the secrets file`
+    : s === 0 ? 'the message could not be sent (see Supabase → Edge Functions → notify → Logs)'
+    : `the push service answered ${s}`
+  return `${head} ${failed.map((f) => `${f.device ?? 'A device'}: ${why(f.status)}.`).join(' ')}`
 }

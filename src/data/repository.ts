@@ -275,7 +275,7 @@ export interface Repository {
   updatePushDevice(id: string, u: PushDeviceUpdate): Promise<PushDevice>
   deletePushDevice(id: string): Promise<void>
   /** Sends a test notification to every device of yours; returns how many got it. */
-  testPush(): Promise<{ sent: number; devices: number }>
+  testPush(): Promise<PushTestResult>
 
   /** The video library. */
   listVideos(): Promise<Video[]>
@@ -340,6 +340,13 @@ export interface ExportData {
   debrief_items?: DebriefItem[]
   book_marks?: BookMark[]
   videos?: Video[]
+}
+
+export interface PushTestResult {
+  sent: number
+  devices: number
+  /** Each device's push service answer (0 = could not send). */
+  results?: { device: string | null; status: number }[]
 }
 
 export interface AiStatus {

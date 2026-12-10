@@ -895,6 +895,22 @@ do $$ declare n int; a_topic uuid; begin
   end;
 end $$;
 
+-- ---- The notify function (service role) can read what reminders need ----
+reset role;
+set role service_role;
+do $$ begin
+  perform count(*) from public.push_subscriptions;
+  perform count(*) from public.study_tasks;
+  perform count(*) from public.flashcards;
+  perform count(*) from public.practice_questions;
+  perform count(*) from public.study_sessions;
+  perform count(*) from public.reflections;
+  perform count(*) from public.profiles;
+  update public.push_subscriptions set last_morning_on = last_morning_on;
+end $$;
+reset role;
+set role authenticated;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
