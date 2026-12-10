@@ -269,6 +269,13 @@ quote (≤5000, the highlighted words), note (≤4000), created_at, updated_at`.
 the book must also be the user's. Ink is one row per page. The PDF itself is never stored here:
 Drive books stay in Drive, and the reader keeps a copy in the browser's Cache Storage on each device.
 
+### `push_subscriptions` (phone notifications)
+`id, user_id, endpoint (unique, https, ≤1000), p256dh, auth (the browser's push keys), device (≤60),
+morning (bool), morning_hour (0–23, default 8), evening (bool), evening_hour (0–23, default 21),
+last_morning_on, last_evening_on (dates, so each reminder goes once a day), created_at, updated_at`.
+Per-user RLS. The `notify` Edge Function reads it with the service role once an hour (pg_cron)
+and deletes rows the push service says are gone (404/410).
+
 ## Migration history
 | File | Summary |
 | --- | --- |
@@ -297,6 +304,7 @@ Drive books stay in Drive, and the reader keeps a copy in the browser's Cache St
 | `20261210002500_profile_preferences.sql` | profiles.preferences jsonb (your colors and icons, synced across devices) |
 | `20261210002600_fl_debrief.sql` | debrief_items (each full-length miss sorted by kind, why you picked it, the fix) |
 | `20261210002700_book_marks.sql` | book_marks (highlights, pinned notes and Pencil ink in the book reader) |
+| `20261210002800_push_notifications.sql` | push_subscriptions (devices that get phone reminders, with morning/evening times) |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 

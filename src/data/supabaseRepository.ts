@@ -4,7 +4,7 @@ import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { compareBookMarks, cleanDebriefItem, cleanReflection, cleanScoreLog, compareMilestones, compareTasks } from './localRepository'
 import { aiChoice } from '@/lib/aiProvider'
 import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, clearAnswerDrafts, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, flashcardMediaKey, inDeck, MAX_UPLOAD_BYTES, mediaType, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
+import type { PushDevice, BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
 import { validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
@@ -1176,6 +1176,50 @@ export class SupabaseRepository implements Repository {
   async deleteBookMark(id: string) {
     const { error } = await this.sb.from('book_marks').delete().eq('id', id)
     if (error) throw this.markError(error, 'delete the mark')
+  }
+
+  private pushError(error: PostgrestError, action: string) {
+    if (/PGRST205|42P01/.test(`${error.code}`)) return new RepositoryError('Phone notifications are not set up yet: run the newest migration (push_subscriptions) in the Supabase SQL editor.', { cause: error })
+    return wrap(error, action)
+  }
+
+  async listPushDevices() {
+    const { data, error } = await this.sb.from('push_subscriptions').select('*').order('created_at')
+    if (error) throw this.pushError(error, 'load your notification devices')
+    return data as PushDevice[]
+  }
+
+  async savePushDevice(d: Parameters<Repository['savePushDevice']>[0]) {
+    const { data, error } = await this.sb.from('push_subscriptions').upsert({ ...d, user_id: this.userId }, { onConflict: 'endpoint' }).select().single()
+    if (error) throw this.pushError(error, 'turn on notifications')
+    return data as PushDevice
+  }
+
+  async updatePushDevice(id: string, u: Parameters<Repository['updatePushDevice']>[1]) {
+    const { data, error } = await this.sb.from('push_subscriptions').update(u).eq('id', id).select().single()
+    if (error) throw this.pushError(error, 'save your reminder times')
+    return data as PushDevice
+  }
+
+  async deletePushDevice(id: string) {
+    const { error } = await this.sb.from('push_subscriptions').delete().eq('id', id)
+    if (error) throw this.pushError(error, 'turn off notifications')
+  }
+
+  async testPush() {
+    const { data, error } = await this.sb.functions.invoke('notify', { body: { action: 'test' } })
+    if (error) {
+      let message = error.message
+      try {
+        const payload = await (error as { context?: Response }).context?.json()
+        if (payload?.error) message = payload.error
+      } catch {
+        /* keep the generic message */
+      }
+      if (/Failed to send a request|not found|404/i.test(message)) message = 'The notify function is not deployed yet (Supabase → Edge Functions → notify).'
+      throw new RepositoryError(message)
+    }
+    return data as { sent: number; devices: number }
   }
 
 

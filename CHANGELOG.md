@@ -44,6 +44,13 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 🔔 Phone notifications (free web push): Settings → Notifications. A
+  morning plan (tasks planned, flashcards due, misses to redo) and an
+  evening nudge (daily check-in, and a heads-up when the study streak needs
+  a session today), each at a time you choose, per device. Nothing is sent
+  when there is nothing real to say. iPhone/iPad: the card walks through
+  Add to Home Screen first (Apple only allows it there). Needs migration
+  002800, the hourly schedule SQL, the `notify` function and 3 secrets.
 - 🤖 Claude as a third AI choice: Settings → AI provider → Claude
   (Anthropic), with a model picker. Sonnet 5.5 is the default (fast, $2/$10
   per million tokens), Opus 5.5 is for hard explanations ($4/$20), and Haiku

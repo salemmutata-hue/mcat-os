@@ -1,7 +1,7 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import { flashcardDefaults, inDeck, renamedDeck, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, clearAnswerDrafts } from './repository'
-import type { BookMark, BookMarkUpdate, NewBookMark, DebriefItem, DebriefItemUpdate, NewDebriefItem, NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import type { PushDevice, NewPushDevice, PushDeviceUpdate, BookMark, BookMarkUpdate, NewBookMark, DebriefItem, DebriefItemUpdate, NewDebriefItem, NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
 import { validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
@@ -1116,6 +1116,24 @@ export class LocalRepository implements Repository {
     db.bookMarks[i] = { ...db.bookMarks[i], ...m, updated_at: new Date().toISOString() }
     this.write(db)
     return db.bookMarks[i]
+  }
+
+  async listPushDevices(): Promise<PushDevice[]> {
+    return []
+  }
+
+  async savePushDevice(_d: NewPushDevice): Promise<PushDevice> {
+    throw new RepositoryError('Phone notifications need the synced version of MCAT OS (signed in with Supabase).')
+  }
+
+  async updatePushDevice(_id: string, _u: PushDeviceUpdate): Promise<PushDevice> {
+    throw new RepositoryError('Phone notifications need the synced version of MCAT OS (signed in with Supabase).')
+  }
+
+  async deletePushDevice(_id: string) {}
+
+  async testPush(): Promise<{ sent: number; devices: number }> {
+    throw new RepositoryError('Phone notifications need the synced version of MCAT OS (signed in with Supabase).')
   }
 
   async deleteBookMark(id: string) {

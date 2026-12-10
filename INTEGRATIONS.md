@@ -169,6 +169,35 @@ Setup (Salem): platform.openai.com → Billing → add credit; API keys → crea
 key; Supabase → Edge Functions → Secrets → add `OPENAI_API_KEY`.
 Disconnect: delete the secret; OpenAI calls then show a "not set up" error.
 
+## Phone notifications (Web Push)
+Added 2026-12-10. Free: uses the browser's own push services (Apple, Google,
+Mozilla) with VAPID keys; no paid service. The app is already installable
+(manifest + icons); `public/sw.js` only shows notifications and opens the app
+when one is tapped (no offline caching).
+
+How it works: Settings → Notifications subscribes this device and saves it in
+`push_subscriptions`. A pg_cron job calls the `notify` Edge Function every
+hour; for each device whose chosen hour it is (in the profile's time zone) it
+sends the morning plan or evening nudge built from the user's own data.
+
+Setup (Salem, once):
+1. SQL Editor: run `supabase-push-notifications.sql` (migration 002800).
+2. Edge Functions → Deploy a new function → Via editor → name `notify` →
+   paste `notify-edge-function.ts` → Deploy. In its Details, turn **off**
+   "Verify JWT" (the function checks the cron secret or your sign-in itself).
+3. Edge Functions → Secrets: add `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and
+   `CRON_SECRET` (values were given privately; never commit them).
+4. SQL Editor: run `supabase-push-schedule.sql` (turns on pg_cron/pg_net and
+   schedules the hourly call; it holds CRON_SECRET, so it is not in git).
+5. iPhone/iPad: Safari → Share → Add to Home Screen, open MCAT OS from the
+   icon, then Settings → Notifications → Turn on.
+
+The VAPID public key is in `src/lib/env.ts` (override with
+`VITE_VAPID_PUBLIC_KEY`); if the keys are ever replaced, every device must
+turn notifications on again.
+Disconnect: Settings → Notifications → Turn off (per device); to stop all,
+`select cron.unschedule('mcat-os-notify');` in the SQL Editor.
+
 ## Future integrations
 Each will be documented here when built, with: what it does, what access it
 needs, where credentials are stored (always server-side), cost, and how to
