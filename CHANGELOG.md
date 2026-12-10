@@ -44,6 +44,13 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 🔔 Phone notifications (free web push): Settings → Notifications. A
+  morning plan (tasks planned, flashcards due, misses to redo) and an
+  evening nudge (daily check-in, and a heads-up when the study streak needs
+  a session today), each at a time you choose, per device. Nothing is sent
+  when there is nothing real to say. iPhone/iPad: the card walks through
+  Add to Home Screen first (Apple only allows it there). Needs migration
+  002800, the hourly schedule SQL, the `notify` function and 3 secrets.
 - 🎚️ AI per task (Settings): choose the company and model separately for
   reading & sorting books, teaching & tutor, writing questions & cards, and
   quick help. For example, Claude Haiku for Read & tag and Claude Opus for

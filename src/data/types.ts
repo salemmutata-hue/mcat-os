@@ -954,3 +954,23 @@ export interface BookMark {
 }
 export type NewBookMark = Pick<BookMark, 'resource_id' | 'page' | 'kind'> & Partial<Pick<BookMark, 'color' | 'data' | 'quote' | 'note'>>
 export type BookMarkUpdate = Partial<Pick<BookMark, 'color' | 'data' | 'quote' | 'note'>>
+
+/** Mirrors `push_subscriptions`: a device that gets phone reminders, and which ones. */
+export interface PushDevice {
+  id: string
+  user_id: string
+  endpoint: string
+  p256dh: string
+  auth: string
+  device: string | null
+  morning: boolean
+  morning_hour: number
+  evening: boolean
+  evening_hour: number
+  last_morning_on: string | null
+  last_evening_on: string | null
+  created_at: string
+  updated_at: string
+}
+export type NewPushDevice = Pick<PushDevice, 'endpoint' | 'p256dh' | 'auth'> & Partial<Pick<PushDevice, 'device' | 'morning' | 'morning_hour' | 'evening' | 'evening_hour'>>
+export type PushDeviceUpdate = Partial<Pick<PushDevice, 'morning' | 'morning_hour' | 'evening' | 'evening_hour'>>

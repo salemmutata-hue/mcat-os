@@ -4,6 +4,9 @@ import type {
   NewReflection,
   NewScoreLog,
   BookMark,
+  PushDevice,
+  NewPushDevice,
+  PushDeviceUpdate,
   BookMarkUpdate,
   NewBookMark,
   DebriefItem,
@@ -262,6 +265,14 @@ export interface Repository {
   createBookMark(m: NewBookMark): Promise<BookMark>
   updateBookMark(id: string, m: BookMarkUpdate): Promise<BookMark>
   deleteBookMark(id: string): Promise<void>
+  /** Devices that get phone reminders. */
+  listPushDevices(): Promise<PushDevice[]>
+  /** Saves this device's notification subscription (updates it if already saved). */
+  savePushDevice(d: NewPushDevice): Promise<PushDevice>
+  updatePushDevice(id: string, u: PushDeviceUpdate): Promise<PushDevice>
+  deletePushDevice(id: string): Promise<void>
+  /** Sends a test notification to every device of yours; returns how many got it. */
+  testPush(): Promise<{ sent: number; devices: number }>
 
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>

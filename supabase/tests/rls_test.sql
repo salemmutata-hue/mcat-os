@@ -823,6 +823,35 @@ do $$ declare a_res uuid; begin
   end;
 end $$;
 
+-- ---- Phone notifications ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ begin
+  insert into public.push_subscriptions (endpoint, p256dh, auth, device) values ('https://push.example/a1', 'key', 'secret', 'iPhone');
+  assert (select count(*) from public.push_subscriptions) = 1, 'A turns on notifications';
+  begin
+    insert into public.push_subscriptions (endpoint, p256dh, auth) values ('http://insecure.example/x', 'k', 's');
+    raise exception 'expected endpoint check';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.push_subscriptions (endpoint, p256dh, auth, morning_hour) values ('https://push.example/a2', 'k', 's', 24);
+    raise exception 'expected hour check';
+  exception when check_violation then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare n int; begin
+  assert (select count(*) from public.push_subscriptions) = 0, 'B cannot see A''s devices';
+  update public.push_subscriptions set morning = false;
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot change A''s notifications';
+  begin
+    insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values ('11111111-1111-1111-1111-111111111111', 'https://push.example/b', 'k', 's');
+    raise exception 'expected RLS error';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -896,6 +925,7 @@ do $$ begin
   assert (select count(*) from public.score_logs) = 0, 'scores cascade on user delete';
   assert (select count(*) from public.debrief_items) = 0, 'debrief cascades on user delete';
   assert (select count(*) from public.book_marks) = 0, 'book marks cascade on user delete';
+  assert (select count(*) from public.push_subscriptions) = 0, 'notification devices cascade on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

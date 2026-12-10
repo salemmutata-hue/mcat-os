@@ -14,6 +14,7 @@ import { ProfileForm } from './ProfileForm'
 import { AiProviderCard } from './AiProviderCard'
 import { AiPerTaskCard } from './AiPerTaskCard'
 import { AiUsageCard } from './AiUsageCard'
+import { NotificationsCard } from './NotificationsCard'
 import { DataCard, DeleteAccountCard, ResetDataCard } from './DataCards'
 
 export function SettingsPage() {
@@ -82,6 +83,7 @@ export function SettingsPage() {
 
         <div className="space-y-6">
           <AppearanceCard />
+          <NotificationsCard local={mode !== 'supabase'} />
           {mode === 'supabase' && <AiProviderCard />}
           {mode === 'supabase' && <AiPerTaskCard />}
           {mode === 'supabase' && <AiUsageCard />}
