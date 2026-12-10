@@ -8,6 +8,10 @@ versions follow [SemVer](https://semver.org/).
 - Vercel no longer builds a preview for every `claude/*` and `codex/*` branch
   push, only `main`. The free plan allows 100 deployments a day, and previews
   used them up on 2026-12-10, which blocks the live site from updating.
+- Timing Drills: Bio/Biochem (and any section) was missing from "Your pace" when
+  its answers came from a question file without AAMC category tags. Answers are
+  now also sorted by the file they came from (e.g. "UWorld Biology"), and every
+  section always shows, with a "pick it for your next drill" link when empty.
 - AI Tutor: "Could not search your sources: canceling statement due to statement timeout" on big libraries with common words (e.g. "polar vs non polar amino acids"). Search now looks for pages with all the words first, then two, then any, ranks at most 3,000 pages per step and reads text only for the pages it returns; short bits like "vs" are ignored. About 20× faster on a 60,000-page test library. Needs migration 002400.
 - Phones and iPads: no screen scrolls sideways any more. Long words, links
   and file names wrap; one-column layouts can shrink; card headers wrap
@@ -27,6 +31,16 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 📦 AAMC Materials (/aamc): check off the official AAMC material (Sample Test,
+  Practice Exams 1–6, question packs, Independent Question Bank, Section Bank
+  Vol. 1–2, CARS Question Bank) with questions done per product, or skip what
+  you don't have. Full-lengths logged as AAMC in the Score Log tick themselves.
+  A schedule puts one full-length a week on your chosen day, the last one a week
+  before test day (so the last four sit in the final four weeks), each with a
+  two-day review; packs first, Section Bank in the last 8 weeks, CARS
+  throughout; rest days and days off respected. "Add to my plan" creates
+  planner tasks, and "Update my plan" replaces only its own open tasks.
+  Progress is saved to your account (profile preferences; no new migration).
 - Pop-up scratch pad on every page: a side tab opens a whiteboard you can
   keep small or make big, draw with Apple Pencil or a finger (palm rejection
   once a pen is seen), pick from 5 inks, erase, undo, start a new sheet, and

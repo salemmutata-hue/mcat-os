@@ -79,4 +79,29 @@ describe('timing drills', () => {
     expect(draft.drill).toEqual({ perQuestion: Math.round(targetSeconds('cars')) })
     expect(draft.limitSeconds).toBe(5 * Math.round(targetSeconds('cars')))
   })
+
+  it('sorts answers by the file they came from and shows every section', async () => {
+    const repo = new LocalRepository()
+    const bio = await repo.createResource({ title: 'UWorld Biology', kind: 'question_bank', url: 'https://example.org/b' })
+    const set = await repo.createPracticeSet({ title: 'Biology set', category_codes: [], origin: 'files' }, [
+      { question_type: 'discrete', passage_title: null, passage: null, stem: 'Q', options: ['a', 'b', 'c', 'd'], answer: 0, explanation: 'e', skill: null, category_codes: [], resource_id: bio.id, cited_pages: [] },
+    ])
+    const [pq] = await repo.listPracticeQuestions(set.id)
+    await repo.answerPracticeQuestion(pq.id, { selected: 0, is_correct: true, confidence: 'certain', time_seconds: 80, attempt_id: null, answered_at: new Date().toISOString() })
+    render(
+      <ThemeProvider>
+        <AuthProvider>
+          <DataProvider repository={repo}>
+            <MemoryRouter initialEntries={['/drills']}>
+              <Routes><Route path="/drills" element={<DrillsPage />} /></Routes>
+            </MemoryRouter>
+          </DataProvider>
+        </AuthProvider>
+      </ThemeProvider>,
+    )
+    expect(await screen.findByText('Bio/Biochem')).toBeInTheDocument()
+    expect(screen.getByText('1 timed answer')).toBeInTheDocument()
+    expect(screen.getByText(/No timed CARS answers yet/)).toBeInTheDocument()
+    expect(screen.getByText(/No timed Psych\/Soc answers yet/)).toBeInTheDocument()
+  })
 })
