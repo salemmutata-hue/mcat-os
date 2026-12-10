@@ -876,3 +876,27 @@ export interface ScoreLog {
   updated_at: string
 }
 export type NewScoreLog = Pick<ScoreLog, 'taken_on' | 'exam_name' | 'total'> & Partial<Pick<ScoreLog, 'source' | 'chem_phys' | 'cars' | 'bio_biochem' | 'psych_soc' | 'notes'>>
+
+export type DebriefKind = 'content' | 'misread' | 'timing' | 'reasoning'
+export type PickReason = 'sounded_right' | 'outside_knowledge' | 'two_left' | 'guessed' | 'changed_answer' | 'rushed'
+
+/** Mirrors `debrief_items`: one miss from a logged full-length, sorted and (later) fixed. */
+export interface DebriefItem {
+  id: string
+  user_id: string
+  score_log_id: string
+  section: 'cp' | 'cars' | 'bb' | 'ps'
+  question_ref: string | null
+  topic: string | null
+  kind: DebriefKind
+  pick_reason: PickReason | null
+  /** Why you picked your answer, in your words. */
+  why: string | null
+  /** What you did about it (card made, chapter reread, rule written). */
+  fix: string | null
+  fixed: boolean
+  created_at: string
+  updated_at: string
+}
+export type NewDebriefItem = Pick<DebriefItem, 'score_log_id' | 'section' | 'kind'> & Partial<Pick<DebriefItem, 'question_ref' | 'topic' | 'pick_reason' | 'why' | 'fix' | 'fixed'>>
+export type DebriefItemUpdate = Partial<Pick<DebriefItem, 'section' | 'question_ref' | 'topic' | 'kind' | 'pick_reason' | 'why' | 'fix' | 'fixed'>>

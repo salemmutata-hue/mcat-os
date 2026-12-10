@@ -3,6 +3,9 @@ import type {
   ReasoningReview,
   NewReflection,
   NewScoreLog,
+  DebriefItem,
+  DebriefItemUpdate,
+  NewDebriefItem,
   ScoreLog,
   Reflection,
   Milestone,
@@ -244,6 +247,11 @@ export interface Repository {
   createScoreLog(r: NewScoreLog): Promise<ScoreLog>
   updateScoreLog(id: string, r: NewScoreLog): Promise<ScoreLog>
   deleteScoreLog(id: string): Promise<void>
+  /** Debrief items; all of them, or one logged full-length's. */
+  listDebriefItems(scoreLogId?: string): Promise<DebriefItem[]>
+  createDebriefItem(r: NewDebriefItem): Promise<DebriefItem>
+  updateDebriefItem(id: string, r: DebriefItemUpdate): Promise<DebriefItem>
+  deleteDebriefItem(id: string): Promise<void>
 
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
@@ -298,6 +306,7 @@ export interface ExportData {
   milestones?: Milestone[]
   reflections?: Reflection[]
   score_logs?: ScoreLog[]
+  debrief_items?: DebriefItem[]
 }
 
 export interface AiStatus {

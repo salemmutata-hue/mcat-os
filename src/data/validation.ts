@@ -1,6 +1,6 @@
 import { MCAT_SCORE_MAX, MCAT_SCORE_MIN, RESOURCE_KINDS, SUBJECTS } from './catalog'
 import { ALL_CATEGORY_CODES } from './curriculum'
-import type { NewScoreLog, NewReflection, NewMilestone, NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
+import type { NewDebriefItem, NewScoreLog, NewReflection, NewMilestone, NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
 
 /** Validation shared by the UI and both storage backends. Returns an error message or null. */
 
@@ -226,6 +226,19 @@ export function validateReflection(r: NewReflection): string | null {
 }
 
 export const SCORE_SECTIONS = ['chem_phys', 'cars', 'bio_biochem', 'psych_soc'] as const
+
+export const DEBRIEF_KINDS = ['content', 'misread', 'timing', 'reasoning'] as const
+export const PICK_REASONS = ['sounded_right', 'outside_knowledge', 'two_left', 'guessed', 'changed_answer', 'rushed'] as const
+
+export function validateDebriefItem(r: Partial<NewDebriefItem>): string | null {
+  if (r.section != null && !['cp', 'cars', 'bb', 'ps'].includes(r.section)) return 'Pick the section.'
+  if (r.kind != null && !(DEBRIEF_KINDS as readonly string[]).includes(r.kind)) return 'Pick what kind of miss it was.'
+  if (r.pick_reason != null && !(PICK_REASONS as readonly string[]).includes(r.pick_reason)) return 'Pick why you chose your answer.'
+  if ((r.question_ref?.length ?? 0) > 40) return 'The question number can be up to 40 characters.'
+  if ((r.topic?.length ?? 0) > 200) return 'The topic can be up to 200 characters.'
+  if ((r.why?.length ?? 0) > 2000 || (r.fix?.length ?? 0) > 2000) return 'Notes can be up to 2000 characters.'
+  return null
+}
 
 export function validateScoreLog(r: NewScoreLog): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(r.taken_on)) return 'Pick the day you took it.'

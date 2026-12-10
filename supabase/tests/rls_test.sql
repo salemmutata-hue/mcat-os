@@ -756,6 +756,37 @@ do $$ declare n int; begin
   end;
 end $$;
 
+-- ---- Full-length debrief ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ declare log_id uuid; begin
+  select id into log_id from public.score_logs limit 1;
+  insert into public.debrief_items (score_log_id, section, kind, pick_reason, why) values (log_id, 'bb', 'content', 'sounded_right', 'Forgot Km');
+  assert (select count(*) from public.debrief_items) = 1, 'A sorts a miss';
+  begin
+    insert into public.debrief_items (score_log_id, section, kind) values (log_id, 'bb', 'bad_luck');
+    raise exception 'expected kind check';
+  exception when check_violation then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare n int; begin
+  assert (select count(*) from public.debrief_items) = 0, 'B cannot read A''s debrief';
+  update public.debrief_items set fixed = true;
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot change A''s debrief';
+end $$;
+-- B cannot hang an item on A's score log
+do $$ declare a_log uuid; begin
+  reset role;
+  select id into a_log from public.score_logs limit 1;
+  set role authenticated;
+  begin
+    insert into public.debrief_items (score_log_id, section, kind) values (a_log, 'cp', 'timing');
+    raise exception 'expected RLS error';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -827,6 +858,7 @@ do $$ begin
   assert (select count(*) from public.milestones) = 0, 'milestones cascade on user delete';
   assert (select count(*) from public.reflections) = 0, 'check-ins cascade on user delete';
   assert (select count(*) from public.score_logs) = 0, 'scores cascade on user delete';
+  assert (select count(*) from public.debrief_items) = 0, 'debrief cascades on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

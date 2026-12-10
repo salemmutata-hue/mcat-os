@@ -28,6 +28,15 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 🔎 Full-length debrief (Score Log → 🔎 Debrief on any full-length). Day 1:
+  sort every miss by section, question # and topic into Content, Misread,
+  Timing or Reasoning, and note why you picked your answer (It sounded right,
+  Outside knowledge, Down to two, Guessed, Changed my answer, Rushed). Day 2:
+  each miss gets a fix suggestion, links (Timing Drills, flashcards, redo),
+  "Add a review to today" for content misses, a "What I did" note and
+  Mark fixed. "Debrief trends" on the Score Log shows each exam's mix of misses,
+  the reasons behind wrong picks, and plain findings with their counts.
+  Needs migration 002600 (supabase-fl-debrief.sql).
 - 📦 AAMC Materials (/aamc): check off the official AAMC material (Sample Test,
   Practice Exams 1–6, question packs, Independent Question Bank, Section Bank
   Vol. 1–2, CARS Question Bank) with questions done per product, or skip what

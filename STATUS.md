@@ -94,10 +94,12 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
 - Predicted score (labelled estimate) on Score Log and exam review.
 - Personal colors and icons (task types, decks, notes, notebooks); calendar task chips.
 - AAMC Materials tracker and schedule (/aamc).
-- Tests: 366 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Full-length debrief (Score Log → Debrief), migration 002600.
+- Tests: 372 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
+- Run migration 002600 (supabase-fl-debrief.sql) for the full-length debrief.
 - Migrations 000100–000400 have been run on Supabase (confirmed 2026-12-08).
 - Migrations 000500 and 000600 have been run (2026-12-08).
 - Migration 000800 run and `ai` function deployed by Salem (2026-12-08); PR 8 merged.
