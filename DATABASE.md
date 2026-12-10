@@ -254,6 +254,13 @@ the app requires it to equal the sum when all four sections are entered),
 notes (≤2000), created_at, updated_at`. Per-user RLS. Only scores the user
 types in; nothing is estimated.
 
+### `debrief_items` (full-length debrief)
+`id, user_id, score_log_id (→ score_logs, cascade), section ('cp'|'cars'|'bb'|'ps'),
+question_ref (≤40), topic (≤200), kind ('content'|'misread'|'timing'|'reasoning'),
+pick_reason ('sounded_right'|'outside_knowledge'|'two_left'|'guessed'|'changed_answer'|'rushed' or null),
+why, fix (each ≤2000), fixed (bool), created_at, updated_at`. Per-user RLS; the
+score log must also be the user's. Typed in by the user.
+
 ## Migration history
 | File | Summary |
 | --- | --- |
@@ -280,6 +287,7 @@ types in; nothing is estimated.
 | `20261210002300_score_log.sql` | score_logs (full-length scores typed in by the user) |
 | `20261210002400_faster_page_search.sql` | search_pages() searches in steps (all words → two words → any word), ranks at most 3,000 pages per step, reads text only for returned pages |
 | `20261210002500_profile_preferences.sql` | profiles.preferences jsonb (your colors and icons, synced across devices) |
+| `20261210002600_fl_debrief.sql` | debrief_items (each full-length miss sorted by kind, why you picked it, the fix) |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |
 

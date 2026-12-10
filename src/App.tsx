@@ -27,6 +27,7 @@ import { DrillsPage } from '@/features/drills/DrillsPage'
 import { ScoreLogPage } from '@/features/scores/ScoreLogPage'
 import { AamcPage } from '@/features/aamc/AamcPage'
 import { DataDrillsPage } from '@/features/data-drills/DataDrillsPage'
+import { DebriefPage } from '@/features/debrief/DebriefPage'
 import { CarsPage } from '@/features/cars/CarsPage'
 import { CalendarPage } from '@/features/planner/CalendarPage'
 import { GoalsPage } from '@/features/planner/GoalsPage'
@@ -78,6 +79,7 @@ export function AppRoutes() {
             <Route key={item.path} path={item.path.slice(1)} element={BUILT[item.path] ?? <ModulePlaceholder item={item} />} />
           ))}
           <Route path="planner/review-schedule" element={<ReviewSchedulePage />} />
+          <Route path="scores/:logId/debrief" element={<DebriefPage />} />
           <Route path="subjects/:topicId" element={<TopicWorkspacePage />} />
           <Route path="practice/:setId" element={<PracticeSetPage />} />
           <Route path="exam-simulator/:examId" element={<ExamPage />} />

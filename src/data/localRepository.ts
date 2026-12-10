@@ -1,8 +1,8 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import { flashcardDefaults, inDeck, renamedDeck, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, clearAnswerDrafts } from './repository'
-import type { NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { DebriefItem, DebriefItemUpdate, NewDebriefItem, NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -38,6 +38,7 @@ interface LocalDb {
   milestones: Milestone[]
   reflections: Reflection[]
   scoreLogs: ScoreLog[]
+  debriefItems: DebriefItem[]
 }
 
 function now() {
@@ -80,6 +81,7 @@ function emptyDb(): LocalDb {
     milestones: [],
     reflections: [],
     scoreLogs: [],
+    debriefItems: [],
   }
 }
 
@@ -110,6 +112,7 @@ export class LocalRepository implements Repository {
       db.milestones = db.milestones ?? []
       db.reflections = db.reflections ?? []
       db.scoreLogs = db.scoreLogs ?? []
+      db.debriefItems = db.debriefItems ?? []
       db.practiceSets = db.practiceSets.map((x) => ({ ...x, origin: x.origin ?? 'ai' }))
       return db
     } catch (cause) {
@@ -1042,8 +1045,44 @@ export class LocalRepository implements Repository {
   async deleteScoreLog(id: string) {
     const db = this.read()
     db.scoreLogs = db.scoreLogs.filter((r) => r.id !== id)
+    db.debriefItems = db.debriefItems.filter((r) => r.score_log_id !== id)
     this.write(db)
   }
+  async listDebriefItems(scoreLogId?: string) {
+    return this.read().debriefItems.filter((r) => !scoreLogId || r.score_log_id === scoreLogId).sort((a, b) => a.created_at.localeCompare(b.created_at))
+  }
+
+  async createDebriefItem(r: NewDebriefItem) {
+    const clean = cleanDebriefItem(r)
+    const err = validateDebriefItem(clean)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    if (!db.scoreLogs.some((x) => x.id === r.score_log_id)) throw new RepositoryError('That full-length is no longer in your Score Log.')
+    const t = new Date().toISOString()
+    const row: DebriefItem = { id: newId(), user_id: LOCAL_USER_ID, question_ref: null, topic: null, pick_reason: null, why: null, fix: null, fixed: false, ...clean, created_at: t, updated_at: t }
+    db.debriefItems.push(row)
+    this.write(db)
+    return row
+  }
+
+  async updateDebriefItem(id: string, r: DebriefItemUpdate) {
+    const clean = cleanDebriefItem(r)
+    const err = validateDebriefItem(clean)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const i = db.debriefItems.findIndex((x) => x.id === id)
+    if (i < 0) throw new RepositoryError('That miss was not found.')
+    db.debriefItems[i] = { ...db.debriefItems[i], ...clean, updated_at: new Date().toISOString() }
+    this.write(db)
+    return db.debriefItems[i]
+  }
+
+  async deleteDebriefItem(id: string) {
+    const db = this.read()
+    db.debriefItems = db.debriefItems.filter((r) => r.id !== id)
+    this.write(db)
+  }
+
 
   async deleteReflection(id: string) {
     const db = this.read()
@@ -1059,7 +1098,7 @@ export class LocalRepository implements Repository {
 
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones, reflections: db.reflections, score_logs: db.scoreLogs }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones, reflections: db.reflections, score_logs: db.scoreLogs, debrief_items: db.debriefItems }
   }
 
   async deleteAccount() {
@@ -1085,7 +1124,10 @@ export class LocalRepository implements Repository {
     if (parts.includes('learned')) db.topics = db.topics.map((x) => (x.learned_at ? { ...x, learned_at: null, updated_at: t } : x))
     if (parts.includes('goals')) db.milestones = []
     if (parts.includes('reflections')) db.reflections = []
-    if (parts.includes('scores')) db.scoreLogs = []
+    if (parts.includes('scores')) {
+      db.scoreLogs = []
+      db.debriefItems = []
+    }
     this.write(db)
   }
 }
@@ -1129,4 +1171,16 @@ export function cleanScoreLog(r: NewScoreLog) {
     chem_phys: n(r.chem_phys), cars: n(r.cars), bio_biochem: n(r.bio_biochem), psych_soc: n(r.psych_soc),
     total: r.total, notes: r.notes?.trim() || null,
   } satisfies NewScoreLog
+}
+
+/** Trims text fields; blank text becomes null. */
+export function cleanDebriefItem<T extends DebriefItemUpdate>(r: T): T {
+  const out = { ...r }
+  for (const k of ['question_ref', 'topic', 'why', 'fix'] as const) {
+    if (k in out) {
+      const v = out[k]?.trim()
+      out[k] = (v ? v : null) as T[typeof k]
+    }
+  }
+  return out
 }
