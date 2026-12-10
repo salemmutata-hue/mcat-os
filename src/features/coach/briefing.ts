@@ -1,3 +1,4 @@
+import { clock, rhythm, type TestDay } from './testDay'
 import { categoryTitle, CONTENT_CATEGORIES } from '@/data/curriculum'
 import { prereqsOf } from '@/features/knowledge-map/map'
 import type { Milestone, Reflection, StudyTask, Topic } from '@/data/types'
@@ -50,6 +51,8 @@ export interface BriefingInput {
   dueRedos?: number
   /** Day of the latest full-length score in the Score Log (undefined = not loaded). */
   lastScoreOn?: string | null
+  /** Test-day times saved on this device (undefined = not loaded). */
+  testDay?: TestDay | null
 }
 
 /** Shortens a check-in answer for a one-line step title. */
@@ -132,6 +135,14 @@ export function buildBriefing(input: BriefingInput): Briefing {
   }
   if (input.lastScoreOn !== undefined && daysToExam != null && daysToExam > 7 && daysToExam <= 70 && (!input.lastScoreOn || dayDiff(input.lastScoreOn, today) > 14)) {
     steps.push({ id: 'full-length', emoji: '🏁', title: 'Take a full-length and log the score', why: input.lastScoreOn ? `Your last logged score was ${dayDiff(input.lastScoreOn, today)} days ago. In the last 10 weeks, a full-length every 1–2 weeks shows where you stand.` : 'No full-length score logged yet. In the last 10 weeks, a full-length every 1–2 weeks shows where you stand.', to: '/scores', action: 'Open Score Log', tint: 5 })
+  }
+  if (input.testDay !== undefined && daysToExam != null && daysToExam > 0) {
+    if (input.testDay && daysToExam <= input.testDay.weeks * 7) {
+      const r = rhythm(input.testDay)
+      steps.push({ id: 'rhythm', emoji: '⏰', title: `Keep test-day hours: up by ${clock(r.wake)}, in bed by ${clock(r.bed)}`, why: `Your exam starts at ${clock(r.start)}. Living on that clock now makes test morning feel normal.`, to: '/coach#test-day', action: 'See your times', tint: 6 })
+    } else if (!input.testDay && daysToExam <= 42) {
+      steps.push({ id: 'rhythm', emoji: '⏰', title: 'Set your test-day times', why: 'With your exam start time, rehearsals and your sleep can match test day.', to: '/coach#test-day', action: 'Set times', tint: 6 })
+    }
   }
   const nextWeek = tasks.filter((t) => t.scheduled_date && t.scheduled_date >= today && t.scheduled_date <= toDateKey(addDays(parseDateKey(today), 6)) && open(t))
   if (!nextWeek.length) steps.push({ id: 'plan', emoji: '🗺️', title: 'Nothing planned for the next 7 days', why: 'Build a content review schedule from your own books, or add tasks.', to: '/planner/review-schedule', action: 'Build a schedule', tint: 6 })
