@@ -59,6 +59,8 @@ other coding agent working in this repository. Follow it exactly.
   must work in light and dark mode and on a 390px-wide phone.
 - Put validation in `src/data/validation.ts` so UI and storage share it, and
   mirror important limits as database CHECK constraints.
+- When `supabase/functions/ai/index.ts` changes, bump `FUNCTION_VERSION` there and
+  `AI_FUNCTION_VERSION` in `src/lib/aiVersion.ts` (Settings uses it to say a redeploy is due).
 - Show real errors to the user (`Alert tone="error"`) with a plain-language
   message; never swallow errors silently.
 - Keep dependencies minimal. Justify any new package in the PR description.
