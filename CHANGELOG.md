@@ -23,6 +23,13 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- Timing Drills (/drills): short timed sets (5–20 questions) from your
+  question files in one section, kept in file order so passages stay
+  together, at AAMC pace or 15% faster. A clock for each question shows
+  your time on it and how far ahead or behind pace you are. "Your pace"
+  shows seconds per question against AAMC pace by section, how often you
+  are quick, on pace or slow and how many of those you got right, with
+  tips from those numbers. No migration.
 - AI Study Coach: test-day rhythm. Set when your exam starts, how early
   you get up and how much you sleep, and see bedtime, wake-up, start and
   finish (7h 5m with breaks). "Add rehearsals to my plan" puts full-lengths

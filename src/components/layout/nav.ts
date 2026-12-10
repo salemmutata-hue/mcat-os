@@ -9,6 +9,7 @@ import {
   Compass,
   FileQuestion,
   Flag,
+  Gauge,
   GraduationCap,
   Layers,
   LayoutDashboard,
@@ -146,6 +147,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: BookOpenText,
         status: 'ready',
         summary: 'CARS passages from your files or AI-written, at AAMC pace, with accuracy by skill and pace over time.',
+      },
+      {
+        path: '/drills',
+        label: 'Timing Drills',
+        icon: Gauge,
+        status: 'ready',
+        summary: 'Short timed sets with a clock for every question, and your pace by section from every timed answer.',
       },
       {
         path: '/questions',

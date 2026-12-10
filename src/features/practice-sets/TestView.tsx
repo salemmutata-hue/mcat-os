@@ -7,7 +7,7 @@ import { useData } from '@/data/DataProvider'
 import type { PracticeQuestion, PracticeSet, Resource } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { LETTERS } from './generate'
-import { clearDraft, formatClock, saveDraft, splitHighlights, testScore, unrated, type TestDraft } from './testMode'
+import { clearDraft, drillPace, formatClock, saveDraft, splitHighlights, testScore, unrated, type TestDraft } from './testMode'
 
 type Screen = 'question' | 'review' | 'rate'
 
@@ -38,6 +38,7 @@ export function TestView({
   const remaining = d.limitSeconds - d.usedSeconds
   const timeUp = remaining <= 0
   const q = questions[Math.min(d.current, questions.length - 1)]
+  const pace = drillPace(d, q?.id)
 
   const update = (f: (x: TestDraft) => TestDraft) =>
     setD((x) => {
@@ -129,6 +130,14 @@ export function TestView({
       <span className={cn('inline-flex items-center gap-1.5 text-sm tabular-nums', remaining < 300 ? 'font-semibold text-danger' : 'text-ink')} role="timer" aria-label="Time remaining">
         <Timer className="size-4" /> {formatClock(remaining)} left
       </span>
+      {pace && screen === 'question' && (
+        <span className="inline-flex flex-wrap items-center gap-x-2 text-sm tabular-nums" aria-label="Pace">
+          <span className={cn(pace.onThis > pace.target ? 'font-semibold text-danger' : 'text-ink')}>This one {formatClock(pace.onThis)} / {formatClock(pace.target)}</span>
+          <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', pace.ahead >= 0 ? 'bg-primary-soft text-primary' : 'bg-danger-soft text-danger')}>
+            {pace.ahead >= 0 ? `${formatClock(pace.ahead)} ahead` : `${formatClock(-pace.ahead)} behind`}
+          </span>
+        </span>
+      )}
       {screen !== 'rate' && (
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {screen === 'question' && (
