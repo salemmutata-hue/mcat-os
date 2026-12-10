@@ -23,6 +23,13 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- CARS Trainer: "Today's CARS passage": one passage a day from your files
+  (the same one all day), timed at 10 minutes with a clock on every
+  question, a day streak, and "Review my reasoning", which opens Exam
+  Review on just that set so you can tap Check my reasoning on each miss.
+  Exam Review accepts ?set= to show one set.
+- Settings → AI provider says whether the deployed `ai` function is up to
+  date or needs redeploying (the function now reports its version).
 - Timing Drills (/drills): short timed sets (5–20 questions) from your
   question files in one section, kept in file order so passages stay
   together, at AAMC pace or 15% faster. A clock for each question shows

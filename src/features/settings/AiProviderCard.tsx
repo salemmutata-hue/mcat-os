@@ -2,6 +2,7 @@ import { Bot } from 'lucide-react'
 import { useState } from 'react'
 import { Alert, Badge, Card, CardBody, CardHeader } from '@/components/ui'
 import { useRepoQuery } from '@/data/DataProvider'
+import { AI_FUNCTION_VERSION } from '@/lib/aiVersion'
 import { AI_PROVIDERS, getAiProvider, setAiProvider, type AiProvider } from '@/lib/aiProvider'
 import { cn } from '@/lib/cn'
 
@@ -21,6 +22,15 @@ export function AiProviderCard() {
       <CardHeader title="AI provider" icon={<Bot className="size-4" />} description="Used by notebooks, Read & tag and practice sets. Saved on this device." />
       <CardBody className="space-y-3 pt-0">
         {q.error && <Alert tone="error">Couldn't check the AI function: {q.error.message}</Alert>}
+        {q.data && q.data.version !== undefined && (
+          q.data.version === AI_FUNCTION_VERSION ? (
+            <Alert tone="success">The AI function is up to date (version {AI_FUNCTION_VERSION}).</Alert>
+          ) : (
+            <Alert tone="warning" title="The AI function needs redeploying">
+              The deployed version is {q.data.version ?? 'older than 2026-12-10'}; this app expects {AI_FUNCTION_VERSION}. In Supabase → Edge Functions → ai, paste the newest ai-edge-function.ts and deploy. Until then, the newest AI features may show errors.
+            </Alert>
+          )
+        )}
         <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="AI provider">
           {AI_PROVIDERS.map((p) => {
             const has = ready?.[p.id]

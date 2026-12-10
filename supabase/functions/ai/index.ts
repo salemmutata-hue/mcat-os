@@ -13,6 +13,9 @@ import { createClient } from 'jsr:@supabase/supabase-js@2'
 // Change without editing code: set the GEMINI_MODEL secret. If Google retires a model and names its
 // replacement in the error, the function switches to that replacement automatically.
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
+// Bump with every change to this file, together with AI_FUNCTION_VERSION in src/lib/aiVersion.ts,
+// so Settings can tell whether the deployed function is the latest one.
+export const FUNCTION_VERSION = '2026-12-10'
 // When the main model answers "busy" (high demand), this one is tried at once instead of making
 // you wait. Override with the GEMINI_FALLBACK_MODEL secret, or set it to "none" to turn this off.
 const DEFAULT_FALLBACK_MODEL = 'gemini-3.5-flash'
@@ -1180,6 +1183,7 @@ Deno.serve(async (req) => {
   if (payload.action === 'ping') {
     return reply(200, {
       ok: true,
+      version: FUNCTION_VERSION,
       model: Deno.env.get('GEMINI_MODEL') || DEFAULT_MODEL,
       providers: { gemini: Boolean(geminiKey), openai: Boolean(openaiKey) },
       models: { gemini: Deno.env.get('GEMINI_MODEL') || DEFAULT_MODEL, openai: Deno.env.get('OPENAI_MODEL') || DEFAULT_OPENAI_MODEL },

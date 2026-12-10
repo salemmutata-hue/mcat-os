@@ -8,8 +8,9 @@ import type { NewPracticeQuestion, PracticeQuestion, PracticeSet } from '@/data/
 import { pct } from '@/features/analytics/analysis'
 import { CARS_THEMES } from '@/features/exam/exam'
 import { cn } from '@/lib/cn'
-import { parseDateKey } from '@/lib/dates'
-import { bankToPractice, carsAnswers, carsBankIds, carsStats, groupBankPassages, MINUTES_PER_PASSAGE, passageResults, pickPassages, type CarsPassage } from './cars'
+import { parseDateKey, todayKey } from '@/lib/dates'
+import { newDraft, saveDraft } from '@/features/practice-sets/testMode'
+import { bankToPractice, dailyStreak, dailyTitle, dayRand, carsAnswers, carsBankIds, carsStats, groupBankPassages, MINUTES_PER_PASSAGE, passageResults, pickPassages, type CarsPassage } from './cars'
 
 interface Data {
   answered: PracticeQuestion[]
@@ -96,6 +97,7 @@ function Trainer({ data, rand }: { data: Data; rand?: () => number }) {
 
   return (
     <div className="space-y-4">
+      <DailyPassage data={data} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Passages done" value={stats.passages || null} sub={stats.questions ? `${stats.questions} questions` : undefined} emptyHint="None yet" />
         <Stat label="Raw score" value={stats.questions ? pct(stats.correct / stats.questions) : null} sub={stats.questions ? `${stats.correct} of ${stats.questions} · raw %, not scaled` : undefined} emptyHint="No answers yet" />
@@ -207,5 +209,70 @@ function Trainer({ data, rand }: { data: Data; rand?: () => number }) {
         </div>
       )}
     </div>
+  )
+}
+
+/** One passage a day from your files, timed at 10 minutes, with a streak and a link to review your reasoning. */
+function DailyPassage({ data }: { data: Data }) {
+  const { repo, invalidate } = useData()
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const today = todayKey()
+  const set = data.sets.find((s) => s.title === dailyTitle(today))
+  const done = set ? data.answered.filter((x) => x.set_id === set.id) : []
+  const right = done.filter((x) => x.is_correct).length
+  const secs = done.reduce((n, x) => n + (x.time_seconds ?? 0), 0)
+  const finished = set?.status === 'done' && done.length > 0
+  const streak = dailyStreak(data.sets, data.answered, today)
+  if (!data.passages.length) return null
+
+  async function start() {
+    setBusy(true)
+    setError(null)
+    try {
+      const [p] = pickPassages(data.passages, data.used, 1, dayRand(today))
+      const created = await repo.createPracticeSet({ title: dailyTitle(today), category_codes: [...new Set(bankToPractice(p).flatMap((x) => x.category_codes))], origin: 'files' }, bankToPractice(p))
+      const limit = MINUTES_PER_PASSAGE * 60
+      saveDraft(newDraft(created.id, limit, { perQuestion: Math.round(limit / p.questions.length) }))
+      invalidate()
+      navigate(`/practice/${created.id}`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card className="border-tint-4 bg-tint-4-soft">
+      <CardBody className="flex flex-col gap-3 pt-5 sm:flex-row sm:items-center">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface text-2xl" aria-hidden>📖</span>
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold text-ink">Today’s CARS passage</p>
+          <p className="text-sm text-muted">
+            {finished
+              ? `Done: ${right} of ${done.length} right in ${(secs / 60).toFixed(1)} min (10-min pace).`
+              : set
+                ? 'Started. Finish it to keep your streak.'
+                : 'One passage from your files, 10 minutes, a clock on every question.'}
+            {streak > 0 && ` 🔥 ${streak}-day streak.`}
+          </p>
+          {error && <Alert tone="error" className="mt-2">{error}</Alert>}
+        </div>
+        {finished ? (
+          <Link to={`/exam-review?set=${set!.id}`} className="inline-flex shrink-0 items-center gap-1 self-start rounded-lg bg-surface px-3 py-2 text-sm font-medium text-primary hover:underline sm:self-center">
+            Review my reasoning
+          </Link>
+        ) : set ? (
+          <Link to={`/practice/${set.id}`} className="inline-flex shrink-0 items-center gap-1 self-start rounded-lg bg-surface px-3 py-2 text-sm font-medium text-primary hover:underline sm:self-center">
+            Continue
+          </Link>
+        ) : (
+          <Button className="shrink-0" onClick={() => void start()} loading={busy} disabled={busy}>
+            <Play className="size-4" /> Start today’s passage
+          </Button>
+        )}
+      </CardBody>
+    </Card>
   )
 }
