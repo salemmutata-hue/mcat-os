@@ -91,7 +91,8 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
   exam-style screen, day timeline).
 - Fun layer: Dashboard "Today's wins" (points, levels, small goals, quotes) and
   confetti on finishing sets, tests and exams.
-- Tests: 347 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Predicted score (labelled estimate) on Score Log and exam review.
+- Tests: 350 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
