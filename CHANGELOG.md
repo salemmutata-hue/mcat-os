@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Fixed
+- Notifications: when a test push fails, Settings now shows the real
+  reason per device (which step failed, or the push service's own answer)
+  instead of pointing to the logs. `notify` (2026-12-10d) also trims
+  spaces/quotes from pasted secrets, checks the private key's length, and
+  falls back to PKCS#8 when a runtime won't import the key as JWK.
 - Notifications: "Send a test" found 0 devices because the `notify`
   function read them as the service role, which new Supabase projects don't
   grant table access to. The test now reads your devices as you, and shows
