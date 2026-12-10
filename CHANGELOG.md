@@ -31,6 +31,11 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 🧠 Psych/Soc term cards (Flashcards): a starter deck of 170 key terms for
+  AAMC areas 6A–10A, one deck per area under "Psych/Soc terms". Pick areas,
+  peek at the terms, and add them; terms you already have are skipped. The
+  definitions are short general-knowledge summaries written for MCAT OS, and
+  every card says so, so check them against your own book.
 - 🚦 Readiness gate (Coach and Score Log): two plain checks from your own
   records. 1) Your last 3 AAMC full-lengths all at or above your target score,
   shown as three tiles. 2) Content gaps down to zero: every AAMC area that is

@@ -21,6 +21,7 @@ import { StudySession } from './StudySession'
 import { AiCards } from './AiCards'
 import { ApkgImport } from './ApkgImport'
 import { HardCards } from './HardCards'
+import { PsychSocTerms } from './PsychSocTerms'
 import { cardPreview } from './cardMedia'
 
 const ALL = '__all__'
@@ -82,6 +83,7 @@ export function FlashcardsPage() {
         <div className="space-y-4 lg:col-span-2">
           <AiCards cards={cards} topic={topic} />
           <AddCard cards={cards} decks={decks} topics={topics} topic={topic} />
+          <PsychSocTerms cards={cards} />
           <FromMistakes cards={cards} missed={missed} />
           <div ref={importRef} className="scroll-mt-4"><AnkiCard cards={cards} /></div>
           <AddonsCard addons={addons} onChange={setAddon} />
