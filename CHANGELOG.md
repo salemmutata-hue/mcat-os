@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Exam Review: "Check my reasoning" under each missed question. Type or
+  say how you chose your answer and the AI (labelled with its model) says
+  which kind of mistake it was, what you got right, where it went wrong,
+  the right path step by step and what to do next time. "Save to Mistake
+  Notebook" files it with a review date in 3 days. Needs the updated `ai`
+  function (action reasoning_review). No migration.
 - Voice typing: a mic button next to the AI Tutor and notebook question box,
   the daily check-in answers, typed notes and the Mistake Notebook form. Tap
   to talk, tap again to stop. It uses the browser's free speech-to-text
