@@ -89,7 +89,9 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
   with a coach step.
 - Test-day mode for full-length exams (no pause, late breaks cost section time,
   exam-style screen, day timeline).
-- Tests: 343 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Fun layer: Dashboard "Today's wins" (points, levels, small goals, quotes) and
+  confetti on finishing sets, tests and exams.
+- Tests: 347 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).

@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, GraduationCap, Timer, XCircle } from 'lucide-react'
+import { confetti } from '@/features/fun/confetti'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, PageHeader, Select, Spinner, Stat } from '@/components/ui'
@@ -211,7 +212,7 @@ function QuestionView({
   const addMistake = useMutation((r, m: NewMistake) => r.createMistake(m))
 
   useEffect(() => {
-    if (allAnswered && set.status !== 'done' && !finish.pending) void finish.run()
+    if (allAnswered && set.status !== 'done' && !finish.pending) void finish.run().then(() => confetti())
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allAnswered, set.status])
 
