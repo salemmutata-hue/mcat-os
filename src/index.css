@@ -161,3 +161,30 @@ body {
   0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
   100% { transform: translate3d(40px, 110vh, 0) rotate(720deg); opacity: 0.6; }
 }
+
+/*
+ * Phones and iPads: content must never push the page sideways.
+ * In the base layer, so any grid-cols / min-w utility still wins.
+ * - A grid without explicit columns gets one column that can shrink
+ *   (an implicit auto column grows to fit its widest word).
+ * - Long words, links and file names wrap inside text blocks.
+ * - Flex children that fill the row may shrink below their content.
+ */
+@layer base {
+  main .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  main {
+    overflow-wrap: break-word;
+  }
+  main :where(p, li, dd, dt, h1, h2, h3, h4, h5, summary, blockquote, td, th, figcaption, pre, label) {
+    overflow-wrap: anywhere;
+  }
+  main .flex-1,
+  main :where(input, select, textarea) {
+    min-width: 0;
+  }
+  main :where(input, select, textarea, img, video, canvas, svg, table) {
+    max-width: 100%;
+  }
+}

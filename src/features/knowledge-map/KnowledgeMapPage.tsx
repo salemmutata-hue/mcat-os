@@ -108,14 +108,14 @@ export function KnowledgeMapPage() {
         </Card>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+      <div className="grid gap-4 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
         <div className="min-w-0 space-y-4">
           {SECTIONS.map((s) => (
             <SectionMap key={s.id} section={s} info={info} picked={picked} onPick={setPicked} />
           ))}
           <p className="text-xs text-muted">The arrows follow the usual teaching order in MCAT prep books (general guidance, not an official AAMC list). Links to other sections are listed when you tap an area.</p>
         </div>
-        <div ref={panel} className="scroll-mt-4 lg:sticky lg:top-4 lg:self-start">
+        <div ref={panel} className="scroll-mt-4 @3xl:sticky @3xl:top-4 @3xl:self-start">
           {picked ? <AreaPanel info={info} code={picked} onPick={setPicked} onClose={() => setPicked(null)} /> : (
             <Card>
               <CardBody className="pt-5 text-sm text-muted">Tap an area to see your numbers, what to learn first and what it leads to.</CardBody>

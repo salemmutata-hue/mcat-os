@@ -162,7 +162,7 @@ function Builder({ data }: { data: Data }) {
   const lastDay = schedule.usedDays.at(-1)
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] [&>*]:min-w-0">
+    <div className="grid items-start gap-4 @3xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] [&>*]:min-w-0">
       <div className="space-y-4">
         {existing.length > 0 && (
           <Card>

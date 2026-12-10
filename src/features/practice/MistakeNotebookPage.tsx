@@ -82,7 +82,7 @@ export function MistakeNotebookPage() {
 
       <Card>
         <CardHeader title="All mistakes" action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Select aria-label="Filter by type" className="h-8 w-44 py-1" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
               <option value="">All types</option>
               {MISTAKE_TYPES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}

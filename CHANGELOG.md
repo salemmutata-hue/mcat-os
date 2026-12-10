@@ -4,6 +4,16 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Fixed
+- Phones and iPads: no screen scrolls sideways any more. Long words, links
+  and file names wrap; one-column layouts can shrink; card headers wrap
+  their buttons below the title; the flashcard heatmap and the analytics
+  week table show fewer weeks when narrow. Side-by-side layouts (notebook
+  panels, review schedule, notes, Knowledge Map) now switch by the space
+  next to the sidebar instead of the screen width, so on an iPad the
+  notebook chat is full width instead of a thin column. Checked every page
+  at 360, 390, 768, 820, 1024, 1180 and 1366 px.
+
 ### Added
 - One updatable study plan: when you already have a schedule, the builder
   offers "Update it" (default). It re-plans from your start day in road map
