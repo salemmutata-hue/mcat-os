@@ -22,6 +22,7 @@ import {
   NotebookPen,
   PenLine,
   Settings,
+  Sigma,
   Timer,
   TriangleAlert,
   Trophy,
@@ -163,6 +164,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: FlaskConical,
         status: 'ready',
         summary: 'Six quick items a day on graphs, tables, experiment design and statistics (AAMC Skills 3 and 4).',
+      },
+      {
+        path: '/equations',
+        label: 'Equation Drills',
+        icon: Sigma,
+        status: 'ready',
+        summary: 'Pick the right formula for each equation, weakest first, plus the full equation sheet with units.',
       },
       {
         path: '/questions',

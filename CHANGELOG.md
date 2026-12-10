@@ -41,6 +41,10 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- Σ Equation Drills (/equations): 85 MCAT equations (physics, chemistry,
+  bio/biochem, stats & research). See the name, pick the formula out of 4;
+  the ones you know least come first. Full equation sheet with units and tips,
+  ✓ on the ones you know. Progress synced to your account.
 - 🌅 Yesterday's misses: a quick morning quiz (Coach and a Dashboard card) on
   the questions you got wrong yesterday and haven't got right since, up to 10.
   Practice only: it doesn't save answers, so scores and the 3/7-day redos are
