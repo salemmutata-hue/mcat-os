@@ -31,6 +31,11 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 🗣️ AI Tutor → Explain it back (active recall): pick a topic, explain it from
+  memory (typed or said out loud), and the AI checks it against your own read
+  pages only: what you got right, what you left out and what to fix, each with
+  page numbers, plus a follow-up question and its 0-4 rating (labelled as the
+  AI's judgment). Saved in the tutor chat. Needs the `ai` redeploy.
 - 🧪 Experiment & Data Drills (/data-drills): six quick items a day on reading
   line and bar graphs, tables (proportions, not raw counts), experiment design
   (independent/dependent variable, control, confounds) and statistics

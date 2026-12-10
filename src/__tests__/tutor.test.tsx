@@ -36,6 +36,15 @@ class FakeRepo extends LocalRepository {
   }
   override async teach(request: TeachRequest): Promise<TeachResult> {
     this.teachRequests.push(request)
+    if (request.mode === 'explain_back') {
+      return { model: 'm', title: 'Inhibition', body: '', cited: [1], not_covered: '', recall: {
+        rating: 2,
+        right: [{ point: 'Competitive inhibitors raise Km', sources: [1, 99] }],
+        missing: [{ point: 'Vmax stays the same', sources: [1] }],
+        wrong: [{ said: 'Vmax falls', fix: 'Vmax is unchanged', sources: [1] }],
+        follow_up: 'Why can more substrate overcome it?',
+      } }
+    }
     return { model: 'm', title: '', body: `A competitive inhibitor raises **Km** [1].`, cited: [1], not_covered: '' }
   }
 }
@@ -111,5 +120,26 @@ describe('AI Tutor', () => {
     renderTutor(new FakeRepo())
     expect(await screen.findByText('No read books here yet')).toBeInTheDocument()
     expect(screen.getByText(/Run Read & tag on your books/)).toBeInTheDocument()
+  })
+
+  it('checks an explanation from memory against the pages and saves it in the chat', async () => {
+    const repo = new FakeRepo()
+    await readBook(repo, 'Kaplan Biochemistry', ['1A'])
+    renderTutor(repo, '/tutor?mode=recall')
+    fireEvent.change(await screen.findByLabelText('Topic'), { target: { value: 'Competitive inhibitors' } })
+    fireEvent.change(screen.getByLabelText(/Your explanation/), { target: { value: 'They raise Km and Vmax falls because the enzyme is blocked.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Check my explanation' }))
+    expect(await screen.findByText(/2\/4 · About half/)).toBeInTheDocument()
+    expect(screen.getByText(/You said: Vmax falls/)).toBeInTheDocument()
+    const req = repo.teachRequests.at(-1)!
+    expect(req).toMatchObject({ mode: 'explain_back', prompt: 'Competitive inhibitors', explanation: 'They raise Km and Vmax falls because the enzyme is blocked.' })
+    // only page chips for sources that were really sent
+    expect(screen.getAllByRole('button', { name: /^Source 1, page/ }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /^Source 99/ })).toBeNull()
+    const nb = findTutorNotebook(await repo.listNotebooks())!
+    const items = await repo.listNotebookItems(nb.id)
+    expect(items.map((i) => i.kind)).toEqual(['question', 'answer'])
+    expect(items[0].body).toMatch(/^🗣️ Explain it back: Competitive inhibitors/)
+    expect(items[1].body).toMatch(/2\/4[\s\S]*What to fix/)
   })
 })

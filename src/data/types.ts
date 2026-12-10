@@ -440,7 +440,7 @@ export interface NotebookItem {
 
 export type NewNotebookItem = Pick<NotebookItem, 'notebook_id' | 'kind' | 'body'> & Partial<Pick<NotebookItem, 'title' | 'citations' | 'data' | 'model' | 'pinned'>>
 
-export type TeachMode = 'chat' | 'explain' | 'study_guide' | 'mind_map' | 'audio_script' | 'activity'
+export type TeachMode = 'chat' | 'explain' | 'study_guide' | 'mind_map' | 'audio_script' | 'activity' | 'explain_back'
 
 /** A self-check question; the answer stays hidden until the student taps. `sources` are [n] numbers. */
 export interface QuizItem {
@@ -541,6 +541,8 @@ export interface TeachRequest {
   /** Earlier chat turns, oldest first. */
   history?: { role: 'user' | 'ai'; text: string }[]
   sources: TeachSource[]
+  /** Explain it back only: the student's own explanation, checked against the sources. */
+  explanation?: string
   /** Let the AI fill gaps with general MCAT knowledge (marked, never cited). Chat, Teach me, study guides and mind maps. */
   fill_gaps?: boolean
   /** The notebook's AAMC content categories (steers what gets filled in). */
@@ -570,6 +572,19 @@ export interface TeachResult {
   activity?: Activity
   /** Teach me: self-check questions. */
   quiz?: QuizItem[]
+  /** Explain it back: the AI's check of the student's explanation. */
+  recall?: RecallCheck
+}
+
+export interface RecallPoint { point: string; sources: number[] }
+/** The AI's check of an explanation from memory, against the student's own sources. */
+export interface RecallCheck {
+  /** 0-4, the AI's rating (null if it gave none). */
+  rating: number | null
+  right: RecallPoint[]
+  missing: RecallPoint[]
+  wrong: { said: string; fix: string; sources: number[] }[]
+  follow_up: string
 }
 
 /** Pages start..end of one resource. */

@@ -7,6 +7,7 @@ import { ChatPanel, CitationOverlay, FILL_KEY } from '@/features/notebooks/Noteb
 import { askNotebook } from '@/features/notebooks/sources'
 import { tint } from '@/features/notebooks/tints'
 import { cn } from '@/lib/cn'
+import { ExplainBack } from './ExplainBack'
 import { bookCount, findTutorNotebook, newTutorNotebook, SCOPES, STYLES, styledPrompt, tutorRanges, type TutorScope, type TutorStyle } from './tutor'
 
 const SCOPE_KEY = 'mcat-os:tutor-scope'
@@ -29,6 +30,7 @@ export function TutorPage({ sleep }: { sleep?: (ms: number) => Promise<void> }) 
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [cite, setCite] = useState<Citation | null>(null)
+  const [tab, setTab] = useState<'ask' | 'recall'>(() => (params.get('mode') === 'recall' ? 'recall' : 'ask'))
 
   if (q.loading && !q.data) return <div className="flex justify-center py-12"><Spinner /></div>
   if (q.error && !q.data) return <Alert tone="error" title="Couldn't load the AI Tutor">{q.error.message}</Alert>
@@ -68,6 +70,21 @@ export function TutorPage({ sleep }: { sleep?: (ms: number) => Promise<void> }) 
         <Alert tone="warning" className="mb-4">The AI tutor only works when you are signed in (not in local mode).</Alert>
       )}
 
+      <div role="tablist" aria-label="Tutor mode" className="mb-4 flex flex-wrap gap-2">
+        {([['ask', '💬 Ask a question'], ['recall', '🗣️ Explain it back']] as const).map(([id, label]) => (
+          <button
+            key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+            className={cn('rounded-full border-2 px-4 py-1.5 text-sm font-semibold', tab === id ? 'border-primary bg-primary-soft text-primary' : 'border-line text-muted hover:text-ink')}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'recall' ? (
+        <ExplainBack notebook={data.notebook} ranges={ranges} readable={books > 0} onCite={setCite} sleep={sleep} />
+      ) : (
+      <>
       <div className="mb-4 space-y-3">
         <div role="radiogroup" aria-label="How to explain" className="flex flex-wrap gap-2">
           {STYLES.map((s) => {
@@ -134,6 +151,8 @@ export function TutorPage({ sleep }: { sleep?: (ms: number) => Promise<void> }) 
         example='For example: "Why does a competitive inhibitor raise Km but not Vmax?" Pick "Quiz me back" to be taught with questions.'
         unreadableHint="Run Read & tag on your books in the Library first, then ask."
       />
+      </>
+      )}
 
       <p className="mt-3 text-xs text-muted">
         Chats are saved in the <strong>{data.notebook ? <Link className="text-primary hover:underline" to={`/notebooks/${data.notebook.id}`}>AI Tutor (whole library)</Link> : 'AI Tutor (whole library)'}</strong> notebook. For a subject with mind maps, games and audio lessons, use <Link to="/notebooks" className="text-primary hover:underline">Notebooks</Link>.
