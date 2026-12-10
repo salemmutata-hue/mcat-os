@@ -4,6 +4,16 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Fixed
+- Phones and iPads: no screen scrolls sideways any more. Long words, links
+  and file names wrap; one-column layouts can shrink; card headers wrap
+  their buttons below the title; the flashcard heatmap and the analytics
+  week table show fewer weeks when narrow. Side-by-side layouts (notebook
+  panels, review schedule, notes, Knowledge Map) now switch by the space
+  next to the sidebar instead of the screen width, so on an iPad the
+  notebook chat is full width instead of a thin column. Checked every page
+  at 360, 390, 768, 820, 1024, 1180 and 1366 px.
+
 ### Added
 - Exam Review: "Check my reasoning" under each missed question. Type or
   say how you chose your answer and the AI (labelled with its model) says
@@ -11,6 +21,16 @@ versions follow [SemVer](https://semver.org/).
   the right path step by step and what to do next time. "Save to Mistake
   Notebook" files it with a review date in 3 days. Needs the updated `ai`
   function (action reasoning_review). No migration.
+- One updatable study plan: when you already have a schedule, the builder
+  offers "Update it" (default). It re-plans from your start day in road map
+  order, skips pages and practice sets you already finished, leaves time
+  your own planner tasks take, and moves unfinished schedule tasks instead
+  of copying them; tasks the new order no longer has are removed (finished
+  tasks and your own tasks are never touched). A preview says how many move,
+  are added, removed or stay. "Add a separate plan" is still there.
+- The AI Study Coach (and its Dashboard card) says which areas this week's
+  schedule covers and how many of its tasks are done, with a link to update
+  the plan. The Knowledge Map's road map links to "Build or update my plan".
 - Voice typing: a mic button next to the AI Tutor and notebook question box,
   the daily check-in answers, typed notes and the Mistake Notebook form. Tap
   to talk, tap again to stop. It uses the browser's free speech-to-text
