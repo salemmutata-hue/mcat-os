@@ -51,6 +51,12 @@ versions follow [SemVer](https://semver.org/).
   so the newest answer isn't buried. Nothing is deleted.
 - Dashboard "Today's plan": the next 5 open tasks with "Show more", and
   finished tasks move to a "Done today" list at the bottom, crossed out.
+- 😴 Coach → Sleep and test-day routine: log when you went to bed and got
+  up; the last 14 mornings show hours slept and whether you were up on your
+  test-day time (within 30 min of your test-day rhythm). Plus a test-day
+  checklist (confirmation, ID, route, snacks, layers, light day before,
+  alarms). Highlighted in the last 14 days before your exam. Synced to your
+  account.
 - Σ Equation Drills (/equations): 85 MCAT equations (physics, chemistry,
   bio/biochem, stats & research). See the name, pick the formula out of 4;
   the ones you know least come first. Full equation sheet with units and tips,

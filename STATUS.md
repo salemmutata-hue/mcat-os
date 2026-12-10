@@ -103,7 +103,8 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
 - 15 colors and ~80 emoji for looks; notebook look in Notebook settings.
 - Equation Drills (/equations).
 - Data Drills keep answers, trends, lessons and past days; tutor past questions fold; Today's plan show more.
-- Tests: 401 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Coach: sleep and test-day routine checks.
+- Tests: 403 Vitest tests (logic + UI flows) and database RLS tests pass.
 - Morning quiz on yesterday's misses (Coach, Dashboard).
 
 ## Blockers / needs Salem

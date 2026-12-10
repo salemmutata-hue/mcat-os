@@ -8,6 +8,7 @@ import { examLine, weekPlanLine, type CoachStep } from './briefing'
 import { CheckInCard, CheckInHistory } from './CheckIn'
 import { useBriefing } from './useBriefing'
 import { TestDayCard } from './TestDayCard'
+import { RoutineCard } from './RoutineCard'
 import { WeeklySummary } from './WeeklySummary'
 import { YesterdayQuiz } from '@/features/review/YesterdayQuiz'
 import { ReadinessCard } from '@/features/readiness/ReadinessCard'
@@ -99,6 +100,7 @@ export function CoachPage() {
         <CheckInHistory today={todayKey()} reflections={reflections} />
         <WeeklySummary today={todayKey()} />
         <TestDayCard today={todayKey()} />
+        <RoutineCard today={todayKey()} />
         <ReadinessCard compact />
       </div>
     </>
