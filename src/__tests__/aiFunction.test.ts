@@ -28,6 +28,8 @@ interface Mod {
   cleanCardHelp(parsed: unknown): string
   reasoningPrompt(q: { passage: string; stem: string; options: string[]; answer: number; selected: number | null; explanation: string; reasoning: string }): string
   fallbackModel(model: string, secret: string | undefined): string | null
+  claudeModel(asked: unknown, secret: string | undefined): string
+  claudeError(status: number | undefined, message: string, retryAfter: string | null): { status: number; body: { error: string; code?: string; retry_after_s?: number | null } }
   excerpt(text: string, question: string, max: number): string
   cleanRecall(t: Record<string, unknown>, valid: Set<number>): { rating: number | null; right: { point: string; sources: number[] }[]; missing: { point: string; sources: number[] }[]; wrong: { said: string; fix: string; sources: number[] }[]; follow_up: string }
   recallMarkdown(c: unknown): string
@@ -39,6 +41,24 @@ let fn: Mod
 beforeAll(async () => {
   ;(globalThis as unknown as { Deno: unknown }).Deno = { serve: () => {}, env: { get: () => undefined } }
   fn = (await import(/* @vite-ignore */ PATH)) as Mod
+})
+
+describe('ai function: Claude', () => {
+  it('uses Sonnet by default and only known Claude models', () => {
+    expect(fn.claudeModel(undefined, undefined)).toBe('claude-sonnet-5-5')
+    expect(fn.claudeModel('claude-opus-5-5', undefined)).toBe('claude-opus-5-5')
+    expect(fn.claudeModel('claude-haiku-5-5', 'claude-opus-5-5')).toBe('claude-haiku-5-5')
+    expect(fn.claudeModel('gpt-6', 'claude-opus-5-5')).toBe('claude-opus-5-5')
+  })
+
+  it('explains Claude errors in plain words', () => {
+    expect(fn.claudeError(400, 'Your credit balance is too low to access the Anthropic API.', null)).toMatchObject({ status: 402, body: { code: 'billing' } })
+    expect(fn.claudeError(400, 'Your credit balance is too low', null).body.error).toMatch(/console.anthropic.com/)
+    expect(fn.claudeError(401, 'invalid x-api-key', null).body.error).toMatch(/ANTHROPIC_API_KEY/)
+    expect(fn.claudeError(429, 'rate limited', '12').body).toMatchObject({ code: 'rate_limit', retry_after_s: 12 })
+    expect(fn.claudeError(529, 'Overloaded', null).body.code).toBe('busy')
+    expect(fn.claudeError(400, 'bad schema', null).status).toBe(502)
+  })
 })
 
 describe('ai function: errors', () => {

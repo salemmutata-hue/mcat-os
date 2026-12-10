@@ -6,16 +6,18 @@
 //
 // Deploy: Supabase dashboard → Edge Functions → Deploy a new function → Via
 // editor → name it "ai" → paste this whole file → Deploy.
-// Secrets: GEMINI_API_KEY (required), GEMINI_MODEL (optional).
+// Secrets: GEMINI_API_KEY (required), GEMINI_MODEL (optional), OPENAI_API_KEY and
+// ANTHROPIC_API_KEY (optional, for the OpenAI and Claude choices in Settings).
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
+import Anthropic from 'npm:@anthropic-ai/sdk@^1.19.0'
 
 // Change without editing code: set the GEMINI_MODEL secret. If Google retires a model and names its
 // replacement in the error, the function switches to that replacement automatically.
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
 // Bump with every change to this file, together with AI_FUNCTION_VERSION in src/lib/aiVersion.ts,
 // so Settings can tell whether the deployed function is the latest one.
-export const FUNCTION_VERSION = '2026-12-10b'
+export const FUNCTION_VERSION = '2026-12-10c'
 // When the main model answers "busy" (high demand), this one is tried at once instead of making
 // you wait. Override with the GEMINI_FALLBACK_MODEL secret, or set it to "none" to turn this off.
 const DEFAULT_FALLBACK_MODEL = 'gemini-3.5-flash'
@@ -958,7 +960,18 @@ function cleanCitations(text: string, valid: Set<number>): { body: string; cited
   return { body, cited: [...cited].sort((a, b) => a - b) }
 }
 
-type Provider = 'gemini' | 'openai'
+type Provider = 'gemini' | 'openai' | 'claude'
+// Claude models the app may ask for (Settings → AI provider). Sonnet is the fast, lower-cost default;
+// Opus is for hard explanations; Haiku is the cheapest. Prices checked 2026-12-10 (per 1M tokens in/out):
+// Sonnet 5.5 $2/$10, Opus 5.5 $4/$20, Haiku 5.5 $0.10/$0.50. CLAUDE_MODEL secret overrides the default.
+export const CLAUDE_MODELS = ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'] as const
+const DEFAULT_CLAUDE_MODEL = 'claude-sonnet-5-5'
+
+/** The Claude model to use: the one the app asked for if it's on the list, else the secret, else Sonnet. */
+export function claudeModel(asked: unknown, secret: string | undefined): string {
+  if (typeof asked === 'string' && (CLAUDE_MODELS as readonly string[]).includes(asked)) return asked
+  return secret || DEFAULT_CLAUDE_MODEL
+}
 // OpenAI model: change with the OPENAI_MODEL secret. Prices checked 2026-12-09 (developers.openai.com/api/docs/pricing).
 const DEFAULT_OPENAI_MODEL = 'gpt-6.1-terra'
 
@@ -1198,6 +1211,58 @@ async function callOpenAI(key: string, model: string, prompt: string, schema: un
   }
 }
 
+/** Turns a Claude API error into a plain message the app understands. */
+export function claudeError(status: number | undefined, message: string, retryAfter: string | null): { status: number; body: ModelResult['error'] } {
+  if (/credit balance|billing|purchase credits/i.test(message)) {
+    return { status: 402, body: { code: 'billing', error: `Claude says: "${message.slice(0, 200)}" Claude API use is billed separately from a Claude.ai subscription: add credit at console.anthropic.com → Billing.` } }
+  }
+  if (status === 401 || status === 403) return { status: 503, body: { error: 'The Claude key was rejected. Check the ANTHROPIC_API_KEY secret in Supabase.' } }
+  if (status === 429) {
+    const after = Number(retryAfter)
+    return { status: 429, body: { code: 'rate_limit', retry_after_s: Number.isFinite(after) && after > 0 ? after : null, error: 'Claude limit for this minute reached. Waiting and trying again.' } }
+  }
+  if (status === 529 || (status ?? 0) >= 500 || /overloaded/i.test(message)) return { status: 503, body: { code: 'busy', retry_after_s: 20, error: 'Claude is busy right now. Waiting and trying again.' } }
+  return { status: 502, body: { error: `Claude error: ${message.slice(0, 300)}` } }
+}
+
+async function callClaude(key: string, model: string, prompt: string, schema: unknown): Promise<ModelResult> {
+  const { schema: js, wrapped } = toOpenAiSchema(schema)
+  const client = new Anthropic({ apiKey: key, maxRetries: 1 })
+  try {
+    // Server-side fallback: if a safety check declines, the API retries on a suitable model in the same call.
+    const res = await client.beta.messages.create({
+      model,
+      max_tokens: 16000,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      // medium keeps answers quick; the strict JSON format makes the reply match what the app expects.
+      output_config: { effort: 'medium', format: { type: 'json_schema', schema: js } },
+      messages: [{ role: 'user', content: prompt }],
+    } as unknown as Parameters<typeof client.beta.messages.create>[0]) as unknown as {
+      model: string
+      stop_reason: string
+      content: { type: string; text?: string }[]
+      usage: { input_tokens: number; output_tokens: number }
+    }
+    const usage = { input_tokens: res.usage?.input_tokens ?? 0, output_tokens: res.usage?.output_tokens ?? 0 }
+    if (res.stop_reason === 'refusal') return fail(res.model ?? model, 502, { error: 'Claude declined to answer this one. Try rewording it, or switch to Gemini in Settings for this question.' }, usage)
+    if (res.stop_reason === 'max_tokens') return fail(res.model ?? model, 502, { error: "Claude's answer was too long and got cut off. Try a narrower topic." }, usage)
+    const text = res.content.filter((b) => b.type === 'text').map((b) => b.text ?? '').join('')
+    try {
+      const parsed = JSON.parse(text || 'null')
+      return { ok: true, status: 200, model: res.model ?? model, parsed: wrapped ? parsed?.result : parsed, error: { error: '' }, ...usage }
+    } catch {
+      return fail(model, 502, { error: 'Claude returned an unreadable answer. Try again.' }, usage)
+    }
+  } catch (e) {
+    if (e instanceof Anthropic.APIError) {
+      const r = claudeError(e.status, e.message, e.headers?.get?.('retry-after') ?? null)
+      return fail(model, r.status, r.body)
+    }
+    return fail(model, 502, { error: `Could not reach Claude: ${e instanceof Error ? e.message : String(e)}` })
+  }
+}
+
 const TAG_SCHEMA = {
   type: 'ARRAY',
   items: {
@@ -1225,13 +1290,14 @@ Deno.serve(async (req) => {
 
   const geminiKey = Deno.env.get('GEMINI_API_KEY') ?? ''
   const openaiKey = Deno.env.get('OPENAI_API_KEY') ?? ''
+  const claudeKey = Deno.env.get('ANTHROPIC_API_KEY') ?? ''
   if (payload.action === 'ping') {
     return reply(200, {
       ok: true,
       version: FUNCTION_VERSION,
       model: Deno.env.get('GEMINI_MODEL') || DEFAULT_MODEL,
-      providers: { gemini: Boolean(geminiKey), openai: Boolean(openaiKey) },
-      models: { gemini: Deno.env.get('GEMINI_MODEL') || DEFAULT_MODEL, openai: Deno.env.get('OPENAI_MODEL') || DEFAULT_OPENAI_MODEL },
+      providers: { gemini: Boolean(geminiKey), openai: Boolean(openaiKey), claude: Boolean(claudeKey) },
+      models: { gemini: Deno.env.get('GEMINI_MODEL') || DEFAULT_MODEL, openai: Deno.env.get('OPENAI_MODEL') || DEFAULT_OPENAI_MODEL, claude: claudeModel(undefined, Deno.env.get('CLAUDE_MODEL')) },
     })
   }
   if (payload.action === 'speak') {
@@ -1250,10 +1316,13 @@ Deno.serve(async (req) => {
     return reply(200, { model: ttsModel, audio: out.audio, sample_rate: TTS_RATE, seconds: out.seconds, usage })
   }
 
-  const provider: Provider = payload.provider === 'openai' ? 'openai' : 'gemini'
+  const provider: Provider = payload.provider === 'openai' ? 'openai' : payload.provider === 'claude' ? 'claude' : 'gemini'
   if (provider === 'gemini' && !geminiKey) return reply(503, { error: 'The Gemini key is not set up yet (Supabase → Edge Functions → Secrets → GEMINI_API_KEY).' })
   if (provider === 'openai' && !openaiKey) return reply(503, { error: 'The OpenAI key is not set up yet (Supabase → Edge Functions → Secrets → OPENAI_API_KEY). Or switch back to Gemini in Settings.' })
-  let model = provider === 'openai' ? Deno.env.get('OPENAI_MODEL') || DEFAULT_OPENAI_MODEL : Deno.env.get('GEMINI_MODEL') || DEFAULT_MODEL
+  if (provider === 'claude' && !claudeKey) return reply(503, { error: 'The Claude key is not set up yet (Supabase → Edge Functions → Secrets → ANTHROPIC_API_KEY). Or switch back to Gemini in Settings.' })
+  let model = provider === 'openai' ? Deno.env.get('OPENAI_MODEL') || DEFAULT_OPENAI_MODEL
+    : provider === 'claude' ? claudeModel((payload as { claude_model?: unknown }).claude_model, Deno.env.get('CLAUDE_MODEL'))
+    : Deno.env.get('GEMINI_MODEL') || DEFAULT_MODEL
 
   let prompt: string
   let schema: unknown
@@ -1347,7 +1416,9 @@ Deno.serve(async (req) => {
     return reply(400, { error: 'Unknown action.' })
   }
 
-  const out = provider === 'openai' ? await callOpenAI(openaiKey, model, prompt, schema) : await callGeminiApi(geminiKey, model, prompt, schema)
+  const out = provider === 'openai' ? await callOpenAI(openaiKey, model, prompt, schema)
+    : provider === 'claude' ? await callClaude(claudeKey, model, prompt, schema)
+    : await callGeminiApi(geminiKey, model, prompt, schema)
   model = out.model
   await sb.from('ai_usage').insert({
     user_id: userData.user.id,
@@ -1360,7 +1431,7 @@ Deno.serve(async (req) => {
   if (!out.ok) return reply(out.status, out.error)
   const parsed = out.parsed
   const tokens = { input_tokens: out.input_tokens, output_tokens: out.output_tokens }
-  const NAME = provider === 'openai' ? 'OpenAI' : 'Gemini'
+  const NAME = provider === 'openai' ? 'OpenAI' : provider === 'claude' ? 'Claude' : 'Gemini'
 
   if (payload.action === 'tag_sections') {
     const items = Array.isArray(parsed) ? (parsed as { index: number; heading?: string; codes?: string[] }[]) : []
