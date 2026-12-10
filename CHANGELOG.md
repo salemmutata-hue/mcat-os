@@ -44,6 +44,10 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 🔔 Coach → Weekly plan reminder: pick a day and time and download a
+  repeating "Plan your MCAT week" event with an alert for Apple, Google or
+  Outlook Calendar (free, no email service). Your next 7 days of open tasks
+  as text, with "Send to my phone" (share sheet) and Copy.
 - Data Drills: trends by kind of item (graph, table, design, statistics),
   "How to work it" lessons for each kind (steps, a common trap, and a link
   to ask the AI Tutor), and a "Past drills" log to reopen any earlier day.

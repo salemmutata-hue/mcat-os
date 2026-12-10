@@ -10,6 +10,7 @@ import { useBriefing } from './useBriefing'
 import { TestDayCard } from './TestDayCard'
 import { RoutineCard } from './RoutineCard'
 import { WeeklySummary } from './WeeklySummary'
+import { WeeklyReminderCard } from './WeeklyReminderCard'
 import { YesterdayQuiz } from '@/features/review/YesterdayQuiz'
 import { ReadinessCard } from '@/features/readiness/ReadinessCard'
 
@@ -99,6 +100,7 @@ export function CoachPage() {
         <CheckInCard today={todayKey()} reflections={reflections} />
         <CheckInHistory today={todayKey()} reflections={reflections} />
         <WeeklySummary today={todayKey()} />
+        <WeeklyReminderCard today={todayKey()} />
         <TestDayCard today={todayKey()} />
         <RoutineCard today={todayKey()} />
         <ReadinessCard compact />

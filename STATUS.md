@@ -104,7 +104,8 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
 - Equation Drills (/equations).
 - Data Drills keep answers, trends, lessons and past days; tutor past questions fold; Today's plan show more.
 - Coach: sleep and test-day routine checks.
-- Tests: 403 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Coach: weekly plan reminder (.ics) and shareable week plan.
+- Tests: 405 Vitest tests (logic + UI flows) and database RLS tests pass.
 - Morning quiz on yesterday's misses (Coach, Dashboard).
 
 ## Blockers / needs Salem
