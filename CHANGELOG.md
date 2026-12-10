@@ -24,6 +24,10 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- Pop-up scratch pad on every page: a side tab opens a whiteboard you can
+  keep small or make big, draw with Apple Pencil or a finger (palm rejection
+  once a pen is seen), pick from 5 inks, erase, undo, start a new sheet, and
+  save the sheet as a handwritten note. Minimizing keeps your sheet.
 - 🎨 Make it yours: pick a color and an icon for each kind of task (Settings), and for each flashcard deck, note and notebook (their 🎨 button). The month calendar now shows small colored task chips with icons and titles instead of bare dots; planner rows show the icon too. Saved to your account (migration 002500) so every device matches, and kept on this device until then.
 - 🔮 Predicted score (estimate) on the Score Log and each full-length's review, next to your AAMC-based range: your last 60 days of practice (20+ answers a section) mapped onto 118–132, tuned by how your logged AAMC scores compared with your practice at the time (shift capped at 4 points). Always labelled as an estimate, never an AAMC score.
 - Fun layer: a "🎉 Today's wins" card on the Dashboard with points (from real answers, right answers, flashcard reviews, finished tasks, full-lengths and check-ins), levels with names, three small daily goals with colored progress bars, and a surprise pick-me-up (tap for another; written for MCAT OS, not quotes from anyone). Confetti when you finish a practice set, a timed test or a full-length, and once a day when all three goals are done. Confetti is skipped when your device asks for reduced motion.

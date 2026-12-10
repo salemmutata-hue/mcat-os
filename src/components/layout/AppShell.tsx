@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthProvider'
+import { ScratchPad } from '@/features/scratch/ScratchPad'
 import { useData } from '@/data/DataProvider'
 import { useSyncPersonal } from '@/lib/personalize'
 import { Sidebar } from './Sidebar'
@@ -42,6 +43,7 @@ export function AppShell() {
           <Outlet />
         </main>
       </div>
+      <ScratchPad />
     </div>
   )
 }
