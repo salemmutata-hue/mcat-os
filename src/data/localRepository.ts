@@ -1,8 +1,8 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import { flashcardDefaults, inDeck, renamedDeck, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, clearAnswerDrafts } from './repository'
-import type { PushDevice, NewPushDevice, PushDeviceUpdate, BookMark, BookMarkUpdate, NewBookMark, DebriefItem, DebriefItemUpdate, NewDebriefItem, NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { Video, NewVideo, VideoUpdate, PushDevice, NewPushDevice, PushDeviceUpdate, BookMark, BookMarkUpdate, NewBookMark, DebriefItem, DebriefItemUpdate, NewDebriefItem, NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -40,6 +40,7 @@ interface LocalDb {
   scoreLogs: ScoreLog[]
   debriefItems: DebriefItem[]
   bookMarks: BookMark[]
+  videos: Video[]
 }
 
 function now() {
@@ -84,6 +85,7 @@ function emptyDb(): LocalDb {
     scoreLogs: [],
     debriefItems: [],
     bookMarks: [],
+    videos: [],
   }
 }
 
@@ -116,6 +118,7 @@ export class LocalRepository implements Repository {
       db.scoreLogs = db.scoreLogs ?? []
       db.debriefItems = db.debriefItems ?? []
       db.bookMarks = db.bookMarks ?? []
+      db.videos = db.videos ?? []
       db.practiceSets = db.practiceSets.map((x) => ({ ...x, origin: x.origin ?? 'ai' }))
       return db
     } catch (cause) {
@@ -271,6 +274,7 @@ export class LocalRepository implements Repository {
     db.resources = db.resources.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
     db.canvasNotes = db.canvasNotes.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
     db.flashcards = db.flashcards.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
+    db.videos = db.videos.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
     this.write(db)
   }
 
@@ -1118,6 +1122,49 @@ export class LocalRepository implements Repository {
     return db.bookMarks[i]
   }
 
+  async listVideos() {
+    return [...this.read().videos].sort(compareVideos)
+  }
+
+  async saveVideos(videos: NewVideo[]) {
+    for (const v of videos) {
+      const err = validateVideo(v)
+      if (err) throw new RepositoryError(`${v.title.slice(0, 60)}: ${err}`)
+    }
+    const db = this.read()
+    const t = new Date().toISOString()
+    const out: Video[] = []
+    for (const v of videos) {
+      const i = db.videos.findIndex((x) => x.youtube_id === v.youtube_id)
+      const old = i >= 0 ? db.videos[i] : undefined
+      const row: Video = { id: old?.id ?? newId(), user_id: LOCAL_USER_ID, created_at: old?.created_at ?? t, updated_at: t, ...mergeVideo(old, v) }
+      if (i >= 0) db.videos[i] = row
+      else db.videos.push(row)
+      out.push(row)
+    }
+    this.write(db)
+    return out
+  }
+
+  async updateVideo(id: string, u: VideoUpdate) {
+    const err = validateVideo(u)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const i = db.videos.findIndex((x) => x.id === id)
+    if (i < 0) throw new RepositoryError('That video is no longer in your library.')
+    if (u.topic_id && !db.topics.some((t) => t.id === u.topic_id)) throw new RepositoryError('That topic was not found.')
+    db.videos[i] = { ...db.videos[i], ...u, updated_at: new Date().toISOString() }
+    this.write(db)
+    return db.videos[i]
+  }
+
+  async deleteVideos(ids: string[]) {
+    const db = this.read()
+    const gone = new Set(ids)
+    db.videos = db.videos.filter((v) => !gone.has(v.id))
+    this.write(db)
+  }
+
   async listPushDevices(): Promise<PushDevice[]> {
     return []
   }
@@ -1157,7 +1204,7 @@ export class LocalRepository implements Repository {
 
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones, reflections: db.reflections, score_logs: db.scoreLogs, debrief_items: db.debriefItems, book_marks: db.bookMarks }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones, reflections: db.reflections, score_logs: db.scoreLogs, debrief_items: db.debriefItems, book_marks: db.bookMarks, videos: db.videos }
   }
 
   async deleteAccount() {
@@ -1219,6 +1266,36 @@ export function cleanReflection(r: NewReflection) {
 
 /** Oldest first, then by when it was entered. */
 /** Book marks in reading order: page, then top to bottom. */
+/** Order for the video library: by playlist (in YouTube order), then newest first. */
+export function compareVideos(a: Video, b: Video): number {
+  return (a.playlist_title ?? '\uffff').localeCompare(b.playlist_title ?? '\uffff') || (a.position ?? 1e9) - (b.position ?? 1e9) || (b.published_at ?? '').localeCompare(a.published_at ?? '') || a.title.localeCompare(b.title)
+}
+
+/**
+ * A fresh copy of a video from YouTube merged into the saved one: YouTube's
+ * details are updated; your AAMC areas, topic and watched mark are kept.
+ */
+export function mergeVideo(old: Video | undefined, v: NewVideo): Omit<Video, 'id' | 'user_id' | 'created_at' | 'updated_at'> {
+  const keepTags = Boolean(old && old.category_codes.length > 0)
+  return {
+    youtube_id: v.youtube_id,
+    title: v.title.trim().slice(0, 300),
+    channel: v.channel ?? old?.channel ?? null,
+    channel_id: v.channel_id ?? old?.channel_id ?? null,
+    playlist_id: v.playlist_id ?? old?.playlist_id ?? null,
+    playlist_title: v.playlist_title ?? old?.playlist_title ?? null,
+    position: v.position ?? old?.position ?? null,
+    duration_s: v.duration_s ?? old?.duration_s ?? null,
+    thumbnail_url: v.thumbnail_url ?? old?.thumbnail_url ?? null,
+    published_at: v.published_at ?? old?.published_at ?? null,
+    description: v.description != null ? v.description.slice(0, 5000) : old?.description ?? null,
+    category_codes: keepTags ? old!.category_codes : v.category_codes ?? [],
+    tag_source: keepTags ? old!.tag_source : v.category_codes?.length ? v.tag_source ?? 'ai' : null,
+    topic_id: old?.topic_id ?? v.topic_id ?? null,
+    watched_at: old?.watched_at ?? null,
+  }
+}
+
 export function compareBookMarks(a: BookMark, b: BookMark): number {
   return a.page - b.page || markTop(a) - markTop(b) || a.created_at.localeCompare(b.created_at)
 }

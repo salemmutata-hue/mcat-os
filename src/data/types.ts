@@ -974,3 +974,30 @@ export interface PushDevice {
 }
 export type NewPushDevice = Pick<PushDevice, 'endpoint' | 'p256dh' | 'auth'> & Partial<Pick<PushDevice, 'device' | 'morning' | 'morning_hour' | 'evening' | 'evening_hour'>>
 export type PushDeviceUpdate = Partial<Pick<PushDevice, 'morning' | 'morning_hour' | 'evening' | 'evening_hour'>>
+
+/** Mirrors `videos`: a YouTube video in the video library, with real metadata from YouTube. */
+export interface Video {
+  id: string
+  user_id: string
+  youtube_id: string
+  title: string
+  channel: string | null
+  channel_id: string | null
+  playlist_id: string | null
+  playlist_title: string | null
+  position: number | null
+  duration_s: number | null
+  thumbnail_url: string | null
+  published_at: string | null
+  description: string | null
+  /** AAMC content category codes this video teaches. */
+  category_codes: string[]
+  /** 'ai' = a guess from the title and description; 'you' = set by you. */
+  tag_source: 'ai' | 'you' | null
+  topic_id: string | null
+  watched_at: string | null
+  created_at: string
+  updated_at: string
+}
+export type NewVideo = Pick<Video, 'youtube_id' | 'title'> & Partial<Pick<Video, 'channel' | 'channel_id' | 'playlist_id' | 'playlist_title' | 'position' | 'duration_s' | 'thumbnail_url' | 'published_at' | 'description' | 'category_codes' | 'tag_source' | 'topic_id'>>
+export type VideoUpdate = Partial<Pick<Video, 'category_codes' | 'tag_source' | 'topic_id' | 'watched_at' | 'title'>>

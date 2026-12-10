@@ -15,6 +15,7 @@ import {
   Layers,
   LayoutDashboard,
   Library,
+  MonitorPlay,
   ListChecks,
   MessageSquare,
   Network,
@@ -100,6 +101,13 @@ export const NAV_GROUPS: NavGroup[] = [
         status: 'ready',
         summary: 'Links to your textbooks, notes, slides and videos (Google Drive, YouTube, web), linked to topics.',
         upcoming: ['Private uploads with processing status', 'Search, tags, favorites, bookmarks', 'Source-grounded retrieval with page numbers'],
+      },
+      {
+        path: '/videos',
+        label: 'Video library',
+        icon: MonitorPlay,
+        status: 'ready',
+        summary: 'YouTube lessons (videos, course playlists, channels) sorted into AAMC areas and played in the app.',
       },
       {
         path: '/flashcards',

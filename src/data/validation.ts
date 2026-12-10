@@ -1,6 +1,6 @@
 import { MCAT_SCORE_MAX, MCAT_SCORE_MIN, RESOURCE_KINDS, SUBJECTS } from './catalog'
 import { ALL_CATEGORY_CODES } from './curriculum'
-import type { BookMarkUpdate, NewBookMark, NewDebriefItem, NewScoreLog, NewReflection, NewMilestone, NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
+import type { NewVideo, VideoUpdate, BookMarkUpdate, NewBookMark, NewDebriefItem, NewScoreLog, NewReflection, NewMilestone, NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
 
 /** Validation shared by the UI and both storage backends. Returns an error message or null. */
 
@@ -265,5 +265,20 @@ export function validateBookMark(r: Partial<NewBookMark> & BookMarkUpdate): stri
   if ((r.quote?.length ?? 0) > 5000) return 'A highlight can be up to 5000 characters. Select a shorter part.'
   if ((r.note?.length ?? 0) > 4000) return 'A note can be up to 4000 characters.'
   if (r.data != null && JSON.stringify(r.data).length > BOOK_INK_MAX_CHARS) return 'This page has too much ink to save. Erase some strokes first.'
+  return null
+}
+
+export const VIDEO_MAX_CODES = 6
+/** Checks a video before saving (YouTube id, lengths, AAMC codes). */
+export function validateVideo(r: Partial<NewVideo> & VideoUpdate): string | null {
+  if (r.youtube_id != null && !/^[A-Za-z0-9_-]{11}$/.test(r.youtube_id)) return 'That is not a YouTube video id.'
+  if (r.title != null && (r.title.trim().length < 1 || r.title.length > 300)) return 'A video title must be 1–300 characters.'
+  if ((r.channel?.length ?? 0) > 200) return 'The channel name is too long.'
+  if ((r.playlist_title?.length ?? 0) > 300) return 'The playlist title is too long.'
+  if ((r.description?.length ?? 0) > 5000) return 'The description is too long.'
+  if (r.thumbnail_url != null && (!/^https:\/\//.test(r.thumbnail_url) || r.thumbnail_url.length > 500)) return 'The thumbnail link must be https.'
+  if (r.duration_s != null && (!Number.isInteger(r.duration_s) || r.duration_s < 0 || r.duration_s > 360000)) return 'The video length is not valid.'
+  if (r.category_codes?.some((c) => !ALL_CATEGORY_CODES.includes(c))) return 'Pick AAMC areas from the outline.'
+  if (r.category_codes != null && r.category_codes.length > VIDEO_MAX_CODES) return `A video can be in up to ${VIDEO_MAX_CODES} AAMC areas.`
   return null
 }

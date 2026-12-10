@@ -1,11 +1,11 @@
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
-import { compareBookMarks, cleanDebriefItem, cleanReflection, cleanScoreLog, compareMilestones, compareTasks } from './localRepository'
+import { compareVideos, mergeVideo, compareBookMarks, cleanDebriefItem, cleanReflection, cleanScoreLog, compareMilestones, compareTasks } from './localRepository'
 import { aiChoiceFor } from '@/lib/aiProvider'
 import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, clearAnswerDrafts, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, flashcardMediaKey, inDeck, MAX_UPLOAD_BYTES, mediaType, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { PushDevice, BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
-import { validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { Video, PushDevice, BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
+import { validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Supabase-backed storage. Every table has Row Level Security so a user can
@@ -1178,6 +1178,56 @@ export class SupabaseRepository implements Repository {
     if (error) throw this.markError(error, 'delete the mark')
   }
 
+  private videoError(error: PostgrestError, action: string) {
+    if (/PGRST205|42P01/.test(`${error.code}`)) return new RepositoryError('The video library is not set up yet: run the newest migration (videos) in the Supabase SQL editor.', { cause: error })
+    return wrap(error, action)
+  }
+
+  async listVideos() {
+    const rows: Video[] = []
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await this.sb.from('videos').select('*').order('created_at').order('id').range(from, from + 999)
+      if (error) throw this.videoError(error, 'load your videos')
+      rows.push(...(data as Video[]))
+      if (data.length < 1000) break
+    }
+    return rows.sort(compareVideos)
+  }
+
+  async saveVideos(videos: Parameters<Repository['saveVideos']>[0]) {
+    for (const v of videos) {
+      const err = validateVideo(v)
+      if (err) throw new RepositoryError(`${v.title.slice(0, 60)}: ${err}`)
+    }
+    const out: Video[] = []
+    for (let i = 0; i < videos.length; i += 200) {
+      const chunk = videos.slice(i, i + 200)
+      const { data: existing, error: e1 } = await this.sb.from('videos').select('*').in('youtube_id', chunk.map((v) => v.youtube_id))
+      if (e1) throw this.videoError(e1, 'check your videos')
+      const byId = new Map((existing as Video[]).map((v) => [v.youtube_id, v]))
+      const rows = chunk.map((v) => ({ ...mergeVideo(byId.get(v.youtube_id), v), user_id: this.userId }))
+      const { data, error } = await this.sb.from('videos').upsert(rows, { onConflict: 'user_id,youtube_id' }).select()
+      if (error) throw this.videoError(error, 'save the videos')
+      out.push(...(data as Video[]))
+    }
+    return out
+  }
+
+  async updateVideo(id: string, u: Parameters<Repository['updateVideo']>[1]) {
+    const err = validateVideo(u)
+    if (err) throw new RepositoryError(err)
+    const { data, error } = await this.sb.from('videos').update(u).eq('id', id).select().single()
+    if (error) throw this.videoError(error, 'save your change')
+    return data as Video
+  }
+
+  async deleteVideos(ids: string[]) {
+    for (let i = 0; i < ids.length; i += 200) {
+      const { error } = await this.sb.from('videos').delete().in('id', ids.slice(i, i + 200))
+      if (error) throw this.videoError(error, 'remove the videos')
+    }
+  }
+
   private pushError(error: PostgrestError, action: string) {
     if (/PGRST205|42P01/.test(`${error.code}`)) return new RepositoryError('Phone notifications are not set up yet: run the newest migration (push_subscriptions) in the Supabase SQL editor.', { cause: error })
     return wrap(error, action)
@@ -1255,12 +1305,12 @@ export class SupabaseRepository implements Repository {
     }
     const [notebooks, notebookSources, notebookItems, canvasNotes, noteResources] = await Promise.all([notebookRows('notebooks'), notebookRows('notebook_sources'), notebookRows('notebook_items'), notebookRows('canvas_notes'), notebookRows('note_resources')])
     const [flashcards, flashcardReviews, flashcardDecks, exams, milestones, reflections, scoreLogs] = await Promise.all([notebookRows('flashcards'), notebookRows('flashcard_reviews'), notebookRows('flashcard_decks'), notebookRows('exams'), notebookRows('milestones'), notebookRows('reflections'), notebookRows('score_logs')])
-    const [debriefItems, bookMarks] = await Promise.all([notebookRows('debrief_items'), notebookRows('book_marks')])
+    const [debriefItems, bookMarks, videos] = await Promise.all([notebookRows('debrief_items'), notebookRows('book_marks'), notebookRows('videos')])
     return {
       profile, tasks, sessions, topics, notes, attempts, mistakes, resources,
       practice_sets: practiceSets, practice_questions: practiceQuestions as PracticeQuestion[], bank_questions: bankQuestions,
       notebooks: notebooks as Notebook[], notebook_sources: notebookSources as NotebookSource[], notebook_items: notebookItems as NotebookItem[], canvas_notes: canvasNotes as CanvasNote[], note_resources: noteResources as NoteResource[],
-      flashcards: flashcards as Flashcard[], flashcard_reviews: flashcardReviews as FlashcardReview[], flashcard_decks: flashcardDecks as FlashcardDeck[], exams: exams as Exam[], milestones: milestones as Milestone[], reflections: reflections as Reflection[], score_logs: scoreLogs as ScoreLog[], debrief_items: debriefItems as DebriefItem[], book_marks: bookMarks as BookMark[],
+      flashcards: flashcards as Flashcard[], flashcard_reviews: flashcardReviews as FlashcardReview[], flashcard_decks: flashcardDecks as FlashcardDeck[], exams: exams as Exam[], milestones: milestones as Milestone[], reflections: reflections as Reflection[], score_logs: scoreLogs as ScoreLog[], debrief_items: debriefItems as DebriefItem[], book_marks: bookMarks as BookMark[], videos: videos as Video[],
     }
   }
 

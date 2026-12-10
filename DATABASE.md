@@ -276,6 +276,14 @@ last_morning_on, last_evening_on (dates, so each reminder goes once a day), crea
 Per-user RLS. The `notify` Edge Function reads it with the service role once an hour (pg_cron)
 and deletes rows the push service says are gone (404/410).
 
+### `videos` (video library)
+`id, user_id, youtube_id (11-char YouTube id, unique per user), title (1–300), channel, channel_id,
+playlist_id, playlist_title, position (order in the playlist), duration_s, thumbnail_url (https),
+published_at, description (≤5000), category_codes (text[] ≤6, AAMC areas), tag_source ('ai'|'you'),
+topic_id (→ topics, set null), watched_at, created_at, updated_at`. Per-user RLS; a linked topic must
+be the user's. Details come from the YouTube Data API; nothing is downloaded. Refreshing a video
+keeps your areas, topic and watched mark.
+
 ## Migration history
 | File | Summary |
 | --- | --- |
@@ -304,6 +312,7 @@ and deletes rows the push service says are gone (404/410).
 | `20261210002500_profile_preferences.sql` | profiles.preferences jsonb (your colors and icons, synced across devices) |
 | `20261210002600_fl_debrief.sql` | debrief_items (each full-length miss sorted by kind, why you picked it, the fix) |
 | `20261210002700_book_marks.sql` | book_marks (highlights, pinned notes and Pencil ink in the book reader) |
+| `20261210002900_videos.sql` | videos (YouTube video library sorted into AAMC areas) |
 | `20261210002800_push_notifications.sql` | push_subscriptions (devices that get phone reminders, with morning/evening times) |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |

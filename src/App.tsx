@@ -42,6 +42,7 @@ import { SettingsPage } from '@/features/settings/SettingsPage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 import { TopicsPage } from '@/features/topics/TopicsPage'
 import { TopicWorkspacePage } from '@/features/topics/TopicWorkspacePage'
+import { VideosPage } from '@/features/videos/VideosPage'
 
 const BUILT: Record<string, React.ReactNode> = {
   '/planner': <PlannerPage />,
@@ -50,6 +51,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/subjects': <TopicsPage />,
   '/notes': <NotesPage />,
   '/notebooks': <NotebooksPage />,
+  '/videos': <VideosPage />,
   '/tutor': <TutorPage />,
   '/coach': <CoachPage />,
   '/knowledge-map': <KnowledgeMapPage />,
