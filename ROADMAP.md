@@ -87,7 +87,7 @@ pictures, Apple Pencil; endless, paged portrait/landscape, blank; PDF import),
 Edge Functions holding keys, usage limits and cost dashboard, document
 extraction + chunking + pgvector retrieval with citations, AI tutor (modes,
 Socratic), AI coach and daily reflection ([x] rule-based coach, [x] daily
-check-in feeding the briefing, [x] weekly summary), [x] voice input (browser speech-to-text) and reasoning review.
+check-in feeding the briefing, [x] weekly summary), [x] voice input (browser speech-to-text) and [x] reasoning review (Exam Review).
 
 ## Phase 8 — Exam simulator and review
 Verify current AAMC structure and timing; import with manual verification;

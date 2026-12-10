@@ -1,4 +1,6 @@
 import type {
+  ReasoningRequest,
+  ReasoningReview,
   NewReflection,
   Reflection,
   Milestone,
@@ -134,6 +136,8 @@ export interface Repository {
   generateCards(request: CardRequest): Promise<CardResult>
   /** Asks the AI (server side) to explain a flashcard, or write a mnemonic for it (general knowledge, not the user's books). */
   cardHelp(request: { mode: 'explain' | 'mnemonic'; front: string; back: string; lapses: number }): Promise<{ model: string; text: string }>
+  /** AI compares how you say you answered a missed question with its explanation. */
+  reviewReasoning(request: ReasoningRequest): Promise<{ model: string; review: ReasoningReview }>
   /** Asks the AI (server side) for one original CARS passage with questions on a theme. */
   generateCars(request: { theme: string }): Promise<GenerateResult>
 

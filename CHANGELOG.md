@@ -15,6 +15,12 @@ versions follow [SemVer](https://semver.org/).
   at 360, 390, 768, 820, 1024, 1180 and 1366 px.
 
 ### Added
+- Exam Review: "Check my reasoning" under each missed question. Type or
+  say how you chose your answer and the AI (labelled with its model) says
+  which kind of mistake it was, what you got right, where it went wrong,
+  the right path step by step and what to do next time. "Save to Mistake
+  Notebook" files it with a review date in 3 days. Needs the updated `ai`
+  function (action reasoning_review). No migration.
 - One updatable study plan: when you already have a schedule, the builder
   offers "Update it" (default). It re-plans from your start day in road map
   order, skips pages and practice sets you already finished, leaves time

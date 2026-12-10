@@ -835,3 +835,22 @@ export interface Reflection {
 }
 
 export type NewReflection = Pick<Reflection, 'day'> & Partial<Pick<Reflection, 'mood' | 'learned' | 'confused' | 'to_review' | 'focus'>>
+
+/** AI feedback on how a missed question was answered (not saved by itself). */
+export interface ReasoningReview {
+  mistake_type: MistakeType
+  where: string
+  correct_path: string[]
+  next_time: string
+  right_parts: string
+}
+
+export interface ReasoningRequest {
+  passage: string | null
+  stem: string
+  options: string[]
+  answer: number
+  selected: number | null
+  explanation: string
+  reasoning: string
+}
