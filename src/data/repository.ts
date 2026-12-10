@@ -5,6 +5,9 @@ import type {
   NewScoreLog,
   BookMark,
   PushDevice,
+  Video,
+  NewVideo,
+  VideoUpdate,
   NewPushDevice,
   PushDeviceUpdate,
   BookMarkUpdate,
@@ -274,6 +277,13 @@ export interface Repository {
   /** Sends a test notification to every device of yours; returns how many got it. */
   testPush(): Promise<{ sent: number; devices: number }>
 
+  /** The video library. */
+  listVideos(): Promise<Video[]>
+  /** Adds videos, or refreshes their YouTube details if already saved (your tags and watched marks are kept). Returns the saved rows. */
+  saveVideos(videos: NewVideo[]): Promise<Video[]>
+  updateVideo(id: string, u: VideoUpdate): Promise<Video>
+  deleteVideos(ids: string[]): Promise<void>
+
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
 
@@ -329,6 +339,7 @@ export interface ExportData {
   score_logs?: ScoreLog[]
   debrief_items?: DebriefItem[]
   book_marks?: BookMark[]
+  videos?: Video[]
 }
 
 export interface AiStatus {

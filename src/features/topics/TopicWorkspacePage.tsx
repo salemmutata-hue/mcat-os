@@ -14,6 +14,7 @@ import { NoteCard } from '@/features/notes/NoteCard'
 import { NoteEditor } from '@/features/notes/NoteEditor'
 import { NotFound } from '@/features/modules/NotFound'
 import { WhereToRead } from '@/features/reading/WhereToRead'
+import { VideosForTopic } from '@/features/videos/VideosForTopic'
 import { BulkAddForm } from '@/features/resources/BulkAddForm'
 import { ResourceForm } from '@/features/resources/ResourceForm'
 import { ResourceRow } from '@/features/resources/ResourceRow'
@@ -180,6 +181,7 @@ export function TopicWorkspacePage() {
           </Card>
 
           <WhereToRead codes={topic.category_codes} />
+          <VideosForTopic codes={topic.category_codes} />
 
           <Card>
             <CardHeader title="Planned study" icon={<Clock className="size-4" />} description="Tasks linked to this topic" action={<Link to="/planner" className="text-xs font-medium text-primary hover:underline">Planner</Link>} />

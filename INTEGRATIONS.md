@@ -198,6 +198,21 @@ turn notifications on again.
 Disconnect: Settings → Notifications → Turn off (per device); to stop all,
 `select cron.unschedule('mcat-os-notify');` in the SQL Editor.
 
+## YouTube (video library)
+Added 2026-12-10. Uses the YouTube Data API v3 from the browser with a
+Google sign-in token (scope `youtube.readonly`), the same way as Drive: no API
+key, nothing stored on the server. Free daily quota (10,000 units; a
+50-video page costs about 1 unit, so normal use is far below it).
+Videos play through the privacy-enhanced embed (youtube-nocookie.com).
+Sorting into AAMC areas reuses the `ai` function's `tag_sections` action with
+only the title, channel, playlist and description (no redeploy needed).
+
+Setup (Salem, once): Google Cloud console → project "MCAT OS" → APIs &
+Services → Library → "YouTube Data API v3" → Enable. Optionally add the
+`youtube.readonly` scope on the OAuth consent screen (Data access).
+Disconnect: remove the app's access at myaccount.google.com → Security →
+Third-party access; saved videos stay until you remove them.
+
 ## Future integrations
 Each will be documented here when built, with: what it does, what access it
 needs, where credentials are stored (always server-side), cost, and how to

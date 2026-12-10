@@ -44,6 +44,15 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 📺 Video library (/videos): paste a YouTube video, a course playlist or
+  a channel (then pick its playlists). Real titles, lengths and thumbnails
+  come from YouTube (read-only Google sign-in). The AI sorts each video into
+  AAMC areas from its title and description (labelled "AI guess"; change
+  them any time). Browse by AAMC area or by playlist, filter by section,
+  channel or watched, play inside the app (privacy-enhanced embed), mark
+  watched, and add a video to today's plan sized to its real length. Topic
+  pages list the videos for their areas. Needs migration 002900 and the
+  YouTube Data API turned on in Google Cloud.
 - 🔔 Phone notifications (free web push): Settings → Notifications. A
   morning plan (tasks planned, flashcards due, misses to redo) and an
   evening nudge (daily check-in, and a heads-up when the study streak needs

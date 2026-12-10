@@ -852,6 +852,49 @@ do $$ declare n int; begin
   end;
 end $$;
 
+-- ---- Video library ----
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ begin
+  insert into public.videos (youtube_id, title, channel, category_codes, tag_source) values ('dQw4w9WgXcQ', 'Glycolysis in 10 minutes', 'Some channel', '{1D}', 'ai');
+  assert (select count(*) from public.videos) = 1, 'A adds a video';
+  begin
+    insert into public.videos (youtube_id, title) values ('dQw4w9WgXcQ', 'Same video again');
+    raise exception 'expected unique video';
+  exception when unique_violation then null;
+  end;
+  begin
+    insert into public.videos (youtube_id, title) values ('not-an-id', 'Bad id');
+    raise exception 'expected youtube id check';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.videos (youtube_id, title, thumbnail_url) values ('abcdefghijk', 'Bad thumb', 'javascript:alert(1)');
+    raise exception 'expected thumbnail check';
+  exception when check_violation then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare n int; a_topic uuid; begin
+  assert (select count(*) from public.videos) = 0, 'B cannot see A''s videos';
+  update public.videos set watched_at = now();
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot change A''s videos';
+  begin
+    insert into public.videos (user_id, youtube_id, title) values ('11111111-1111-1111-1111-111111111111', 'abcdefghijk', 'x');
+    raise exception 'expected RLS error';
+  exception when insufficient_privilege then null;
+  end;
+  -- B cannot link a video to A's topic.
+  reset role;
+  select id into a_topic from public.topics where user_id = '11111111-1111-1111-1111-111111111111' limit 1;
+  set role authenticated;
+  begin
+    insert into public.videos (youtube_id, title, topic_id) values ('abcdefghijk', 'x', a_topic);
+    raise exception 'expected RLS error on topic';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -926,6 +969,7 @@ do $$ begin
   assert (select count(*) from public.debrief_items) = 0, 'debrief cascades on user delete';
   assert (select count(*) from public.book_marks) = 0, 'book marks cascade on user delete';
   assert (select count(*) from public.push_subscriptions) = 0, 'notification devices cascade on user delete';
+  assert (select count(*) from public.videos) = 0, 'videos cascade on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

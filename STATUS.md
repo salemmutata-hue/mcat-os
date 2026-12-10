@@ -22,6 +22,7 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
   no Google sign-in), favorites, search, bulk paste.
 - Import from Google Drive (read-only folder scan; Client ID configured).
 - AI provider in Settings: Gemini, OpenAI or Claude (Sonnet 5.5 default; Opus 5.5 and Haiku 5.5 options). Claude needs ANTHROPIC_API_KEY + the `ai` redeploy.
+- Video library (/videos): YouTube videos/playlists/channels with real metadata, AI-sorted into AAMC areas (editable), embedded player, watched, add to plan; topic pages list videos (needs migration 002900 + YouTube Data API enabled).
 - Phone notifications (web push): Settings → Notifications, morning plan + evening check-in/streak nudge per device; iPhone needs Add to Home Screen (needs migration 002800, `notify` function, 3 secrets and the schedule SQL).
 - Book reader: PDFs open in the app with highlights, pinned notes and Pencil ink (needs migration 002700).
 - Find duplicates; upload files or whole folders from the computer, into a "MCAT OS" folder in Google Drive (default) or private app storage (≤50 MB each).
@@ -113,6 +114,7 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
 - Morning quiz on yesterday's misses (Coach, Dashboard).
 
 ## Blockers / needs Salem
+- Video library: run supabase-videos.sql and enable "YouTube Data API v3" in Google Cloud (project MCAT OS).
 - Notifications: run supabase-push-notifications.sql, deploy `notify` (Verify JWT off), add VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / CRON_SECRET secrets, then run supabase-push-schedule.sql. See INTEGRATIONS.md → Phone notifications.
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
 - Run migration 002600 (supabase-fl-debrief.sql) for the full-length debrief.
