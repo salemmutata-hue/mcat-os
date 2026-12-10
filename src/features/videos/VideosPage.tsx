@@ -110,7 +110,8 @@ function AddVideos({ signIn, fetcher, saving, saveError, onImport }: { signIn: (
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
-  const [channel, setChannel] = useState<ChannelInfo | null>(null)
+  const [channels, setChannels] = useState<ChannelInfo[]>([])
+  const [playlistFilter, setPlaylistFilter] = useState('')
   const [picked, setPicked] = useState<Set<string>>(new Set())
 
   async function client() {
@@ -138,6 +139,7 @@ function AddVideos({ signIn, fetcher, saving, saveError, onImport }: { signIn: (
       const out: NewVideo[] = []
       let capped = false
       const singles: string[] = []
+      const found: ChannelInfo[] = []
       for (const l of links) {
         if (!l) continue
         if (l.kind === 'video') singles.push(l.id)
@@ -146,11 +148,14 @@ function AddVideos({ signIn, fetcher, saving, saveError, onImport }: { signIn: (
           out.push(...r.videos)
           capped ||= r.more
         } else {
-          setBusy('Reading the channel…')
-          const c = await yt.channel(l)
-          setChannel(c)
-          setPicked(new Set())
+          setBusy(`Reading channel ${found.length + 1}…`)
+          found.push(await yt.channel(l))
         }
+      }
+      if (found.length) {
+        setChannels(found)
+        setPicked(new Set())
+        setPlaylistFilter('')
       }
       if (singles.length) out.push(...(await yt.videos(singles)))
       if (out.length) {
@@ -169,21 +174,25 @@ function AddVideos({ signIn, fetcher, saving, saveError, onImport }: { signIn: (
   }
 
   async function addFromChannel() {
-    if (!channel || picked.size === 0) return
+    if (channels.length === 0 || picked.size === 0) return
     setError(null)
+    const choices = new Map<string, string>()
+    for (const c of channels) {
+      if (c.uploads) choices.set(c.uploads, `${c.title}: all uploads`)
+      for (const p of c.playlists) choices.set(p.id, p.title)
+    }
     try {
       const yt = await client()
       const out: NewVideo[] = []
       for (const id of picked) {
-        const p = id === channel.uploads ? { id, title: `${channel.title}: all uploads` } : channel.playlists.find((x) => x.id === id)!
-        const r = await fromPlaylist(yt, p.id, p.title)
+        const r = await fromPlaylist(yt, id, choices.get(id))
         out.push(...r.videos)
       }
       setBusy(`Saving ${out.length} videos…`)
       const saved = await onImport(out)
       if (saved) {
-        setDone(`Added ${saved.length} videos from ${channel.title}.`)
-        setChannel(null)
+        setDone(`Added ${saved.length} videos from ${channels.map((c) => c.title).join(', ')}.`)
+        setChannels([])
         setText('')
       }
     } catch (e) {
@@ -210,27 +219,39 @@ function AddVideos({ signIn, fetcher, saving, saveError, onImport }: { signIn: (
         {error && <Alert tone="error">{error}</Alert>}
         {saveError && <Alert tone="error">{saveError}</Alert>}
         {done && <Alert tone="success">{done}</Alert>}
-        {channel && (
+        {channels.length > 0 && (
           <div className="space-y-2 rounded-lg border border-line p-3">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-medium text-ink">{channel.title}: pick what to add</p>
-              <button aria-label="Close channel" onClick={() => setChannel(null)} className="text-muted hover:text-ink"><X className="size-4" /></button>
+              <p className="text-sm font-medium text-ink">Pick playlists to add</p>
+              <button aria-label="Close channels" onClick={() => setChannels([])} className="text-muted hover:text-ink"><X className="size-4" /></button>
             </div>
-            <ul className="max-h-72 space-y-1 overflow-y-auto text-sm">
-              {channel.uploads && (
-                <li><label className="flex items-center gap-2"><input type="checkbox" checked={picked.has(channel.uploads)} onChange={(e) => setPicked(toggle(picked, channel.uploads!, e.target.checked))} /> All uploads <span className="text-xs text-muted">(newest {MAX_IMPORT})</span></label></li>
-              )}
-              {channel.playlists.map((p) => (
-                <li key={p.id}>
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={picked.has(p.id)} onChange={(e) => setPicked(toggle(picked, p.id, e.target.checked))} />
-                    <span className="min-w-0 flex-1">{p.title}</span>
-                    {p.count != null && <span className="text-xs text-muted">{p.count} videos</span>}
-                  </label>
-                </li>
-              ))}
-              {channel.playlists.length === 0 && <li className="text-muted">This channel has no public playlists.</li>}
-            </ul>
+            <Input aria-label="Filter playlists" placeholder="Filter playlists, e.g. MCAT" value={playlistFilter} onChange={(e) => setPlaylistFilter(e.target.value)} />
+            <div className="max-h-80 space-y-3 overflow-y-auto text-sm">
+              {channels.map((channel) => {
+                const q = playlistFilter.trim().toLowerCase()
+                const lists = channel.playlists.filter((p) => !q || p.title.toLowerCase().includes(q))
+                return (
+                  <div key={channel.id}>
+                    <p className="mb-1 text-xs font-semibold text-muted">{channel.title}</p>
+                    <ul className="space-y-1">
+                      {channel.uploads && !q && (
+                        <li><label className="flex items-center gap-2"><input type="checkbox" checked={picked.has(channel.uploads)} onChange={(e) => setPicked(toggle(picked, channel.uploads!, e.target.checked))} /> All uploads <span className="text-xs text-muted">(newest {MAX_IMPORT})</span></label></li>
+                      )}
+                      {lists.map((p) => (
+                        <li key={p.id}>
+                          <label className="flex items-center gap-2">
+                            <input type="checkbox" checked={picked.has(p.id)} onChange={(e) => setPicked(toggle(picked, p.id, e.target.checked))} />
+                            <span className="min-w-0 flex-1">{p.title}</span>
+                            {p.count != null && <span className="text-xs text-muted">{p.count} videos</span>}
+                          </label>
+                        </li>
+                      ))}
+                      {lists.length === 0 && <li className="text-muted">{q ? 'No playlists match.' : 'This channel has no public playlists.'}</li>}
+                    </ul>
+                  </div>
+                )
+              })}
+            </div>
             <Button size="sm" onClick={addFromChannel} disabled={picked.size === 0 || Boolean(busy)}>Add {picked.size || ''} selected</Button>
           </div>
         )}

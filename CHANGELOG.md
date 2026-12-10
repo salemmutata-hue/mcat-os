@@ -5,6 +5,10 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Fixed
+- Video library: adding YouTube links failed with "Failed to execute
+  'fetch' on 'Window': Illegal invocation" (the browser's fetch was called
+  on the wrong object). Pasting several channels now lists playlists from
+  all of them, with a filter box (for example "MCAT").
 - Data Drills: answered items came back unanswered after leaving the page.
   Your answers are now saved as you go, so done items stay done. The "Your
   drills" chart is now one labelled column per day instead of one wide block.
