@@ -87,7 +87,7 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
   and a score range from your own logged AAMC scores only.
 - Weak topics on repeat on Exam Review (1/3/7/14-day spacing from your answers)
   with a coach step.
-- Tests: 342 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Tests: 339 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
