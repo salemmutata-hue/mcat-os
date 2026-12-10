@@ -5,6 +5,9 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Fixed
+- Vercel no longer builds a preview for every `claude/*` and `codex/*` branch
+  push, only `main`. The free plan allows 100 deployments a day, and previews
+  used them up on 2026-12-10, which blocks the live site from updating.
 - AI Tutor: "Could not search your sources: canceling statement due to statement timeout" on big libraries with common words (e.g. "polar vs non polar amino acids"). Search now looks for pages with all the words first, then two, then any, ranks at most 3,000 pages per step and reads text only for the pages it returns; short bits like "vs" are ignored. About 20× faster on a 60,000-page test library. Needs migration 002400.
 - Phones and iPads: no screen scrolls sideways any more. Long words, links
   and file names wrap; one-column layouts can shrink; card headers wrap
