@@ -1,6 +1,7 @@
 import { ChevronsLeft, ChevronsRight, X } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { cn } from '@/lib/cn'
+import { useVisibility } from '@/lib/visibility'
 import { NAV_GROUPS, SETTINGS_ITEM, type NavItem } from './nav'
 
 interface SidebarProps {
@@ -11,6 +12,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobile }: SidebarProps) {
+  const { hidden } = useVisibility()
   return (
     <>
       {/* Mobile backdrop */}
@@ -37,7 +39,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
         </div>
 
         <nav className="flex-1 overflow-y-auto px-2 py-3">
-          {NAV_GROUPS.map((group) => (
+          {NAV_GROUPS.map((group) => ({ ...group, items: group.items.filter((i) => i.path === '/' || !hidden.includes(i.path)) })).filter((g) => g.items.length).map((group) => (
             <div key={group.label} className="mb-4">
               <p className={cn('mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted/80', collapsed && 'lg:sr-only')}>
                 {group.label}

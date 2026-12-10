@@ -4,6 +4,7 @@ import { useAuth } from '@/auth/AuthProvider'
 import { ScratchPad } from '@/features/scratch/ScratchPad'
 import { useData } from '@/data/DataProvider'
 import { useSyncPersonal } from '@/lib/personalize'
+import { useShown, useSyncVisibility } from '@/lib/visibility'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 
@@ -15,6 +16,8 @@ export function AppShell() {
   const { mode } = useAuth()
   const { repo } = useData()
   useSyncPersonal(repo)
+  useSyncVisibility(repo)
+  const scratch = useShown('scratch')
 
   const toggle = () => {
     setCollapsed((c) => {
@@ -43,7 +46,7 @@ export function AppShell() {
           <Outlet />
         </main>
       </div>
-      <ScratchPad />
+      {scratch && <ScratchPad />}
     </div>
   )
 }

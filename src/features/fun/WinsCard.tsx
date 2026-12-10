@@ -5,7 +5,7 @@ import { useRepoQuery } from '@/data/DataProvider'
 import { cn } from '@/lib/cn'
 import { todayKey } from '@/lib/dates'
 import { confetti } from './confetti'
-import { firstTime, level, points, quoteFor, smallGoals, type Activity } from './fun'
+import { firstTime, LEVEL_NAMES, level, loadActivity, POINTS, points, quoteFor, smallGoals } from './fun'
 
 const TINTS = ['bg-tint-1-soft text-tint-1', 'bg-tint-2-soft text-tint-2', 'bg-tint-3-soft text-tint-3']
 const BARS = ['bg-tint-1', 'bg-tint-2', 'bg-tint-3']
@@ -13,16 +13,7 @@ const BARS = ['bg-tint-1', 'bg-tint-2', 'bg-tint-3']
 /** Points, level, today's small goals and a surprise quote, all from real activity. */
 export function WinsCard() {
   const today = todayKey()
-  const q = useRepoQuery('fun-wins', async (r): Promise<Activity> => {
-    const [answers, reviews, tasks, exams, checkIns] = await Promise.all([
-      r.listAnsweredPracticeQuestions(),
-      r.listFlashcardReviews().catch(() => []),
-      r.listTasks(),
-      r.listExams().catch(() => []),
-      r.listReflections().catch(() => []),
-    ])
-    return { answers, reviews, tasks, exams, checkIns }
-  })
+  const q = useRepoQuery('fun-wins', loadActivity)
   const [slot, setSlot] = useState(0)
   const goals = q.data ? smallGoals(q.data, today) : null
   const allDone = goals != null && goals.every((g) => g.done >= g.target)
@@ -54,7 +45,7 @@ export function WinsCard() {
             <div className="h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label="Level progress" aria-valuenow={lv.into} aria-valuemax={lv.span}>
               <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${Math.round((lv.into / lv.span) * 100)}%` }} />
             </div>
-            <p className="mt-1 text-xs text-muted">{lv.span - lv.into} pts to level {lv.level + 1}</p>
+            <p className="mt-1 text-sm font-semibold text-accent">{lv.span - lv.into} points to level {lv.level + 1} · {LEVEL_NAMES[Math.min(lv.level, LEVEL_NAMES.length - 1)]}</p>
           </div>
         </div>
         <ul className="grid gap-2 @lg:grid-cols-3">
@@ -71,6 +62,9 @@ export function WinsCard() {
             )
           })}
         </ul>
+        <p className="text-xs text-muted">
+          Earn points: question +{POINTS.answer} (+{POINTS.correct} if right) · flashcard +{POINTS.card} · planner task +{POINTS.task} · check-in +{POINTS.checkIn} · full-length +{POINTS.exam}
+        </p>
         {allDone && <p className="flex items-center gap-2 text-sm font-medium text-ink"><PartyPopper className="size-4 text-accent" /> All three small goals done today. That’s a win.</p>}
         <button type="button" onClick={() => setSlot((s) => s + 1)} className="w-full rounded-lg border border-dashed border-line px-3 py-2 text-left text-sm italic text-ink hover:bg-surface-2" title="Tap for another">
           {quoteFor(today, slot)}

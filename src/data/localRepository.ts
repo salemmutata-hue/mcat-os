@@ -506,6 +506,10 @@ export class LocalRepository implements Repository {
       .sort((a, b) => (b.answered_at ?? '').localeCompare(a.answered_at ?? ''))
   }
 
+  async listAnswerMarks() {
+    return (await this.listAnsweredPracticeQuestions()).map((q) => ({ is_correct: q.is_correct, answered_at: q.answered_at }))
+  }
+
   async listPracticeQuestions(setId: string) {
     return this.read().practiceQuestions.filter((q) => q.set_id === setId).sort((a, b) => a.position - b.position)
   }

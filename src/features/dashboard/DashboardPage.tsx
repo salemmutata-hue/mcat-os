@@ -6,6 +6,8 @@ import type { StudyTaskUpdate } from '@/data/types'
 import { addDays, greetingFor, todayKey } from '@/lib/dates'
 import { cn } from '@/lib/cn'
 import { BackupReminder } from './BackupReminder'
+import { useVisibility } from '@/lib/visibility'
+import { countdownLabel, lineFor } from '@/features/fun/daily'
 import { useWidgetLayout } from './useWidgetLayout'
 import { WIDGETS } from './widgets'
 
@@ -23,6 +25,7 @@ export function DashboardPage() {
   const update = useMutation((r, id: string, u: StudyTaskUpdate) => r.updateTask(id, u))
   const widgets = useWidgetLayout(WIDGETS.map((w) => w.id))
   const [customizing, setCustomizing] = useState(false)
+  const off = useVisibility().hidden
 
   const loading = (profileQ.loading && !profileQ.data) || (tasksQ.loading && !tasksQ.data) || (sessionsQ.loading && !sessionsQ.data)
   const error = profileQ.error || tasksQ.error || sessionsQ.error || attemptsQ.error || mistakesQ.error || topicsQ.error
@@ -40,7 +43,7 @@ export function DashboardPage() {
   }
 
   const byId = new Map(WIDGETS.map((w) => [w.id, w]))
-  const visible = widgets.layout.order.filter((id) => !widgets.layout.hidden.includes(id)).map((id) => byId.get(id)!)
+  const visible = widgets.layout.order.filter((id) => !widgets.layout.hidden.includes(id) && !(id === 'wins' && off.includes('levels'))).map((id) => byId.get(id)!)
 
   return (
     <>
@@ -51,6 +54,12 @@ export function DashboardPage() {
             {name ? `, ${name}` : ''}
           </h1>
           <p className="mt-1 text-sm text-muted">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+          {!off.includes('daily-quote') && (
+            <p className="mt-2 max-w-2xl rounded-lg border border-dashed border-accent/50 bg-accent-soft px-3 py-2 text-sm text-ink">
+              {countdownLabel(profileQ.data?.exam_date, today) && <span className="mr-1 font-semibold text-accent">{countdownLabel(profileQ.data?.exam_date, today)} ·</span>}
+              {lineFor(today)}
+            </p>
+          )}
         </div>
         <Button variant="secondary" size="sm" onClick={() => setCustomizing((c) => !c)} aria-expanded={customizing}>
           <SlidersHorizontal className="size-4" /> {customizing ? 'Done' : 'Customize'}

@@ -1,6 +1,7 @@
 import { LogOut, Menu, Monitor, Moon, Sun } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
+import { LevelPill } from '@/features/fun/LevelPill'
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider'
 
 export function Topbar({ onOpenMobile }: { onOpenMobile(): void }) {
@@ -16,7 +17,7 @@ export function Topbar({ onOpenMobile }: { onOpenMobile(): void }) {
       <button onClick={onOpenMobile} className="-ml-1 rounded-md p-1.5 text-muted hover:bg-surface-2 lg:hidden" aria-label="Open menu">
         <Menu className="size-5" />
       </button>
-      <div className="flex-1" />
+      <div className="flex min-w-0 flex-1"><LevelPill /></div>
       <button
         onClick={() => setPreference(next[preference])}
         className="rounded-md p-2 text-muted hover:bg-surface-2 hover:text-ink"

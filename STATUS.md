@@ -99,7 +99,8 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
 - AI Tutor: Explain it back (active recall); needs `ai` redeploy.
 - Readiness gate on Coach and Score Log.
 - Psych/Soc term cards (Flashcards starter deck, 6A–10A). The 99th-percentile road map is complete.
-- Tests: 386 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Settings → Show or hide; level badge in the top bar; daily line with countdown.
+- Tests: 389 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).

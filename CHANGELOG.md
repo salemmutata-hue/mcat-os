@@ -31,6 +31,14 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 👁️ Settings → Show or hide: switch off the pop-up pencil, points and levels,
+  the daily line, confetti, or any sidebar page. Nothing is deleted; synced
+  to your account (profiles.preferences.visibility).
+- ⭐ Your level on every page: a badge in the top bar with "N pts to Lv X"
+  and a progress bar, confetti when you level up, and a bigger "points to
+  next level" line plus how to earn points on the wins card.
+- 💬 Daily line on the Dashboard: a pep talk or science joke a day with the
+  real countdown to test day (written for MCAT OS).
 - 🧠 Psych/Soc term cards (Flashcards): a starter deck of 170 key terms for
   AAMC areas 6A–10A, one deck per area under "Psych/Soc terms". Pick areas,
   peek at the terms, and add them; terms you already have are skipped. The
