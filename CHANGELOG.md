@@ -14,7 +14,22 @@ versions follow [SemVer](https://semver.org/).
   notebook chat is full width instead of a thin column. Checked every page
   at 360, 390, 768, 820, 1024, 1180 and 1366 px.
 
+### Changed
+- AI Tutor answers faster: a chat question now sends Gemini only the part
+  of each found page that is about the question (up to 10 pages, about a
+  third of what it sent before), and when Gemini says it is busy the `ai`
+  function tries gemini-3.5-flash at once instead of making you wait.
+  Set the GEMINI_FALLBACK_MODEL secret to change it, or to "none" to turn
+  it off. Needs the `ai` redeploy.
+
 ### Added
+- Score Log (/scores): type in full-length practice exam scores (AAMC or
+  other companies) with the four section scores; the total adds itself up.
+  Shows latest, best, recent average and points to your target, a trend
+  line with the target dashed, and section averages with the lowest one
+  marked. The coach asks for a full-length when you are in the last 10
+  weeks and none is logged in 14 days. "Reset my test data" can clear it.
+  Needs migration 002300 (score_logs).
 - Exam Review: spaced redo. Each missed question comes back 3 days later
   and once more 7 days after the miss; a wrong redo starts it over, and two
   right redos lock it in. "Redo n due questions" makes a set of the due

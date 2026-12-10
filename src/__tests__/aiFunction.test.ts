@@ -27,6 +27,8 @@ interface Mod {
   cardHelpPrompt(mode: 'explain' | 'mnemonic', front: string, back: string, lapses: number): string
   cleanCardHelp(parsed: unknown): string
   reasoningPrompt(q: { passage: string; stem: string; options: string[]; answer: number; selected: number | null; explanation: string; reasoning: string }): string
+  fallbackModel(model: string, secret: string | undefined): string | null
+  excerpt(text: string, question: string, max: number): string
   cleanReasoning(parsed: unknown): { mistake_type: string; where: string; correct_path: string[]; next_time: string; right_parts: string } | null
 }
 const PATH = '../../supabase/functions/ai/index.ts'
@@ -302,5 +304,21 @@ describe('ai function: reasoning review', () => {
   it('keeps only a usable review with a known mistake type', () => {
     expect(fn.cleanReasoning({ where: '', next_time: 'x' })).toBeNull()
     expect(fn.cleanReasoning({ mistake_type: 'party', where: ' w ', next_time: 'n', correct_path: ['a', 3, ''], right_parts: 5 })).toEqual({ mistake_type: 'conceptual', where: 'w', correct_path: ['a'], next_time: 'n', right_parts: '' })
+  })
+
+  it('tries a second model when Gemini is busy, unless turned off', () => {
+    expect(fn.fallbackModel('gemini-3.5-flash-lite', undefined)).toBe('gemini-3.5-flash')
+    expect(fn.fallbackModel('gemini-3.5-flash-lite', ' gemini-x ')).toBe('gemini-x')
+    expect(fn.fallbackModel('gemini-3.5-flash-lite', 'none')).toBeNull()
+    expect(fn.fallbackModel('gemini-3.5-flash', undefined)).toBeNull()
+  })
+
+  it('sends the part of a long page that is about the question', () => {
+    const page = `${'filler text about nothing. '.repeat(300)}A competitive inhibitor raises the apparent Km; Vmax is unchanged because enough substrate outcompetes the inhibitor. ${'more filler here. '.repeat(300)}`
+    const cut = fn.excerpt(page, 'Why does a competitive inhibitor raise Km but not Vmax?', 1000)
+    expect(cut).toHaveLength(1000)
+    expect(cut).toContain('competitive inhibitor raises the apparent Km')
+    expect(fn.excerpt('short page', 'anything', 1000)).toBe('short page')
+    expect(fn.excerpt('x'.repeat(2000), 'zzzz', 500)).toBe('x'.repeat(500))
   })
 })

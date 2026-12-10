@@ -13,6 +13,9 @@ import { createClient } from 'jsr:@supabase/supabase-js@2'
 // Change without editing code: set the GEMINI_MODEL secret. If Google retires a model and names its
 // replacement in the error, the function switches to that replacement automatically.
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
+// When the main model answers "busy" (high demand), this one is tried at once instead of making
+// you wait. Override with the GEMINI_FALLBACK_MODEL secret, or set it to "none" to turn this off.
+const DEFAULT_FALLBACK_MODEL = 'gemini-3.5-flash'
 const MAX_SECTIONS = 40
 const MAX_SECTION_CHARS = 4000
 
@@ -392,6 +395,10 @@ const EXTRACT_SCHEMA = {
 
 const MAX_TEACH_SOURCES = 30
 const MAX_TEACH_CHARS = 80000
+// A chat answer needs a few good pages, not a chapter: a smaller prompt answers much faster.
+const CHAT_SOURCES = 10
+const CHAT_CHARS = 30000
+const CHAT_SOURCE_CHARS = 3500
 
 interface TeachIn {
   mode?: string
@@ -1014,6 +1021,33 @@ async function speak(key: string, model: string, lines: { speaker: 'A' | 'B'; te
   return { ok: true as const, audio: btoa(bin), seconds: pcm.length / 2 / TTS_RATE }
 }
 
+/**
+ * The part of a page most about the question: a window of `max` characters
+ * around the densest cluster of question words. Whole page when it is short.
+ */
+export function excerpt(text: string, question: string, max: number): string {
+  if (text.length <= max) return text
+  const words = [...new Set(question.toLowerCase().match(/[a-z0-9]{4,}/g) ?? [])]
+  const lower = text.toLowerCase()
+  const hits: number[] = []
+  for (const w of words) for (let i = lower.indexOf(w); i >= 0 && hits.length < 400; i = lower.indexOf(w, i + w.length)) hits.push(i)
+  if (hits.length === 0) return text.slice(0, max)
+  hits.sort((a, b) => a - b)
+  let best = hits[0], bestCount = 0
+  for (let i = 0, j = 0; i < hits.length; i++) {
+    while (hits[j] < hits[i] - max) j++
+    if (i - j + 1 > bestCount) { bestCount = i - j + 1; best = hits[j] }
+  }
+  const start = Math.max(0, Math.min(best - Math.floor(max / 6), text.length - max))
+  return text.slice(start, start + max)
+}
+
+/** The model to try when `model` is busy, or null (same model, or turned off with "none"). */
+export function fallbackModel(model: string, secret: string | undefined): string | null {
+  const f = (secret ?? '').trim() || DEFAULT_FALLBACK_MODEL
+  return f.toLowerCase() === 'none' || f === model ? null : f
+}
+
 async function callGeminiApi(key: string, model: string, prompt: string, schema: unknown): Promise<ModelResult> {
   const call = (m: string) =>
     fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
@@ -1032,6 +1066,18 @@ async function callGeminiApi(key: string, model: string, prompt: string, schema:
     model = replacement
     res = await call(model)
     json = await res.json().catch(() => ({}))
+  }
+  // Busy (high demand): try the fallback model once right away instead of waiting.
+  const fallback = fallbackModel(model, Deno.env.get('GEMINI_FALLBACK_MODEL'))
+  if (!res.ok && fallback && geminiError(res.status, json).body.code === 'busy') {
+    const r2 = await call(fallback)
+    const j2 = await r2.json().catch(() => ({}))
+    // Only switch when it worked; otherwise keep "busy" so the app waits and retries as before.
+    if (r2.ok) {
+      model = fallback
+      res = r2
+      json = j2
+    }
   }
   const u = json?.usageMetadata ?? {}
   const usage = { input_tokens: u.promptTokenCount ?? 0, output_tokens: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0) }
@@ -1221,12 +1267,14 @@ Deno.serve(async (req) => {
     if (!TEACH_TASKS[mode]) return reply(400, { error: 'Unknown teaching mode.' })
     const ask = String(payload.prompt ?? '').trim().slice(0, 2000)
     if (!ask) return reply(400, { error: mode === 'chat' ? 'Type a question first.' : 'Name a topic first.' })
-    let budget = MAX_TEACH_CHARS
+    const chat = mode === 'chat'
+    let budget = chat ? CHAT_CHARS : MAX_TEACH_CHARS
     const sources = (payload.sources ?? [])
       .filter((x) => Number.isInteger(x?.n) && Number.isInteger(x?.page) && typeof x?.text === 'string' && x.text.trim())
-      .slice(0, MAX_TEACH_SOURCES)
+      .slice(0, chat ? CHAT_SOURCES : MAX_TEACH_SOURCES)
       .map((x) => {
-        const text = String(x.text).slice(0, Math.max(0, Math.min(6000, budget)))
+        const full = String(x.text)
+        const text = (chat ? excerpt(full, ask, CHAT_SOURCE_CHARS) : full).slice(0, Math.max(0, Math.min(6000, budget)))
         budget -= text.length
         return { n: Number(x.n), page: Number(x.page), title: String(x.title ?? 'Source').slice(0, 200), text }
       })
