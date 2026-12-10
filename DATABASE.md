@@ -312,6 +312,7 @@ keeps your areas, topic and watched mark.
 | `20261210002500_profile_preferences.sql` | profiles.preferences jsonb (your colors and icons, synced across devices) |
 | `20261210002600_fl_debrief.sql` | debrief_items (each full-length miss sorted by kind, why you picked it, the fix) |
 | `20261210002700_book_marks.sql` | book_marks (highlights, pinned notes and Pencil ink in the book reader) |
+| `20261210003000_notify_service_grants.sql` | service_role: select on the tables the hourly reminders read; select/update/delete on push_subscriptions |
 | `20261210002900_videos.sql` | videos (YouTube video library sorted into AAMC areas) |
 | `20261210002800_push_notifications.sql` | push_subscriptions (devices that get phone reminders, with morning/evening times) |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |

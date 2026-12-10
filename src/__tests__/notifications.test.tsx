@@ -220,3 +220,14 @@ describe('notify error messages', () => {
     expect(notifyErrorMessage('Please sign in again.', 401)).toBe('Please sign in again.')
   })
 })
+
+describe('test notification summary', () => {
+  it('explains per device why a push was not delivered', async () => {
+    const { testSummary } = await import('@/features/settings/NotificationsCard')
+    expect(testSummary({ sent: 0, devices: 0 })).toMatch(/No devices are saved/)
+    expect(testSummary({ sent: 1, devices: 1, results: [{ device: 'iPhone', status: 201 }] })).toMatch(/Sent to 1 of 1/)
+    const mixed = testSummary({ sent: 1, devices: 2, results: [{ device: 'iPhone', status: 201 }, { device: 'Windows computer', status: 403 }] })
+    expect(mixed).toMatch(/Windows computer: the push service rejected the app's keys \(403\)/)
+    expect(testSummary({ sent: 0, devices: 1, results: [{ device: 'iPhone', status: 410 }] })).toMatch(/expired/)
+  })
+})

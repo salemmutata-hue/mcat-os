@@ -1272,7 +1272,7 @@ export class SupabaseRepository implements Repository {
       }
       throw new RepositoryError(notifyErrorMessage(message, (error as { context?: Response }).context?.status))
     }
-    return data as { sent: number; devices: number }
+    return data as Awaited<ReturnType<Repository['testPush']>>
   }
 
 

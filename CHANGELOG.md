@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Fixed
+- Notifications: "Send a test" found 0 devices because the `notify`
+  function read them as the service role, which new Supabase projects don't
+  grant table access to. The test now reads your devices as you, and shows
+  per device what the push service answered. Migration 003000 grants the
+  service role read access for the hourly reminders. Redeploy `notify`
+  (version 2026-12-10c) and run supabase-notify-grants.sql.
 - Notifications: the `notify` function no longer uses the web-push npm
   library (its Node crypto calls can fail in Supabase's runtime); it now
   encrypts and signs pushes with the built-in Web Crypto API. Opening the
