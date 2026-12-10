@@ -97,7 +97,8 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
 - Experiment & Data Drills (/data-drills).
 - Full-length debrief (Score Log → Debrief), migration 002600.
 - AI Tutor: Explain it back (active recall); needs `ai` redeploy.
-- Tests: 380 Vitest tests (logic + UI flows) and database RLS tests pass.
+- Readiness gate on Coach and Score Log.
+- Tests: 383 Vitest tests (logic + UI flows) and database RLS tests pass.
 
 ## Blockers / needs Salem
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).

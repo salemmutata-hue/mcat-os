@@ -9,6 +9,7 @@ import { CheckInCard, CheckInHistory } from './CheckIn'
 import { useBriefing } from './useBriefing'
 import { TestDayCard } from './TestDayCard'
 import { WeeklySummary } from './WeeklySummary'
+import { ReadinessCard } from '@/features/readiness/ReadinessCard'
 
 /** The ordered steps, as coloured rows with a link each. */
 export function FocusSteps({ steps }: { steps: CoachStep[] }) {
@@ -96,6 +97,7 @@ export function CoachPage() {
         <CheckInHistory today={todayKey()} reflections={reflections} />
         <WeeklySummary today={todayKey()} />
         <TestDayCard today={todayKey()} />
+        <ReadinessCard compact />
       </div>
     </>
   )
