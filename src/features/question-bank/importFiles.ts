@@ -392,6 +392,11 @@ export async function buildFileSet(repo: Repository, pick: FilePick, title: stri
   const [summaries, used] = await Promise.all([repo.listBankSummaries(), repo.listUsedBankQuestionIds()])
   const chosen = pickBankQuestions(summaries, new Set(used), pick, rand)
   if (chosen.length === 0) throw new Error('No questions match. Import more files, choose other files or categories, or include questions you have already done.')
+  return setFromBank(repo, chosen, title)
+}
+
+/** Makes a practice set from these bank questions, in this order. */
+export async function setFromBank(repo: Repository, chosen: Pick<BankQuestionSummary, 'id'>[], title: string): Promise<PracticeSet> {
   const full = await repo.getBankQuestions(chosen.map((c) => c.id))
   const byId = new Map(full.map((q) => [q.id, q]))
   const questions: NewPracticeQuestion[] = chosen

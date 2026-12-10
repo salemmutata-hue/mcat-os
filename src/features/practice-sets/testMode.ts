@@ -40,12 +40,23 @@ export interface TestDraft {
   /** Seconds spent on each question. */
   timeOn: Record<string, number>
   current: number
+  /** Timing drills: the target seconds per question, shown as a per-question clock. */
+  drill?: { perQuestion: number }
 }
 
 const key = (setId: string) => `mcat-os:test:${setId}`
 
-export function newDraft(setId: string, limitSeconds: number): TestDraft {
-  return { version: 1, setId, limitSeconds, usedSeconds: 0, answers: {}, confidence: {}, flags: [], struck: {}, highlights: {}, timeOn: {}, current: 0 }
+export function newDraft(setId: string, limitSeconds: number, drill?: TestDraft['drill']): TestDraft {
+  return { version: 1, setId, limitSeconds, usedSeconds: 0, answers: {}, confidence: {}, flags: [], struck: {}, highlights: {}, timeOn: {}, current: 0, ...(drill ? { drill } : {}) }
+}
+
+/** Where a timing drill stands: seconds on this question, and ahead (+) or behind (−) the pace overall. */
+export function drillPace(d: TestDraft, questionId: string | undefined): { onThis: number; target: number; ahead: number } | null {
+  if (!d.drill) return null
+  const target = d.drill.perQuestion
+  // Pace: each answered question earns its share of time; the one on screen earns it once you move on.
+  const done = Object.keys(d.answers).filter((id) => id !== questionId).length
+  return { onThis: questionId ? (d.timeOn[questionId] ?? 0) : 0, target, ahead: Math.round(done * target - (d.usedSeconds - (questionId ? (d.timeOn[questionId] ?? 0) : 0))) }
 }
 
 export function loadDraft(setId: string): TestDraft | null {
