@@ -1,7 +1,7 @@
 import { prereqsOf } from '@/features/knowledge-map/map'
 import type { SubjectId } from '@/data/catalog'
 import { CONTENT_CATEGORIES, categoryTitle, sectionOfCategory, type SectionId } from '@/data/curriculum'
-import type { Resource, ResourceSection, Topic } from '@/data/types'
+import type { Resource, ResourceSection, StudyTask, Topic } from '@/data/types'
 import type { PlanTask } from '@/features/analytics/plan'
 import { isQuestionFile } from '@/features/practice-sets/generate'
 import { guessPublisher, publisherName, type PublisherId } from '@/features/resources/publisher'
@@ -44,6 +44,58 @@ export interface ScheduleOptions {
   cars: boolean
   /** A daily flashcards block. */
   flashcards: boolean
+  /** Updating a plan: what earlier schedules already got done (skipped here). */
+  progress?: Progress
+  /** Minutes already taken on a date by your own tasks (not from a schedule). */
+  busy?: Record<string, number>
+}
+
+/** Done work from earlier schedules: pages read per book title, and areas whose practice set is done. */
+export interface Progress {
+  pagesRead: Map<string, Set<number>>
+  practiced: Set<string>
+}
+
+const READ_NOTE = /^(.*) pp\. (\d+)–(\d+)/
+const PRACTICE_TITLE = /^10 practice questions on (\S+)$/
+
+/** What finished schedule tasks covered, so an updated plan doesn't repeat it. */
+export function progressFrom(tasks: Pick<StudyTask, 'title' | 'notes' | 'status' | 'resource_note'>[]): Progress {
+  const pagesRead = new Map<string, Set<number>>()
+  const practiced = new Set<string>()
+  for (const t of tasks) {
+    if (t.status !== 'done' || !t.notes?.includes(SCHEDULE_NOTE)) continue
+    const pr = PRACTICE_TITLE.exec(t.title)
+    if (pr) practiced.add(pr[1])
+    const m = t.title.startsWith('Read ') && t.resource_note ? READ_NOTE.exec(t.resource_note) : null
+    if (!m) continue
+    const set = pagesRead.get(m[1]) ?? new Set<number>()
+    for (let p = Number(m[2]); p <= Number(m[3]) && p - Number(m[2]) < 2000; p++) set.add(p)
+    pagesRead.set(m[1], set)
+  }
+  return { pagesRead, practiced }
+}
+
+/** The parts of a reading not read yet, as page runs. */
+function unread(r: Reading, read: Set<number> | undefined): Reading[] {
+  if (!read?.size) return [r]
+  const out: Reading[] = []
+  let from: number | null = null
+  for (let p = r.start; p <= r.end + 1; p++) {
+    const open = p <= r.end && !read.has(p)
+    if (open && from == null) from = p
+    if (!open && from != null) {
+      out.push({ ...r, start: from, end: p - 1 })
+      from = null
+    }
+  }
+  return out
+}
+
+/** An area code from a schedule task's title ("Read 1A: …", "10 practice questions on 1A"). */
+export function areaOfTask(title: string): string | null {
+  const m = /^(?:Read|Recap|Learn) (\d[A-Z]):/.exec(title) ?? PRACTICE_TITLE.exec(title)
+  return m ? m[1] : null
 }
 
 export type BookResource = Pick<Resource, 'id' | 'title' | 'kind' | 'folder_path' | 'subject'>
@@ -217,7 +269,7 @@ interface Unit {
 export function buildSchedule(opts: ScheduleOptions, sections: ResourceSection[], resources: BookResource[], topics: TopicRef[]): Schedule {
   const windowEnd = toDateKey(addDays(parseDateKey(opts.start), Math.max(opts.days, 1) - 1))
   const fixed = (opts.cars ? CARS_MINUTES : 0) + (opts.flashcards ? CARDS_MINUTES : 0)
-  const budget = (key: string) => minutesOn(opts, key) - fixed
+  const budget = (key: string) => minutesOn(opts, key) - fixed - (opts.busy?.[key] ?? 0)
   // The usual week decides the longest and shortest study day; days off only remove days.
   const usual = { ...opts, daysOff: undefined }
   const weekBudgets = Array.from({ length: 7 }, (_, i) => minutesOn(usual, toDateKey(addDays(parseDateKey(opts.start), i))) - fixed)
@@ -238,17 +290,25 @@ export function buildSchedule(opts: ScheduleOptions, sections: ResourceSection[]
   const noReading: string[] = []
   const fallback: string[] = []
   const perPage = 60 / Math.max(opts.pagesPerHour, 1)
+  const progress = opts.progress
   for (const code of areas) {
-    const { reading, earlier, fallback: fb } = readingForArea(code, sections, books, opts.publisher, used)
+    const found = readingForArea(code, sections, books, opts.publisher, used)
+    const { earlier, fallback: fb } = found
+    // Updating a plan: drop pages an earlier schedule already had you read.
+    const reading = progress ? found.reading.flatMap((r) => unread(r, progress.pagesRead.get(r.book.title))) : found.reading
+    const allRead = found.reading.length > 0 && reading.length === 0
+    if (allRead && progress?.practiced.has(code)) continue
     if (fb) fallback.push(code)
-    if (reading.length === 0 && earlier.length > 0) {
+    if (allRead) {
+      // Read already; only the practice set is left.
+    } else if (reading.length === 0 && earlier.length > 0) {
       units.push({ code, kind: 'recap', minutes: Math.min(RECAP_MINUTES, daily), earlier })
     } else if (reading.length === 0) {
       noReading.push(code)
       units.push({ code, kind: 'teach', minutes: Math.min(NO_READING_MINUTES, daily) })
     }
     for (const r of reading) units.push({ code, kind: 'read', minutes: (r.end - r.start + 1) * perPage, reading: r })
-    units.push({ code, kind: 'practice', minutes: Math.min(PRACTICE_MINUTES, daily) })
+    if (!progress?.practiced.has(code)) units.push({ code, kind: 'practice', minutes: Math.min(PRACTICE_MINUTES, daily) })
   }
 
   const topicFor = (code: string) => topics.find((t) => t.category_codes.includes(code))
@@ -385,4 +445,47 @@ export function buildSchedule(opts: ScheduleOptions, sections: ResourceSection[]
     dailyContentMinutes: daily,
     shortDays,
   }
+}
+
+/** How applying a new plan changes the planner: existing unfinished schedule tasks are moved, not duplicated. */
+export interface PlanUpdate {
+  /** Existing tasks that get a new date or length. */
+  moves: { id: string; scheduled_date: string; estimated_minutes: number | null }[]
+  /** Existing tasks that stay exactly as they are. */
+  unchanged: number
+  /** New tasks to add. */
+  adds: PlanTask['task'][]
+  /** Unfinished tasks from the old schedule that the new plan no longer has. */
+  removes: StudyTask[]
+}
+
+const identity = (t: { title: string; resource_note?: string | null }) => `${t.title}\u0000${t.resource_note ?? ''}`
+
+/**
+ * Turns a freshly built plan into changes to the unfinished schedule tasks
+ * you already have: the same task (same title and reading) is moved to its
+ * new day; what is new is added; old unfinished tasks the plan dropped are
+ * removed. Finished tasks and your own tasks are never touched.
+ */
+export function planUpdate(existing: StudyTask[], next: PlanTask[]): PlanUpdate {
+  const pool = new Map<string, StudyTask[]>()
+  for (const t of [...existing].sort((a, b) => (a.scheduled_date ?? '').localeCompare(b.scheduled_date ?? ''))) {
+    if (t.status === 'done' || t.status === 'skipped' || !t.notes?.includes(SCHEDULE_NOTE)) continue
+    const k = identity(t)
+    pool.set(k, [...(pool.get(k) ?? []), t])
+  }
+  const moves: PlanUpdate['moves'] = []
+  const adds: PlanUpdate['adds'] = []
+  let unchanged = 0
+  for (const p of next) {
+    const match = pool.get(identity(p.task))?.shift()
+    if (!match) {
+      adds.push(p.task)
+      continue
+    }
+    const minutes = p.task.estimated_minutes ?? null
+    if (match.scheduled_date === p.task.scheduled_date && match.estimated_minutes === minutes) unchanged++
+    else moves.push({ id: match.id, scheduled_date: p.task.scheduled_date, estimated_minutes: minutes })
+  }
+  return { moves, unchanged, adds, removes: [...pool.values()].flat() }
 }

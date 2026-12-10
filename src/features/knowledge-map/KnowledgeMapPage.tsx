@@ -69,7 +69,7 @@ export function KnowledgeMapPage() {
         <CardHeader
           title="Your road map"
           description="The order to review content in: groundwork first within each section, sections mixed. The review schedule builder and the AI Study Coach use this order. Areas you've learned are skipped."
-          action={<Link to="/planner/review-schedule" className="text-xs font-medium text-primary hover:underline">Build a schedule</Link>}
+          action={<Link to="/planner/review-schedule" className="text-xs font-medium text-primary hover:underline">Build or update my plan</Link>}
         />
         <CardBody className="pt-0">
           <ol className="flex flex-wrap gap-1.5" aria-label="Road map">

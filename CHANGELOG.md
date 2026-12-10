@@ -15,6 +15,16 @@ versions follow [SemVer](https://semver.org/).
   at 360, 390, 768, 820, 1024, 1180 and 1366 px.
 
 ### Added
+- One updatable study plan: when you already have a schedule, the builder
+  offers "Update it" (default). It re-plans from your start day in road map
+  order, skips pages and practice sets you already finished, leaves time
+  your own planner tasks take, and moves unfinished schedule tasks instead
+  of copying them; tasks the new order no longer has are removed (finished
+  tasks and your own tasks are never touched). A preview says how many move,
+  are added, removed or stay. "Add a separate plan" is still there.
+- The AI Study Coach (and its Dashboard card) says which areas this week's
+  schedule covers and how many of its tasks are done, with a link to update
+  the plan. The Knowledge Map's road map links to "Build or update my plan".
 - Voice typing: a mic button next to the AI Tutor and notebook question box,
   the daily check-in answers, typed notes and the Mistake Notebook form. Tap
   to talk, tap again to stop. It uses the browser's free speech-to-text

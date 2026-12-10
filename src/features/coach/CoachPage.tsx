@@ -4,7 +4,7 @@ import { Alert, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner, Sta
 import { tint } from '@/features/notebooks/tints'
 import { cn } from '@/lib/cn'
 import { formatMinutes, todayKey } from '@/lib/dates'
-import { examLine, type CoachStep } from './briefing'
+import { examLine, weekPlanLine, type CoachStep } from './briefing'
 import { CheckInCard, CheckInHistory } from './CheckIn'
 import { useBriefing } from './useBriefing'
 import { WeeklySummary } from './WeeklySummary'
@@ -51,6 +51,13 @@ export function CoachPage() {
         </p>
         {b.phase && (
           <p className="mt-2 text-sm text-ink"><span className="font-semibold">{b.phase.name}.</span> {b.phase.detail}</p>
+        )}
+        {b.weekPlan && (
+          <p className="mt-2 text-sm text-ink">
+            <span aria-hidden>🗓️</span> This week you’re reviewing: <span className="font-medium">{weekPlanLine(b.weekPlan)}</span>
+            <span className="text-muted"> · {b.weekPlan.done} of {b.weekPlan.total} schedule tasks done · </span>
+            <Link to="/planner/review-schedule" className="text-primary hover:underline">Update the plan</Link>
+          </p>
         )}
         {b.nextGoal && (
           <p className="mt-2 text-sm text-ink"><span aria-hidden>{b.nextGoal.emoji}</span> Next goal: <span className="font-medium">{b.nextGoal.title}</span> · {b.nextGoal.when}</p>
