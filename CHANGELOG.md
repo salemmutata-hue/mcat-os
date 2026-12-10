@@ -45,6 +45,10 @@ versions follow [SemVer](https://semver.org/).
   bio/biochem, stats & research). See the name, pick the formula out of 4;
   the ones you know least come first. Full equation sheet with units and tips,
   ✓ on the ones you know. Progress synced to your account.
+- 🌅 Yesterday's misses: a quick morning quiz (Coach and a Dashboard card) on
+  the questions you got wrong yesterday and haven't got right since, up to 10.
+  Practice only: it doesn't save answers, so scores and the 3/7-day redos are
+  unchanged.
 - 🎨 More ways to make it yours: 15 colors (new coral, lime, indigo, sky,
   brown, slate), about 80 emoji in groups (study, science, mood, nature, fun)
   plus any emoji from your keyboard (kept whole, like 👩‍⚕️). Notebooks now
