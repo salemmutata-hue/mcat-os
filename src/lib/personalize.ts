@@ -8,7 +8,7 @@ import { savePreference } from './preferences'
  * (profiles.preferences, migration 002500) so other devices get it too.
  */
 
-export const COLORS = ['tint-1', 'tint-2', 'tint-3', 'tint-4', 'tint-5', 'tint-6', 'accent', 'primary', 'danger'] as const
+export const COLORS = ['tint-1', 'tint-10', 'tint-9', 'tint-2', 'tint-3', 'danger', 'tint-7', 'tint-4', 'accent', 'tint-6', 'tint-8', 'primary', 'tint-5', 'tint-11', 'tint-12'] as const
 export type ColorId = (typeof COLORS)[number]
 
 /** Literal class names (Tailwind needs them spelled out). */
@@ -22,9 +22,32 @@ export const COLOR_CLASS: Record<ColorId, { dot: string; chip: string; border: s
   accent: { dot: 'bg-accent', chip: 'bg-accent-soft text-accent', border: 'border-l-accent', name: 'Gold' },
   primary: { dot: 'bg-primary', chip: 'bg-primary-soft text-primary', border: 'border-l-primary', name: 'Green' },
   danger: { dot: 'bg-danger', chip: 'bg-danger-soft text-danger', border: 'border-l-danger', name: 'Red' },
+  'tint-7': { dot: 'bg-tint-7', chip: 'bg-tint-7-soft text-tint-7', border: 'border-l-tint-7', name: 'Coral' },
+  'tint-8': { dot: 'bg-tint-8', chip: 'bg-tint-8-soft text-tint-8', border: 'border-l-tint-8', name: 'Lime' },
+  'tint-9': { dot: 'bg-tint-9', chip: 'bg-tint-9-soft text-tint-9', border: 'border-l-tint-9', name: 'Indigo' },
+  'tint-10': { dot: 'bg-tint-10', chip: 'bg-tint-10-soft text-tint-10', border: 'border-l-tint-10', name: 'Sky' },
+  'tint-11': { dot: 'bg-tint-11', chip: 'bg-tint-11-soft text-tint-11', border: 'border-l-tint-11', name: 'Brown' },
+  'tint-12': { dot: 'bg-tint-12', chip: 'bg-tint-12-soft text-tint-12', border: 'border-l-tint-12', name: 'Slate' },
 }
 
-export const ICONS = ['📖', '✍️', '🃏', '🏁', '🔍', '📜', '🎬', '😴', '⭐', '🧬', '⚗️', '🧪', '⚛️', '🧠', '💊', '🫀', '🦠', '📊', '🎯', '🔥', '💡', '🌱', '🎵', '☕']
+/** Emoji to pick from, by theme. ICONS is all of them. */
+export const ICON_GROUPS: { label: string; icons: string[] }[] = [
+  { label: 'Study', icons: ['📖', '📚', '✍️', '📝', '🃏', '🏁', '🔍', '📜', '🎬', '🎧', '💡', '🎯', '📊', '📈', '🗂️', '📌', '⏱️', '🧩'] },
+  { label: 'Science', icons: ['🧬', '⚗️', '🧪', '⚛️', '🔬', '🧫', '🦠', '💊', '🩺', '🫀', '🫁', '🧠', '🦴', '🩸', '👁️', '🧲', '⚡', '🌡️', '🔭', '🌍'] },
+  { label: 'Mood', icons: ['⭐', '🔥', '🚀', '💪', '🏆', '🎉', '✨', '🌈', '😴', '☕', '🧘', '🍀', '💖', '😎', '🤓', '😅'] },
+  { label: 'Nature', icons: ['🌱', '🌸', '🌻', '🍂', '🌊', '🌙', '☀️', '❄️', '🐢', '🐇', '🦉', '🐝', '🦋', '🐙'] },
+  { label: 'Fun', icons: ['🎵', '🎨', '🎮', '🍕', '🍩', '🍎', '🧁', '🎈', '💎', '👑', '🪐', '🗝️'] },
+]
+export const ICONS = ICON_GROUPS.flatMap((g) => g.icons)
+
+/** The first character a person typed (keeps multi-part emoji like 👩‍⚕️ whole). */
+export function firstEmoji(text: string): string {
+  const t = text.trim()
+  if (!t) return ''
+  const Seg = (Intl as { Segmenter?: new (l?: string, o?: { granularity: string }) => { segment(s: string): Iterable<{ segment: string }> } }).Segmenter
+  if (Seg) for (const s of new Seg(undefined, { granularity: 'grapheme' }).segment(t)) return s.segment
+  return [...t].slice(0, 2).join('')
+}
 
 export interface Look { color?: ColorId; icon?: string }
 export type LookKind = 'taskType' | 'deck' | 'note' | 'notebook'

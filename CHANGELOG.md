@@ -41,6 +41,11 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 🎨 More ways to make it yours: 15 colors (new coral, lime, indigo, sky,
+  brown, slate), about 80 emoji in groups (study, science, mood, nature, fun)
+  plus any emoji from your keyboard (kept whole, like 👩‍⚕️). Notebooks now
+  pick their color and icon in Notebook settings, next to Rename, instead of
+  the small palette on the card.
 - 👁️ Settings → Show or hide: switch off the pop-up pencil, points and levels,
   the daily line, confetti, or any sidebar page. Nothing is deleted; synced
   to your account (profiles.preferences.visibility).

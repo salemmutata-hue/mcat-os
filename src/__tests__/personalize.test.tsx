@@ -6,13 +6,34 @@ import { DataProvider } from '@/data/DataProvider'
 import { LocalRepository } from '@/data/localRepository'
 import { LookCard } from '@/features/settings/LookCard'
 import { MonthView } from '@/features/planner/MonthView'
-import { lookOf, newer, resetPersonal, withLook, type Personal } from '@/lib/personalize'
+import { COLOR_CLASS, COLORS, firstEmoji, ICONS, lookOf, newer, resetPersonal, usePersonal, withLook, type Personal } from '@/lib/personalize'
+import { LookPanel } from '@/components/personal/LookPicker'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 import type { StudyTask } from '@/data/types'
 
 beforeEach(() => { localStorage.clear(); resetPersonal() })
 
 describe('personal looks', () => {
+  it('offers 15 colors, many emoji, and keeps a typed emoji whole', () => {
+    expect(COLORS).toHaveLength(15)
+    expect(COLORS.every((c) => COLOR_CLASS[c])).toBe(true)
+    expect(new Set(ICONS).size).toBe(ICONS.length)
+    expect(ICONS.length).toBeGreaterThanOrEqual(70)
+    expect(firstEmoji(' 👩‍⚕️ hi')).toBe('👩‍⚕️')
+    expect(firstEmoji('')).toBe('')
+  })
+
+  it('picks a color and icon inline (notebook settings)', () => {
+    function Shown() {
+      const p = usePersonal()
+      return <p data-testid="look">{JSON.stringify(lookOf(p, 'notebook', 'nb1'))}</p>
+    }
+    render(<ThemeProvider><AuthProvider><DataProvider repository={new LocalRepository()}><LookPanel kind="notebook" id="nb1" /><Shown /></DataProvider></AuthProvider></ThemeProvider>)
+    fireEvent.click(screen.getByRole('button', { name: 'Coral' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Icon 🫀' }))
+    expect(screen.getByTestId('look')).toHaveTextContent('{"color":"tint-7","icon":"🫀"}')
+  })
+
   it('uses task-type defaults until you pick your own, and can go back', () => {
     const p0: Personal = { v: 1, at: 0, looks: {} }
     expect(lookOf(p0, 'taskType', 'flashcards')).toEqual({ color: 'tint-3', icon: '🃏' })

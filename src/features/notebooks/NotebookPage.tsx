@@ -19,6 +19,7 @@ import { FilledContext } from './general'
 import { LessonView } from './LessonView'
 import { askNotebook, groupByResource, hasText, type MapParent, MODE_LABELS, notebookRanges, type SourceRange } from './sources'
 import { outlineSubtopics, subjectTitle } from './subjects'
+import { LookPanel } from '@/components/personal/LookPicker'
 
 type Tab = 'sources' | 'chat' | 'studio'
 
@@ -541,13 +542,17 @@ function NotebookSettings({ notebook, onDeleted }: { notebook: Notebook; onDelet
   const remove = useMutation((r) => r.deleteNotebook(notebook.id))
   return (
     <details className="rounded-[var(--radius-card)] border border-line bg-surface px-4 py-3 text-sm">
-      <summary className="cursor-pointer font-medium text-ink">Notebook settings</summary>
+      <summary className="cursor-pointer font-medium text-ink">Notebook settings: name, color and icon</summary>
       <div className="mt-3 space-y-3">
         {(rename.error || remove.error) && <Alert tone="error">{rename.error ?? remove.error}</Alert>}
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void rename.run(title) }}>
           <Input value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Notebook name" maxLength={200} required className="h-8" />
           <Button type="submit" size="sm" variant="secondary" loading={rename.pending}>Rename</Button>
         </form>
+        <div className="rounded-lg border border-line p-3">
+          <p className="mb-2 font-medium text-ink">🎨 Color and icon</p>
+          <LookPanel kind="notebook" id={notebook.id} />
+        </div>
         {confirm ? (
           <div className="space-y-2 rounded-lg border border-danger/30 bg-danger-soft p-2">
             <p className="text-ink">Delete this notebook with its chat and lessons? Your books are not touched, and subtopic notebooks are kept.</p>
