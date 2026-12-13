@@ -218,3 +218,15 @@ Each will be documented here when built, with: what it does, what access it
 needs, where credentials are stored (always server-side), cost, and how to
 disconnect. Nothing is marked as connected in the app until it has been
 configured and tested.
+
+## Anki (AnkiConnect)
+Added 2026-12-13. The browser talks straight to the AnkiConnect add-on
+(code 2055492159) at http://127.0.0.1:8765 on the same computer; nothing
+goes through a server. The first connect calls `requestPermission`, which
+makes Anki ask to allow the site. Chrome may also ask to allow access to
+devices on the local network. Phones and iPads can't do this (AnkiMobile
+has no AnkiConnect); they get the changes through AnkiWeb after Anki syncs.
+Only card text syncs (front/back, deck for new cards); review history and
+scheduling stay in each app. The last-synced text per link is kept in this
+browser (`mcat-os:anki-sync`); without it, any difference is shown as a
+choice instead of guessed.
