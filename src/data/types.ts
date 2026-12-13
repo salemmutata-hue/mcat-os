@@ -1001,3 +1001,23 @@ export interface Video {
 }
 export type NewVideo = Pick<Video, 'youtube_id' | 'title'> & Partial<Pick<Video, 'channel' | 'channel_id' | 'playlist_id' | 'playlist_title' | 'position' | 'duration_s' | 'thumbnail_url' | 'published_at' | 'description' | 'category_codes' | 'tag_source' | 'topic_id'>>
 export type VideoUpdate = Partial<Pick<Video, 'category_codes' | 'tag_source' | 'topic_id' | 'watched_at' | 'title'>>
+
+/** Mirrors `buddy_links`: a link that shows a friend your progress numbers. */
+export interface BuddyLink {
+  id: string
+  user_id: string
+  token: string
+  label: string | null
+  created_at: string
+  revoked_at: string | null
+}
+
+/** What buddy_progress() returns: numbers only, for the last 7 days. */
+export interface BuddyProgress {
+  label: string | null
+  today: string
+  days_to_exam: number | null
+  streak_days: number
+  week: { minutes: number; answered: number; correct: number; cards: number; tasks_done: number }
+  daily_minutes: { day: string; minutes: number }[]
+}

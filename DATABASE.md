@@ -284,6 +284,13 @@ topic_id (→ topics, set null), watched_at, created_at, updated_at`. Per-user R
 be the user's. Details come from the YouTube Data API; nothing is downloaded. Refreshing a video
 keeps your areas, topic and watched mark.
 
+### `buddy_links` (study buddy links)
+`id, user_id, token (64 hex chars, unique, random), label (1–40, the name the page shows), created_at,
+revoked_at`. Per-user RLS; anon has no table access. `buddy_progress(p_token)` is `security definer`
+and the only function granted to `anon`: for an active link it returns numbers for the last 7 days
+(minutes, answered/correct, cards reviewed, tasks done, daily minutes), the streak and days to the exam,
+in the user's time zone. Unknown, malformed or turned-off tokens return null.
+
 ## Migration history
 | File | Summary |
 | --- | --- |
@@ -313,6 +320,7 @@ keeps your areas, topic and watched mark.
 | `20261210002600_fl_debrief.sql` | debrief_items (each full-length miss sorted by kind, why you picked it, the fix) |
 | `20261210002700_book_marks.sql` | book_marks (highlights, pinned notes and Pencil ink in the book reader) |
 | `20261210003000_notify_service_grants.sql` | service_role: select on the tables the hourly reminders read; select/update/delete on push_subscriptions |
+| `20261213000100_buddy_links.sql` | buddy_links + buddy_progress() (study buddy page, numbers only) |
 | `20261210002900_videos.sql` | videos (YouTube video library sorted into AAMC areas) |
 | `20261210002800_push_notifications.sql` | push_subscriptions (devices that get phone reminders, with morning/evening times) |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |

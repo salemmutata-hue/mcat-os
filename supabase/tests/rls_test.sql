@@ -911,6 +911,52 @@ end $$;
 reset role;
 set role authenticated;
 
+-- ---- Study buddy links: numbers only, through buddy_progress() ----
+reset role;
+set role authenticated;
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ begin
+  insert into public.buddy_links (label) values ('Sam');
+  assert (select count(*) from public.buddy_links) = 1, 'A makes a buddy link';
+  begin
+    insert into public.buddy_links (user_id) values ('22222222-2222-2222-2222-222222222222');
+    raise exception 'expected RLS error on buddy link for B';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ begin
+  assert (select count(*) from public.buddy_links) = 0, 'B cannot see A''s buddy links';
+end $$;
+reset role;
+create temporary table buddy_token as select token from public.buddy_links limit 1;
+grant select on buddy_token to anon;
+set role anon;
+do $$ declare t text; p jsonb; begin
+  select token into t from buddy_token;
+  p := public.buddy_progress(t);
+  assert p is not null, 'anon reads progress with a good token';
+  assert p->>'label' = 'Sam', 'progress shows the label';
+  assert (p->'week') ? 'minutes' and jsonb_array_length(p->'daily_minutes') = 7, 'progress has the week numbers';
+  assert not (p ? 'display_name') and not (p ? 'email'), 'no names or emails';
+  assert public.buddy_progress(repeat('0', 64)) is null, 'unknown token gives nothing';
+  assert public.buddy_progress('drop table x') is null, 'bad token gives nothing';
+  begin
+    perform count(*) from public.buddy_links;
+    raise exception 'expected permission denied for anon on buddy_links';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+update public.buddy_links set revoked_at = now();
+set role anon;
+do $$ declare t text; begin
+  select token into t from buddy_token;
+  assert public.buddy_progress(t) is null, 'a turned-off link shows nothing';
+end $$;
+reset role;
+drop table buddy_token;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -986,6 +1032,7 @@ do $$ begin
   assert (select count(*) from public.book_marks) = 0, 'book marks cascade on user delete';
   assert (select count(*) from public.push_subscriptions) = 0, 'notification devices cascade on user delete';
   assert (select count(*) from public.videos) = 0, 'videos cascade on user delete';
+  assert (select count(*) from public.buddy_links) = 0, 'buddy links cascade on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

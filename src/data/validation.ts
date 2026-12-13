@@ -282,3 +282,8 @@ export function validateVideo(r: Partial<NewVideo> & VideoUpdate): string | null
   if (r.category_codes != null && r.category_codes.length > VIDEO_MAX_CODES) return `A video can be in up to ${VIDEO_MAX_CODES} AAMC areas.`
   return null
 }
+
+export function validateBuddyLabel(label: string | null): string | null {
+  if (label != null && label.trim().length > 40) return 'Keep the name to 40 characters or fewer.'
+  return null
+}
