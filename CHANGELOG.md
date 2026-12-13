@@ -72,6 +72,14 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 📝 Video notes: in the video player, "Make notes" has Gemini watch the
+  lecture (public videos up to 3 hours; low resolution, about 100 tokens a
+  second) and write a summary, key points with times you can tap to jump
+  to, flip term cards and a short quiz, all labelled AI. Or paste the
+  transcript and your chosen AI uses only that. "Make flashcards" turns the
+  terms (and quiz questions) into cards in a Videos::<playlist> deck. Notes
+  are saved on the video, so they are made once. Needs migration 003100
+  (supabase-video-notes.sql) and the `ai` redeploy.
 - 📺 Video library (/videos): paste a YouTube video, a course playlist or
   a channel (then pick its playlists). Real titles, lengths and thumbnails
   come from YouTube (read-only Google sign-in). The AI sorts each video into
