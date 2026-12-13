@@ -72,6 +72,15 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- ⏳ Focus timer (/focus): Pomodoro-style focus blocks (Classic 25/5, Deep
+  50/10, MCAT section 90/10, or your own) with a long break every few
+  rounds, a progress ring and a countdown in the top bar and browser tab on
+  every page. Background sounds made in the browser (brown, pink, white
+  noise, soft rain) and a chime when a block or break ends. Each finished
+  block is logged to the Study Log, tagged with the activity, subject and
+  planner task you picked; stopping early logs only the minutes that ran.
+  Breaks never start the next block by themselves. Points: +1 for every
+  full 10 minutes in a logged study session. No migration.
 - 📺 Video library (/videos): paste a YouTube video, a course playlist or
   a channel (then pick its playlists). Real titles, lengths and thumbnails
   come from YouTube (read-only Google sign-in). The AI sorts each video into
