@@ -794,6 +794,14 @@ export interface GeneratedCard {
   pages: number[]
 }
 
+/** Cards the AI wrote from a photo (notes, a page, a slide). */
+export interface PhotoCardResult {
+  model: string
+  /** One sentence on what the AI saw in the photo. */
+  seen: string
+  cards: { front: string; back: string; code: string | null }[]
+}
+
 export interface CardResult {
   model: string
   cards: GeneratedCard[]

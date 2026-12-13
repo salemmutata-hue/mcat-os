@@ -72,6 +72,12 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 📸 Cards from a photo (Flashcards page): take or choose a photo of your
+  notes, a textbook page, a slide or a whiteboard. It is shrunk in the
+  browser (≤1600 px JPEG), the AI you chose for "Writing" (Gemini, OpenAI or
+  Claude) writes cards only from what it can read, and you keep the ones you
+  want (deck Photos::<date>, labelled AI). The photo isn't saved. `ai`
+  action photo_cards; needs the `ai` redeploy.
 - 📝 Video notes: in the video player, "Make notes" has Gemini watch the
   lecture (public videos up to 3 hours; low resolution, about 100 tokens a
   second) and write a summary, key points with times you can tap to jump
