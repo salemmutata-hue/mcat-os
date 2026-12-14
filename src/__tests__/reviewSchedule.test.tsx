@@ -6,7 +6,7 @@ import { DataProvider } from '@/data/DataProvider'
 import { LocalRepository } from '@/data/localRepository'
 import type { ResourceSection, StudyTask } from '@/data/types'
 import { ReviewSchedulePage } from '@/features/planner/ReviewSchedulePage'
-import { areaOfTask, buildSchedule, learnedCodes, orderAreas, planUpdate, progressFrom, publishersInLibrary, SCHEDULE_NOTE, type BookResource, type ScheduleOptions } from '@/features/planner/schedule'
+import { areaOfTask, buildSchedule, learnedCodes, orderAreas, planUpdate, progressFrom, publishersInLibrary, SCHEDULE_NOTE, subtopicOfTask, type BookResource, type ScheduleOptions } from '@/features/planner/schedule'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
 beforeEach(() => localStorage.clear())
@@ -177,6 +177,38 @@ function renderPage(repo: LocalRepository) {
   )
 }
 
+describe('content review broken into Content Map subtopics', () => {
+  const opts = (over: Partial<ScheduleOptions> = {}): ScheduleOptions => ({ start: '2099-03-02', days: 60, restDays: [], minutesPerDay: 240, pagesPerHour: 20, codes: ['1A', '5D'], order: 'roadmap', publisher: 'any', cars: false, flashcards: false, breakdown: true, ...over })
+
+  it('gives each AAMC subtopic its own task, in Knowledge Map order, then the area practice set', () => {
+    const s = buildSchedule(opts(), [], [], [])
+    const titles = s.tasks.map((t) => t.task.title)
+    // Areas follow the Knowledge Map road map; subtopics follow the outline inside each area.
+    const areaOrder = [...new Set(titles.filter((t) => t.startsWith('Learn ')).map((t) => t.slice(6, 8)))]
+    expect(areaOrder).toEqual(orderAreas(['1A', '5D'], 'roadmap'))
+    const a = titles.filter((t) => t.startsWith('Learn 1A.'))
+    expect(a).toEqual(['Learn 1A.1: Amino Acids', 'Learn 1A.2: Protein Structure', 'Learn 1A.3: Nonenzymatic Protein Function', 'Learn 1A.4: Enzyme Structure and Function', 'Learn 1A.5: Control of Enzyme Activity'])
+    expect(titles.indexOf('10 practice questions on 1A')).toBeGreaterThan(titles.indexOf('Learn 1A.5: Control of Enzyme Activity'))
+    expect(s.tasks.find((t) => t.task.title.startsWith('Learn 1A.4'))!.task.notes).toMatch(/AAMC 1A\.4/)
+    expect(subtopicOfTask('Learn 1A.4: Enzyme Structure and Function')).toBe('1A.4')
+    expect(s.noReading).toEqual(expect.arrayContaining(['1A', '5D']))
+  })
+
+  it('lists the area reading on its first subtopic and skips subtopics already practicing or ready', () => {
+    const books = [{ id: 'b', title: 'Kaplan Biochemistry', kind: 'textbook', folder_path: null, subject: null }] as BookResource[]
+    const sections = [{ id: 's', resource_id: 'b', user_id: 'u', start_page: 3, end_page: 40, heading: 'Amino acids', category_codes: ['1A'], tagged_by: 'user', model: null, created_at: '' }] as ResourceSection[]
+    const topics = [{ id: 't', subject: null, category_codes: ['1A'], learned_at: null, outline_code: '1A.1', study_status: 'review' as const }]
+    const s = buildSchedule(opts({ codes: ['1A'] }), sections, books, topics)
+    const learn = s.tasks.filter((t) => t.task.title.startsWith('Learn 1A.'))
+    expect(learn.map((t) => t.task.title)).not.toContain('Learn 1A.1: Amino Acids')
+    expect(learn[0].task.resource_note).toMatch(/Reading for 1A: Kaplan Biochemistry pp\. 3–40/)
+    expect(learn[1].task.resource_note).toMatch(/Keep going/)
+    // Reading time is shared out by how much each subtopic lists (38 pages at 20/h ≈ 114 min in all).
+    const total = learn.reduce((a, t) => a + (t.task.estimated_minutes ?? 0), 0)
+    expect(total).toBeGreaterThanOrEqual(100)
+  })
+})
+
 describe('Content review schedule page', () => {
   it('updates an existing plan instead of doubling it, and a second update changes nothing', async () => {
     const repo = new LocalRepository()
@@ -189,6 +221,7 @@ describe('Content review schedule page', () => {
     expect(await screen.findByText('You already have a plan')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /Update it/ })).toBeChecked()
     fireEvent.click(await screen.findByRole('button', { name: 'None' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Break areas into AAMC subtopics/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /^1A Structure and function of proteins/ }))
     expect(await screen.findByText('Kaplan Biochemistry pp. 3–12 (Amino acids)')).toBeInTheDocument()
     expect(screen.getByText(/1 old unfinished task the new order no longer needs/)).toBeInTheDocument()
@@ -203,6 +236,7 @@ describe('Content review schedule page', () => {
     // Same choices again: everything matches, so nothing would change.
     renderPage(repo)
     fireEvent.click(await screen.findByRole('button', { name: 'None' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Break areas into AAMC subtopics/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /^1A Structure and function of proteins/ }))
     expect(await screen.findByText(/0 new tasks/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Update my plan/ })).toBeDisabled()
@@ -217,6 +251,7 @@ describe('Content review schedule page', () => {
     renderPage(repo)
     fireEvent.click(await screen.findByRole('radio', { name: /Add a separate plan/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'None' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Break areas into AAMC subtopics/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /^1A Structure and function of proteins/ }))
     const add = await screen.findByRole('button', { name: /Add \d+ tasks to my plan/ })
     const count = Number(add.textContent!.match(/Add (\d+)/)![1])

@@ -10,6 +10,11 @@ versions follow [SemVer](https://semver.org/).
   Pieces that go together share a colour (S+D, N+R, W+P in SNOW DROP;
   FLAT vs PEG; SAME DAVE pairs). Your own: tick "Letters in the same
   column go together", with a live preview while you edit.
+- Content review schedule can break each area into its AAMC Content Map
+  subtopics (on by default): one task per subtopic in outline order, areas
+  still in the Knowledge Map road-map order, the area's reading on its first
+  subtopic, subtopics at Practicing/Ready to Review skipped. Planner tasks
+  about a subtopic link to it on the map; the map has "Plan my content review".
 - Mnemonics: Upload a PDF, photo/screenshot or text file of mnemonics you
   found. "Quick scan" (no AI) finds simple "ACRONYM: what it's for" lists;
   "Read with AI" (new `extract_mnemonics` action, FUNCTION_VERSION

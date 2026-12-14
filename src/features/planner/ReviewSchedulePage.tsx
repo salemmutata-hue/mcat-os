@@ -11,7 +11,7 @@ import { cn } from '@/lib/cn'
 import { daysUntil, formatMinutes, parseDateKey, todayKey } from '@/lib/dates'
 import { DaysOff, WeekHours } from './Availability'
 import { FreeTimeFromGoogle } from './GoogleCalendarSync'
-import { buildSchedule, learnedCodes, planUpdate, progressFrom, publishersInLibrary, SCHEDULE_NOTE, type ScheduleOptions } from './schedule'
+import { buildSchedule, learnedCodes, planUpdate, progressFrom, publishersInLibrary, SCHEDULE_NOTE, subtopicOfTask, type ScheduleOptions } from './schedule'
 
 interface Data {
   sections: ResourceSection[]
@@ -66,6 +66,7 @@ function Builder({ data }: { data: Data }) {
     publisher: publishers[0]?.id ?? 'any',
     cars: true,
     flashcards: true,
+    breakdown: true,
   }))
   // Unfinished tasks from earlier schedules (overdue ones too): updating moves these instead of adding duplicates.
   const existing = useMemo(() => data.tasks.filter((t) => t.notes?.includes(SCHEDULE_NOTE) && (t.status === 'todo' || t.status === 'in_progress')), [data.tasks])
@@ -246,6 +247,13 @@ function Builder({ data }: { data: Data }) {
                 </Select>
               )}
             </Field>
+            <label className="flex items-start gap-2 rounded-xl border border-line bg-tint-1-soft/40 p-3 text-sm text-ink">
+              <input type="checkbox" className="mt-0.5 size-4 accent-[var(--color-primary)]" checked={!!opts.breakdown} onChange={(e) => set({ breakdown: e.target.checked })} />
+              <span>
+                <span className="font-medium">🗺️ Break areas into AAMC subtopics</span>
+                <span className="block text-xs text-muted">One task per Content Map subtopic (e.g. 1A.4 Enzyme Structure and Function), still in the order above. Subtopics you've marked Practicing or Ready to Review are skipped.</span>
+              </span>
+            </label>
             <Field label="Read from" hint="Areas your choice has nothing tagged on use your other books.">
               {(id) => (
                 <Select id={id} value={opts.publisher} onChange={(e) => set({ publisher: e.target.value as ScheduleOptions['publisher'] })}>
@@ -352,7 +360,11 @@ function Builder({ data }: { data: Data }) {
                                 <li key={p.key} className="flex items-start gap-2 rounded-lg border border-line p-2 text-sm">
                                   <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', sec === 'bb' ? 'bg-tint-1' : sec === 'cp' ? 'bg-tint-2' : sec === 'ps' ? 'bg-tint-3' : p.task.task_type === 'cars_passages' ? 'bg-tint-4' : 'bg-tint-5')} aria-hidden />
                                   <span className="min-w-0 flex-1">
-                                    <span className="block font-medium text-ink">{p.task.title}</span>
+                                    {subtopicOfTask(p.task.title) ? (
+                                      <Link to={`/content-map/${subtopicOfTask(p.task.title)}`} className="block font-medium text-ink hover:text-primary">{p.task.title}</Link>
+                                    ) : (
+                                      <span className="block font-medium text-ink">{p.task.title}</span>
+                                    )}
                                     {p.task.resource_note && <span className="block break-words text-xs text-muted">{p.task.resource_note}</span>}
                                   </span>
                                   <span className="flex shrink-0 flex-col items-end gap-1">
