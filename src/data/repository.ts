@@ -487,6 +487,9 @@ export function topicDefaults(t: NewTopic) {
     subject: t.subject ?? null,
     summary: t.summary?.trim() || null,
     objectives: t.objectives?.trim() || null,
+    // Only sent when set, so creating plain topics still works before the Content Map migration.
+    ...(t.outline_code ? { outline_code: t.outline_code } : {}),
+    ...(t.study_status ? { study_status: t.study_status } : {}),
   }
 }
 

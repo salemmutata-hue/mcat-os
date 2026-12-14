@@ -130,6 +130,8 @@ export class SupabaseRepository implements Repository {
       .insert({ ...topicDefaults(topic), user_id: this.userId })
       .select('id')
       .single()
+    if (error && topic.outline_code && /outline_code|study_status/.test(error.message)) throw new RepositoryError(CONTENT_MAP_MIGRATION)
+    if (error && topic.outline_code && error.code === '23505') throw new RepositoryError('This AAMC topic is already linked to one of your topics. Refresh the page.')
     if (error) throw wrap(error, 'create the topic')
     const id = (data as { id: string }).id
     await this.setCategories(id, topic.category_codes ?? [])
@@ -146,6 +148,8 @@ export class SupabaseRepository implements Repository {
       if (error && 'learned_at' in fields && /learned_at/.test(error.message)) {
         throw new RepositoryError('Checking off topics needs a database update: run supabase-topic-learned.sql in the Supabase SQL editor.')
       }
+      if (error && /outline_code|study_status|review_due|review_step|covered_items|attachments/.test(error.message)) throw new RepositoryError(CONTENT_MAP_MIGRATION)
+      if (error && error.code === '23505') throw new RepositoryError('Another of your topics is already linked to this AAMC topic.')
       if (error) throw wrap(error, 'update the topic')
     }
     if (category_codes) await this.setCategories(id, category_codes)
@@ -1467,6 +1471,7 @@ function wrap(error: PostgrestError, action: string) {
 
 const BUCKET = 'resources'
 const CANVAS_SUMMARY = 'id, user_id, notebook_id, topic_id, title, layout, paper, created_at, updated_at'
+const CONTENT_MAP_MIGRATION = 'The AAMC Content Map needs a database update: run supabase-aamc-content-map.sql in the Supabase SQL editor.'
 const TOPIC_SELECT = '*, topic_categories(category_code)'
 type TopicRow = Omit<Topic, 'category_codes'> & { topic_categories: { category_code: string }[] | null }
 

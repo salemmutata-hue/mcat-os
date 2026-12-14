@@ -45,6 +45,8 @@ import { TopicsPage } from '@/features/topics/TopicsPage'
 import { TopicWorkspacePage } from '@/features/topics/TopicWorkspacePage'
 import { VideosPage } from '@/features/videos/VideosPage'
 import { BuddyPage } from '@/features/buddy/BuddyPage'
+import { ContentMapPage } from '@/features/content-map/ContentMapPage'
+import { ContentTopicPage } from '@/features/content-map/ContentTopicPage'
 import { MnemonicsPage } from '@/features/mnemonics/MnemonicsPage'
 
 const BUILT: Record<string, React.ReactNode> = {
@@ -59,6 +61,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/tutor': <TutorPage />,
   '/coach': <CoachPage />,
   '/knowledge-map': <KnowledgeMapPage />,
+  '/content-map': <ContentMapPage />,
   '/questions': <QuestionBankPage />,
   '/practice': <PracticeSetsPage />,
   '/mistakes': <MistakeNotebookPage />,
@@ -93,6 +96,7 @@ export function AppRoutes() {
           <Route path="scores/:logId/debrief" element={<DebriefPage />} />
           <Route path="library/:resourceId/read" element={<ReaderPage />} />
           <Route path="subjects/:topicId" element={<TopicWorkspacePage />} />
+          <Route path="content-map/:code" element={<ContentTopicPage />} />
           <Route path="practice/:setId" element={<PracticeSetPage />} />
           <Route path="exam-simulator/:examId" element={<ExamPage />} />
           <Route path="notebooks/:notebookId" element={<NotebookPage />} />

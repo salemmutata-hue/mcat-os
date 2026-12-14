@@ -1,3 +1,5 @@
+import { statusChange } from '@/features/content-map/contentMap'
+import { todayKey } from '@/lib/dates'
 import { CheckCircle2, Circle } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { useMutation } from '@/data/DataProvider'
@@ -10,7 +12,13 @@ export function learnedCount(topics: Pick<Topic, 'learned_at'>[]): { learned: nu
 }
 
 function useToggle(topic: Topic) {
-  return useMutation((r) => r.updateTopic(topic.id, { learned_at: topic.learned_at ? null : new Date().toISOString() }))
+  return useMutation((r) =>
+    r.updateTopic(
+      topic.id,
+      // Topics on the AAMC Content Map keep their study status in step: learned = Ready to Review.
+      topic.outline_code ? statusChange(topic, topic.learned_at ? 'learning' : 'review', todayKey()) : { learned_at: topic.learned_at ? null : new Date().toISOString() },
+    ),
+  )
 }
 
 /** A round check box to mark a topic learned (content review). */

@@ -26,6 +26,7 @@ then improvements based on real daily use.
 - [x] Settings: account deletion; scheduled data export reminder
 
 ## Phase 2 — Curriculum and topic workspaces (core done)
+AAMC Content Map done (outline subtopics, study workflow, Study Next).
 Remaining: merge and reorder topics, learning objectives editor, prerequisites.
 Sections, disciplines, topics, subtopics, concepts (many-to-many); edit, merge,
 reorder; topic workspace pages; personal notes linked to topics.

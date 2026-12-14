@@ -81,6 +81,11 @@ export function TopicWorkspacePage() {
             <Badge>{KIND_LABEL[topic.kind]}</Badge>
             {topic.subject && <Badge tone="primary">{labelOf(SUBJECTS, topic.subject)}</Badge>}
             {topic.category_codes.map((c) => <Badge key={c} tone="accent"><span title={categoryTitle(c)}>{c.replace('CARS-', 'CARS ')}</span></Badge>)}
+            {topic.outline_code && (
+              <Link to={`/content-map/${topic.outline_code}`} className="text-xs font-medium text-primary hover:underline">
+                🗺️ AAMC Content Map →
+              </Link>
+            )}
           </span>
         }
         actions={

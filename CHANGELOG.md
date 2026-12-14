@@ -5,6 +5,21 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- AAMC Content Map (/content-map): the official outline ("What's on the
+  MCAT Exam?", AAMC © 2020) as a study path. 150 subtopic headings and their
+  bullet points across all 31 content categories, with codes, disciplines and
+  concept shares; CARS tab (passage practice + the three CARS skills) and a
+  Reasoning skills tab (the four scientific inquiry skills with the AAMC's
+  "questions will ask you to…" lists and your accuracy per skill).
+  Each subtopic has a page with four statuses (Not Started, Learning,
+  Practicing, Ready to Review), outline points to tick (coverage), practice
+  logging with mistakes (accuracy, kept separate, "No practice yet"), spaced
+  reviews, attached videos/chapters/decks and "Add to my plan". Progress
+  lives on an ordinary topic (link one you already have). Filters for
+  section, status and due reviews, plus search. "Study next" card on the
+  dashboard and map: due reviews, then repeated misses, then started topics,
+  then the next uncovered topic that fits today's free time, with the reason.
+  Needs migration 20261214000200.
 - Mnemonics page (/mnemonics): 44 widely used MCAT mnemonics with AAMC codes
   (FLAT PEG, CADET face right, OIL RIG, glycolysis and Krebs sentences,
   Piaget, OCEAN…), each piece a colourful tap-to-reveal tile; search and
