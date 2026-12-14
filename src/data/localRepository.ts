@@ -568,6 +568,10 @@ export class LocalRepository implements Repository {
     return row
   }
 
+  async socratic(_request: Parameters<Repository['socratic']>[0]): Promise<Awaited<ReturnType<Repository['socratic']>>> {
+    throw new RepositoryError('The AI tutor needs the synced version of MCAT OS (signed in with Supabase).')
+  }
+
   async findAbstracts(_request: Parameters<Repository['findAbstracts']>[0]): Promise<Awaited<ReturnType<Repository['findAbstracts']>>> {
     throw new RepositoryError('Finding papers needs the synced version of MCAT OS (signed in with Supabase).')
   }

@@ -111,4 +111,4 @@ adaptive learning engine refinements, account deletion flow, scheduled backups.
 - [x] Interleaved mixed sets weighted toward due redos and weak areas
 - [x] Pacing heatmap by section and question type, plus a skip-and-return drill
 - [x] AI experiment passages from real recent paper abstracts (cited, no invented data)
-- [ ] Socratic tutor on misses (leading questions before the explanation)
+- [x] Socratic tutor on misses (leading questions before the explanation)

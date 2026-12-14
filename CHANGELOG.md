@@ -5,6 +5,14 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🧭 Socratic tutor on misses: in tutor mode a fresh miss keeps the right
+  answer hidden and offers "Find my mistake". The AI starts from what you
+  picked and your "Why did I pick that?" notes, asks one leading question at
+  a time (up to 3 replies, typed or spoken), then wraps up by naming the
+  step that went wrong. A tutor turn that gives the answer away is
+  rejected. What you found is saved on the attempt (what_learned) for Exam
+  Review. "Just show me the answer" is always one tap away. Needs the `ai`
+  redeploy (FUNCTION_VERSION 2026-12-14d). No migration.
 - 🔬 Experiment Passages (/experiments, under Practice): search recent papers
   (last two years, with an abstract) on Europe PMC by topic or one-tap topic
   chips per section, read the abstract, and have the AI write an original

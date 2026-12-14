@@ -186,6 +186,10 @@ describe('taking a practice set', () => {
     fireEvent.click(screen.getByRole('radio', { name: /^Unsure$/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Submit answer' }))
 
+    // A miss offers the Socratic tutor first and keeps the answer hidden.
+    expect(await screen.findByText(/Want to find the mistake yourself/)).toBeInTheDocument()
+    expect(screen.queryByText('Incorrect: the answer is B')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Just show me the answer' }))
     expect(await screen.findByText('Incorrect: the answer is B')).toBeInTheDocument()
     expect(screen.getByText('X because…')).toBeInTheDocument()
     expect(screen.getByText('Kaplan Biochem')).toBeInTheDocument()

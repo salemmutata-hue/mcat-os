@@ -3,6 +3,7 @@
 _Last updated: 2026-12-14 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
+- Socratic tutor on misses (tutor mode): leading questions before the explanation, uses "Why did I pick that?" (needs `ai` redeploy 2026-12-14d; no migration).
 - Experiment Passages (/experiments): passages from real recent paper abstracts via Europe PMC, cited, numbers checked against the abstract (needs `ai` redeploy 2026-12-14c; no migration).
 - Timing Drills: pacing heatmap (section × question type/skill) with minute sinks; skip-and-return drill option (no migration).
 - Mixed Practice (/mixed): interleaved sets weighted toward due redos and weak topics, filled from your files; tutor or timed (no migration).
