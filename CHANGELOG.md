@@ -4,6 +4,15 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- Mnemonics page (/mnemonics): 44 widely used MCAT mnemonics with AAMC codes
+  (FLAT PEG, CADET face right, OIL RIG, glycolysis and Krebs sentences,
+  Piaget, OCEAN…), each piece a colourful tap-to-reveal tile; search and
+  section/AAMC filters; a recall game that marks each "I know it" or
+  "Learning"; save a built-in one or write your own (acronym builder from a
+  list, "Suggest one with AI" through the existing card_help action),
+  linked to AAMC areas, a topic and a flashcard ("Mnemonics" deck).
+  Topic pages list their mnemonics. Needs migration 20261214000100.
 ### Fixed
 - Notifications: when a test push fails, Settings now shows the real
   reason per device (which step failed, or the push service's own answer)

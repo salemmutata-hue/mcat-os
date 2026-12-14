@@ -2,8 +2,8 @@ import { uniqueVideos } from '@/lib/youtube'
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import { flashcardDefaults, inDeck, renamedDeck, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, clearAnswerDrafts } from './repository'
-import type { BuddyLink, Video, NewVideo, VideoUpdate, PushDevice, NewPushDevice, PushDeviceUpdate, BookMark, BookMarkUpdate, NewBookMark, DebriefItem, DebriefItemUpdate, NewDebriefItem, NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { Mnemonic, NewMnemonic, MnemonicUpdate, BuddyLink, Video, NewVideo, VideoUpdate, PushDevice, NewPushDevice, PushDeviceUpdate, BookMark, BookMarkUpdate, NewBookMark, DebriefItem, DebriefItemUpdate, NewDebriefItem, NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateMnemonic, validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -42,6 +42,7 @@ interface LocalDb {
   debriefItems: DebriefItem[]
   bookMarks: BookMark[]
   videos: Video[]
+  mnemonics: Mnemonic[]
 }
 
 function now() {
@@ -87,6 +88,7 @@ function emptyDb(): LocalDb {
     debriefItems: [],
     bookMarks: [],
     videos: [],
+    mnemonics: [],
   }
 }
 
@@ -120,6 +122,7 @@ export class LocalRepository implements Repository {
       db.debriefItems = db.debriefItems ?? []
       db.bookMarks = db.bookMarks ?? []
       db.videos = db.videos ?? []
+      db.mnemonics = db.mnemonics ?? []
       db.practiceSets = db.practiceSets.map((x) => ({ ...x, origin: x.origin ?? 'ai' }))
       return db
     } catch (cause) {
@@ -276,6 +279,7 @@ export class LocalRepository implements Repository {
     db.canvasNotes = db.canvasNotes.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
     db.flashcards = db.flashcards.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
     db.videos = db.videos.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
+    db.mnemonics = db.mnemonics.map((x) => (x.topic_id === id ? { ...x, topic_id: null } : x))
     this.write(db)
   }
 
@@ -866,6 +870,7 @@ export class LocalRepository implements Repository {
     const gone = new Set(ids)
     const db = this.read()
     db.flashcards = db.flashcards.filter((c) => !gone.has(c.id))
+    db.mnemonics = db.mnemonics.map((m) => (m.flashcard_id && gone.has(m.flashcard_id) ? { ...m, flashcard_id: null } : m))
     db.flashcardReviews = db.flashcardReviews.filter((r) => !gone.has(r.card_id))
     this.write(db)
   }
@@ -933,6 +938,7 @@ export class LocalRepository implements Repository {
     db.flashcards = db.flashcards.filter((c) => !gone.has(c.id))
     db.flashcardReviews = db.flashcardReviews.filter((r) => !gone.has(r.card_id))
     db.flashcardDecks = db.flashcardDecks.filter((d) => !inDeck(d.name, name))
+    db.mnemonics = db.mnemonics.map((m) => (m.flashcard_id && gone.has(m.flashcard_id) ? { ...m, flashcard_id: null } : m))
     this.write(db)
     return gone.size
   }
@@ -1224,9 +1230,44 @@ export class LocalRepository implements Repository {
     this.write(db)
   }
 
+  async listMnemonics() {
+    return [...this.read().mnemonics].sort((a, b) => a.created_at.localeCompare(b.created_at))
+  }
+
+  async createMnemonic(m: NewMnemonic) {
+    const clean = cleanMnemonic(m)
+    const err = validateMnemonic(clean)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    if (clean.library_key && db.mnemonics.some((x) => x.library_key === clean.library_key)) throw new RepositoryError('That mnemonic is already in your list.')
+    const t = now()
+    const row: Mnemonic = { parts: [], notes: null, category_codes: [], topic_id: null, flashcard_id: null, source: 'mine', library_key: null, status: 'learning', ...clean, id: newId(), user_id: LOCAL_USER_ID, created_at: t, updated_at: t }
+    db.mnemonics.push(row)
+    this.write(db)
+    return row
+  }
+
+  async updateMnemonic(id: string, u: MnemonicUpdate) {
+    const clean = cleanMnemonic(u)
+    const err = validateMnemonic(clean)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const i = db.mnemonics.findIndex((x) => x.id === id)
+    if (i < 0) throw new RepositoryError('That mnemonic is no longer in your list.')
+    db.mnemonics[i] = { ...db.mnemonics[i], ...clean, updated_at: now() }
+    this.write(db)
+    return db.mnemonics[i]
+  }
+
+  async deleteMnemonic(id: string) {
+    const db = this.read()
+    db.mnemonics = db.mnemonics.filter((m) => m.id !== id)
+    this.write(db)
+  }
+
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones, reflections: db.reflections, score_logs: db.scoreLogs, debrief_items: db.debriefItems, book_marks: db.bookMarks, videos: db.videos }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones, reflections: db.reflections, score_logs: db.scoreLogs, debrief_items: db.debriefItems, book_marks: db.bookMarks, videos: db.videos, mnemonics: db.mnemonics }
   }
 
   async deleteAccount() {
@@ -1352,5 +1393,16 @@ export function cleanDebriefItem<T extends DebriefItemUpdate>(r: T): T {
       out[k] = (v ? v : null) as T[typeof k]
     }
   }
+  return out
+}
+
+/** A mnemonic with text trimmed, blank notes as null, empty pieces dropped and AAMC codes de-duplicated. */
+export function cleanMnemonic<T extends Partial<NewMnemonic>>(m: T): T {
+  const out = { ...m }
+  if (out.title != null) out.title = out.title.trim()
+  if (out.phrase != null) out.phrase = out.phrase.trim()
+  if (out.notes !== undefined) out.notes = out.notes?.trim() || null
+  if (out.parts != null) out.parts = out.parts.map((p) => ({ cue: p.cue.trim(), meaning: p.meaning.trim() })).filter((p) => p.cue || p.meaning)
+  if (out.category_codes != null) out.category_codes = [...new Set(out.category_codes)]
   return out
 }

@@ -15,6 +15,7 @@ import {
   Hourglass,
   Layers,
   LayoutDashboard,
+  Lightbulb,
   Library,
   MonitorPlay,
   ListChecks,
@@ -124,6 +125,13 @@ export const NAV_GROUPS: NavGroup[] = [
         status: 'ready',
         phase: 5,
         summary: 'Spaced repetition with an evidence-based scheduler (FSRS), Anki import and export, and cards from missed questions.',
+      },
+      {
+        path: '/mnemonics',
+        label: 'Mnemonics',
+        icon: Lightbulb,
+        status: 'ready',
+        summary: 'Common MCAT mnemonics and your own, with tap-to-reveal pieces, a recall game, and links to AAMC areas, topics and flashcards.',
       },
       {
         path: '/tutor',

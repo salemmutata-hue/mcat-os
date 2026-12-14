@@ -6,6 +6,9 @@ import type {
   BookMark,
   PushDevice,
   Video,
+  Mnemonic,
+  NewMnemonic,
+  MnemonicUpdate,
   BuddyLink,
   PhotoCardResult,
   NewVideo,
@@ -298,6 +301,12 @@ export interface Repository {
   updateVideo(id: string, u: VideoUpdate): Promise<Video>
   deleteVideos(ids: string[]): Promise<void>
 
+  /** Your mnemonics (oldest first). The built-in library is in the app's code, not here. */
+  listMnemonics(): Promise<Mnemonic[]>
+  createMnemonic(m: NewMnemonic): Promise<Mnemonic>
+  updateMnemonic(id: string, u: MnemonicUpdate): Promise<Mnemonic>
+  deleteMnemonic(id: string): Promise<void>
+
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
 
@@ -354,6 +363,7 @@ export interface ExportData {
   debrief_items?: DebriefItem[]
   book_marks?: BookMark[]
   videos?: Video[]
+  mnemonics?: Mnemonic[]
 }
 
 export interface PushTestResult {
