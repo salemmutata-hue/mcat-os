@@ -1131,3 +1131,13 @@ export interface FoundMnemonic {
   notes: string
   codes: string[]
 }
+
+/** An equation the AI found in an uploaded document (not saved until you pick it). */
+export interface FoundEquation {
+  name: string
+  tex: string
+  vars: string
+  tip: string
+  section: 'phys' | 'chem' | 'bio' | 'psych'
+  topic: string
+}

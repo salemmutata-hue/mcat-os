@@ -1,4 +1,4 @@
-import { Check, Sigma } from 'lucide-react'
+import { Check, FileUp, Sigma, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Alert, Button, Card, CardBody, CardHeader, PageHeader, Spinner } from '@/components/ui'
 import { useData, useRepoQuery } from '@/data/DataProvider'
@@ -7,7 +7,8 @@ import { confetti } from '@/features/fun/confetti'
 import { cn } from '@/lib/cn'
 import { todayKey } from '@/lib/dates'
 import { savePreference } from '@/lib/preferences'
-import { buildRound, cleanEqHistory, EQUATIONS, isKnown, recordAnswer, SECTION_LABEL, type EqHistory, type EqItem, type EqSection } from './equations'
+import { buildRound, cleanEqHistory, cleanMyEquations, EQUATIONS, isKnown, recordAnswer, SECTION_LABEL, withAdded, type Equation, type EqHistory, type EqItem, type EqSection } from './equations'
+import { EquationImport } from './EquationImport'
 
 const SECTIONS = Object.keys(SECTION_LABEL) as EqSection[]
 const ROUND = 10
@@ -15,8 +16,15 @@ const ROUND = 10
 /** Equation drills: see a name, pick the formula; plus the full equation sheet. */
 export function EquationsPage() {
   const { repo } = useData()
-  const q = useRepoQuery('equations', async (r) => cleanEqHistory((await r.getProfile())?.preferences?.equations))
+  const q = useRepoQuery('equations', async (r) => {
+    const prefs = (await r.getProfile())?.preferences
+    const mine = cleanMyEquations(prefs?.myEquations)
+    return { history: cleanEqHistory(prefs?.equations, [...EQUATIONS, ...mine]), mine }
+  })
   const [history, setHistory] = useState<EqHistory | null>(null)
+  const [mine, setMine] = useState<Equation[] | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   const [sections, setSections] = useState<EqSection[]>(SECTIONS)
   const [round, setRound] = useState<EqItem[] | null>(null)
   const [i, setI] = useState(0)
@@ -26,16 +34,37 @@ export function EquationsPage() {
   const [saveError, setSaveError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (q.data && history === null) setHistory(q.data)
-  }, [q.data, history])
+    if (q.data && history === null) setHistory(q.data.history)
+    if (q.data && mine === null) setMine(q.data.mine)
+  }, [q.data, history, mine])
 
   if (q.loading && !history) return <Spinner label="Loading your equations" />
   if (q.error && !history) return <Alert tone="error">{q.error.message}</Alert>
   const h = history ?? {}
-  const known = EQUATIONS.filter((e) => isKnown(h[e.id])).length
+  const my = mine ?? []
+  const all = [...EQUATIONS, ...my]
+  const known = all.filter((e) => isKnown(h[e.id])).length
+
+  async function addMine(added: Equation[]) {
+    const next = withAdded(my, added)
+    await savePreference(repo, 'myEquations', next)
+    setMine(next)
+    setUploading(false)
+    setNotice(`Added ${next.length - my.length} equation${next.length - my.length === 1 ? '' : 's'} to your drills.`)
+  }
+
+  async function removeMine(id: string) {
+    const next = my.filter((e) => e.id !== id)
+    try {
+      await savePreference(repo, 'myEquations', next)
+      setMine(next)
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : String(e))
+    }
+  }
 
   function start() {
-    setRound(buildRound(sections, h, ROUND))
+    setRound(buildRound(sections, h, ROUND, Date.now(), all))
     setI(0)
     setPicked(null)
     setRight(0)
@@ -68,11 +97,17 @@ export function EquationsPage() {
   const item = round?.[i]
   return (
     <>
-      <PageHeader title="Equation Drills" description="See an equation's name, pick the right formula. The ones you know least come first. Then check the full sheet with units and tips. General physics and chemistry, written for MCAT OS." />
+      <PageHeader
+        title="Equation Drills"
+        description="See an equation's name, pick the right formula. The ones you know least come first. Then check the full sheet with units and tips. General physics and chemistry, written for MCAT OS, plus any you upload."
+        actions={<Button variant="secondary" className="shrink-0" onClick={() => setUploading(true)}><FileUp className="size-4 shrink-0" /> Upload</Button>}
+      />
       {saveError && <Alert tone="error" className="mb-4">Couldn't save your progress to your account: {saveError}</Alert>}
+      {notice && <Alert tone="success" className="mb-4">{notice}</Alert>}
+      {uploading && <EquationImport existing={all} onClose={() => setUploading(false)} onSave={addMine} />}
       <div className="grid gap-4 @4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card>
-          <CardHeader title="Drill" icon={<Sigma className="size-4" />} description={`${known} of ${EQUATIONS.length} equations known (seen twice, 80%+ right).`} />
+          <CardHeader title="Drill" icon={<Sigma className="size-4" />} description={`${known} of ${all.length} equations known (seen twice, 80%+ right)${my.length ? `, ${my.length} of them yours` : ''}.`} />
           <CardBody className="space-y-3 pt-0">
             {!item ? (
               <>
@@ -127,16 +162,21 @@ export function EquationsPage() {
           <CardHeader title="Equation sheet" description="Tap a section to open it. ✓ = known." />
           <CardBody className="space-y-2 pt-0">
             {SECTIONS.map((s) => {
-              const list = EQUATIONS.filter((e) => e.section === s)
+              const list = all.filter((e) => e.section === s)
               return (
                 <details key={s} className="rounded-lg border border-line">
                   <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-ink">{SECTION_LABEL[s].emoji} {SECTION_LABEL[s].label} <span className="text-xs text-muted">· {list.filter((e) => isKnown(h[e.id])).length}/{list.length} known</span></summary>
                   <ul className="space-y-2 border-t border-line p-3">
                     {list.map((e) => (
                       <li key={e.id} className="text-sm">
-                        <p className="flex items-center gap-1 font-medium text-ink">{isKnown(h[e.id]) && <Check className="size-3.5 text-primary" aria-label="Known" />}{e.name}</p>
+                        <p className="flex items-center gap-1 font-medium text-ink">
+                          {isKnown(h[e.id]) && <Check className="size-3.5 text-primary" aria-label="Known" />}
+                          {e.from && <span title={`From ${e.from}`} aria-label="Yours">📥</span>}
+                          {e.name}
+                          {e.from && <button type="button" onClick={() => void removeMine(e.id)} aria-label={`Delete ${e.name}`} className="ml-auto rounded p-1 text-muted hover:bg-surface-2 hover:text-danger"><Trash2 className="size-3.5" /></button>}
+                        </p>
                         <div className="overflow-x-auto py-0.5"><TeX tex={e.tex} /></div>
-                        <p className="text-xs text-muted">{e.vars}{e.tip ? ` · ${e.tip}` : ''}</p>
+                        <p className="text-xs text-muted">{e.vars}{e.tip ? `${e.vars ? ' · ' : ''}${e.tip}` : ''}{e.from ? `${e.vars || e.tip ? ' · ' : ''}from ${e.from}` : ''}</p>
                       </li>
                     ))}
                   </ul>

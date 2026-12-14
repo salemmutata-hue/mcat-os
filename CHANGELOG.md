@@ -5,6 +5,14 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Equation Drills: Upload an equation sheet (PDF, photo/screenshot or text
+  file). "Quick scan" (no AI) finds "Name: formula" lines; "Read with AI"
+  (new `extract_equations` action, FUNCTION_VERSION 2026-12-14b) also
+  reads scanned pages and photos, writes LaTeX and picks up what the
+  symbols mean. Review, untick, edit, pick a section, then they join your
+  drills and the sheet (marked 📥, deletable). Saved in your profile
+  preferences (`myEquations`, up to 150). Shares the file reading with the
+  mnemonic upload (`src/lib/docImport.ts`).
 - Mnemonics: word acronyms (SNOW DROP, FLAT PEG, PVT TIM HALL…) show as
   one row per word, so they read across and line up down the columns.
   Pieces that go together share a colour (S+D, N+R, W+P in SNOW DROP;

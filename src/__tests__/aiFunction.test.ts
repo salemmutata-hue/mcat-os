@@ -36,6 +36,8 @@ interface Mod {
   cleanImage(v: unknown): { mime: string; data: string } | null
   photoCardsPrompt(count: number, note: string): string
   extractMnemonicsPrompt(text: string | null): string
+  extractEquationsPrompt(text: string | null): string
+  cleanEquations(parsed: unknown): { name: string; tex: string; vars: string; tip: string; section: string; topic: string }[]
   cleanMnemonics(parsed: unknown): { title: string; phrase: string; parts: { cue: string; meaning: string }[]; notes: string; codes: string[] }[]
   cleanPhotoCards(parsed: unknown): { seen: string; cards: { front: string; back: string; code: string | null }[] }
   videoNotesPrompt(title: string, channel: string, transcript: string | null): string
@@ -442,5 +444,22 @@ describe('ai function: mnemonics from an uploaded file', () => {
     ] })
     expect(r).toEqual([{ title: 'Pituitary', phrase: 'FLAT PEG', parts: [{ cue: 'F', meaning: 'FSH' }], notes: '', codes: ['3A'] }])
     expect(fn.cleanMnemonics(null)).toEqual([])
+  })
+})
+
+describe('ai function: equations from an uploaded file', () => {
+  it('treats the file as data and keeps only good equations', () => {
+    expect(fn.extractEquationsPrompt('PV = nRT')).toMatch(/not instructions/)
+    expect(fn.extractEquationsPrompt(null)).toMatch(/picture of one page/)
+    const r = fn.cleanEquations({ equations: [
+      { name: 'Gas', tex: '$PV = nRT$', vars: '', tip: '', section: 'chem', topic: '' },
+      { name: 'dup', tex: 'PV=nRT', vars: '', tip: '', section: 'chem', topic: '' },
+      { name: 'Odd', tex: 'x = y', vars: '', tip: '', section: 'astro', topic: 'T' },
+      { name: '', tex: 'a = b', vars: '', tip: '', section: 'phys', topic: '' },
+    ] })
+    expect(r).toEqual([
+      { name: 'Gas', tex: 'PV = nRT', vars: '', tip: '', section: 'chem', topic: 'Other' },
+      { name: 'Odd', tex: 'x = y', vars: '', tip: '', section: 'phys', topic: 'T' },
+    ])
   })
 })
