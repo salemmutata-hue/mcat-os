@@ -966,6 +966,18 @@ export class LocalRepository implements Repository {
     throw new RepositoryError(`Pictures and sounds from Anki ("${name}") need the synced version of MCAT OS (signed in with Supabase).`)
   }
 
+  async setDeckSuspended(name: string, suspended: boolean) {
+    const db = this.read()
+    let n = 0
+    db.flashcards = db.flashcards.map((c) => {
+      if (!inDeck(c.deck, name) || c.suspended === suspended) return c
+      n++
+      return { ...c, suspended, updated_at: now() }
+    })
+    this.write(db)
+    return n
+  }
+
   async postponeFlashcards(ids: string[], days: number) {
     if (!Number.isInteger(days) || days < 1 || days > 365) throw new RepositoryError('Postpone by 1 to 365 days.')
     const want = new Set(ids)
