@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🔥 Pacing heatmap on Timing Drills: average time per question by section ×
+  passage / stand-alone (and AAMC skill 1–4 when the question has one),
+  coloured from quick to very slow against AAMC pace, with % right and the
+  answer count in each cell, plus "Where your minutes go" (time over target).
+- ⏭️ Skip-and-return drills: a Timing Drills option. Once a question passes
+  its target time you're nudged to guess, skip and come back; the last
+  question offers "Return to skipped" and the return pass is marked. Recent
+  drills show how many you skipped and how many of those you got right on
+  return (kept on this device). No migration.
 - 🔀 Mixed Practice (/mixed, under Practice): interleaved sets of 10/20/30
   questions that jump between topics and sections, up to 40% due spaced
   redos, up to 40% from weak topics that are due, the rest fresh (unused

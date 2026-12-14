@@ -12,7 +12,7 @@ import { formatClock, newDraft, saveDraft } from '@/features/practice-sets/testM
 import { setFromBank } from '@/features/question-bank/importFiles'
 import { sectionOf } from '@/features/review/review'
 import { cn } from '@/lib/cn'
-import { DRILL_PACES, DRILL_PREFIX, DRILL_SIZES, drillPool, FAST, paceBySection, paceTips, pickDrill, SLOW, targetSeconds, type Band, type DrillPace } from './drills'
+import { DRILL_PACES, DRILL_PREFIX, DRILL_SIZES, drillPool, FAST, loadSkipLog, minuteSinks, PACE_COLUMNS, paceBySection, paceGrid, paceTips, pickDrill, skipSummary, SLOW, targetSeconds, type Band, type DrillPace, type PaceCell } from './drills'
 
 const short = (s: SectionId) => EXAM_SECTIONS.find((x) => x.id === s)?.short ?? s
 const pct = (b: Band) => (b.n ? `${Math.round((b.correct / b.n) * 100)}%` : '—')
@@ -37,6 +37,7 @@ export function DrillsPage() {
   const [size, setSize] = useState(10)
   const [speed, setSpeed] = useState<DrillPace>('aamc')
   const [unusedOnly, setUnusedOnly] = useState(true)
+  const [skipReturn, setSkipReturn] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -53,6 +54,7 @@ export function DrillsPage() {
       ?? (x.resource_id ? sectionOfQuestion({ category_codes: [] }, resourceOf.get(x.resource_id)) : null)
   }
   const paces = paceBySection(answered, sectionOfAnswer)
+  const grid = paceGrid(answered, sectionOfAnswer)
   const pool = drillPool(summaries, resources, used, unusedOnly)
   const perQuestion = Math.round(targetSeconds(section) * DRILL_PACES[speed].factor)
   const drills = sets.filter((s) => s.title.startsWith(DRILL_PREFIX)).slice(0, 8)
@@ -64,8 +66,8 @@ export function DrillsPage() {
       const chosen = pickDrill(summaries, resources, used, section, size, unusedOnly)
       if (chosen.length === 0) throw new Error(`No ${short(section)} questions left in your files${unusedOnly ? ' that you haven’t done' : ''}. Try another section${unusedOnly ? ' or include questions you have done' : ''}.`)
       const date = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-      const set = await setFromBank(repo, chosen, `${DRILL_PREFIX} · ${short(section)} · ${date}`)
-      saveDraft(newDraft(set.id, perQuestion * chosen.length, { perQuestion }))
+      const set = await setFromBank(repo, chosen, `${DRILL_PREFIX} · ${short(section)} · ${date}${skipReturn ? ' · skip & return' : ''}`)
+      saveDraft(newDraft(set.id, perQuestion * chosen.length, skipReturn ? { perQuestion, skipReturn: true } : { perQuestion }))
       invalidate()
       navigate(`/practice/${set.id}`)
     } catch (e) {
@@ -116,6 +118,10 @@ export function DrillsPage() {
                 <label className="flex items-center gap-2 text-sm text-ink">
                   <input type="checkbox" checked={unusedOnly} onChange={(e) => setUnusedOnly(e.target.checked)} /> Only questions I haven't done
                 </label>
+                <label className="flex items-start gap-2 rounded-lg bg-tint-4-soft p-2.5 text-sm text-ink">
+                  <input type="checkbox" className="mt-1 shrink-0" checked={skipReturn} onChange={(e) => setSkipReturn(e.target.checked)} />
+                  <span><span className="font-semibold">⏭️ Skip-and-return practice.</span> When a question passes its target time you're nudged to guess, skip and come back at the end, like on test day.</span>
+                </label>
                 <p className="text-sm text-muted">
                   {formatClock(perQuestion)} a question · {formatClock(perQuestion * Math.min(size, pool[section]))} in all.
                   {section === 'cars' ? ' AAMC CARS pace is 90 minutes for 53 questions.' : ' AAMC science pace is 95 minutes for 59 questions.'}
@@ -130,6 +136,7 @@ export function DrillsPage() {
         </Card>
 
         <div className="space-y-4">
+          <PaceHeatmap cells={grid} />
           <Card>
             <CardHeader title="📊 Your pace" description={`Seconds per question against AAMC pace. Quick = under half the target; slow = over ${SLOW}× the target. From practice sets, timed tests, exams and drills.`} />
             <CardBody className="space-y-3 pt-0">
@@ -198,6 +205,12 @@ export function DrillsPage() {
                           <>
                             <Badge tone="primary">{right}/{qs.length} right</Badge>
                             {sec && <Badge tone={time / qs.length > targetSeconds(sec) ? 'danger' : 'neutral'}>{formatClock(time / qs.length)} a question</Badge>}
+                            {(() => {
+                              const log = loadSkipLog(s.id)
+                              if (!log) return null
+                              const k = skipSummary(qs, log)
+                              return <Badge tone="accent">⏭️ {k.skipped} skipped{k.skipped ? ` · ${k.skippedRight}/${k.skipped} right on return` : ''}</Badge>
+                            })()}
                           </>
                         ) : (
                           <Badge>{s.status === 'done' ? 'No answers' : 'Not finished'}</Badge>
@@ -212,5 +225,78 @@ export function DrillsPage() {
         </div>
       </div>
     </>
+  )
+}
+
+const HEAT: { max: number; soft: string; bar: string; label: string }[] = [
+  { max: FAST, soft: 'bg-tint-1-soft', bar: 'bg-tint-1', label: 'Quick' },
+  { max: 1, soft: 'bg-tint-5-soft', bar: 'bg-tint-5', label: 'On pace' },
+  { max: SLOW, soft: 'bg-tint-6-soft', bar: 'bg-tint-6', label: 'A bit slow' },
+  { max: 1.6, soft: 'bg-tint-4-soft', bar: 'bg-tint-4', label: 'Slow' },
+  { max: Infinity, soft: 'bg-tint-3-soft', bar: 'bg-tint-3', label: 'Very slow' },
+]
+const heatOf = (ratio: number) => HEAT.find((h) => ratio < h.max) ?? HEAT[HEAT.length - 1]
+
+/** Time per question by section and question type, coloured against AAMC pace. */
+function PaceHeatmap({ cells }: { cells: PaceCell[] }) {
+  const cols = PACE_COLUMNS.filter((c) => cells.some((x) => x.column === c.id))
+  const rows = EXAM_SECTIONS.map((s) => s.id as SectionId).filter((s) => cells.some((x) => x.section === s))
+  const sinks = minuteSinks(cells)
+  return (
+    <Card>
+      <CardHeader title="🔥 Pacing heatmap" description="Average time per question against AAMC pace, by section and question type (and AAMC skill when the question has one). Each cell shows how many answers it comes from." />
+      <CardBody className="space-y-3 pt-0">
+        {cells.length === 0 ? <p className="text-sm text-muted">No timed answers yet. Your heatmap fills in as you do drills, timed tests and practice sets.</p> : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[28rem] border-separate border-spacing-1 text-left text-xs">
+                <thead>
+                  <tr>
+                    <th className="sr-only">Section</th>
+                    {cols.map((c) => <th key={c.id} scope="col" className="whitespace-nowrap px-1 font-medium text-muted">{c.label}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((s) => (
+                    <tr key={s}>
+                      <th scope="row" className="whitespace-nowrap pr-1 text-sm font-semibold text-ink">{short(s)}</th>
+                      {cols.map((c) => {
+                        const cell = cells.find((x) => x.section === s && x.column === c.id)
+                        if (!cell) return <td key={c.id} className="rounded-lg border border-dashed border-line p-2 text-center text-muted">—</td>
+                        const h = heatOf(cell.ratio)
+                        return (
+                          <td key={c.id} className={cn('relative overflow-hidden rounded-lg p-2', h.soft)} title={`${h.label}: ${formatClock(cell.avg)} vs ${formatClock(cell.target)} target`}>
+                            <span className={cn('absolute inset-x-0 top-0 h-1', h.bar)} />
+                            <p className="text-sm font-semibold text-ink tabular-nums">{formatClock(cell.avg)}</p>
+                            <p className="whitespace-nowrap text-muted tabular-nums">{Math.round((cell.correct / cell.n) * 100)}% · {cell.n}</p>
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-xs text-muted">Cells: average time, then % right · answers. Skills are the AAMC reasoning skills (1 concepts, 2 reasoning, 3 research design, 4 data and statistics); only AI-written questions carry them.</p>
+            <div className="flex flex-wrap gap-2 text-xs">
+              {HEAT.map((h) => <span key={h.label} className={cn('flex items-center gap-1 rounded-full px-2 py-0.5 text-ink', h.soft)}><span className={cn('size-2 rounded-full', h.bar)} />{h.label}</span>)}
+            </div>
+            {sinks.length > 0 && (
+              <div className="rounded-xl bg-surface-2 p-3">
+                <p className="text-sm font-semibold text-ink">⌛ Where your minutes go</p>
+                <ul className="mt-1 space-y-0.5 text-sm text-ink">
+                  {sinks.map((c) => (
+                    <li key={`${c.section}${c.column}`}>
+                      {short(c.section)} · {PACE_COLUMNS.find((x) => x.id === c.column)!.label.toLowerCase()}: <span className="font-semibold">{c.overSeconds >= 90 ? `${Math.round(c.overSeconds / 60)} min` : `${c.overSeconds} s`}</span> over target across {c.n} answers
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-xs text-muted">Try a skip-and-return drill in that section to practise moving on.</p>
+              </div>
+            )}
+          </>
+        )}
+      </CardBody>
+    </Card>
   )
 }
