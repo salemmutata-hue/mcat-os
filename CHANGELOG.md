@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Mnemonics: word acronyms (SNOW DROP, FLAT PEG, PVT TIM HALL…) show as
+  one row per word, so they read across and line up down the columns.
+  Pieces that go together share a colour (S+D, N+R, W+P in SNOW DROP;
+  FLAT vs PEG; SAME DAVE pairs). Your own: tick "Letters in the same
+  column go together", with a live preview while you edit.
 - Weekly debrief on the Coach page: one thing that improved (accuracy by AAMC area
   or science skill against the 4 weeks before), one mistake that keeps coming back
   (Mistake Notebook type, else an area missed 2+ times, else losing between your

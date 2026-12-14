@@ -316,6 +316,7 @@ export function validateMnemonic(r: Partial<NewMnemonic> & MnemonicUpdate): stri
   if (r.parts != null) {
     if (!Array.isArray(r.parts) || r.parts.length > MNEMONIC_MAX_PARTS) return `A mnemonic can have up to ${MNEMONIC_MAX_PARTS} pieces.`
     if (r.parts.some((p) => typeof p?.cue !== 'string' || typeof p?.meaning !== 'string' || p.cue.length > 60 || p.meaning.length > 300)) return 'Each piece needs a short cue and what it stands for.'
+    if (r.parts.some((p) => p.group != null && (!Number.isInteger(p.group) || p.group < 0 || p.group >= MNEMONIC_MAX_PARTS))) return 'Unknown colour group.'
   }
   if (r.category_codes?.some((c) => !ALL_CATEGORY_CODES.includes(c))) return 'Pick AAMC areas from the outline.'
   if (r.category_codes != null && r.category_codes.length > MNEMONIC_MAX_CODES) return `A mnemonic can be in up to ${MNEMONIC_MAX_CODES} AAMC areas.`

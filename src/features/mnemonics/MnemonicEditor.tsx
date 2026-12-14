@@ -6,7 +6,8 @@ import { CARS_SKILLS, CONTENT_CATEGORIES, categoryTitle } from '@/data/curriculu
 import type { Mnemonic, MnemonicPart, NewMnemonic, Topic } from '@/data/types'
 import { MNEMONIC_MAX_CODES, validateMnemonic } from '@/data/validation'
 import { MathText } from '@/features/notebooks/MathText'
-import { acronymFrom, partsFromPhrase, TILE_TINTS } from './mnemonics'
+import { acronymFrom, pairByColumn, partsFromPhrase, tileRows, tintIndex, TILE_TINTS, ungroup } from './mnemonics'
+import { MnemonicTiles } from './MnemonicTiles'
 
 export interface EditorStart {
   title?: string
@@ -111,6 +112,9 @@ export function MnemonicEditor({
   }
 
   const topicOptions = [...topics].sort((a, b) => a.name.localeCompare(b.name))
+  const rows = tileRows(phrase, parts)
+  const canPair = !!rows && rows.every((n) => n === rows[0])
+  const paired = canPair && parts.every((p, i) => p.group === pairByColumn(parts, rows!)[i].group)
 
   return (
     <div className="space-y-4">
@@ -155,15 +159,27 @@ export function MnemonicEditor({
         {parts.length === 0 ? (
           <p className="text-xs text-muted">No pieces yet. Split the mnemonic, build from a list, or add pieces one by one so you can quiz yourself on them.</p>
         ) : (
+          <>
+          {canPair && (
+            <label className="mb-2 flex items-center gap-2 text-sm text-ink">
+              <input type="checkbox" checked={paired} onChange={(e) => setParts(e.target.checked ? pairByColumn(parts, rows!) : ungroup(parts))} className="size-4 accent-[var(--color-primary)]" />
+              Letters in the same column go together (give each pair one colour, like SNOW DROP)
+            </label>
+          )}
           <ol className="space-y-2">
             {parts.map((p, i) => (
               <li key={i} className="flex items-center gap-2">
-                <Input aria-label={`Piece ${i + 1} cue`} value={p.cue} onChange={(e) => setPart(i, { cue: e.target.value })} maxLength={60} className={`w-20 shrink-0 border font-bold sm:w-28 ${TILE_TINTS[i % TILE_TINTS.length]}`} />
+                <Input aria-label={`Piece ${i + 1} cue`} value={p.cue} onChange={(e) => setPart(i, { cue: e.target.value })} maxLength={60} className={`w-20 shrink-0 border font-bold sm:w-28 ${TILE_TINTS[tintIndex(parts, i)]}`} />
                 <Input aria-label={`Piece ${i + 1} meaning`} value={p.meaning} onChange={(e) => setPart(i, { meaning: e.target.value })} maxLength={300} placeholder="stands for…" />
                 <Button size="sm" variant="ghost" aria-label={`Remove piece ${i + 1}`} onClick={() => setParts((ps) => ps.filter((_, j) => j !== i))}><Trash2 className="size-4" /></Button>
               </li>
             ))}
           </ol>
+          <div className="mt-3 rounded-xl bg-surface-2 p-3">
+            <p className="mb-2 text-xs font-medium text-muted">Preview</p>
+            <MnemonicTiles key={JSON.stringify(parts) + phrase} parts={parts} phrase={phrase} revealAll />
+          </div>
+          </>
         )}
       </div>
 
