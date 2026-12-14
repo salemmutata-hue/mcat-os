@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Crosshair,
+  Shuffle,
   BookMarked,
   BookOpen,
   BookOpenText,
@@ -176,6 +177,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: PenLine,
         status: 'ready',
         summary: 'Original AAMC-style questions written by AI from your own textbooks, citing the pages they come from.',
+      },
+      {
+        path: '/mixed',
+        label: 'Mixed Practice',
+        icon: Shuffle,
+        status: 'ready',
+        summary: 'Interleaved sets across topics and sections, weighted toward due redos and weak areas, from your own questions.',
       },
       {
         path: '/recall',
