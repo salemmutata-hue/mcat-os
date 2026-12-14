@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Crosshair,
+  Microscope,
   Shuffle,
   BookMarked,
   BookOpen,
@@ -205,6 +206,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Gauge,
         status: 'ready',
         summary: 'Short timed sets with a clock for every question, and your pace by section from every timed answer.',
+      },
+      {
+        path: '/experiments',
+        label: 'Experiment Passages',
+        icon: Microscope,
+        status: 'ready',
+        summary: 'Original MCAT-style experiment passages written from the abstracts of real recent papers, with the source cited.',
       },
       {
         path: '/data-drills',

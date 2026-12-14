@@ -223,6 +223,16 @@ way: paste the transcript instead, which any provider can use. Only Gemini
 watches videos, so this needs GEMINI_API_KEY even if another provider is
 the main choice.
 
+## Europe PMC (experiment passages)
+- Free public REST API (https://www.ebi.ac.uk/europepmc/webservices/rest/search), no key or account.
+- Called only from the `ai` Edge Function: `find_abstracts` (search; no AI, nothing logged in ai_usage) and
+  `experiment_passage` (fetches the chosen paper's abstract again by id, then asks the AI for a passage).
+- Only titles, journal, year, DOI/PMID and abstracts are read. Searches are limited to MEDLINE papers
+  with an abstract from the last two years.
+- Honesty check: the function throws away any passage, table, question or explanation that states a number
+  (other than small counts 0–10) that is not in the abstract. Every passage ends with a source line (title,
+  journal, year, DOI).
+
 ## Future integrations
 Each will be documented here when built, with: what it does, what access it
 needs, where credentials are stored (always server-side), cost, and how to

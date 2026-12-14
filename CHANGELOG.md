@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🔬 Experiment Passages (/experiments, under Practice): search recent papers
+  (last two years, with an abstract) on Europe PMC by topic or one-tap topic
+  chips per section, read the abstract, and have the AI write an original
+  MCAT-style experiment passage with 5 questions (design, results,
+  background). A results table only when the abstract states the numbers;
+  any passage with a number that is not in the abstract is thrown away. The
+  source (title, journal, year, DOI) is printed under the passage. Passage
+  tables now render as real tables in tutor mode. Needs the `ai` redeploy
+  (FUNCTION_VERSION 2026-12-14c). No migration.
 - 🔥 Pacing heatmap on Timing Drills: average time per question by section ×
   passage / stand-alone (and AAMC skill 1–4 when the question has one),
   coloured from quick to very slow against AAMC pace, with % right and the
