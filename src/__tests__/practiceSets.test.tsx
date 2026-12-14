@@ -183,7 +183,7 @@ describe('taking a practice set', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Tutor mode/ }))
     expect(await screen.findByText('Researchers measured…')).toBeInTheDocument()
     fireEvent.click(screen.getAllByRole('radio')[0])
-    fireEvent.change(screen.getByLabelText('How sure are you?'), { target: { value: 'unsure' } })
+    fireEvent.click(screen.getByRole('radio', { name: /^Unsure$/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Submit answer' }))
 
     expect(await screen.findByText('Incorrect: the answer is B')).toBeInTheDocument()
@@ -200,7 +200,7 @@ describe('taking a practice set', () => {
     fireEvent.click(screen.getByRole('button', { name: /Next/ }))
     expect(await screen.findByText('Which residue is basic?')).toBeInTheDocument()
     fireEvent.click(screen.getAllByRole('radio')[1])
-    fireEvent.change(screen.getByLabelText('How sure are you?'), { target: { value: 'certain' } })
+    fireEvent.click(screen.getByRole('radio', { name: /Completely confident/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Submit answer' }))
     expect(await screen.findByText('Correct')).toBeInTheDocument()
     await waitFor(async () => expect((await repo.listPracticeSets())[0].status).toBe('done'))

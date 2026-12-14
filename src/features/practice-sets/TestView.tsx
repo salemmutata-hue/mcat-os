@@ -345,9 +345,19 @@ function Marked({ text, marks }: { text: string; marks: string[] }) {
   )
 }
 
-export function ConfidenceChips({ value, onChange }: { value: Confidence | undefined; onChange(c: Confidence): void }) {
+const CHIP_TINT: Record<Confidence, string> = {
+  certain: 'border-tint-5 bg-tint-5-soft',
+  mostly: 'border-tint-1 bg-tint-1-soft',
+  between_two: 'border-tint-2 bg-tint-2-soft',
+  unsure: 'border-tint-4 bg-tint-4-soft',
+  guessed: 'border-tint-3 bg-tint-3-soft',
+}
+const CHIP_EMOJI: Record<Confidence, string> = { certain: '💯', mostly: '👍', between_two: '⚖️', unsure: '🤔', guessed: '🎲' }
+
+/** One-tap confidence rating, used in every mode; feeds Confidence Calibration. */
+export function ConfidenceChips({ value, onChange, label = 'How sure were you?' }: { value: Confidence | undefined; onChange(c: Confidence): void; label?: string }) {
   return (
-    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="How sure were you?">
+    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={label}>
       {CONFIDENCE_LEVELS.map((c) => (
         <button
           key={c.id}
@@ -355,9 +365,9 @@ export function ConfidenceChips({ value, onChange }: { value: Confidence | undef
           role="radio"
           aria-checked={value === c.id}
           onClick={() => onChange(c.id)}
-          className={cn('rounded-full border px-2.5 py-1 text-xs', value === c.id ? 'border-primary bg-primary-soft font-medium text-primary' : 'border-line text-muted hover:text-ink')}
+          className={cn('rounded-full border px-2.5 py-1 text-xs transition', value === c.id ? cn(CHIP_TINT[c.id], 'font-semibold text-ink ring-2 ring-primary/40') : 'border-line text-muted hover:text-ink')}
         >
-          {c.name}
+          <span aria-hidden className="mr-1">{CHIP_EMOJI[c.id]}</span>{c.name}
         </button>
       ))}
     </div>

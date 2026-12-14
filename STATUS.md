@@ -3,6 +3,7 @@
 _Last updated: 2026-12-14 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
+- Confidence Calibration (/calibration): confidence vs results per level, lucky guesses, sure-but-wrong misses, under/over-rated areas; one-tap confidence chips in tutor mode (no migration).
 - Knowledge Map road map: one global order (all prerequisites, any section), Start here card, per-section tabs, step numbers.
 - Weekly debrief on Coach (improved / recurring mistake / one-tap planner adjustment; no migration).
 - "Why did I pick that?" before submitting in tutor mode / CARS, shown after the answer and in Exam Review (no migration).

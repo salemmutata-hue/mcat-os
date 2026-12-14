@@ -60,7 +60,7 @@ describe('pick reasons in a CARS set', () => {
     fireEvent.click(screen.getByRole('button', { name: 'C', pressed: false }))
     fireEvent.change(screen.getByLabelText('What decided it?'), { target: { value: 'C sounded stronger' } })
     fireEvent.change(screen.getByLabelText('Which line in the passage supports your choice?'), { target: { value: 'Gardens are argued over.' } })
-    fireEvent.change(screen.getByLabelText('How sure are you?'), { target: { value: 'unsure' } })
+    fireEvent.click(screen.getByRole('radio', { name: /^Unsure$/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Submit answer' }))
     expect(await screen.findByText(/was the other choice you were weighing/)).toBeInTheDocument()
     expect(screen.getByText('“Gardens are argued over.”')).toBeInTheDocument()

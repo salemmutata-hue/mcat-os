@@ -40,6 +40,7 @@ import { ReviewSchedulePage } from '@/features/planner/ReviewSchedulePage'
 import { StudyLogPage } from '@/features/sessions/StudyLogPage'
 import { FocusPage } from '@/features/focus/FocusPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
+import { CalibrationPage } from '@/features/calibration/CalibrationPage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 import { TopicsPage } from '@/features/topics/TopicsPage'
 import { TopicWorkspacePage } from '@/features/topics/TopicWorkspacePage'
@@ -81,6 +82,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/data-drills': <DataDrillsPage />,
   '/equations': <EquationsPage />,
   '/drills': <DrillsPage />,
+  '/calibration': <CalibrationPage />,
 }
 
 export function AppRoutes() {
