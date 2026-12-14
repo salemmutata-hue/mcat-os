@@ -159,3 +159,36 @@ export const TILE_TINTS = [
   'bg-tint-11-soft text-tint-11 border-tint-11/40',
   'bg-tint-12-soft text-tint-12 border-tint-12/40',
 ]
+
+/**
+ * For an acronym made of words ("SNOW DROP", "FLAT PEG"), the number of
+ * pieces on each row, so the tiles read across word by word and line up
+ * down the columns. Null when the pieces don't spell the phrase letter by
+ * letter (sentences, or words too long for a phone).
+ */
+export function tileRows(phrase: string, parts: MnemonicPart[]): number[] | null {
+  const words = phrase.replace(/[!?.,;:"“”]/g, '').trim().split(/\s+/).filter(Boolean)
+  if (words.length < 2 || !words.every((w) => /^[A-Z0-9]+$/.test(w))) return null
+  const letters = words.join('')
+  if (letters.length !== parts.length || Math.max(...words.map((w) => w.length)) > 7) return null
+  if (!parts.every((p, i) => p.cue.trim().toUpperCase() === letters[i])) return null
+  return words.map((w) => w.length)
+}
+
+/** The colour slot for piece i: its group when set, else its position. */
+export function tintIndex(parts: MnemonicPart[], i: number): number {
+  return (parts[i]?.group ?? i) % TILE_TINTS.length
+}
+
+/** Pieces coloured so that letters in the same column share a colour (for rows of equal length). */
+export function pairByColumn(parts: MnemonicPart[], rows: number[]): MnemonicPart[] {
+  const out: MnemonicPart[] = []
+  let i = 0
+  for (const n of rows) for (let c = 0; c < n; c++, i++) out.push({ ...parts[i], group: c })
+  return out
+}
+
+/** Pieces without colour groups (coloured by position again). */
+export function ungroup(parts: MnemonicPart[]): MnemonicPart[] {
+  return parts.map(({ cue, meaning }) => ({ cue, meaning }))
+}

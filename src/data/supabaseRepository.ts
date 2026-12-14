@@ -254,6 +254,7 @@ export class SupabaseRepository implements Repository {
     const err = validateMistake(update)
     if (err) throw new RepositoryError(err)
     const { data, error } = await this.sb.from('mistakes').update(update).eq('id', id).select('*').single()
+    if (error && /mastery_step|mastery_log/.test(error.message)) throw new RepositoryError('Mistake to mastery needs a database update: run supabase-mistake-mastery.sql in the Supabase SQL editor.')
     if (error) throw wrap(error, 'update the mistake')
     return data as Mistake
   }

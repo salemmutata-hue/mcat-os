@@ -1424,7 +1424,7 @@ export function cleanMnemonic<T extends Partial<NewMnemonic>>(m: T): T {
   if (out.title != null) out.title = out.title.trim()
   if (out.phrase != null) out.phrase = out.phrase.trim()
   if (out.notes !== undefined) out.notes = out.notes?.trim() || null
-  if (out.parts != null) out.parts = out.parts.map((p) => ({ cue: p.cue.trim(), meaning: p.meaning.trim() })).filter((p) => p.cue || p.meaning)
+  if (out.parts != null) out.parts = out.parts.map((p) => ({ cue: p.cue.trim(), meaning: p.meaning.trim(), ...(p.group != null ? { group: p.group } : {}) })).filter((p) => p.cue || p.meaning)
   if (out.category_codes != null) out.category_codes = [...new Set(out.category_codes)]
   return out
 }

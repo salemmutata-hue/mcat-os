@@ -13,6 +13,37 @@ versions follow [SemVer](https://semver.org/).
   drills and the sheet (marked 📥, deletable). Saved in your profile
   preferences (`myEquations`, up to 150). Shares the file reading with the
   mnemonic upload (`src/lib/docImport.ts`).
+- Mnemonics: word acronyms (SNOW DROP, FLAT PEG, PVT TIM HALL…) show as
+  one row per word, so they read across and line up down the columns.
+  Pieces that go together share a colour (S+D, N+R, W+P in SNOW DROP;
+  FLAT vs PEG; SAME DAVE pairs). Your own: tick "Letters in the same
+  column go together", with a live preview while you edit.
+- Weekly debrief on the Coach page: one thing that improved (accuracy by AAMC area
+  or science skill against the 4 weeks before), one mistake that keeps coming back
+  (Mistake Notebook type, else an area missed 2+ times, else losing between your
+  last two choices) with your own notes quoted, and one suggested change for next
+  week (e.g. "Add a 15-minute graph and experiment drill next week?"). One tap
+  adds it to the planner on your first study day next week. No migration.
+- "Why did I pick that?" in tutor-mode practice sets and the CARS Trainer: before
+  you submit, tap the two choices you were between and jot what decided it; CARS
+  passages also ask "Which line in the passage supports your choice?" (with a
+  button to use highlighted text). After the answer shows, and again in Exam
+  Review, you see your pick beside the answer, whether the right answer was your
+  runner-up, and a box for why the wrong answer looked convincing. Exam Review
+  adds a card counting misses where the answer was your other choice vs not in
+  your two. Stored in the existing attempt fields (no migration).
+- Blank-page recall (/recall, Practice menu, and a button on each Content Map topic):
+  your notes stay hidden while you type or draw (handwriting canvas) everything
+  you remember. Then the AAMC outline points appear beside your attempt with
+  your own notes; mark each Got it / Partly / Missed. Saving keeps the attempt as a
+  note (and the drawing as a handwritten note) on the topic, ticks the points you
+  got on the Content Map, and can send each missed point to Mistake to mastery.
+  No migration.
+- Mistake to mastery on the Mistake Notebook: every mistake climbs
+  Logged → Fixed (you write the rule) → Redone (a fresh try right, due the
+  next day) → Mastered (right again a week later). A miss drops it back to
+  Fixed. Shows the ladder with counts, what's due, a dot per try, and makes a
+  flashcard from the mistake and its fix. Needs migration 20261214000400.
 - Content review schedule can break each area into its AAMC Content Map
   subtopics (on by default): one task per subtopic in outline order, areas
   still in the Knowledge Map road-map order, the area's reading on its first
