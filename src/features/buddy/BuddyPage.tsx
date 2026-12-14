@@ -1,11 +1,18 @@
 import { BookOpenCheck, CalendarClock, CheckCircle2, Flame, Layers, Timer } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Send } from 'lucide-react'
 import { useParams } from 'react-router-dom'
-import { Alert, Card, CardBody, Spinner } from '@/components/ui'
-import { readBuddyProgress } from '@/data/supabaseRepository'
+import { Alert, Button, Card, CardBody, Input, Spinner, Textarea } from '@/components/ui'
+import { readBuddyProgress, sendBuddyMessage, type BuddySendResult } from '@/data/supabaseRepository'
 import type { BuddyProgress } from '@/data/types'
 import { formatMinutes } from '@/lib/dates'
 import { getSupabase } from '@/lib/supabase'
+
+async function defaultSend(token: string, from: string, body: string): Promise<BuddySendResult> {
+  const sb = getSupabase()
+  if (!sb) throw new Error('This copy of MCAT OS is not connected to its database.')
+  return sendBuddyMessage(sb, token, from, body)
+}
 
 async function defaultLoad(token: string): Promise<BuddyProgress | null> {
   const sb = getSupabase()
@@ -14,7 +21,7 @@ async function defaultLoad(token: string): Promise<BuddyProgress | null> {
 }
 
 /** /buddy/:token: a friend's progress numbers, readable without signing in. */
-export function BuddyPage({ load = defaultLoad }: { load?: (token: string) => Promise<BuddyProgress | null> }) {
+export function BuddyPage({ load = defaultLoad, send = defaultSend }: { load?: (token: string) => Promise<BuddyProgress | null>; send?: (token: string, from: string, body: string) => Promise<BuddySendResult> }) {
   const { token = '' } = useParams()
   const [state, setState] = useState<{ data?: BuddyProgress | null; error?: string }>({})
 
@@ -70,6 +77,7 @@ export function BuddyPage({ load = defaultLoad }: { load?: (token: string) => Pr
             </CardBody>
           </Card>
           <PlanList plan={p.plan ?? []} today={p.today} />
+          {p.messages_on && <NudgeForm who={who} onSend={(from, body) => send(token, from, body)} />}
           <p className="text-xs text-muted">Cheer them on! They can turn this link off at any time.</p>
         </>
       )}
@@ -112,6 +120,50 @@ function PlanList({ plan, today }: { plan: BuddyProgress['plan']; today: string 
             </div>
           ))
         )}
+      </CardBody>
+    </Card>
+  )
+}
+
+const QUICK = ['You’ve got this! 💪', 'Time to study 📚', 'Proud of you 🎉', 'Don’t forget your flashcards 🃏', 'Take a break and drink water 💧']
+
+function NudgeForm({ who, onSend }: { who: string; onSend: (from: string, body: string) => Promise<BuddySendResult> }) {
+  const [from, setFrom] = useState('')
+  const [body, setBody] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+
+  async function go(text: string) {
+    setBusy(true)
+    setResult(null)
+    try {
+      const r = await onSend(from, text)
+      if (r === 'sent') {
+        setResult({ tone: 'success', text: `Sent! ${who} will see it in MCAT OS (and on their phone if notifications are on).` })
+        setBody('')
+      } else if (r === 'limit') setResult({ tone: 'error', text: 'That’s a lot of nudges already. Try again in a little while.' })
+      else if (r === 'invalid') setResult({ tone: 'error', text: 'Write a message of up to 280 characters (and a name of up to 40).' })
+      else setResult({ tone: 'error', text: 'Messages are turned off for this link.' })
+    } catch (e) {
+      setResult({ tone: 'error', text: e instanceof Error ? e.message : String(e) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card>
+      <CardBody className="space-y-3 pt-4">
+        <p className="text-sm font-medium text-ink">Send {who} a nudge</p>
+        <div className="flex flex-wrap gap-1">
+          {QUICK.map((q) => (
+            <button key={q} disabled={busy} onClick={() => void go(q)} className="rounded-full border border-line px-3 py-1 text-xs text-ink hover:border-primary disabled:opacity-50">{q}</button>
+          ))}
+        </div>
+        <Input aria-label="Your name (optional)" placeholder="Your name (optional)" value={from} maxLength={40} onChange={(e) => setFrom(e.target.value)} />
+        <Textarea aria-label="Your message" placeholder="Or write your own (up to 280 characters)" value={body} maxLength={280} rows={3} onChange={(e) => setBody(e.target.value)} />
+        <Button onClick={() => void go(body)} disabled={busy || !body.trim()}><Send className="size-4" /> Send</Button>
+        {result && <Alert tone={result.tone}>{result.text}</Alert>}
       </CardBody>
     </Card>
   )
