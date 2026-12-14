@@ -42,6 +42,7 @@ import { FocusPage } from '@/features/focus/FocusPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { CalibrationPage } from '@/features/calibration/CalibrationPage'
 import { MixedPage } from '@/features/mixed/MixedPage'
+import { ExperimentsPage } from '@/features/experiments/ExperimentsPage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 import { TopicsPage } from '@/features/topics/TopicsPage'
 import { TopicWorkspacePage } from '@/features/topics/TopicWorkspacePage'
@@ -85,6 +86,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/drills': <DrillsPage />,
   '/calibration': <CalibrationPage />,
   '/mixed': <MixedPage />,
+  '/experiments': <ExperimentsPage />,
 }
 
 export function AppRoutes() {

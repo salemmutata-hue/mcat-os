@@ -568,6 +568,14 @@ export class LocalRepository implements Repository {
     return row
   }
 
+  async findAbstracts(_request: Parameters<Repository['findAbstracts']>[0]): Promise<Awaited<ReturnType<Repository['findAbstracts']>>> {
+    throw new RepositoryError('Finding papers needs the synced version of MCAT OS (signed in with Supabase).')
+  }
+
+  async generateExperiment(_request: Parameters<Repository['generateExperiment']>[0]): Promise<Awaited<ReturnType<Repository['generateExperiment']>>> {
+    throw new RepositoryError('Writing experiment passages needs the synced version of MCAT OS (signed in with Supabase).')
+  }
+
   async generateCars(_request: Parameters<Repository['generateCars']>[0]): Promise<Awaited<ReturnType<Repository['generateCars']>>> {
     throw new RepositoryError('Writing questions with AI needs the synced version of MCAT OS (signed in with Supabase).')
   }

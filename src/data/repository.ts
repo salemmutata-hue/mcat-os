@@ -69,7 +69,7 @@ import type {
   StudySession,
   StudySessionUpdate,
   StudyTask,
-  StudyTaskUpdate, GenerateRequest, GenerateResult, NewPracticeQuestion, NewPracticeSet, PracticeAnswer, PracticeQuestion, PracticeSet, PracticeSetUpdate, BankQuestion, BankQuestionSummary, ExtractRequest, ExtractResult, NewBankQuestion, NewNotebook, NewNotebookItem, NewNotebookSource, Notebook, NotebookItem, NotebookSource, NotebookUpdate, TeachRequest, TeachResult, PageRange, PageHit, CanvasNote, CanvasNoteSummary, CanvasNoteUpdate, NewCanvasNote, NoteResource, NewNoteResource, AudioLine, SpokenAudio } from './types'
+  StudyTaskUpdate, GenerateRequest, GenerateResult, ExperimentResult, PaperAbstract, NewPracticeQuestion, NewPracticeSet, PracticeAnswer, PracticeQuestion, PracticeSet, PracticeSetUpdate, BankQuestion, BankQuestionSummary, ExtractRequest, ExtractResult, NewBankQuestion, NewNotebook, NewNotebookItem, NewNotebookSource, Notebook, NotebookItem, NotebookSource, NotebookUpdate, TeachRequest, TeachResult, PageRange, PageHit, CanvasNote, CanvasNoteSummary, CanvasNoteUpdate, NewCanvasNote, NoteResource, NewNoteResource, AudioLine, SpokenAudio } from './types'
 
 /**
  * The single interface the UI uses for persistence. There are two
@@ -175,6 +175,10 @@ export interface Repository {
   makeVideoNotes(video: Video, transcript?: string): Promise<Video>
   /** Asks the AI (server side) for one original CARS passage with questions on a theme. */
   generateCars(request: { theme: string }): Promise<GenerateResult>
+  /** Recent papers with abstracts on a topic, from Europe PMC (no AI used). */
+  findAbstracts(request: { topic: string }): Promise<PaperAbstract[]>
+  /** An original MCAT experiment passage from one paper's abstract; the server fetches the abstract itself. */
+  generateExperiment(request: { id: string; source: string; codes: string[] }): Promise<ExperimentResult>
 
   /** Replaces the Question Bank questions read from one question file. */
   saveBankQuestions(resourceId: string, questions: NewBankQuestion[]): Promise<void>

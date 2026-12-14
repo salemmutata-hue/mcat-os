@@ -17,7 +17,7 @@ import Anthropic from 'npm:@anthropic-ai/sdk@^1.19.0'
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
 // Bump with every change to this file, together with AI_FUNCTION_VERSION in src/lib/aiVersion.ts,
 // so Settings can tell whether the deployed function is the latest one.
-export const FUNCTION_VERSION = '2026-12-14b'
+export const FUNCTION_VERSION = '2026-12-14c'
 // When the main model answers "busy" (high demand), this one is tried at once instead of making
 // you wait. Override with the GEMINI_FALLBACK_MODEL secret, or set it to "none" to turn this off.
 const DEFAULT_FALLBACK_MODEL = 'gemini-3.5-flash'
@@ -174,6 +174,180 @@ export function cleanCars(parsed: unknown) {
       return { question_type: 'passage', passage_title: title, passage, stem: str(q.stem, 5000), options, answer: Number(q.answer), explanation: str(q.explanation, 10000), skill: null, category_codes: [code], cited_pages: [] as number[] }
     })
     .filter((q) => q.stem && q.explanation && q.options.length === 4 && q.options.every(Boolean) && new Set(q.options).size === 4 && Number.isInteger(q.answer) && q.answer >= 0 && q.answer <= 3)
+}
+
+/* ---------- Experiment passages from real paper abstracts (Europe PMC, free, no key) ---------- */
+
+export const EPMC_SEARCH = 'https://www.ebi.ac.uk/europepmc/webservices/rest/search'
+
+export interface PaperAbstract {
+  id: string
+  source: string
+  title: string
+  journal: string
+  year: string
+  doi: string | null
+  pmid: string | null
+  authors: string
+  abstract: string
+  url: string
+}
+
+/** Plain text from Europe PMC's lightly marked-up titles and abstracts. */
+export function stripMarkup(v: unknown, max: number): string {
+  if (typeof v !== 'string') return ''
+  return v
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max)
+}
+
+/** Recent (last ~2 years), MEDLINE-indexed papers that have an abstract, matching the topic. */
+export function abstractQuery(topic: string, now: Date = new Date()): string {
+  const clean = topic.replace(/[^\p{L}\p{N}\s\-+/]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 120)
+  const from = `${now.getUTCFullYear() - 2}-01-01`
+  const to = now.toISOString().slice(0, 10)
+  return `(${clean}) AND HAS_ABSTRACT:y AND SRC:MED AND LANG:eng AND PUB_TYPE:"journal article" AND FIRST_PDATE:[${from} TO ${to}]`
+}
+
+export function cleanAbstracts(json: unknown): PaperAbstract[] {
+  const list = ((json as { resultList?: { result?: unknown[] } } | null)?.resultList?.result ?? []) as Record<string, unknown>[]
+  return list
+    .map((r) => {
+      const journal = (r.journalInfo as { journal?: { title?: unknown } } | undefined)?.journal?.title ?? r.journalTitle
+      const id = String(r.id ?? '').slice(0, 40)
+      const source = String(r.source ?? '').slice(0, 10)
+      const doi = typeof r.doi === 'string' && /^10\.\S+$/.test(r.doi) ? r.doi.slice(0, 200) : null
+      const pmid = typeof r.pmid === 'string' && /^\d+$/.test(r.pmid) ? r.pmid : null
+      return {
+        id, source,
+        title: stripMarkup(r.title, 400),
+        journal: stripMarkup(journal, 200),
+        year: String(r.pubYear ?? '').slice(0, 4),
+        doi, pmid,
+        authors: stripMarkup(r.authorString, 300),
+        abstract: stripMarkup(r.abstractText, 6000),
+        url: doi ? `https://doi.org/${doi}` : `https://europepmc.org/article/${source}/${id}`,
+      }
+    })
+    .filter((a) => /^[A-Za-z0-9]+$/.test(a.id) && /^[A-Z]+$/.test(a.source) && a.title && a.abstract.split(/\s+/).length >= 80)
+}
+
+async function fetchAbstracts(query: string, pageSize: number): Promise<{ ok: true; list: PaperAbstract[] } | { ok: false; error: string }> {
+  const url = `${EPMC_SEARCH}?query=${encodeURIComponent(query)}&resultType=core&format=json&pageSize=${pageSize}`
+  try {
+    const res = await fetch(url, { headers: { Accept: 'application/json' } })
+    if (!res.ok) return { ok: false, error: `Europe PMC answered ${res.status}. Try again in a minute.` }
+    return { ok: true, list: cleanAbstracts(await res.json()) }
+  } catch (e) {
+    return { ok: false, error: `Could not reach Europe PMC: ${e instanceof Error ? e.message : String(e)}` }
+  }
+}
+
+/**
+ * Numbers in `text` that do not appear in the abstract. Small whole numbers
+ * (0-10, e.g. "Experiment 2", "four groups") are allowed; anything else must
+ * be copied from the abstract, so the passage never invents data.
+ */
+export function inventedNumbers(text: string, abstract: string): string[] {
+  const norm = (n: string) => n.replace(/,/g, '').replace(/^0+(?=\d)/, '').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')
+  const found = (s: string) => (s.match(/\d[\d,]*(?:\.\d+)?|\.\d+/g) ?? []).map(norm)
+  const known = new Set(found(abstract))
+  return [...new Set(found(text))].filter((n) => !known.has(n) && !(Number.isInteger(Number(n)) && Number(n) <= 10))
+}
+
+export function experimentPrompt(a: PaperAbstract, codes: string[]): string {
+  const cats = CATEGORIES.filter(([c]) => codes.includes(c)).map(([c, t]) => `${c}: ${t}`).join('; ')
+  return `You write ORIGINAL practice material in the style of an AAMC MCAT science passage (experiment-based) for one student.
+
+Below is the abstract of a real, recently published paper. Use ONLY this abstract as the scientific content.
+
+Write:
+1. A passage of 350-500 words that teaches the study as an MCAT experiment passage: the background a student needs, the question the researchers asked, the design (groups, variables, controls) and what they found. Use your own words: do not copy sentences from the abstract. Write in the style of a textbook passage, not a news article.
+2. Optionally ONE small results table (2-6 rows) — ONLY when the abstract itself states the numbers. Every number in the table must appear in the abstract exactly. If the abstract gives no usable numbers, return an empty table (no headers, no rows).
+3. Five questions about the passage, each with exactly 4 answer choices (no letter labels), one clearly best, plausible distractors. Mix: about 2 on experimental design and variables (AAMC Skill 3), about 2 on reading the results and what they support (Skill 4 or 2), and 1 linking to background MCAT science (Skill 1). Each explanation says why the answer is right and why each other choice is wrong, in 2-5 sentences.
+
+Strict honesty rules:
+- NEVER invent data, effect sizes, p-values, sample sizes, doses or results. Any number you write (in the passage, table, questions or explanations), other than small counts like "two groups", must appear in the abstract.
+- Do not claim more than the abstract supports. If something is unknown from the abstract, do not state it; you may describe it qualitatively ("the treated group showed higher …") only if the abstract says so.
+- Do not name the authors or quote the abstract.
+- Tag each question with one category code from this list: ${cats}.
+
+<abstract>
+Title: ${a.title.replace(/<\/?abstract>/gi, '')}
+${a.abstract.replace(/<\/?abstract>/gi, '')}
+</abstract>`
+}
+
+export const EXPERIMENT_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    passage_title: { type: 'STRING' },
+    passage: { type: 'STRING' },
+    table: {
+      type: 'OBJECT',
+      properties: { caption: { type: 'STRING' }, headers: { type: 'ARRAY', items: { type: 'STRING' } }, rows: { type: 'ARRAY', items: { type: 'ARRAY', items: { type: 'STRING' } } } },
+      required: ['caption', 'headers', 'rows'],
+    },
+    questions: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: { stem: { type: 'STRING' }, options: { type: 'ARRAY', items: { type: 'STRING' } }, answer: { type: 'INTEGER' }, explanation: { type: 'STRING' }, code: { type: 'STRING' }, skill: { type: 'INTEGER' } },
+        required: ['stem', 'options', 'answer', 'explanation', 'code', 'skill'],
+      },
+    },
+  },
+  required: ['passage_title', 'passage', 'table', 'questions'],
+}
+
+const cell = (v: unknown) => String(v ?? '').replace(/[|\n\r]/g, ' ').trim().slice(0, 120)
+
+/** Source line added under every experiment passage. */
+export function sourceLine(a: PaperAbstract): string {
+  return `Source: "${a.title}"${a.journal ? `, ${a.journal}` : ''}${a.year ? ` (${a.year})` : ''}. ${a.doi ? `doi:${a.doi}` : a.url}\nThis passage is an original teaching adaptation of the paper's published abstract; every number comes from that abstract.`
+}
+
+/**
+ * Keeps a well-formed passage and questions, or explains why not. The whole
+ * passage is thrown away when any part states a number the abstract does not.
+ */
+export function cleanExperiment(parsed: unknown, a: PaperAbstract, allowed: string[]): { questions: Record<string, unknown>[]; invented: string[] } {
+  const g = (parsed ?? {}) as { passage_title?: unknown; passage?: unknown; table?: { caption?: unknown; headers?: unknown; rows?: unknown }; questions?: Record<string, unknown>[] }
+  const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+  const body = str(g.passage, 12000)
+  if (body.split(/\s+/).length < 200) return { questions: [], invented: [] }
+  const headers = (Array.isArray(g.table?.headers) ? g.table!.headers as unknown[] : []).map(cell).filter(Boolean).slice(0, 6)
+  const rows = (Array.isArray(g.table?.rows) ? g.table!.rows as unknown[] : [])
+    .filter((r): r is unknown[] => Array.isArray(r))
+    .map((r) => r.map(cell).slice(0, headers.length))
+    .filter((r) => headers.length >= 2 && r.length === headers.length && r.some(Boolean))
+    .slice(0, 8)
+  const table = rows.length ? [`Table 1. ${cell(g.table?.caption) || 'Results reported in the study'}`, `| ${headers.join(' | ')} |`, `| ${headers.map(() => '---').join(' | ')} |`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n') : ''
+  const questions = (Array.isArray(g.questions) ? g.questions : [])
+    .map((q) => ({
+      stem: str(q.stem, 4000),
+      options: Array.isArray(q.options) ? q.options.map((o) => str(o, 800)) : [],
+      answer: Number(q.answer),
+      explanation: str(q.explanation, 6000),
+      code: typeof q.code === 'string' && allowed.includes(q.code) ? q.code : allowed[0],
+      skill: Number.isInteger(Number(q.skill)) && Number(q.skill) >= 1 && Number(q.skill) <= 4 ? Number(q.skill) : null,
+    }))
+    .filter((q) => q.stem && q.explanation && q.options.length === 4 && q.options.every(Boolean) && new Set(q.options).size === 4 && Number.isInteger(q.answer) && q.answer >= 0 && q.answer <= 3)
+  const allText = [body, table, ...questions.flatMap((q) => [q.stem, ...q.options, q.explanation])].join('\n')
+  const invented = inventedNumbers(allText, `${a.title} ${a.abstract}`)
+  if (invented.length) return { questions: [], invented }
+  const passage = [body, table, sourceLine(a)].filter(Boolean).join('\n\n')
+  const title = str(g.passage_title, 300) || a.title.slice(0, 300)
+  return {
+    invented: [],
+    questions: questions.map((q) => ({
+      question_type: 'passage', passage_title: title, passage, stem: q.stem, options: q.options, answer: q.answer,
+      explanation: q.explanation, skill: q.skill, category_codes: [q.code], cited_pages: [] as number[],
+    })),
+  }
 }
 
 /** Flashcards per request: enough to cover a chapter part, small enough for one reply. */
@@ -1562,6 +1736,14 @@ Deno.serve(async (req) => {
     return reply(200, { model: ttsModel, audio: out.audio, sample_rate: TTS_RATE, seconds: out.seconds, usage })
   }
 
+  if (payload.action === 'find_abstracts') {
+    const topic = String((payload as { topic?: unknown }).topic ?? '').trim()
+    if (topic.length < 3) return reply(400, { error: 'Type a topic first (for example "enzyme inhibition").' })
+    const found = await fetchAbstracts(abstractQuery(topic), 12)
+    if (!found.ok) return reply(502, { error: found.error })
+    return reply(200, { papers: found.list.slice(0, 8) })
+  }
+
   let provider: Provider = payload.provider === 'openai' ? 'openai' : payload.provider === 'claude' ? 'claude' : 'gemini'
   // Notes straight from a YouTube video always go to Gemini (checked in that branch).
   const watchesVideo = payload.action === 'video_notes' && !(typeof (payload as { transcript?: unknown }).transcript === 'string' && String((payload as { transcript?: unknown }).transcript).trim())
@@ -1582,6 +1764,7 @@ Deno.serve(async (req) => {
   let allowed: string[] = []
   let pageSet = new Set<number>()
   let fill = false
+  let paper: PaperAbstract | null = null
   if (payload.action === 'tag_sections') {
     sections = (payload.sections ?? []).filter((s) => typeof s?.text === 'string' && Number.isInteger(s.start_page) && Number.isInteger(s.end_page))
     if (sections.length === 0 || sections.length > MAX_SECTIONS) return reply(400, { error: `Send between 1 and ${MAX_SECTIONS} sections.` })
@@ -1661,6 +1844,20 @@ Deno.serve(async (req) => {
     const theme = String((payload as { theme?: unknown }).theme ?? '').trim().slice(0, 200) || 'a debate in the history of ideas'
     prompt = carsPrompt(theme)
     schema = CARS_SCHEMA
+  } else if (payload.action === 'experiment_passage') {
+    // The abstract is fetched again here, so the passage is always built from the real published text.
+    const e = payload as { id?: unknown; source?: unknown; codes?: unknown }
+    const id = String(e.id ?? '')
+    const src = String(e.source ?? '')
+    if (!/^[A-Za-z0-9]{1,40}$/.test(id) || !/^[A-Z]{2,10}$/.test(src)) return reply(400, { error: 'Pick a paper first.' })
+    allowed = [...new Set((Array.isArray(e.codes) ? e.codes : []).filter((c): c is string => typeof c === 'string' && CODES.has(c)))].slice(0, 12)
+    if (allowed.length === 0) return reply(400, { error: 'Choose a section first.' })
+    const found = await fetchAbstracts(`EXT_ID:${id} AND SRC:${src}`, 1)
+    if (!found.ok) return reply(502, { error: found.error })
+    paper = found.list[0] ?? null
+    if (!paper) return reply(404, { error: 'That paper or its abstract could not be found any more. Pick another one.' })
+    prompt = experimentPrompt(paper, allowed)
+    schema = EXPERIMENT_SCHEMA
   } else if (payload.action === 'extract_questions') {
     const pages = (payload.pages ?? []).filter((p) => Number.isInteger(p?.page) && typeof p?.text === 'string' && p.text.trim()).slice(0, MAX_EXTRACT_PAGES)
     if (pages.length === 0) return reply(400, { error: 'No saved text for these pages.' })
@@ -1843,6 +2040,13 @@ Deno.serve(async (req) => {
     const review = cleanReasoning(parsed)
     if (!review) return reply(502, { error: `${NAME} did not write a usable review. Try again.` })
     return reply(200, { model, review, usage: tokens })
+  }
+
+  if (payload.action === 'experiment_passage' && paper) {
+    const r = cleanExperiment(parsed, paper, allowed)
+    if (r.invented.length) return reply(502, { error: `${NAME} wrote numbers that are not in the abstract (${r.invented.slice(0, 4).join(', ')}), so the passage was thrown away. Try again or pick another paper.` })
+    if (r.questions.length < 3) return reply(502, { error: `${NAME} could not write a usable passage from this abstract. Try again or pick another paper.` })
+    return reply(200, { model, questions: r.questions, paper, usage: tokens })
   }
 
   if (payload.action === 'generate_cars') {

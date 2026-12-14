@@ -110,5 +110,5 @@ adaptive learning engine refinements, account deletion flow, scheduled backups.
 - [x] Confidence calibration: sure / unsure / guessed vs results, lucky guesses, under/over-rated areas
 - [x] Interleaved mixed sets weighted toward due redos and weak areas
 - [x] Pacing heatmap by section and question type, plus a skip-and-return drill
-- [ ] AI experiment passages from real recent paper abstracts (cited, no invented data)
+- [x] AI experiment passages from real recent paper abstracts (cited, no invented data)
 - [ ] Socratic tutor on misses (leading questions before the explanation)

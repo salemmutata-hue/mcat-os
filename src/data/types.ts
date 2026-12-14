@@ -363,6 +363,25 @@ export interface GenerateResult {
   questions: GeneratedQuestion[]
 }
 
+/** A real published paper's abstract, from Europe PMC (title, journal, year, DOI as published). */
+export interface PaperAbstract {
+  id: string
+  source: string
+  title: string
+  journal: string
+  year: string
+  doi: string | null
+  pmid: string | null
+  authors: string
+  abstract: string
+  url: string
+}
+
+/** An experiment passage written from one paper's abstract (numbers only from the abstract). */
+export interface ExperimentResult extends GenerateResult {
+  paper: PaperAbstract
+}
+
 /** Mirrors `bank_questions`: a question copied from one of the user's own question files. Private to the user. */
 export interface BankQuestion {
   id: string

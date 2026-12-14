@@ -16,6 +16,8 @@ import { LETTERS, setScore } from './generate'
 import { formatClock, loadDraft, newDraft, saveDraft, timeLimitSeconds, type TestDraft } from './testMode'
 import { ConfidenceChips, TestView } from './TestView'
 import { MathText } from '@/features/notebooks/MathText'
+import { PassageText } from '@/features/experiments/PassageText'
+import { EXPERIMENT_PREFIX } from '@/features/experiments/passageBlocks'
 
 const SKILL_NAMES: Record<number, string> = {
   1: 'Skill 1 · Knowledge of concepts',
@@ -61,7 +63,7 @@ export function PracticeSetPage() {
   const header = (
     <PageHeader
       title={set.title}
-      description={<>{mixed ? 'Questions from your files, plus AI-written ones (each question says which)' : fromFiles ? 'Questions from your own question files' : 'AI-written practice from your books'} · <Link to="/practice" className="text-primary hover:underline">All practice sets</Link></>}
+      description={<>{mixed ? 'Questions from your files, plus AI-written ones (each question says which)' : fromFiles ? 'Questions from your own question files' : set.title.startsWith(EXPERIMENT_PREFIX) ? 'AI-written from a published paper abstract (source under the passage)' : 'AI-written practice from your books'} · <Link to="/practice" className="text-primary hover:underline">All practice sets</Link></>}
     />
   )
 
@@ -248,7 +250,7 @@ function QuestionView({
           <CardBody className="pt-5">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Passage</p>
             {question.passage_title && <h2 className="mb-2 font-semibold text-ink">{question.passage_title}</h2>}
-            <div className="space-y-3 whitespace-pre-wrap text-sm leading-relaxed text-ink"><MathText text={question.passage} /></div>
+            <div className="space-y-3 text-sm leading-relaxed text-ink"><PassageText text={question.passage} /></div>
           </CardBody>
         </Card>
       )}
