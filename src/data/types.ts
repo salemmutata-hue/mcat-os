@@ -1099,6 +1099,8 @@ export interface BuddyProgress {
 export interface MnemonicPart {
   cue: string
   meaning: string
+  /** Pieces with the same group share a colour (e.g. the S and D of SNOW DROP). Missing = coloured by position. */
+  group?: number
 }
 
 /** Mirrors `mnemonics`: a memory aid you wrote, saved from the built-in library, or got from the AI. */
@@ -1128,4 +1130,14 @@ export interface FoundMnemonic {
   parts: MnemonicPart[]
   notes: string
   codes: string[]
+}
+
+/** An equation the AI found in an uploaded document (not saved until you pick it). */
+export interface FoundEquation {
+  name: string
+  tex: string
+  vars: string
+  tip: string
+  section: 'phys' | 'chem' | 'bio' | 'psych'
+  topic: string
 }

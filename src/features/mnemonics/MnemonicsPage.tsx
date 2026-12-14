@@ -309,7 +309,7 @@ export function MnemonicCard({
 
         {open && (
           <div className="space-y-2">
-            <MnemonicTiles key={String(all)} parts={v.parts} revealAll={all} />
+            <MnemonicTiles key={String(all)} parts={v.parts} phrase={v.phrase} revealAll={all} />
             {v.parts.length > 0 && (
               <Button size="sm" variant="ghost" onClick={() => setAll((a) => !a)}>
                 {all ? <><EyeOff className="size-4" /> Hide all</> : <><Eye className="size-4" /> Show all</>}
@@ -398,7 +398,7 @@ function RecallGame({ round, onClose, onRate }: { round: MnemonicView[]; onClose
             <p className="text-sm font-medium text-muted">{v.title}</p>
             <p className="font-serif text-2xl font-semibold text-ink">{v.phrase}</p>
             <p className="text-xs text-muted">Say what each piece stands for, then tap to check.</p>
-            <MnemonicTiles key={`${v.id}-${String(all)}`} parts={v.parts} revealAll={all} onReveal={setRevealed} />
+            <MnemonicTiles key={`${v.id}-${String(all)}`} parts={v.parts} phrase={v.phrase} revealAll={all} onReveal={setRevealed} />
             <div className="flex flex-wrap gap-2">
               {!all && <Button size="sm" variant="ghost" onClick={() => setAll(true)}><Eye className="size-4" /> Show all</Button>}
               {(all || revealed > 0) && (
