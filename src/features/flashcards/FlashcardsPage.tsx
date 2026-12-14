@@ -20,6 +20,7 @@ import { reviewsPerDay, streak, todaySummary, trueRetention } from './stats'
 import { StudySession } from './StudySession'
 import { AiCards } from './AiCards'
 import { AnkiSync } from './AnkiSync'
+import { PhotoCards } from './PhotoCards'
 import { ApkgImport } from './ApkgImport'
 import { HardCards } from './HardCards'
 import { PsychSocTerms } from './PsychSocTerms'
@@ -83,6 +84,7 @@ export function FlashcardsPage() {
         </div>
         <div className="space-y-4 lg:col-span-2">
           <AiCards cards={cards} topic={topic} />
+          <PhotoCards />
           <AddCard cards={cards} decks={decks} topics={topics} topic={topic} />
           <PsychSocTerms cards={cards} />
           <FromMistakes cards={cards} missed={missed} />

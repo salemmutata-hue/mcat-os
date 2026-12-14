@@ -282,7 +282,9 @@ playlist_id, playlist_title, position (order in the playlist), duration_s, thumb
 published_at, description (≤5000), category_codes (text[] ≤6, AAMC areas), tag_source ('ai'|'you'),
 topic_id (→ topics, set null), watched_at, created_at, updated_at`. Per-user RLS; a linked topic must
 be the user's. Details come from the YouTube Data API; nothing is downloaded. Refreshing a video
-keeps your areas, topic and watched mark.
+keeps your areas, topic and watched mark. Migration 003100 adds `notes` (jsonb object ≤200 kB: summary,
+key_points {t, point}, terms, questions, not_covered), `notes_model`, `notes_at` and `notes_from`
+('video' = Gemini watched it, 'transcript' = from a pasted transcript): AI study notes, made once.
 
 ## Migration history
 | File | Summary |
@@ -313,6 +315,7 @@ keeps your areas, topic and watched mark.
 | `20261210002600_fl_debrief.sql` | debrief_items (each full-length miss sorted by kind, why you picked it, the fix) |
 | `20261210002700_book_marks.sql` | book_marks (highlights, pinned notes and Pencil ink in the book reader) |
 | `20261210003000_notify_service_grants.sql` | service_role: select on the tables the hourly reminders read; select/update/delete on push_subscriptions |
+| `20261210003100_video_notes.sql` | videos: notes, notes_model, notes_at, notes_from (AI video notes) |
 | `20261210002900_videos.sql` | videos (YouTube video library sorted into AAMC areas) |
 | `20261210002800_push_notifications.sql` | push_subscriptions (devices that get phone reminders, with morning/evening times) |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |

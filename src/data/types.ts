@@ -794,6 +794,14 @@ export interface GeneratedCard {
   pages: number[]
 }
 
+/** Cards the AI wrote from a photo (notes, a page, a slide). */
+export interface PhotoCardResult {
+  model: string
+  /** One sentence on what the AI saw in the photo. */
+  seen: string
+  cards: { front: string; back: string; code: string | null }[]
+}
+
 export interface CardResult {
   model: string
   cards: GeneratedCard[]
@@ -996,8 +1004,22 @@ export interface Video {
   tag_source: 'ai' | 'you' | null
   topic_id: string | null
   watched_at: string | null
+  /** AI study notes made from the video (labelled AI in the app), or null. */
+  notes: VideoNotes | null
+  notes_model: string | null
+  notes_at: string | null
+  /** 'video' = Gemini watched it; 'transcript' = made from a pasted transcript. */
+  notes_from: 'video' | 'transcript' | null
   created_at: string
   updated_at: string
 }
+/** AI notes on a lecture video. `t` is the second where a point starts (approximate). */
+export interface VideoNotes {
+  summary: string[]
+  key_points: { t: number; point: string }[]
+  terms: { term: string; definition: string }[]
+  questions: { stem: string; options: string[]; answer: number; explanation: string }[]
+  not_covered: string
+}
 export type NewVideo = Pick<Video, 'youtube_id' | 'title'> & Partial<Pick<Video, 'channel' | 'channel_id' | 'playlist_id' | 'playlist_title' | 'position' | 'duration_s' | 'thumbnail_url' | 'published_at' | 'description' | 'category_codes' | 'tag_source' | 'topic_id'>>
-export type VideoUpdate = Partial<Pick<Video, 'category_codes' | 'tag_source' | 'topic_id' | 'watched_at' | 'title'>>
+export type VideoUpdate = Partial<Pick<Video, 'category_codes' | 'tag_source' | 'topic_id' | 'watched_at' | 'title' | 'notes' | 'notes_model' | 'notes_at' | 'notes_from'>>

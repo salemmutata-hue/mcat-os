@@ -14,6 +14,8 @@ export const POINTS = {
   task: 5,
   exam: 50,
   checkIn: 3,
+  /** Per full 10 minutes in one logged study session (focus timer or Study Log). */
+  tenMinutes: 1,
 } as const
 
 export interface Activity {
@@ -22,6 +24,8 @@ export interface Activity {
   tasks: { status: string; completed_at: string | null }[]
   exams: { status: string; completed_at: string | null }[]
   checkIns: { day: string }[]
+  /** Logged study sessions (optional so older callers still work). */
+  sessions?: { started_at: string; actual_minutes: number }[]
 }
 
 export interface PointsBreakdown {
@@ -44,6 +48,7 @@ export function points(a: Activity, today: string): PointsBreakdown {
     { label: 'Planner tasks done', emoji: '📋', points: done.length * POINTS.task },
     { label: 'Full-lengths finished', emoji: '🏁', points: exams.length * POINTS.exam },
     { label: 'Daily check-ins', emoji: '🪞', points: a.checkIns.length * POINTS.checkIn },
+    { label: 'Study time (per 10 min)', emoji: '⏱️', points: sessionPoints(a.sessions ?? []) },
   ]
   const onToday = (iso: string | null) => iso != null && dayOf(iso) === today
   const todayPts =
@@ -52,8 +57,13 @@ export function points(a: Activity, today: string): PointsBreakdown {
     a.reviews.filter((r) => onToday(r.review)).length * POINTS.card +
     done.filter((t) => onToday(t.completed_at)).length * POINTS.task +
     exams.filter((e) => onToday(e.completed_at)).length * POINTS.exam +
-    a.checkIns.filter((c) => c.day === today).length * POINTS.checkIn
+    a.checkIns.filter((c) => c.day === today).length * POINTS.checkIn +
+    sessionPoints((a.sessions ?? []).filter((x) => onToday(x.started_at)))
   return { total: parts.reduce((n, p) => n + p.points, 0), today: todayPts, parts }
+}
+
+export function sessionPoints(list: { actual_minutes: number }[]): number {
+  return list.reduce((n, x) => n + Math.floor(Math.max(0, x.actual_minutes) / 10) * POINTS.tenMinutes, 0)
 }
 
 /** Levels get a little further apart as you go: 100, 250, 450, 700… */
@@ -125,12 +135,13 @@ export function firstTime(key: string): boolean {
 
 /** Everything points are worked out from (light queries, so it can run on every page). */
 export async function loadActivity(r: import('@/data/repository').Repository): Promise<Activity> {
-  const [answers, reviews, tasks, exams, checkIns] = await Promise.all([
+  const [answers, reviews, tasks, exams, checkIns, sessions] = await Promise.all([
     r.listAnswerMarks(),
     r.listFlashcardReviews().catch(() => []),
     r.listTasks(),
     r.listExams().catch(() => []),
     r.listReflections().catch(() => []),
+    r.listSessions().catch(() => []),
   ])
-  return { answers, reviews, tasks, exams, checkIns }
+  return { answers, reviews, tasks, exams, checkIns, sessions }
 }

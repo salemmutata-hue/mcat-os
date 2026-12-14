@@ -895,6 +895,26 @@ do $$ declare n int; a_topic uuid; begin
   end;
 end $$;
 
+-- ---- Video notes (on A's video) ----
+reset role;
+set role authenticated;
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ declare n int; begin
+  update public.videos set notes = '{"summary":["x"]}', notes_model = 'm', notes_from = 'video', notes_at = now() where youtube_id = 'dQw4w9WgXcQ';
+  get diagnostics n = row_count;
+  assert n = 1, 'A saves notes on their video';
+  begin
+    update public.videos set notes_from = 'guess' where youtube_id = 'dQw4w9WgXcQ';
+    raise exception 'expected check error on notes_from';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.videos set notes = '["not an object"]' where youtube_id = 'dQw4w9WgXcQ';
+    raise exception 'expected check error on notes';
+  exception when check_violation then null;
+  end;
+end $$;
+
 -- ---- The notify function (service role) can read what reminders need ----
 reset role;
 set role service_role;
