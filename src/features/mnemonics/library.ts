@@ -38,12 +38,23 @@ function p(...pairs: string[]): MnemonicPart[] {
   })
 }
 
+/** Colours pieces by column: piece i and piece i + width share a colour (SNOW over DROP). */
+export function paired(parts: MnemonicPart[], width: number): MnemonicPart[] {
+  return parts.map((x, i) => ({ ...x, group: i % width }))
+}
+
+/** Colours pieces by word: every letter of the first word one colour, the next word another (FLAT / PEG). */
+export function byWord(parts: MnemonicPart[], lengths: number[]): MnemonicPart[] {
+  let i = 0
+  return lengths.flatMap((n, w) => parts.slice(i, (i += n)).map((x) => ({ ...x, group: w })))
+}
+
 export const LIBRARY: LibraryMnemonic[] = [
   // ---------- Bio/Biochem ----------
   {
     key: 'flat-peg', title: 'Anterior pituitary hormones', phrase: 'FLAT PEG', section: 'bb', codes: ['3A'], origin: 'common',
-    parts: p('F=Follicle-stimulating hormone (FSH)', 'L=Luteinizing hormone (LH)', 'A=Adrenocorticotropic hormone (ACTH)', 'T=Thyroid-stimulating hormone (TSH)', 'P=Prolactin', 'E=Endorphins', 'G=Growth hormone (GH)'),
-    notes: 'FLAT = tropic hormones (they act on other endocrine glands). PEG = direct hormones (they act on target tissues).',
+    parts: byWord(p('F=Follicle-stimulating hormone (FSH)', 'L=Luteinizing hormone (LH)', 'A=Adrenocorticotropic hormone (ACTH)', 'T=Thyroid-stimulating hormone (TSH)', 'P=Prolactin', 'E=Endorphins', 'G=Growth hormone (GH)'), [4, 3]),
+    notes: 'FLAT = tropic hormones (they act on other endocrine glands). PEG = direct hormones (they act on target tissues). Each word has its own colour.',
   },
   {
     key: 'adrenal-cortex', title: 'Adrenal cortex layers and hormones (outside → in)', phrase: 'GFR: Salt, Sugar, Sex', section: 'bb', codes: ['3A'], origin: 'common',
@@ -56,7 +67,8 @@ export const LIBRARY: LibraryMnemonic[] = [
   },
   {
     key: 'same-dave', title: 'Neuron direction and spinal roots', phrase: 'SAME DAVE', section: 'bb', codes: ['3A'], origin: 'common',
-    parts: p('S=Sensory', 'A=Afferent (toward the CNS)', 'M=Motor', 'E=Efferent (away from the CNS)', 'D=Dorsal root', 'A=Afferent', 'V=Ventral root', 'E=Efferent'),
+    parts: p('S=Sensory', 'A=Afferent (toward the CNS)', 'M=Motor', 'E=Efferent (away from the CNS)', 'D=Dorsal root', 'A=Afferent', 'V=Ventral root', 'E=Efferent').map((x, i) => ({ ...x, group: Math.floor(i / 2) })),
+    notes: 'Read in pairs: Sensory–Afferent, Motor–Efferent, Dorsal–Afferent, Ventral–Efferent. Each pair shares a colour.',
   },
   {
     key: 'autonomic', title: 'Sympathetic vs. parasympathetic', phrase: 'Fight or flight vs. rest and digest', section: 'bb', codes: ['3A', '3B'], origin: 'common',
@@ -101,8 +113,8 @@ export const LIBRARY: LibraryMnemonic[] = [
   },
   {
     key: 'snow-drop', title: 'Blotting techniques', phrase: 'SNOW DROP', section: 'bb', codes: ['1B', '5C'], origin: 'common',
-    parts: p('S=Southern blot', 'D=DNA', 'N=Northern blot', 'R=RNA', 'O=(filler)', 'O=(filler)', 'W=Western blot', 'P=Protein'),
-    notes: 'Read it in pairs: Southern–DNA, Northern–RNA, Western–Protein.',
+    parts: paired(p('S=Southern blot', 'N=Northern blot', 'O=(filler)', 'W=Western blot', 'D=DNA', 'R=RNA', 'O=(filler)', 'P=Protein'), 4),
+    notes: 'Read down the columns: Southern–DNA, Northern–RNA, Western–Protein. Each pair shares a colour.',
   },
   {
     key: 'lil-hot', title: 'Six enzyme classes', phrase: "LI'L HOT", section: 'bb', codes: ['1A'], origin: 'common',
@@ -168,7 +180,7 @@ export const LIBRARY: LibraryMnemonic[] = [
   },
   {
     key: 'se-pi', title: 'Amines adding to aldehydes and ketones', phrase: 'SE PI', section: 'cp', codes: ['5D'], origin: 'common',
-    parts: p('SE=Secondary amine → Enamine', 'PI=Primary amine → Imine'),
+    parts: p('S=Secondary amine', 'E=→ Enamine', 'P=Primary amine', 'I=→ Imine').map((x, i) => ({ ...x, group: Math.floor(i / 2) })),
   },
   {
     key: 'gibbs', title: 'Gibbs free energy', phrase: 'Good Honey Tastes Sweet', section: 'cp', codes: ['5E'], origin: 'common',

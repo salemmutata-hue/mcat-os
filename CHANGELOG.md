@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Mnemonics: word acronyms (SNOW DROP, FLAT PEG, PVT TIM HALL…) show as
+  one row per word, so they read across and line up down the columns.
+  Pieces that go together share a colour (S+D, N+R, W+P in SNOW DROP;
+  FLAT vs PEG; SAME DAVE pairs). Your own: tick "Letters in the same
+  column go together", with a live preview while you edit.
 - Mnemonics: Upload a PDF, photo/screenshot or text file of mnemonics you
   found. "Quick scan" (no AI) finds simple "ACRONYM: what it's for" lists;
   "Read with AI" (new `extract_mnemonics` action, FUNCTION_VERSION
