@@ -16,7 +16,7 @@
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
-export const NOTIFY_VERSION = '2026-12-10d'
+export const NOTIFY_VERSION = '2026-12-14a'
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret' }
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
@@ -100,6 +100,20 @@ export interface Note {
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/** New buddy nudges for one person, as one notification. Message text is shown as plain text. */
+export function buddyNote(msgs: { from_name: string | null; body: string }[]): Note | null {
+  if (msgs.length === 0) return null
+  const first = msgs[0]
+  const who = first.from_name?.trim() || 'your study buddy'
+  const text = first.body.replace(/\s+/g, ' ').trim()
+  return {
+    title: msgs.length === 1 ? `💬 Nudge from ${who}` : `💬 ${msgs.length} nudges from your study buddies`,
+    body: (msgs.length === 1 ? text : `${who}: ${text}`).slice(0, 160),
+    url: '/settings#buddy',
+    tag: 'buddy',
+  }
+}
 
 /** The morning plan, or null when nothing is planned or due. */
 export function morningNote(d: { tasks: number; minutes: number; cardsDue: number; redos: number }): Note | null {
@@ -368,5 +382,28 @@ async function handle(req: Request): Promise<Response> {
       await db.from('push_subscriptions').update({ last_evening_on: date }).eq('id', s.id)
     }
   }
+  sent += await pushBuddyMessages(db)
   return reply(200, { ok: true, devices: all.length, sent })
+}
+
+/** Sends new buddy nudges (from the last 2 days) to every device of the person they're for. */
+async function pushBuddyMessages(db: Admin): Promise<number> {
+  const { data: msgs, error } = await db
+    .from('buddy_messages')
+    .select('id, user_id, from_name, body, created_at')
+    .is('pushed_at', null)
+    .gte('created_at', new Date(Date.now() - 2 * 86400000).toISOString())
+    .order('created_at', { ascending: false })
+    .limit(500)
+  if (error || !msgs?.length) return 0 // no table yet (migration not run) or nothing new
+  const byUser = new Map<string, { id: string; from_name: string | null; body: string }[]>()
+  for (const m of msgs as { id: string; user_id: string; from_name: string | null; body: string }[]) byUser.set(m.user_id, [...(byUser.get(m.user_id) ?? []), m])
+  const { data: subs } = await db.from('push_subscriptions').select('*').in('user_id', [...byUser.keys()])
+  let sent = 0
+  for (const [userId, list] of byUser) {
+    const note = buddyNote(list)
+    for (const s of ((subs ?? []) as Sub[]).filter((x) => x.user_id === userId)) if (note && (await send(db, s, note))) sent++
+    await db.from('buddy_messages').update({ pushed_at: new Date().toISOString() }).in('id', list.map((m) => m.id))
+  }
+  return sent
 }

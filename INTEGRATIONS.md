@@ -178,7 +178,9 @@ when one is tapped (no offline caching).
 How it works: Settings → Notifications subscribes this device and saves it in
 `push_subscriptions`. A pg_cron job calls the `notify` Edge Function every
 hour; for each device whose chosen hour it is (in the profile's time zone) it
-sends the morning plan or evening nudge built from the user's own data.
+sends the morning plan or evening nudge built from the user's own data. The
+same hourly run also pushes new study buddy nudges (buddy_messages, opt-in per
+link) to all of the user's devices.
 
 Setup (Salem, once):
 1. SQL Editor: run `supabase-push-notifications.sql` (migration 002800).

@@ -299,6 +299,14 @@ and the only function granted to `anon`: for an active link it returns numbers f
 (minutes, answered/correct, cards reviewed, tasks done, daily minutes), the streak and days to the exam,
 plus planner task titles (title, day, done) for today and the next 6 days,
 in the user's time zone. Unknown, malformed or turned-off tokens return null.
+Migration 20261214000300 adds `allow_messages` (default false) and `messages_on` in buddy_progress.
+
+### `buddy_messages` (study buddy nudges)
+`id, user_id, link_id (→ buddy_links, cascade), from_name (≤40), body (1–280), created_at, read_at,
+pushed_at`. Owner can select/update/delete; there is no insert policy. Buddies write only through
+`buddy_send(p_token, p_from, p_body)` (security definer, granted to anon): it returns `sent`, `off`
+(unknown/turned-off link or messages not allowed), `limit` (5 an hour, 20 a day per link) or `invalid`.
+service_role can select/update (the `notify` function pushes new ones and sets `pushed_at`).
 
 ### `mnemonics` (Mnemonics page)
 `id, user_id, title (1–160), phrase (1–500), parts (jsonb array ≤40 of {cue, meaning}), notes (≤4000),
@@ -340,6 +348,7 @@ the user's. The built-in library lives in `src/features/mnemonics/library.ts`; o
 | `20261213000100_buddy_links.sql` | buddy_links + buddy_progress() (study buddy page: numbers + plan titles) |
 | `20261214000100_mnemonics.sql` | mnemonics (your own and saved built-in memory aids, linked to AAMC areas, topics, flashcards) |
 | `20261210002900_videos.sql` | videos (YouTube video library sorted into AAMC areas) |
+| `20261214000300_buddy_messages.sql` | buddy_messages + buddy_links.allow_messages + buddy_send() (opt-in study buddy nudges) |
 | `20261214000200_aamc_content_map.sql` | topics: outline_code, study_status, review_due, review_step, covered_items, attachments (AAMC Content Map) |
 | `20261210002800_push_notifications.sql` | push_subscriptions (devices that get phone reminders, with morning/evening times) |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |
