@@ -969,6 +969,46 @@ do $$ declare t text; p jsonb; begin
   exception when insufficient_privilege then null;
   end;
 end $$;
+-- Buddy nudges: off by default, then allowed, rate-limited, private.
+do $$ declare t text; begin
+  select token into t from buddy_token;
+  assert public.buddy_send(t, 'Jo', 'Go study!') = 'off', 'messages are off until allowed';
+  assert (public.buddy_progress(t)->>'messages_on')::boolean = false, 'progress says messages are off';
+end $$;
+reset role;
+update public.buddy_links set allow_messages = true;
+set role anon;
+do $$ declare t text; i int; begin
+  select token into t from buddy_token;
+  assert public.buddy_send(t, 'Jo', '  You got this  ') = 'sent', 'a nudge is sent';
+  assert public.buddy_send(t, null, '') = 'invalid', 'empty message refused';
+  assert public.buddy_send(t, null, repeat('x', 281)) = 'invalid', 'long message refused';
+  for i in 1..4 loop perform public.buddy_send(t, null, 'again'); end loop;
+  assert public.buddy_send(t, null, 'one too many') = 'limit', 'rate limit per hour';
+  assert public.buddy_send(repeat('0', 64), null, 'hi') = 'off', 'unknown link';
+  begin
+    perform count(*) from public.buddy_messages;
+    raise exception 'expected permission denied for anon on buddy_messages';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+set role authenticated;
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ begin
+  assert (select count(*) from public.buddy_messages) = 5, 'A reads their nudges';
+  assert exists (select 1 from public.buddy_messages where body = 'You got this' and from_name = 'Jo'), 'message is trimmed';
+  begin
+    insert into public.buddy_messages (user_id, link_id, body) select user_id, id, 'self' from public.buddy_links limit 1;
+    raise exception 'expected no direct inserts';
+  exception when insufficient_privilege then null;
+  end;
+  update public.buddy_messages set read_at = now();
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ begin
+  assert (select count(*) from public.buddy_messages) = 0, 'B cannot read A''s nudges';
+end $$;
 reset role;
 update public.buddy_links set revoked_at = now();
 set role anon;
@@ -1162,6 +1202,7 @@ do $$ begin
   assert (select count(*) from public.push_subscriptions) = 0, 'notification devices cascade on user delete';
   assert (select count(*) from public.videos) = 0, 'videos cascade on user delete';
   assert (select count(*) from public.buddy_links) = 0, 'buddy links cascade on user delete';
+  assert (select count(*) from public.buddy_messages) = 0, 'buddy messages cascade on user delete';
   assert (select count(*) from public.mnemonics) = 0, 'mnemonics cascade on user delete';
 end $$;
 

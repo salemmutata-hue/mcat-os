@@ -10,6 +10,7 @@ import type {
   NewMnemonic,
   MnemonicUpdate,
   BuddyLink,
+  BuddyMessage,
   PhotoCardResult,
   NewVideo,
   VideoUpdate,
@@ -295,6 +296,12 @@ export interface Repository {
   createBuddyLink(label: string | null): Promise<BuddyLink>
   /** Turns a link off for good (the page then shows nothing). */
   revokeBuddyLink(id: string): Promise<BuddyLink>
+  /** Lets the person with this link send you nudges, or stops it. */
+  setBuddyMessages(id: string, on: boolean): Promise<BuddyLink>
+  /** Nudges from buddies, newest first (the last 100). */
+  listBuddyMessages(): Promise<BuddyMessage[]>
+  markBuddyMessagesRead(ids: string[]): Promise<void>
+  deleteBuddyMessage(id: string): Promise<void>
   listVideos(): Promise<Video[]>
   /** Adds videos, or refreshes their YouTube details if already saved (your tags and watched marks are kept). Returns the saved rows. */
   saveVideos(videos: NewVideo[]): Promise<Video[]>
