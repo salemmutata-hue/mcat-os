@@ -8,7 +8,7 @@ import { DataProvider } from '@/data/DataProvider'
 import { LocalRepository } from '@/data/localRepository'
 import { validateMnemonic } from '@/data/validation'
 import { LIBRARY } from '@/features/mnemonics/library'
-import { pairByColumn, tileRows, tintIndex, ungroup, acronymFrom, filterViews, flashcardFor, libraryViews, NO_FILTER, partsFromPhrase, recallRound, sectionOf } from '@/features/mnemonics/mnemonics'
+import { withLibraryLayout, myViews, pairByColumn, tileRows, tintIndex, ungroup, acronymFrom, filterViews, flashcardFor, libraryViews, NO_FILTER, partsFromPhrase, recallRound, sectionOf } from '@/features/mnemonics/mnemonics'
 import { MnemonicsPage } from '@/features/mnemonics/MnemonicsPage'
 
 beforeEach(() => localStorage.clear())
@@ -56,6 +56,26 @@ describe('tile layout and pair colours', () => {
     expect(colour('S')).not.toBe(colour('N'))
     expect(snow.parts.find((p) => p.cue === 'S')!.meaning).toBe('Southern blot')
     expect(snow.parts.find((p) => p.cue === 'D')!.meaning).toBe('DNA')
+  })
+
+  it('shows copies saved before pair colours in the new layout, keeping your wording', () => {
+    const old = ['S=Southern blot', 'D=DNA', 'N=Northern blot', 'R=RNA', 'O=(filler)', 'O=(filler)', 'W=Western blot', 'P=Protein (my note)']
+      .map((t) => ({ cue: t.split('=')[0], meaning: t.split('=')[1] }))
+    const saved = {
+      id: 'm1', user_id: 'u', title: 'Blotting techniques', phrase: 'SNOW DROP', parts: old, notes: 'Read it in pairs', category_codes: ['1B'],
+      topic_id: null, flashcard_id: null, source: 'library' as const, library_key: 'snow-drop', status: 'known' as const, created_at: '', updated_at: '',
+    }
+    const up = withLibraryLayout(saved)
+    expect(up.parts.map((p) => p.cue).join('')).toBe('SNOWDROP')
+    expect(up.parts.map((p) => p.group)).toEqual(snow.parts.map((p) => p.group))
+    expect(up.parts[7].meaning).toBe('Protein (my note)')
+    expect(tileRows(up.phrase, up.parts)).toEqual([4, 4])
+    expect(myViews([saved])[0].saved!.parts).toEqual(up.parts)
+    // Your own edits that change the letters, or a copy you already paired, stay as you left them.
+    const edited = { ...saved, parts: old.slice(0, 7) }
+    expect(withLibraryLayout(edited)).toBe(edited)
+    const mine = { ...saved, parts: ungroup(snow.parts).map((p, i) => ({ ...p, group: i % 2 })) }
+    expect(withLibraryLayout(mine)).toBe(mine)
   })
 
   it('pairs and unpairs your own pieces', () => {
