@@ -5,6 +5,14 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🙈 Hide a coach step: every step on Today's Coach (Coach page and Dashboard)
+  has a hide button: "Hide today" or "Stop showing". Hidden steps are listed
+  under Today's focus with "Show again" / "Show all again" (this device,
+  localStorage mcat-os:coach-hidden).
+- 🗓️ Settings → Clear a plan: remove the not-yet-done tasks of one plan MCAT
+  OS built (content review schedule, AAMC materials schedule, Content Map
+  blocks, weekly debrief changes, check-in reviews), after a confirm. Done
+  tasks and your own tasks are kept. No migration.
 - Knowledge Map: one road map with a clear start. The order now puts every
   area after everything it builds on in any section (it used to only check
   within a section, so 1A said "learn 5B first" while 1A was step 1). A
