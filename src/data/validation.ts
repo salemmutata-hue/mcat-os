@@ -1,6 +1,6 @@
 import { MCAT_SCORE_MAX, MCAT_SCORE_MIN, RESOURCE_KINDS, SUBJECTS } from './catalog'
 import { ALL_CATEGORY_CODES } from './curriculum'
-import type { NewMnemonic, MnemonicUpdate, NewVideo, VideoUpdate, BookMarkUpdate, NewBookMark, NewDebriefItem, NewScoreLog, NewReflection, NewMilestone, NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate, TopicUpdate } from './types'
+import type { NewMnemonic, MnemonicUpdate, NewVideo, VideoUpdate, BookMarkUpdate, NewBookMark, NewDebriefItem, NewScoreLog, NewReflection, NewMilestone, NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate, TopicUpdate, MistakeUpdate } from './types'
 
 /** Validation shared by the UI and both storage backends. Returns an error message or null. */
 
@@ -86,10 +86,13 @@ export function validateAttempt(a: Partial<NewQuestionAttempt>): string | null {
   return null
 }
 
-export function validateMistake(m: Partial<NewMistake>): string | null {
+export function validateMistake(m: Partial<NewMistake> | MistakeUpdate): string | null {
   if (m.description !== undefined && !m.description.trim()) return 'Describe the mistake.'
   if ((m.description?.length ?? 0) > 10000 || (m.lesson?.length ?? 0) > 10000) return 'Text is too long.'
   if (m.review_on && !/^\d{4}-\d{2}-\d{2}$/.test(m.review_on)) return 'Review date must be a valid date.'
+  const u = m as MistakeUpdate
+  if (u.mastery_step !== undefined && (!Number.isInteger(u.mastery_step) || u.mastery_step < 0 || u.mastery_step > 3)) return 'Mastery step is out of range.'
+  if (u.mastery_log && u.mastery_log.length > 100) return 'Too many mastery checks.'
   return null
 }
 

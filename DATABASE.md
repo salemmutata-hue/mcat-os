@@ -116,6 +116,8 @@ reasoning / confusion / learning text, needs-review flag. A CHECK keeps
 Optional `attempt_id` and `topic_id`, `mistake_type` (16 categories from
 PROJECT.md §18), description, lesson, `review_on` date, status (open,
 reviewed, resolved). Ownership of linked attempt and topic enforced by triggers.
+Since 20261214000300: `mastery_step` (0 logged, 1 fixed, 2 redone, 3 mastered) and
+`mastery_log` (jsonb list of tries: at, step, ok).
 
 ### `resources` (links to the user's own study materials)
 `id, user_id, topic_id (optional, set null on topic delete), title (1–200),
@@ -348,6 +350,7 @@ the user's. The built-in library lives in `src/features/mnemonics/library.ts`; o
 | `20261213000100_buddy_links.sql` | buddy_links + buddy_progress() (study buddy page: numbers + plan titles) |
 | `20261214000100_mnemonics.sql` | mnemonics (your own and saved built-in memory aids, linked to AAMC areas, topics, flashcards) |
 | `20261210002900_videos.sql` | videos (YouTube video library sorted into AAMC areas) |
+| `20261214000400_mistake_mastery.sql` | mistakes: mastery_step (0 logged … 3 mastered), mastery_log (each try) |
 | `20261214000300_buddy_messages.sql` | buddy_messages + buddy_links.allow_messages + buddy_send() (opt-in study buddy nudges) |
 | `20261214000200_aamc_content_map.sql` | topics: outline_code, study_status, review_due, review_step, covered_items, attachments (AAMC Content Map) |
 | `20261210002800_push_notifications.sql` | push_subscriptions (devices that get phone reminders, with morning/evening times) |
