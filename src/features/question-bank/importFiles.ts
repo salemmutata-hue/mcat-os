@@ -1,6 +1,6 @@
 import { withAiRetry } from '@/data/aiRetry'
 import { AiLimitError, type Repository } from '@/data/repository'
-import type { BankQuestionSummary, NewBankQuestion, NewPracticeQuestion, PracticeSet, Resource, ResourceSection } from '@/data/types'
+import type { BankQuestion, BankQuestionSummary, NewBankQuestion, NewPracticeQuestion, PracticeSet, Resource, ResourceSection } from '@/data/types'
 import { MODEL_PRICES } from '@/features/settings/aiCost'
 import { isQuestionFile } from '@/features/practice-sets/generate'
 import { isAnswerFile, isQuestionsOnlyFile, mergeAnswers, pairKey, parseAnswers, parseWithReport, type ParseReport, type ParsedAnswer, type ParsedQuestion } from './parse'
@@ -396,26 +396,31 @@ export async function buildFileSet(repo: Repository, pick: FilePick, title: stri
 }
 
 /** Makes a practice set from these bank questions, in this order. */
+/** A fresh practice question copied from one of your file questions. */
+export function bankToPractice(q: BankQuestion): NewPracticeQuestion {
+  return {
+    question_type: q.passage ? 'passage' : 'discrete',
+    passage_title: null,
+    passage: q.passage,
+    stem: q.stem,
+    options: q.options,
+    answer: q.answer!,
+    explanation: (q.explanation?.trim() || 'Your file has no explanation for this question.').slice(0, 10000),
+    skill: null,
+    category_codes: q.category_codes.slice(0, 5),
+    resource_id: q.resource_id,
+    cited_pages: q.source_pages,
+    bank_question_id: q.id,
+  }
+}
+
 export async function setFromBank(repo: Repository, chosen: Pick<BankQuestionSummary, 'id'>[], title: string): Promise<PracticeSet> {
   const full = await repo.getBankQuestions(chosen.map((c) => c.id))
   const byId = new Map(full.map((q) => [q.id, q]))
   const questions: NewPracticeQuestion[] = chosen
     .map((c) => byId.get(c.id))
     .filter((q): q is NonNullable<typeof q> => Boolean(q))
-    .map((q) => ({
-      question_type: q.passage ? 'passage' : 'discrete',
-      passage_title: null,
-      passage: q.passage,
-      stem: q.stem,
-      options: q.options,
-      answer: q.answer!,
-      explanation: (q.explanation?.trim() || 'Your file has no explanation for this question.').slice(0, 10000),
-      skill: null,
-      category_codes: q.category_codes.slice(0, 5),
-      resource_id: q.resource_id,
-      cited_pages: q.source_pages,
-      bank_question_id: q.id,
-    }))
+    .map(bankToPractice)
   const codes = [...new Set(questions.flatMap((q) => q.category_codes))].slice(0, 40)
   return repo.createPracticeSet({ title, category_codes: codes, origin: 'files' }, questions)
 }

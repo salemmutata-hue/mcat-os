@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🔀 Mixed Practice (/mixed, under Practice): interleaved sets of 10/20/30
+  questions that jump between topics and sections, up to 40% due spaced
+  redos, up to 40% from weak topics that are due, the rest fresh (unused
+  first) from your own question files. No topic twice in a row when it can
+  be avoided. Colourful preview of the order and why each question is there;
+  tutor or timed (AAMC science pace). Same mix all day until started.
+  No migration.
 - 🎯 Confidence Calibration (/calibration, under Progress): compares each
   confidence tap (💯 sure … 🎲 guessed) with how often it was right, against a
   labelled reference line; flags overconfident / underrated feelings after 5
