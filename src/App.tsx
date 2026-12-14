@@ -47,6 +47,7 @@ import { VideosPage } from '@/features/videos/VideosPage'
 import { BuddyPage } from '@/features/buddy/BuddyPage'
 import { ContentMapPage } from '@/features/content-map/ContentMapPage'
 import { ContentTopicPage } from '@/features/content-map/ContentTopicPage'
+import { MnemonicsPage } from '@/features/mnemonics/MnemonicsPage'
 
 const BUILT: Record<string, React.ReactNode> = {
   '/planner': <PlannerPage />,
@@ -67,6 +68,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/library': <ResourcesPage />,
   '/exam-review': <ReviewPage />,
   '/flashcards': <FlashcardsPage />,
+  '/mnemonics': <MnemonicsPage />,
   '/exam-simulator': <ExamSimulatorPage />,
   '/analytics': <AnalyticsPage />,
   '/cars': <CarsPage />,

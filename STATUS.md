@@ -3,7 +3,7 @@
 _Last updated: 2026-12-14 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
-- AAMC Content Map (/content-map, topic pages /content-map/1A.4): outline subtopics with status, coverage vs practice accuracy, practice + mistake logging, attachments, add to plan, spaced reviews; Study Next card on the dashboard (needs migration 20261214000100 → supabase-aamc-content-map.sql).
+- AAMC Content Map (/content-map, topic pages /content-map/1A.4): outline subtopics with status, coverage vs practice accuracy, practice + mistake logging, attachments, add to plan, spaced reviews; Study Next card on the dashboard (needs migration 20261214000200 → supabase-aamc-content-map.sql).
 - App shell, navigation, light/dark/system theme, mobile layout.
 - Local mode (no Supabase keys): fully usable, data saved in this browser only.
 - Supabase mode: sign up, sign in, password reset, sign out, change password.
@@ -18,6 +18,7 @@ _Last updated: 2026-12-14 (v0.1.0 + unreleased Phase 2–9 work)_
   (/planner/review-schedule) from the AAMC outline and your tagged books.
   "Catch up" reschedules missed tasks (fit into free time or push the plan back).
 - Subjects & Topics: AAMC outline with your topics; topic workspaces with notes.
+- Mnemonics (/mnemonics): built-in common MCAT mnemonics + your own, tap-to-reveal tiles, recall game, AI suggestion, links to AAMC areas/topics/flashcards (needs migration 20261214000100).
 - Personal Notes page. Installable to a phone home screen.
 - Resource Library: Google Drive / YouTube / web links per topic (link only,
   no Google sign-in), favorites, search, bulk paste.

@@ -979,6 +979,66 @@ end $$;
 reset role;
 drop table buddy_token;
 
+-- ---- Mnemonics ----
+reset role;
+set role authenticated;
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ declare t uuid; c uuid; begin
+  select id into t from public.topics limit 1;
+  select id into c from public.flashcards limit 1;
+  insert into public.mnemonics (title, phrase, parts, category_codes, topic_id, flashcard_id, source, library_key)
+    values ('Anterior pituitary hormones', 'FLAT PEG', '[{"cue":"F","meaning":"FSH"}]', '{3A}', t, c, 'library', 'flat-peg');
+  assert (select count(*) from public.mnemonics) = 1, 'A saves a mnemonic';
+  begin
+    insert into public.mnemonics (title, phrase, source, library_key) values ('Again', 'FLAT PEG', 'library', 'flat-peg');
+    raise exception 'expected one copy per library mnemonic';
+  exception when unique_violation then null;
+  end;
+  begin
+    insert into public.mnemonics (title, phrase, parts) values ('x', 'y', '{"cue":"x"}');
+    raise exception 'expected parts to be a list';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.mnemonics (title, phrase, status) values ('x', 'y', 'mastered');
+    raise exception 'expected status check';
+  exception when check_violation then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare n int; a_topic uuid; a_card uuid; begin
+  assert (select count(*) from public.mnemonics) = 0, 'B cannot see A''s mnemonics';
+  update public.mnemonics set status = 'known';
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot change A''s mnemonics';
+  delete from public.mnemonics;
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot delete A''s mnemonics';
+  begin
+    insert into public.mnemonics (user_id, title, phrase) values ('11111111-1111-1111-1111-111111111111', 'x', 'y');
+    raise exception 'expected RLS error';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+  select id into a_topic from public.topics where user_id = '11111111-1111-1111-1111-111111111111' limit 1;
+  select id into a_card from public.flashcards where user_id = '11111111-1111-1111-1111-111111111111' limit 1;
+  set role authenticated;
+  begin
+    insert into public.mnemonics (title, phrase, topic_id) values ('x', 'y', a_topic);
+    raise exception 'expected RLS error on topic';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.mnemonics (title, phrase, flashcard_id) values ('x', 'y', a_card);
+    raise exception 'expected RLS error on flashcard';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from public.mnemonics where topic_id is not null and flashcard_id is not null) = 1, 'A''s mnemonic keeps its links';
+end $$;
+
 -- ---- AAMC Content Map: topics linked to outline subtopics ----
 set role authenticated;
 do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
@@ -1029,6 +1089,11 @@ do $$ begin
   begin
     perform count(*) from public.study_tasks;
     raise exception 'expected permission denied for anon';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform count(*) from public.mnemonics;
+    raise exception 'expected permission denied for anon on mnemonics';
   exception when insufficient_privilege then null;
   end;
   begin
@@ -1097,6 +1162,7 @@ do $$ begin
   assert (select count(*) from public.push_subscriptions) = 0, 'notification devices cascade on user delete';
   assert (select count(*) from public.videos) = 0, 'videos cascade on user delete';
   assert (select count(*) from public.buddy_links) = 0, 'buddy links cascade on user delete';
+  assert (select count(*) from public.mnemonics) = 0, 'mnemonics cascade on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

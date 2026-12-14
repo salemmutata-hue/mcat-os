@@ -103,7 +103,7 @@ export interface Topic {
   category_codes: string[]
   /** When you checked the topic off as learned (content review); null = not yet. Missing before migration 001500. */
   learned_at?: string | null
-  /** AAMC outline subtopic this topic stands for, e.g. "1A.2" (Content Map). Fields below are missing before migration 20261214000100. */
+  /** AAMC outline subtopic this topic stands for, e.g. "1A.2" (Content Map). Fields below are missing before migration 20261214000200. */
   outline_code?: string | null
   study_status?: StudyStatus | null
   /** Next spaced review day (YYYY-MM-DD). */
@@ -1068,3 +1068,29 @@ export interface BuddyProgress {
   /** Planner task titles for today and the next 6 days (titles only). */
   plan: { day: string; title: string; done: boolean }[]
 }
+
+/** One piece of a mnemonic and what it stands for, e.g. { cue: 'F', meaning: 'FSH' }. */
+export interface MnemonicPart {
+  cue: string
+  meaning: string
+}
+
+/** Mirrors `mnemonics`: a memory aid you wrote, saved from the built-in library, or got from the AI. */
+export interface Mnemonic {
+  id: string
+  user_id: string
+  title: string
+  phrase: string
+  parts: MnemonicPart[]
+  notes: string | null
+  category_codes: string[]
+  topic_id: string | null
+  flashcard_id: string | null
+  source: 'mine' | 'library' | 'ai'
+  library_key: string | null
+  status: 'learning' | 'known'
+  created_at: string
+  updated_at: string
+}
+export type NewMnemonic = Pick<Mnemonic, 'title' | 'phrase'> & Partial<Pick<Mnemonic, 'parts' | 'notes' | 'category_codes' | 'topic_id' | 'flashcard_id' | 'source' | 'library_key' | 'status'>>
+export type MnemonicUpdate = Partial<Pick<Mnemonic, 'title' | 'phrase' | 'parts' | 'notes' | 'category_codes' | 'topic_id' | 'flashcard_id' | 'status'>>

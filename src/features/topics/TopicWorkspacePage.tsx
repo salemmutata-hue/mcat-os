@@ -22,6 +22,7 @@ import { NotesPanel } from '@/features/canvas/NotesPanel'
 import { useNoteIndex } from '@/features/notes/noteIndex'
 import { KIND_LABEL, TopicForm } from './TopicForm'
 import { TopicFlashcards } from '@/features/flashcards/TopicFlashcards'
+import { TopicMnemonics } from '@/features/mnemonics/TopicMnemonics'
 
 export function TopicWorkspacePage() {
   const { topicId = '' } = useParams()
@@ -265,6 +266,8 @@ export function TopicWorkspacePage() {
           </Card>
 
           <TopicFlashcards topicId={topicId!} />
+
+          <TopicMnemonics topic={topic} />
 
           <Card>
             <CardHeader title="Coming to this workspace" icon={<Sparkles className="size-4" />} />
