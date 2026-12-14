@@ -1121,6 +1121,32 @@ do $$ begin
   delete from public.topics where user_id = '22222222-2222-2222-2222-222222222222' and outline_code = '1A.1';
 end $$;
 
+-- ---- Mistake to mastery ----
+set role authenticated;
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ declare mid uuid; begin
+  insert into public.mistakes (mistake_type, description) values ('conceptual', 'Ladder test') returning id into mid;
+  update public.mistakes set mastery_step = 2, mastery_log = '[{"at":"2026-12-14T00:00:00Z","step":1,"ok":true}]' where id = mid;
+  assert (select mastery_step from public.mistakes where id = mid) = 2, 'A moves a mistake up the ladder';
+  begin
+    update public.mistakes set mastery_step = 4 where id = mid;
+    raise exception 'expected the step range check';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.mistakes set mastery_log = '{}' where id = mid;
+    raise exception 'expected mastery_log to be a list';
+  exception when check_violation then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare n int; begin
+  update public.mistakes set mastery_step = 3 where description = 'Ladder test';
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot move A''s mistakes';
+end $$;
+reset role;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;

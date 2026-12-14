@@ -9,6 +9,8 @@ import type { PracticeSet } from '@/data/types'
 import { LETTERS } from '@/features/practice-sets/generate'
 import { cn } from '@/lib/cn'
 import { todayKey } from '@/lib/dates'
+import { PickWhyReview } from '@/features/practice/PickWhy'
+import { pickPattern } from '@/features/practice/pickWhy'
 import { ReasoningReview } from './ReasoningReview'
 import { buildFileSet } from '@/features/question-bank/importFiles'
 import { matchesFilter, redoQueue, redoQuestions, reviewItems, sectionOf, weakTopicQueue, TOPIC_DAYS, type RedoQueue, type ReviewFilter, type ReviewItem, type TopicEntry, type TopicQueue } from './review'
@@ -25,8 +27,8 @@ export function ReviewPage() {
   const { repo, invalidate } = useData()
   const navigate = useNavigate()
   const q = useRepoQuery('review', async (r) => {
-    const [answered, sets] = await Promise.all([r.listAnsweredPracticeQuestions(), r.listPracticeSets()])
-    return { items: reviewItems(answered), sets, queue: redoQueue(answered, todayKey()), topics: weakTopicQueue(answered, todayKey(), categoryTitle) }
+    const [answered, sets, attempts] = await Promise.all([r.listAnsweredPracticeQuestions(), r.listPracticeSets(), r.listAttempts()])
+    return { items: reviewItems(answered), sets, picks: pickPattern(attempts), queue: redoQueue(answered, todayKey()), topics: weakTopicQueue(answered, todayKey(), categoryTitle) }
   })
   // "?set=<id>" (e.g. from today's CARS passage) shows one set's questions.
   const [params, setParams] = useSearchParams()
@@ -39,7 +41,7 @@ export function ReviewPage() {
 
   if (q.loading && !q.data) return <Spinner label="Loading your answers" />
   if (q.error) return <Alert tone="error">{q.error.message}</Alert>
-  const { items, sets, queue, topics } = q.data!
+  const { items, sets, queue, topics, picks } = q.data!
   const setOf = new Map(sets.map((s) => [s.id, s]))
   const missed = items.filter((i) => matchesFilter(i, 'missed')).length
   const unsure = items.filter((i) => matchesFilter(i, 'unsure')).length
@@ -109,6 +111,7 @@ export function ReviewPage() {
       {(topics.due.length > 0 || topics.upcoming.length > 0 || topics.strengthened.length > 0) && (
         <WeakTopics topics={topics} busy={busy} onPractise={(t) => void practiseTopic(t)} />
       )}
+      {picks.runnerUp + picks.outside + picks.right > 0 && <PickPattern picks={picks} />}
       {error && <Alert tone="error" className="mb-4">{error}</Alert>}
       {items.length === 0 ? (
         <Card>
@@ -154,6 +157,27 @@ export function ReviewPage() {
         </Card>
       )}
     </>
+  )
+}
+
+/** Across questions where you marked the two choices you were between: where the right answer sat. */
+function PickPattern({ picks }: { picks: ReturnType<typeof pickPattern> }) {
+  const misses = picks.runnerUp + picks.outside
+  const tip = misses < 2 ? null : picks.runnerUp >= picks.outside
+    ? 'Most misses were coin flips you lost: you had the right answer in your two. Before you commit, find the line that proves one and breaks the other.'
+    : 'Most misses had the right answer outside your two: you crossed it out too early. Reread the stem and check each choice before narrowing down.'
+  return (
+    <Card className="mb-4">
+      <CardHeader title="🤔 Why did I pick that?" description="From questions where you marked the two choices you were between." />
+      <CardBody className="space-y-2 pt-0 text-sm">
+        <div className="grid grid-cols-3 gap-2">
+          <div className="rounded-lg bg-tint-5-soft p-2"><p className="font-serif text-xl font-semibold tabular-nums text-ink">{picks.right}</p><p className="text-xs text-muted">Right</p></div>
+          <div className="rounded-lg bg-tint-3-soft p-2"><p className="font-serif text-xl font-semibold tabular-nums text-ink">{picks.runnerUp}</p><p className="text-xs text-muted">Missed: answer was your other choice</p></div>
+          <div className="rounded-lg bg-tint-7-soft p-2"><p className="font-serif text-xl font-semibold tabular-nums text-ink">{picks.outside}</p><p className="text-xs text-muted">Missed: answer wasn't in your two</p></div>
+        </div>
+        {tip && <p className="text-ink">{tip}</p>}
+      </CardBody>
+    </Card>
   )
 }
 
@@ -261,6 +285,7 @@ function ReviewRow({ item, set, open, onToggle }: { item: ReviewItem; set: Pract
             <p className="mb-1 text-xs font-semibold text-muted">Explanation</p>
             <p className="whitespace-pre-wrap text-ink"><MathText text={q.explanation} /></p>
           </div>
+          <PickWhyReview attemptId={q.attempt_id} selected={q.selected} answer={q.answer} />
           {!q.is_correct && <ReasoningReview q={q} />}
           <div className="flex flex-wrap items-center gap-1.5">
             {q.category_codes.map((c) => <Badge key={c} tone="primary">{c} · {categoryTitle(c)}</Badge>)}

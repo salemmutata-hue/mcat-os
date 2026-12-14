@@ -9,6 +9,7 @@ import { CheckInCard, CheckInHistory } from './CheckIn'
 import { useBriefing } from './useBriefing'
 import { TestDayCard } from './TestDayCard'
 import { RoutineCard } from './RoutineCard'
+import { WeeklyDebrief } from './WeeklyDebrief'
 import { WeeklySummary } from './WeeklySummary'
 import { WeeklyReminderCard } from './WeeklyReminderCard'
 import { YesterdayQuiz } from '@/features/review/YesterdayQuiz'
@@ -100,6 +101,7 @@ export function CoachPage() {
         <CheckInCard today={todayKey()} reflections={reflections} />
         <CheckInHistory today={todayKey()} reflections={reflections} />
         <WeeklySummary today={todayKey()} />
+        <WeeklyDebrief today={todayKey()} />
         <WeeklyReminderCard today={todayKey()} />
         <TestDayCard today={todayKey()} />
         <RoutineCard today={todayKey()} />
