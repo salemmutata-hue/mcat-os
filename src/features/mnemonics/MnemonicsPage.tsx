@@ -1,4 +1,4 @@
-import { BookmarkPlus, Check, ChevronDown, Eye, EyeOff, Layers, Lightbulb, Pencil, Plus, Search, Shuffle, Trash2, X } from 'lucide-react'
+import { FileUp, BookmarkPlus, Check, ChevronDown, Eye, EyeOff, Layers, Lightbulb, Pencil, Plus, Search, Shuffle, Trash2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Alert, Badge, Button, Card, CardBody, EmptyState, Input, PageHeader, Select, Spinner } from '@/components/ui'
@@ -9,6 +9,7 @@ import { confetti } from '@/features/fun/confetti'
 import { cn } from '@/lib/cn'
 import { LIBRARY, libraryByKey, SECTION_INFO, type MnemonicSection } from './library'
 import { MnemonicEditor, type EditorStart } from './MnemonicEditor'
+import { MnemonicImport } from './MnemonicImport'
 import { MnemonicTiles } from './MnemonicTiles'
 import { filterViews, flashcardFor, libraryCopy, libraryViews, myViews, NO_FILTER, recallRound, type MnemonicFilter, type MnemonicView } from './mnemonics'
 
@@ -29,6 +30,7 @@ export function MnemonicsPage() {
     params.get('new') ? { existing: null, start: { topicId: params.get('topic'), codes: params.get('code') ? [params.get('code') as string] : [] } } : null,
   )
   const [round, setRound] = useState<MnemonicView[] | null>(null)
+  const [importing, setImporting] = useState(params.get('upload') === '1')
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -117,6 +119,7 @@ export function MnemonicsPage() {
             <Button variant="secondary" onClick={() => setRound(recallRound(shown.length ? shown : tab === 'library' ? library : own, ROUND))} disabled={!(shown.length || (tab === 'library' ? library : own).length)}>
               <Shuffle className="size-4" /> Recall game
             </Button>
+            <Button variant="secondary" onClick={() => setImporting(true)}><FileUp className="size-4" /> Upload</Button>
             <Button onClick={() => setEditing({ existing: null })}><Plus className="size-4" /> New mnemonic</Button>
           </div>
         }
@@ -148,6 +151,20 @@ export function MnemonicsPage() {
             />
           </CardBody>
         </Card>
+      )}
+
+      {importing && (
+        <MnemonicImport
+          topics={topics}
+          existing={mine}
+          onClose={() => setImporting(false)}
+          onSaved={(n) => {
+            setImporting(false)
+            setTab('mine')
+            setNotice(`Saved ${n} mnemonic${n === 1 ? '' : 's'} from your file.`)
+            invalidate()
+          }}
+        />
       )}
 
       {round && <RecallGame round={round} onClose={() => setRound(null)} onRate={(v, ok) => setStatus(v, ok ? 'known' : 'learning')} />}
@@ -193,7 +210,7 @@ export function MnemonicsPage() {
       {shown.length === 0 ? (
         tab === 'mine' && mine.length === 0 ? (
           <EmptyState icon={<Lightbulb className="size-5" />} title="No mnemonics of your own yet" action={<Button onClick={() => setEditing({ existing: null })}><Plus className="size-4" /> Write one</Button>}>
-            Save one from the library to personalise it, write your own, or let the AI suggest one from a list.
+            Save one from the library to personalise it, write your own, upload a PDF of ones you found, or let the AI suggest one from a list.
           </EmptyState>
         ) : (
           <EmptyState compact icon={<Search className="size-4" />} title="Nothing matches">

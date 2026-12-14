@@ -6,7 +6,7 @@ import { cleanMnemonic, compareVideos, mergeVideo, compareBookMarks, cleanDebrie
 import { aiChoiceFor } from '@/lib/aiProvider'
 import { env } from '@/lib/env'
 import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, clearAnswerDrafts, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, flashcardMediaKey, inDeck, MAX_UPLOAD_BYTES, mediaType, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { Mnemonic, BuddyLink, BuddyProgress, PhotoCardResult, Video, VideoNotes, PushDevice, BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
+import type { Mnemonic, BuddyLink, BuddyMessage, BuddyProgress, PhotoCardResult, Video, VideoNotes, PushDevice, BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
 import { validateMnemonic, validateBuddyLabel, validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
@@ -556,6 +556,15 @@ export class SupabaseRepository implements Repository {
       ...(transcript?.trim() ? { transcript: transcript.trim() } : {}),
     })) as { model: string; notes: VideoNotes; from: 'video' | 'transcript' }
     return this.updateVideo(video.id, { notes: out.notes, notes_model: out.model, notes_from: out.from, notes_at: new Date().toISOString() })
+  }
+
+  async extractMnemonics(request: Parameters<Repository['extractMnemonics']>[0]) {
+    try {
+      return (await this.invokeAi({ action: 'extract_mnemonics', ...request })) as Awaited<ReturnType<Repository['extractMnemonics']>>
+    } catch (e) {
+      if (e instanceof RepositoryError && /Unknown action/.test(e.message)) throw new RepositoryError('Reading mnemonics needs the newest AI function: redeploy "ai" in Supabase (Settings shows the steps).', { cause: e })
+      throw e
+    }
   }
 
   async photoCards(request: Parameters<Repository['photoCards']>[0]) {
@@ -1271,7 +1280,31 @@ export class SupabaseRepository implements Repository {
     return data as BuddyLink
   }
 
+  async setBuddyMessages(id: string, on: boolean) {
+    const { data, error } = await this.sb.from('buddy_links').update({ allow_messages: on }).eq('id', id).select().single()
+    if (error) throw this.buddyError(error, 'change who can message you')
+    return data as BuddyLink
+  }
+
+  async listBuddyMessages() {
+    const { data, error } = await this.sb.from('buddy_messages').select('*').order('created_at', { ascending: false }).limit(100)
+    if (error) throw this.buddyError(error, 'load your nudges')
+    return data as BuddyMessage[]
+  }
+
+  async markBuddyMessagesRead(ids: string[]) {
+    if (!ids.length) return
+    const { error } = await this.sb.from('buddy_messages').update({ read_at: new Date().toISOString() }).in('id', ids)
+    if (error) throw this.buddyError(error, 'mark the nudges read')
+  }
+
+  async deleteBuddyMessage(id: string) {
+    const { error } = await this.sb.from('buddy_messages').delete().eq('id', id)
+    if (error) throw this.buddyError(error, 'remove the nudge')
+  }
+
   private buddyError(error: PostgrestError, action: string) {
+    if (/buddy_messages|allow_messages/i.test(error.message)) return new RepositoryError(`Couldn't ${action}: run supabase-buddy-messages.sql in the Supabase SQL Editor first.`, { cause: error })
     if (/buddy_links|relation .* does not exist|schema cache/i.test(error.message)) return new RepositoryError(`Couldn't ${action}: run supabase-buddy-links.sql in the Supabase SQL Editor first.`, { cause: error })
     return wrap(error, action)
   }
@@ -1500,4 +1533,14 @@ export async function readBuddyProgress(sb: SupabaseClient, token: string): Prom
   const { data, error } = await sb.rpc('buddy_progress', { p_token: token })
   if (error) throw new RepositoryError(/function .* does not exist|schema cache/i.test(error.message) ? 'This page is not set up yet.' : `Couldn't load this page: ${error.message}`, { cause: error })
   return (data as BuddyProgress | null) ?? null
+}
+
+export type BuddySendResult = 'sent' | 'off' | 'limit' | 'invalid'
+
+/** A buddy sends a nudge through a link (no sign-in needed). */
+export async function sendBuddyMessage(sb: SupabaseClient, token: string, from: string, body: string): Promise<BuddySendResult> {
+  if (!/^[0-9a-f]{64}$/.test(token)) return 'off'
+  const { data, error } = await sb.rpc('buddy_send', { p_token: token, p_from: from.trim() || null, p_body: body.trim() })
+  if (error) throw new RepositoryError(/function .* does not exist|schema cache/i.test(error.message) ? 'Messages are not set up yet.' : `Couldn't send: ${error.message}`, { cause: error })
+  return data as BuddySendResult
 }

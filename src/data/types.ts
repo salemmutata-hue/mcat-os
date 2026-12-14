@@ -1053,13 +1053,29 @@ export interface BuddyLink {
   user_id: string
   token: string
   label: string | null
+  /** Lets the person with the link send you nudges (off by default). */
+  allow_messages: boolean
   created_at: string
   revoked_at: string | null
+}
+
+/** Mirrors `buddy_messages`: a nudge a buddy sent through a link (plain text). */
+export interface BuddyMessage {
+  id: string
+  user_id: string
+  link_id: string
+  from_name: string | null
+  body: string
+  created_at: string
+  read_at: string | null
+  pushed_at: string | null
 }
 
 /** What buddy_progress() returns: numbers for the last 7 days plus this week's plan titles. */
 export interface BuddyProgress {
   label: string | null
+  /** Whether this link takes nudges. */
+  messages_on?: boolean
   today: string
   days_to_exam: number | null
   streak_days: number
@@ -1094,3 +1110,12 @@ export interface Mnemonic {
 }
 export type NewMnemonic = Pick<Mnemonic, 'title' | 'phrase'> & Partial<Pick<Mnemonic, 'parts' | 'notes' | 'category_codes' | 'topic_id' | 'flashcard_id' | 'source' | 'library_key' | 'status'>>
 export type MnemonicUpdate = Partial<Pick<Mnemonic, 'title' | 'phrase' | 'parts' | 'notes' | 'category_codes' | 'topic_id' | 'flashcard_id' | 'status'>>
+
+/** A mnemonic the AI found in an uploaded document (not saved until you pick it). */
+export interface FoundMnemonic {
+  title: string
+  phrase: string
+  parts: MnemonicPart[]
+  notes: string
+  codes: string[]
+}
