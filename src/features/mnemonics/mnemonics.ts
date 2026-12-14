@@ -32,7 +32,31 @@ export function fromLibrary(m: LibraryMnemonic, saved: Mnemonic | null = null): 
   return { id: `lib:${m.key}`, title: m.title, phrase: m.phrase, parts: m.parts, notes: m.notes ?? null, codes: m.codes, section: m.section, origin: m.origin, libraryKey: m.key, saved: null }
 }
 
-export function fromSaved(m: Mnemonic): MnemonicView {
+/**
+ * Copies of built-in mnemonics saved before word rows and pair colours existed
+ * have the old piece order and no groups. When the copy still has the same
+ * letters as the built-in one, show (and edit) it in the built-in layout,
+ * keeping your own wording for each piece.
+ */
+export function withLibraryLayout(m: Mnemonic): Mnemonic {
+  const lib = libraryByKey(m.library_key)
+  const mine = m.parts ?? []
+  if (!lib || !lib.parts.some((x) => x.group !== undefined) || mine.some((x) => x.group !== undefined)) return m
+  if (m.phrase.trim().toUpperCase() !== lib.phrase.trim().toUpperCase()) return m
+  const key = (x: MnemonicPart) => x.cue.trim().toUpperCase()
+  if (mine.length !== lib.parts.length || mine.map(key).sort().join('|') !== lib.parts.map(key).sort().join('|')) return m
+  const left = [...mine]
+  const parts = lib.parts.map((l) => {
+    let i = left.findIndex((x) => key(x) === key(l) && x.meaning.trim() === l.meaning.trim())
+    if (i < 0) i = left.findIndex((x) => key(x) === key(l))
+    const [x] = left.splice(i, 1)
+    return { ...x, group: l.group }
+  })
+  return { ...m, phrase: lib.phrase, parts }
+}
+
+export function fromSaved(saved: Mnemonic): MnemonicView {
+  const m = withLibraryLayout(saved)
   const lib = libraryByKey(m.library_key)
   return {
     id: m.id,

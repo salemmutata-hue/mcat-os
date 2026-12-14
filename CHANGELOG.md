@@ -97,6 +97,10 @@ versions follow [SemVer](https://semver.org/).
   linked to AAMC areas, a topic and a flashcard ("Mnemonics" deck).
   Topic pages list their mnemonics. Needs migration 20261214000100.
 ### Fixed
+- Mnemonics: built-in mnemonics you saved before the word rows and pair
+  colours came in (SNOW DROP, SE PI, FLAT PEG…) now show in the new layout
+  too, keeping your own wording. Copies whose letters you changed stay as
+  you left them.
 - Notifications: when a test push fails, Settings now shows the real
   reason per device (which step failed, or the push service's own answer)
   instead of pointing to the logs. `notify` (2026-12-10d) also trims
