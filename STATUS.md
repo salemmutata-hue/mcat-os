@@ -3,6 +3,7 @@
 _Last updated: 2026-12-14 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
+- Knowledge Map road map: one global order (all prerequisites, any section), Start here card, per-section tabs, step numbers.
 - Weekly debrief on Coach (improved / recurring mistake / one-tap planner adjustment; no migration).
 - "Why did I pick that?" before submitting in tutor mode / CARS, shown after the answer and in Exam Review (no migration).
 - Blank-page recall at /recall (type or draw, reveal the outline, mark misses; no migration).

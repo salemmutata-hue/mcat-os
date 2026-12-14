@@ -1,4 +1,4 @@
-import { prereqsOf } from '@/features/knowledge-map/map'
+import { PREREQS as PREREQ_LIST, prereqsOf } from '@/features/knowledge-map/map'
 import type { SubjectId } from '@/data/catalog'
 import { CONTENT_CATEGORIES, categoryTitle, sectionOfCategory, type SectionId } from '@/data/curriculum'
 import type { Resource, ResourceSection, StudyTask, Topic } from '@/data/types'
@@ -158,23 +158,33 @@ export function learnedCodes(topics: TopicRef[]): Set<string> {
 
 const SECTION_ORDER: SectionId[] = ['bb', 'cp', 'ps']
 
-/** Groundwork first: picks, in turn from each section, the first area (AAMC order) whose picked prerequisites are done. */
+/**
+ * One road map across every section: an area comes only after every area it
+ * builds on (in any section), so the order never sends you back and forth.
+ * Among the areas that are ready, it takes turns between sections and prefers
+ * the one that opens up the most later areas (then AAMC order).
+ */
 export function roadmapOrder(wanted: string[]): string[] {
   const left = [...wanted]
   const out: string[] = []
+  // How many later areas depend on an area, directly or through others.
+  const below = new Map<string, number>()
+  const count = (c: string, seen = new Set<string>()): Set<string> => {
+    for (const k of Object.keys(PREREQ_LIST)) if (prereqsOf(k).includes(c) && !seen.has(k)) { seen.add(k); count(k, seen) }
+    return seen
+  }
+  for (const c of wanted) below.set(c, count(c).size)
   let turn = 0
   while (left.length) {
-    // Groundwork in the same section must come first; links across sections only break ties.
-    const ready = left.filter((c) => prereqsOf(c).every((p) => !left.includes(p) || sectionOfCategory(p) !== sectionOfCategory(c)))
+    const ready = left.filter((c) => prereqsOf(c).every((p) => !left.includes(p)))
     // A cycle can't happen with the built-in list; fall back to AAMC order if it ever does.
     const pool = ready.length ? ready : left
+    const rank = (a: string, b: string) => (below.get(b) ?? 0) - (below.get(a) ?? 0) || wanted.indexOf(a) - wanted.indexOf(b)
     let pick: string | undefined
-    const soft = (c: string) => prereqsOf(c).filter((p) => left.includes(p)).length
     for (let k = 0; k < SECTION_ORDER.length && !pick; k++) {
-      const inSection = pool.filter((c) => sectionOfCategory(c) === SECTION_ORDER[(turn + k) % SECTION_ORDER.length])
-      pick = [...inSection].sort((a, b) => soft(a) - soft(b))[0]
+      pick = pool.filter((c) => sectionOfCategory(c) === SECTION_ORDER[(turn + k) % SECTION_ORDER.length]).sort(rank)[0]
     }
-    pick ??= pool[0]
+    pick ??= [...pool].sort(rank)[0]
     turn = (SECTION_ORDER.indexOf(sectionOfCategory(pick) as SectionId) + 1) % SECTION_ORDER.length
     out.push(pick)
     left.splice(left.indexOf(pick), 1)
@@ -183,9 +193,8 @@ export function roadmapOrder(wanted: string[]): string[] {
 }
 
 /**
- * The areas in study order. roadmap: an area comes only after the areas it
- * builds on in the same section (Knowledge Map), rotating between sections;
- * within a section, areas whose cross-section groundwork is done go first.
+ * The areas in study order. roadmap: an area comes only after every area it
+ * builds on (Knowledge Map), in any section, rotating between sections.
  * Prerequisites you didn't pick (e.g. already learned) count as done.
  * section: AAMC order, one section after another. mixed: AAMC order,
  * rotating between sections.
