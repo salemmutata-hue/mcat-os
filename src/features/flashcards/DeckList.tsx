@@ -1,4 +1,4 @@
-import { CalendarClock, ChevronDown, ChevronRight, FolderPlus, Layers, Play, Settings2, Trash2 } from 'lucide-react'
+import { CalendarClock, ChevronDown, ChevronRight, FolderPlus, Layers, Pause, Play, Settings2, Trash2 } from 'lucide-react'
 import { LookPicker } from '@/components/personal/LookPicker'
 import { COLOR_CLASS, useLook } from '@/lib/personalize'
 import { useState } from 'react'
@@ -72,6 +72,8 @@ function DeckRow({ node, studyCards, reviews, onStudy }: { node: DeckNode; study
   const [settings, setSettings] = useState(false)
   const { fresh, learn, due } = node.counts
   const goal = targetSummary(node, reviews)
+  const paused = node.cards.filter((c) => c.suspended).length
+  const allPaused = node.cards.length > 0 && paused === node.cards.length
   const look = useLook('deck', node.name)
   const study = () => onStudy({ title: node.name.split(DECK_SEPARATOR).join(' › '), cards: studyCards.filter((c) => c.deck === node.name || c.deck.startsWith(node.name + DECK_SEPARATOR)) })
   return (
@@ -84,8 +86,13 @@ function DeckRow({ node, studyCards, reviews, onStudy }: { node: DeckNode; study
             </button>
           ) : <span className="w-5 shrink-0" />}
           <button type="button" onClick={study} disabled={!(fresh + learn + due)} className="line-clamp-2 min-w-0 break-words text-left font-medium text-ink enabled:hover:text-primary enabled:hover:underline disabled:cursor-default" title={`Study ${node.name}`}>
-            {look.icon && <span className="mr-1" aria-hidden>{look.icon}</span>}{node.label}
+            <span className={cn(allPaused && 'opacity-60')}>{look.icon && <span className="mr-1" aria-hidden>{look.icon}</span>}{node.label}</span>
           </button>
+          {allPaused ? (
+            <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">Suspended</span>
+          ) : paused > 0 ? (
+            <span className="shrink-0 text-[11px] text-muted">{paused} suspended</span>
+          ) : null}
           <LookPicker kind="deck" id={node.name} label={node.label} className="shrink-0" />
           {goal && <CalendarClock className="size-3.5 shrink-0 text-accent" aria-label={goal} />}
         </span>
@@ -120,6 +127,9 @@ function DeckOptions({ node, onClose }: { node: DeckNode; onClose(): void }) {
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
   const dueNow = dueReviews(node.cards)
+  const paused = node.cards.filter((c) => c.suspended).length
+  const active = node.cards.length - paused
+  const nested = node.children.length ? ' (and its nested decks)' : ''
   const [today] = useState(() => toDateKey(new Date()))
 
   async function run(fn: () => Promise<string | null>) {
@@ -171,6 +181,21 @@ function DeckOptions({ node, onClose }: { node: DeckNode; onClose(): void }) {
         <Button size="sm" variant="secondary" disabled={busy || !dueNow.length} onClick={() => void run(async () => { const n = await repo.postponeFlashcards(dueNow.map((c) => c.id), days); return `Postponed ${n} review${n === 1 ? '' : 's'} by ${days} day${days === 1 ? '' : 's'}.` })}>
           <CalendarClock className="size-4" /> Postpone
         </Button>
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-xs text-muted">
+          Suspended cards are kept with their progress but never come up for study until you unsuspend them, like Anki.
+          {' '}{paused} of {node.cards.length} card{node.cards.length === 1 ? '' : 's'} in this deck{nested} {paused === 1 ? 'is' : 'are'} suspended.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" disabled={busy || !active} onClick={() => void run(async () => { const n = await repo.setDeckSuspended(node.name, true); return `Suspended ${n} card${n === 1 ? '' : 's'}.` })}>
+            <Pause className="size-4" /> Suspend deck
+          </Button>
+          <Button size="sm" variant="secondary" disabled={busy || !paused} onClick={() => void run(async () => { const n = await repo.setDeckSuspended(node.name, false); return `Unsuspended ${n} card${n === 1 ? '' : 's'}.` })}>
+            <Play className="size-4" /> Unsuspend deck
+          </Button>
+        </div>
       </div>
 
       {error && <Alert tone="error">{error}</Alert>}

@@ -108,6 +108,16 @@ describe('deck repository', () => {
     await expect(repo.saveFlashcardDeck('A:: ', {})).rejects.toThrow(/nested/)
   })
 
+  it('suspends and unsuspends a deck with its nested decks only', async () => {
+    const repo = new LocalRepository()
+    await repo.createFlashcards([{ front: 'a', back: 'b', deck: 'Bio' }, { front: 'c', back: 'd', deck: 'Bio::Cells' }, { front: 'e', back: 'f', deck: 'Biology' }])
+    expect(await repo.setDeckSuspended('Bio', true)).toBe(2)
+    expect((await repo.listFlashcards()).map((c) => c.suspended)).toEqual([true, true, false])
+    expect(await repo.setDeckSuspended('Bio', true)).toBe(0)
+    expect(await repo.setDeckSuspended('Bio::Cells', false)).toBe(1)
+    expect((await repo.listFlashcards()).map((c) => c.suspended)).toEqual([true, false, false])
+  })
+
   it('keeps the passage on cards from missed questions', () => {
     const q = { id: 'q1', bank_question_id: null, passage_title: 'Enzymes', passage: 'Text of the passage.', stem: 'Why?', options: ['a', 'b', 'c', 'd'], answer: 1, selected: 0, explanation: 'Because.', category_codes: ['1A'] }
     expect(cardFromQuestion(q as never).context).toBe('Enzymes\n\nText of the passage.')
@@ -162,6 +172,22 @@ describe('deck list', () => {
     fireEvent.click(screen.getByRole('button', { name: /Delete deck/ }))
     fireEvent.click(screen.getByRole('button', { name: /Delete 1 card for good/ }))
     await waitFor(async () => expect((await repo.listFlashcards()).map((c) => c.front)).toEqual(['Which enzyme?']))
+  })
+
+  it('suspends a deck so nothing comes up, then unsuspends it', async () => {
+    const repo = new LocalRepository()
+    await repo.createFlashcards([{ front: 'p1', back: 'x', deck: 'Psych' }, { front: 'p2', back: 'x', deck: 'Psych' }, { front: 'o1', back: 'x', deck: 'Orgo' }])
+    renderPage(repo)
+    fireEvent.click(await screen.findByRole('button', { name: 'Options for Psych' }))
+    fireEvent.click(screen.getByRole('button', { name: /Suspend deck/ }))
+    expect(await screen.findByText('Suspended 2 cards.')).toBeInTheDocument()
+    expect(await screen.findByText('Suspended')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Psych' })).toBeDisabled()
+    expect((await repo.listFlashcards()).map((c) => c.suspended)).toEqual([true, true, false])
+    fireEvent.click(screen.getByRole('button', { name: /Unsuspend deck/ }))
+    expect(await screen.findByText('Unsuspended 2 cards.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Suspended')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Psych' })).toBeEnabled()
   })
 
   it('creates a deck and saves a finish-by date', async () => {

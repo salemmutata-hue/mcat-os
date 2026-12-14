@@ -5,6 +5,10 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- ⏸️ Suspend / unsuspend a whole flashcard deck (Flashcards → deck ⚙ options),
+  like Anki: every card in the deck and its nested decks is kept with its
+  progress but never comes up until unsuspended. Suspended decks show a
+  "Suspended" tag (or "n suspended" when only some cards are). No migration.
 - Content review schedule can break each area into its AAMC Content Map
   subtopics (on by default): one task per subtopic in outline order, areas
   still in the Knowledge Map road-map order, the area's reading on its first

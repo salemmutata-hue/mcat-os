@@ -252,6 +252,8 @@ export interface Repository {
   uploadFlashcardMedia(name: string, data: Blob): Promise<string>
   /** Pushes these cards' due dates back by `days` (from now when already overdue); returns how many moved. */
   postponeFlashcards(ids: string[], days: number): Promise<number>
+  /** Suspend (true) or unsuspend (false) every card in a deck and its nested decks, like Anki. Returns how many cards changed. */
+  setDeckSuspended(name: string, suspended: boolean): Promise<number>
 
   listExams(): Promise<Exam[]>
   createExam(exam: NewExam): Promise<Exam>
