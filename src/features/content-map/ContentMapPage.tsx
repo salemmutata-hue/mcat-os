@@ -138,9 +138,14 @@ export function ContentMapPage() {
         title="AAMC Content Map"
         description="The official MCAT outline as your study backbone: what's testable, what you've covered, and what to study next."
         actions={
-          <a href={OUTLINE_URL} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm text-ink hover:bg-surface-2">
-            Official outline <ExternalLink className="size-3.5" />
-          </a>
+          <>
+            <Link to="/planner/review-schedule" className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-ink hover:opacity-90">
+              🗓️ Plan my content review
+            </Link>
+            <a href={OUTLINE_URL} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm text-ink hover:bg-surface-2">
+              Official outline <ExternalLink className="size-3.5" />
+            </a>
+          </>
         }
       />
 

@@ -20,7 +20,7 @@ export async function ensureTopic(repo: Repository, entry: MapEntry, topics: Top
   return Object.keys(extra).length ? repo.updateTopic(created.id, extra) : created
 }
 
-export const mapLabel = (entry: MapEntry) => `AAMC ${entry.category} · ${entry.name}`
+export const mapLabel = (entry: MapEntry) => `AAMC ${entry.code} · ${entry.name}`
 
 /** Puts the topic into an existing study block (keeps its title, links the topic, adds a line to its notes). */
 export async function addToTask(repo: Repository, task: StudyTask, topic: Topic, entry: MapEntry) {
