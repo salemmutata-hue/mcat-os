@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Mnemonics: Upload a PDF, photo/screenshot or text file of mnemonics you
+  found. "Quick scan" (no AI) finds simple "ACRONYM: what it's for" lists;
+  "Read with AI" (new `extract_mnemonics` action, FUNCTION_VERSION
+  2026-12-14a) reads any layout, including scanned pages drawn as
+  pictures, and suggests AAMC areas. Review, untick or edit, link a topic,
+  then save. Needs the `ai` redeploy for the AI part.
 - AAMC Content Map (/content-map): the official outline ("What's on the
   MCAT Exam?", AAMC © 2020) as a study path. 150 subtopic headings and their
   bullet points across all 31 content categories, with codes, disciplines and
