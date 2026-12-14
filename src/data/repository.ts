@@ -6,6 +6,7 @@ import type {
   BookMark,
   PushDevice,
   Video,
+  PhotoCardResult,
   NewVideo,
   VideoUpdate,
   NewPushDevice,
@@ -150,6 +151,8 @@ export interface Repository {
   generateQuestions(request: GenerateRequest): Promise<GenerateResult>
   /** Asks the AI (server side) to write flashcards from the given pages of the user's own book. */
   generateCards(request: CardRequest): Promise<CardResult>
+  /** Asks the AI (server side) to write flashcards from a photo of notes, a page or a slide. */
+  photoCards(request: { image: { mime: 'image/jpeg' | 'image/png' | 'image/webp'; data: string }; count: number; note?: string }): Promise<PhotoCardResult>
   /** Asks the AI (server side) to explain a flashcard, or write a mnemonic for it (general knowledge, not the user's books). */
   cardHelp(request: { mode: 'explain' | 'mnemonic'; front: string; back: string; lapses: number }): Promise<{ model: string; text: string }>
   /** AI compares how you say you answered a missed question with its explanation. */

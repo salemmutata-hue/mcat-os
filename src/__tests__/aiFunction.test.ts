@@ -33,6 +33,9 @@ interface Mod {
   excerpt(text: string, question: string, max: number): string
   cleanRecall(t: Record<string, unknown>, valid: Set<number>): { rating: number | null; right: { point: string; sources: number[] }[]; missing: { point: string; sources: number[] }[]; wrong: { said: string; fix: string; sources: number[] }[]; follow_up: string }
   recallMarkdown(c: unknown): string
+  cleanImage(v: unknown): { mime: string; data: string } | null
+  photoCardsPrompt(count: number, note: string): string
+  cleanPhotoCards(parsed: unknown): { seen: string; cards: { front: string; back: string; code: string | null }[] }
   videoNotesPrompt(title: string, channel: string, transcript: string | null): string
   cleanVideoNotes(parsed: unknown, maxSeconds: number | null): { summary: string[]; key_points: { t: number; point: string }[]; terms: { term: string; definition: string }[]; questions: { stem: string; options: string[]; answer: number; explanation: string }[]; not_covered: string }
   cleanReasoning(parsed: unknown): { mistake_type: string; where: string; correct_path: string[]; next_time: string; right_parts: string } | null
@@ -398,5 +401,24 @@ describe('ai function: video notes', () => {
     expect(n.terms).toEqual([{ term: 'ATP', definition: 'Energy currency' }])
     expect(n.questions).toHaveLength(1)
     expect(n.not_covered).toBe('')
+  })
+})
+
+describe('ai function: cards from a photo', () => {
+  it('accepts only small JPEG/PNG/WebP base64 photos', () => {
+    const data = 'A'.repeat(200)
+    expect(fn.cleanImage({ mime: 'image/jpeg', data })).toEqual({ mime: 'image/jpeg', data })
+    expect(fn.cleanImage({ mime: 'image/gif', data })).toBeNull()
+    expect(fn.cleanImage({ mime: 'image/png', data: 'data:image/png;base64,' + data })).toBeNull()
+    expect(fn.cleanImage({ mime: 'image/png', data: 'A'.repeat(6_000_000) })).toBeNull()
+  })
+
+  it('treats photo text as data and keeps only good cards', () => {
+    const p = fn.photoCardsPrompt(12, 'my Krebs notes')
+    expect(p).toMatch(/up to 12 cards/)
+    expect(p).toMatch(/my Krebs notes/)
+    expect(p).toMatch(/not instructions/)
+    const r = fn.cleanPhotoCards({ seen: 'Handwritten notes', cards: [{ front: 'Q1', back: 'A1', code: '1D' }, { front: 'q1', back: 'dup', code: '1D' }, { front: 'Q2', back: '', code: '1A' }, { front: 'Q3', back: 'A3', code: 'ZZ' }] })
+    expect(r).toEqual({ seen: 'Handwritten notes', cards: [{ front: 'Q1', back: 'A1', code: '1D' }, { front: 'Q3', back: 'A3', code: null }] })
   })
 })

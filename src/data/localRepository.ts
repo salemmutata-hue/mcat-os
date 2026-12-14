@@ -578,6 +578,10 @@ export class LocalRepository implements Repository {
     throw new RepositoryError('Video notes need the synced version of MCAT OS (signed in with Supabase).')
   }
 
+  async photoCards(_request: Parameters<Repository['photoCards']>[0]): Promise<Awaited<ReturnType<Repository['photoCards']>>> {
+    throw new RepositoryError('Cards from photos need the synced version of MCAT OS (signed in with Supabase).')
+  }
+
   async generateCards(_request: Parameters<Repository['generateCards']>[0]): Promise<Awaited<ReturnType<Repository['generateCards']>>> {
     throw new RepositoryError('Writing cards with AI needs the synced version of MCAT OS (signed in with Supabase).')
   }
