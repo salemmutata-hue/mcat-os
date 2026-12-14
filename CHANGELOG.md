@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Mistake to mastery on the Mistake Notebook: every mistake climbs
+  Logged → Fixed (you write the rule) → Redone (a fresh try right, due the
+  next day) → Mastered (right again a week later). A miss drops it back to
+  Fixed. Shows the ladder with counts, what's due, a dot per try, and makes a
+  flashcard from the mistake and its fix. Needs migration 20261214000300.
 - Content review schedule can break each area into its AAMC Content Map
   subtopics (on by default): one task per subtopic in outline order, areas
   still in the Knowledge Map road-map order, the area's reading on its first

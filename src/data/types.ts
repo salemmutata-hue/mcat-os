@@ -188,12 +188,22 @@ export interface Mistake {
   lesson: string | null
   review_on: string | null
   status: MistakeStatus
+  /** Mistake to mastery: 0 logged, 1 fixed, 2 redone right, 3 mastered. Missing before migration 20261214000300. */
+  mastery_step?: number
+  /** Each check: when, at which step, and whether you got it right. */
+  mastery_log?: MasteryCheck[]
   created_at: string
   updated_at: string
 }
 
+export interface MasteryCheck {
+  at: string
+  step: number
+  ok: boolean
+}
+
 export type NewMistake = Pick<Mistake, 'mistake_type' | 'description'> & Partial<Pick<Mistake, 'attempt_id' | 'topic_id' | 'lesson' | 'review_on' | 'status'>>
-export type MistakeUpdate = Partial<Pick<Mistake, 'mistake_type' | 'description' | 'topic_id' | 'lesson' | 'review_on' | 'status'>>
+export type MistakeUpdate = Partial<Pick<Mistake, 'mistake_type' | 'description' | 'topic_id' | 'lesson' | 'review_on' | 'status' | 'mastery_step' | 'mastery_log'>>
 
 /** Mirrors `resources`. One of the user's own study materials: a link (Drive, YouTube, web) or an uploaded file. */
 export interface Resource {

@@ -75,7 +75,7 @@ describe('question bank and mistake notebook', () => {
     unmount()
 
     const second = renderApp('/mistakes')
-    expect(await screen.findByText('Confused oxidation with reduction')).toBeInTheDocument()
+    expect((await screen.findAllByText('Confused oxidation with reduction')).length).toBeGreaterThan(0)
     second.unmount()
 
     renderApp('/')
