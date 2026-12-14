@@ -213,6 +213,14 @@ Services → Library → "YouTube Data API v3" → Enable. Optionally add the
 Disconnect: remove the app's access at myaccount.google.com → Security →
 Third-party access; saved videos stay until you remove them.
 
+Video notes (`ai` action `video_notes`): without a transcript, the function
+passes the public watch URL to Gemini (`fileData.fileUri`, media resolution
+low, about 100 tokens per second of video; Gemini's free tier allows a few
+hours of YouTube video a day). Private or unlisted videos can't be read this
+way: paste the transcript instead, which any provider can use. Only Gemini
+watches videos, so this needs GEMINI_API_KEY even if another provider is
+the main choice.
+
 ## Future integrations
 Each will be documented here when built, with: what it does, what access it
 needs, where credentials are stored (always server-side), cost, and how to

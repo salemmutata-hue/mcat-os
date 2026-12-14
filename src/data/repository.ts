@@ -154,6 +154,11 @@ export interface Repository {
   cardHelp(request: { mode: 'explain' | 'mnemonic'; front: string; back: string; lapses: number }): Promise<{ model: string; text: string }>
   /** AI compares how you say you answered a missed question with its explanation. */
   reviewReasoning(request: ReasoningRequest): Promise<{ model: string; review: ReasoningReview }>
+  /**
+   * Makes AI study notes for a video in the library and saves them on it.
+   * Without a transcript Gemini watches the (public) video itself.
+   */
+  makeVideoNotes(video: Video, transcript?: string): Promise<Video>
   /** Asks the AI (server side) for one original CARS passage with questions on a theme. */
   generateCars(request: { theme: string }): Promise<GenerateResult>
 
