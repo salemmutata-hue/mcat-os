@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { DataProvider } from '@/data/DataProvider'
 import { LocalRepository, mergeVideo } from '@/data/localRepository'
-import type { SectionText, TagResult, Video } from '@/data/types'
-import { filterVideos, groupByArea, NO_FILTER, sortVideos, videoCounts, videoSortText, watchTask } from '@/features/videos/videos'
+import type { SectionText, TagResult, Video, VideoNotes } from '@/data/types'
+import { filterVideos, formatTime, groupByArea, NO_FILTER, notesToCards, sortVideos, videoDeck, videoCounts, videoSortText, watchTask } from '@/features/videos/videos'
 import { VideosPage } from '@/features/videos/VideosPage'
 import { uniqueVideos, embedUrl, formatDuration, inPlaylist, parseDuration, parseYouTubeLink, YouTubeClient, youTubeErrorMessage } from '@/lib/youtube'
 
@@ -106,7 +106,7 @@ describe('YouTube client', () => {
 
 const video = (over: Partial<Video>): Video => ({
   id: over.youtube_id ?? 'v', user_id: 'u', youtube_id: 'aaaaaaaaaaa', title: 'T', channel: 'C', channel_id: null, playlist_id: null, playlist_title: null, position: null,
-  duration_s: 600, thumbnail_url: null, published_at: null, description: null, category_codes: [], tag_source: null, topic_id: null, watched_at: null, created_at: '', updated_at: '', ...over,
+  duration_s: 600, thumbnail_url: null, published_at: null, description: null, category_codes: [], tag_source: null, topic_id: null, watched_at: null, notes: null, notes_model: null, notes_at: null, notes_from: null, created_at: '', updated_at: '', ...over,
 })
 
 describe('video library logic', () => {
@@ -247,5 +247,67 @@ describe('Video library page', () => {
     await user.type(await screen.findByLabelText('YouTube links'), 'https://example.com/video')
     await user.click(screen.getByRole('button', { name: 'Add from YouTube' }))
     expect(await screen.findByText(/aren't YouTube/)).toBeInTheDocument()
+  })
+})
+
+const NOTES: VideoNotes = {
+  summary: ['Glycolysis splits glucose into two pyruvate.'],
+  key_points: [{ t: 75, point: 'Hexokinase traps glucose.' }],
+  terms: [{ term: 'Hexokinase', definition: 'Adds a phosphate to glucose.' }],
+  questions: [{ stem: 'Net ATP from glycolysis?', options: ['1', '2', '3', '4'], answer: 1, explanation: 'Four made, two spent.' }],
+  not_covered: '',
+}
+
+describe('video notes', () => {
+  it('turns notes into labelled flashcards in a Videos deck', () => {
+    const v = video({ title: 'Glycolysis', playlist_title: 'Khan MCAT::Bio', category_codes: ['1D'] })
+    expect(videoDeck(v)).toBe('Videos::Khan MCAT:Bio')
+    expect(formatTime(75)).toBe('1:15')
+    expect(formatTime(3725)).toBe('1:02:05')
+    const terms = notesToCards(v, NOTES)
+    expect(terms).toEqual([expect.objectContaining({ front: 'Hexokinase', back: 'Adds a phosphate to glucose.', source: 'ai', source_ref: 'video:aaaaaaaaaaa', category_code: '1D', deck: 'Videos::Khan MCAT:Bio' })])
+    expect(terms[0].extra).toMatch(/AI card from the video "Glycolysis"/)
+    const all = notesToCards(v, NOTES, { questions: true })
+    expect(all).toHaveLength(2)
+    expect(all[1].front).toMatch(/B\. 2/)
+    expect(all[1].back).toMatch(/^B\. 2/)
+  })
+
+  it('makes notes from a pasted transcript, shows them, jumps to a time and makes cards', async () => {
+    localStorage.clear()
+    const sent: { transcript?: string }[] = []
+    class NotesRepo extends LocalRepository {
+      override async makeVideoNotes(v: Video, transcript?: string) {
+        sent.push({ transcript })
+        return this.updateVideo(v.id, { notes: NOTES, notes_model: 'test-model', notes_from: 'transcript', notes_at: new Date().toISOString() })
+      }
+    }
+    const repo = new NotesRepo()
+    await repo.saveVideos([{ youtube_id: 'ddddddddddd', title: 'Glycolysis', duration_s: 600 }])
+    render(
+      <MemoryRouter initialEntries={['/videos?play=ddddddddddd']}>
+        <AuthProvider><DataProvider repository={repo}><VideosPage signIn={async () => 'tok'} /></DataProvider></AuthProvider>
+      </MemoryRouter>,
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Paste transcript instead/ }))
+    await user.type(screen.getByLabelText('Video transcript'), '0:00 Today glycolysis')
+    await user.click(screen.getByRole('button', { name: /Make notes from transcript/ }))
+    expect(await screen.findByText('AI notes from the transcript')).toBeInTheDocument()
+    expect(sent).toEqual([{ transcript: '0:00 Today glycolysis' }])
+    expect(screen.getByText('Glycolysis splits glucose into two pyruvate.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Jump to 1:15' }))
+    expect(screen.getByTitle('Glycolysis').getAttribute('src')).toMatch(/start=75.*autoplay=1/)
+
+    await user.click(screen.getByRole('button', { name: 'Hexokinase' }))
+    expect(screen.getByText('Adds a phosphate to glucose.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /B\. 2/ }))
+    expect(screen.getByText(/Four made, two spent/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Make 2 flashcards/ }))
+    expect(await screen.findByRole('button', { name: /Added 2 cards/ })).toBeInTheDocument()
+    const cards = await repo.listFlashcards()
+    expect(cards.map((c) => c.deck)).toEqual(['Videos::Lectures', 'Videos::Lectures'])
   })
 })

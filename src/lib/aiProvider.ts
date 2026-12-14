@@ -54,7 +54,7 @@ export function aiChoice(): { provider: AiProvider; claude_model?: ClaudeModel }
 export const AI_TASKS = [
   { id: 'reading', name: 'Reading & sorting books', hint: 'Read & tag, question-file import. Lots of pages, simple job: a cheap model is fine.', actions: ['tag_sections', 'extract_questions'] },
   { id: 'teaching', name: 'Teaching & tutor', hint: 'AI Tutor, notebooks, lessons, mind maps, audio. Quality matters most here.', actions: ['teach'] },
-  { id: 'writing', name: 'Writing questions & cards', hint: 'Practice sets, CARS passages, AI flashcards.', actions: ['generate_questions', 'generate_cars', 'generate_cards'] },
+  { id: 'writing', name: 'Writing questions & cards', hint: 'Practice sets, CARS passages, AI flashcards, video notes from a pasted transcript.', actions: ['generate_questions', 'generate_cars', 'generate_cards', 'video_notes'] },
   { id: 'quick', name: 'Quick help', hint: 'Card explain/mnemonic and "Check my reasoning".', actions: ['card_help', 'reasoning_review'] },
 ] as const
 export type AiTask = (typeof AI_TASKS)[number]['id']

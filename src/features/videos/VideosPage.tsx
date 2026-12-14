@@ -9,6 +9,7 @@ import type { NewVideo, Video } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { todayKey } from '@/lib/dates'
 import { uniqueVideos, embedUrl, formatDuration, inPlaylist, MAX_IMPORT, parseYouTubeLink, signInToYouTube, watchUrl, YouTubeClient, type ChannelInfo } from '@/lib/youtube'
+import { VideoNotesPanel } from './VideoNotesPanel'
 import { channelsOf, filterVideos, groupByArea, NO_FILTER, sortVideos, watchTask, type VideoFilter } from './videos'
 
 interface Deps {
@@ -434,16 +435,18 @@ function AreaEditor({ codes, pending, onSave }: { codes: string[]; pending: bool
 
 function Player({ v, onClose }: { v: Video; onClose: () => void }) {
   const update = useMutation((r, at: string | null) => r.updateVideo(v.id, { watched_at: at }))
+  // Jumping to a key point reloads the embed at that second (and plays it).
+  const [start, setStart] = useState<{ at: number; n: number } | null>(null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
   return (
-    <div role="dialog" aria-modal="true" aria-label={v.title} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-2 sm:p-6" onClick={onClose}>
-      <div className="w-full max-w-5xl overflow-hidden rounded-xl bg-surface shadow-xl" onClick={(e) => e.stopPropagation()}>
+    <div role="dialog" aria-modal="true" aria-label={v.title} className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-2 sm:items-center sm:p-6" onClick={onClose}>
+      <div className="max-h-full w-full max-w-5xl overflow-y-auto rounded-xl bg-surface shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="aspect-video w-full bg-black">
-          <iframe title={v.title} src={embedUrl(v.youtube_id)} className="size-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+          <iframe key={start?.n ?? 0} title={v.title} src={embedUrl(v.youtube_id, start?.at ?? 0) + (start ? '&autoplay=1' : '')} className="size-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
         </div>
         <div className="flex flex-wrap items-center gap-2 p-3">
           <div className="min-w-0 flex-1">
@@ -454,6 +457,7 @@ function Player({ v, onClose }: { v: Video; onClose: () => void }) {
           <a href={watchUrl(v.youtube_id)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">YouTube <ExternalLink className="size-3.5" /></a>
           <Button size="sm" variant="ghost" onClick={onClose} aria-label="Close player"><X className="size-4" /></Button>
         </div>
+        <VideoNotesPanel v={v} onJump={(at) => setStart((s) => ({ at, n: (s?.n ?? 0) + 1 }))} />
       </div>
     </div>
   )

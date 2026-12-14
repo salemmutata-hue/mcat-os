@@ -280,5 +280,6 @@ export function validateVideo(r: Partial<NewVideo> & VideoUpdate): string | null
   if (r.duration_s != null && (!Number.isInteger(r.duration_s) || r.duration_s < 0 || r.duration_s > 360000)) return 'The video length is not valid.'
   if (r.category_codes?.some((c) => !ALL_CATEGORY_CODES.includes(c))) return 'Pick AAMC areas from the outline.'
   if (r.category_codes != null && r.category_codes.length > VIDEO_MAX_CODES) return `A video can be in up to ${VIDEO_MAX_CODES} AAMC areas.`
+  if (r.notes != null && JSON.stringify(r.notes).length > 150000) return 'These video notes are too long to save.'
   return null
 }
