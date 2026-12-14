@@ -233,6 +233,7 @@ export class LocalRepository implements Repository {
     if (err) throw new RepositoryError(err)
     const db = this.read()
     if (topic.parent_id && !db.topics.some((t) => t.id === topic.parent_id)) throw new RepositoryError('Parent topic not found.')
+    if (topic.outline_code && db.topics.some((t) => t.outline_code === topic.outline_code)) throw new RepositoryError('This AAMC topic is already linked to one of your topics. Refresh the page.')
     const t = now()
     const row: Topic = {
       id: newId(),
@@ -259,6 +260,7 @@ export class LocalRepository implements Repository {
     const clean = { ...update }
     if (clean.name !== undefined) clean.name = clean.name.trim()
     if (clean.category_codes) clean.category_codes = [...new Set(clean.category_codes)]
+    if (clean.outline_code && db.topics.some((t) => t.id !== id && t.outline_code === clean.outline_code)) throw new RepositoryError('Another of your topics is already linked to this AAMC topic.')
     db.topics[idx] = { ...db.topics[idx], ...clean, updated_at: now() }
     this.write(db)
     return db.topics[idx]

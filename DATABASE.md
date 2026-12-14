@@ -87,6 +87,12 @@ other exams later. Categories: `1A`…`10A` with `section_id` and
 | summary, objectives | text | user-written |
 | sort | integer | display order |
 | learned_at | timestamptz | when checked off as learned (content review); null = not yet |
+| outline_code | text | AAMC outline subtopic this topic stands for (`1A.2` = category 1A, 2nd heading); unique per user; null = free topic |
+| study_status | text | Content Map workflow: `not_started`, `learning`, `practicing`, `review` (null = derive from learned_at) |
+| review_due | date | next spaced review (3, 7, 14, 30, 60 days) after Ready to Review |
+| review_step | smallint | reviews done (0–20) |
+| covered_items | smallint[] | positions of covered outline bullet points (≤200) |
+| attachments | jsonb | list (≤30) of `{kind: video/chapter/deck, ref, label, page?}` |
 
 ### `topic_categories` (many-to-many topic ↔ content category)
 `(topic_id, category_code)` primary key, `user_id` for RLS. Lets one topic
@@ -326,6 +332,7 @@ in the user's time zone. Unknown, malformed or turned-off tokens return null.
 | `20261210003100_video_notes.sql` | videos: notes, notes_model, notes_at, notes_from (AI video notes) |
 | `20261213000100_buddy_links.sql` | buddy_links + buddy_progress() (study buddy page: numbers + plan titles) |
 | `20261210002900_videos.sql` | videos (YouTube video library sorted into AAMC areas) |
+| `20261214000100_aamc_content_map.sql` | topics: outline_code, study_status, review_due, review_step, covered_items, attachments (AAMC Content Map) |
 | `20261210002800_push_notifications.sql` | push_subscriptions (devices that get phone reminders, with morning/evening times) |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |
 | `20261208000200_grant_table_access.sql` | Grants the `authenticated` role access to the tables (new Supabase projects don't do this automatically); `anon` gets nothing |

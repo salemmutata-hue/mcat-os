@@ -103,12 +103,35 @@ export interface Topic {
   category_codes: string[]
   /** When you checked the topic off as learned (content review); null = not yet. Missing before migration 001500. */
   learned_at?: string | null
+  /** AAMC outline subtopic this topic stands for, e.g. "1A.2" (Content Map). Fields below are missing before migration 20261214000100. */
+  outline_code?: string | null
+  study_status?: StudyStatus | null
+  /** Next spaced review day (YYYY-MM-DD). */
+  review_due?: string | null
+  /** Reviews done so far; spaces the next review further out. */
+  review_step?: number
+  /** Positions of the outline bullet points you have covered. */
+  covered_items?: number[]
+  attachments?: TopicAttachment[]
   created_at: string
   updated_at: string
 }
 
-export type NewTopic = Pick<Topic, 'name'> & Partial<Pick<Topic, 'parent_id' | 'kind' | 'subject' | 'summary' | 'objectives' | 'category_codes'>>
-export type TopicUpdate = Partial<Pick<Topic, 'parent_id' | 'kind' | 'name' | 'subject' | 'summary' | 'objectives' | 'sort' | 'category_codes' | 'learned_at'>>
+/** Content Map workflow for a topic. */
+export type StudyStatus = 'not_started' | 'learning' | 'practicing' | 'review'
+
+/** Material linked to a topic: a video (YouTube id), a textbook chapter (resource id + first page) or a flashcard deck (deck name). */
+export interface TopicAttachment {
+  kind: 'video' | 'chapter' | 'deck'
+  ref: string
+  label: string
+  page?: number
+}
+
+export type NewTopic = Pick<Topic, 'name'> & Partial<Pick<Topic, 'parent_id' | 'kind' | 'subject' | 'summary' | 'objectives' | 'category_codes' | 'outline_code' | 'study_status'>>
+export type TopicUpdate = Partial<
+  Pick<Topic, 'parent_id' | 'kind' | 'name' | 'subject' | 'summary' | 'objectives' | 'sort' | 'category_codes' | 'learned_at' | 'outline_code' | 'study_status' | 'review_due' | 'review_step' | 'covered_items' | 'attachments'>
+>
 
 /** Mirrors `notes`. */
 export interface Note {

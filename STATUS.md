@@ -1,8 +1,9 @@
 # Status
 
-_Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
+_Last updated: 2026-12-14 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
+- AAMC Content Map (/content-map, topic pages /content-map/1A.4): outline subtopics with status, coverage vs practice accuracy, practice + mistake logging, attachments, add to plan, spaced reviews; Study Next card on the dashboard (needs migration 20261214000100 → supabase-aamc-content-map.sql).
 - App shell, navigation, light/dark/system theme, mobile layout.
 - Local mode (no Supabase keys): fully usable, data saved in this browser only.
 - Supabase mode: sign up, sign in, password reset, sign out, change password.

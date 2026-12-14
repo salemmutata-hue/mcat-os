@@ -979,6 +979,48 @@ end $$;
 reset role;
 drop table buddy_token;
 
+-- ---- AAMC Content Map: topics linked to outline subtopics ----
+set role authenticated;
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ begin
+  insert into public.topics (name, outline_code, study_status, covered_items, attachments)
+    values ('Amino Acids', '1A.1', 'learning', '{0,2}', '[{"kind":"deck","ref":"Biochem","label":"Biochem"}]');
+  update public.topics set study_status = 'review', review_due = current_date + 3 where outline_code = '1A.1';
+  assert (select study_status from public.topics where outline_code = '1A.1') = 'review', 'A updates the status';
+  begin
+    insert into public.topics (name, outline_code) values ('Amino Acids again', '1A.1');
+    raise exception 'expected one topic per outline subtopic';
+  exception when unique_violation then null;
+  end;
+  begin
+    insert into public.topics (name, study_status) values ('Bad status', 'done');
+    raise exception 'expected bad status to be refused';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.topics (name, outline_code) values ('Bad code', '1A');
+    raise exception 'expected bad outline code to be refused';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.topics (name, attachments) values ('Bad attachments', '{"kind":"video"}');
+    raise exception 'expected attachments to be a list';
+  exception when check_violation then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ begin
+  assert not exists (select 1 from public.topics where outline_code = '1A.1'), 'B cannot see A''s map progress';
+  insert into public.topics (name, outline_code) values ('Amino Acids', '1A.1');
+  assert (select count(*) from public.topics where outline_code = '1A.1') = 1, 'B has their own 1A.1';
+  update public.topics set study_status = 'practicing' where user_id = '11111111-1111-1111-1111-111111111111';
+end $$;
+reset role;
+do $$ begin
+  assert (select study_status from public.topics where user_id = '11111111-1111-1111-1111-111111111111' and outline_code = '1A.1') = 'review', 'B cannot change A''s status';
+  delete from public.topics where user_id = '22222222-2222-2222-2222-222222222222' and outline_code = '1A.1';
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;

@@ -15,6 +15,7 @@ import {
   Hourglass,
   Layers,
   LayoutDashboard,
+  Map as MapIcon,
   Library,
   MonitorPlay,
   ListChecks,
@@ -87,6 +88,13 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Learn',
     items: [
+      {
+        path: '/content-map',
+        label: 'AAMC Content Map',
+        icon: MapIcon,
+        status: 'ready',
+        summary: 'The official AAMC outline as your study path: status per topic, coverage vs. practice accuracy, and what to study next.',
+      },
       {
         path: '/subjects',
         label: 'Subjects & Topics',

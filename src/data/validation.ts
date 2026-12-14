@@ -1,6 +1,6 @@
 import { MCAT_SCORE_MAX, MCAT_SCORE_MIN, RESOURCE_KINDS, SUBJECTS } from './catalog'
 import { ALL_CATEGORY_CODES } from './curriculum'
-import type { NewVideo, VideoUpdate, BookMarkUpdate, NewBookMark, NewDebriefItem, NewScoreLog, NewReflection, NewMilestone, NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
+import type { NewVideo, VideoUpdate, BookMarkUpdate, NewBookMark, NewDebriefItem, NewScoreLog, NewReflection, NewMilestone, NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate, TopicUpdate } from './types'
 
 /** Validation shared by the UI and both storage backends. Returns an error message or null. */
 
@@ -43,13 +43,27 @@ export function validateSession(s: Partial<NewStudySession>): string | null {
   return null
 }
 
-export function validateTopic(t: Partial<NewTopic>): string | null {
+export function validateTopic(t: Partial<NewTopic> | TopicUpdate): string | null {
   if (t.name !== undefined && !t.name.trim()) return 'Give the topic a name.'
   if (t.name && t.name.trim().length > 120) return 'Topic name is too long (120 characters max).'
   if (t.category_codes?.some((c) => !ALL_CATEGORY_CODES.includes(c))) return 'Unknown content category.'
   if ((t.summary?.length ?? 0) > 20000 || (t.objectives?.length ?? 0) > 20000) return 'Text is too long.'
+  const u = t as TopicUpdate
+  if (u.outline_code && !OUTLINE_CODE.test(u.outline_code)) return 'Unknown AAMC outline topic.'
+  if (u.study_status && !(STUDY_STATUSES as readonly string[]).includes(u.study_status)) return 'Unknown study status.'
+  if (u.review_due && !/^\d{4}-\d{2}-\d{2}$/.test(u.review_due)) return 'Review date must be a day (YYYY-MM-DD).'
+  if (u.review_step !== undefined && (!Number.isInteger(u.review_step) || u.review_step < 0 || u.review_step > 20)) return 'Review step is out of range.'
+  if (u.covered_items && (u.covered_items.length > 200 || u.covered_items.some((n) => !Number.isInteger(n) || n < 0 || n > 999))) return 'Covered points are out of range.'
+  if (u.attachments) {
+    if (u.attachments.length > 30) return 'A topic can have up to 30 attachments.'
+    if (u.attachments.some((a) => !['video', 'chapter', 'deck'].includes(a.kind) || !a.ref || a.ref.length > 300 || (a.label ?? '').length > 300)) return 'An attachment is not valid.'
+  }
   return null
 }
+
+/** Outline subtopic ids look like "1A.2" (category code + position). */
+export const OUTLINE_CODE = /^[0-9]{1,2}[A-E]\.[0-9]{1,2}$/
+export const STUDY_STATUSES = ['not_started', 'learning', 'practicing', 'review'] as const
 
 export function validateNote(n: Partial<NewNote>): string | null {
   if ((n.title?.length ?? 0) > 200) return 'Title is too long (200 characters max).'
