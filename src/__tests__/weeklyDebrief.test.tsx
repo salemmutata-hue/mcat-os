@@ -32,6 +32,10 @@ describe('weekly debrief', () => {
       { mistake_type: 'graph_interpretation', description: 'old', created_at: at('2026-11-10'), attempt_id: null },
     ]
     const r = recurringMistake({ ...none, mistakes }, W)!
+    // Blank-page recall misses don't count as question mistakes.
+    const recall: DebriefInput['mistakes'] = [1, 2, 3].map((i) => ({ mistake_type: 'knowledge_gap', description: `Blank-page recall (1A.${i}): couldn't recall “x”`, created_at: at('2026-12-09'), attempt_id: null }))
+    expect(recurringMistake({ ...none, mistakes: recall }, W)).toBeNull()
+    expect(recurringMistake({ ...none, mistakes: [...mistakes, ...recall] }, W)?.key).toBe('graph_interpretation')
     expect(r).toMatchObject({ kind: 'mistake-type', text: 'Both mistakes you logged this week were graph interpretation.', quotes: ['Read the wrong axis', 'Wrong axis again'] })
     const adj = adjustmentFor(r, W, null)!
     expect(adj.text).toBe('Add a 15-minute graph and experiment drill next week?')

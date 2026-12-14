@@ -5,6 +5,12 @@ export type Mark = 'got' | 'partly' | 'missed'
 
 export const RECALL_PREFIX = 'Blank-page recall'
 
+/** A note or drawing saved by a blank-page recall attempt (matched by its title). */
+export const isRecallTitle = (title: string) => title.startsWith(`${RECALL_PREFIX} · `)
+
+/** A Mistake Notebook entry logged from a blank-page recall miss. */
+export const isRecallMistake = (m: { description: string }) => m.description.startsWith(`${RECALL_PREFIX} (`)
+
 /** Title for a saved attempt; the score sits in the title so the history needs no extra storage. */
 export function recallTitle(entry: Pick<MapEntry, 'code' | 'name'>, day: string, score: { got: number; total: number } | null): string {
   const s = score ? ` · ${score.got}/${score.total}` : ''

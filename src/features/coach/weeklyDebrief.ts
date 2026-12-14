@@ -1,3 +1,4 @@
+import { isRecallMistake } from '@/features/recall/recall'
 import { labelOf, MISTAKE_TYPES } from '@/data/catalog'
 import { categoryTitle } from '@/data/curriculum'
 import type { Mistake, NewStudyTask, PracticeQuestion, QuestionAttempt } from '@/data/types'
@@ -108,7 +109,8 @@ export function recurringMistake(input: DebriefInput, start: string): Recurring 
   const inWeek = (iso: string | null | undefined) => !!iso && dayOf(iso) >= start && dayOf(iso) <= end
   const attempts = new Map(input.attempts.map((a) => [a.id, a]))
 
-  const logged = input.mistakes.filter((m) => inWeek(m.created_at))
+  // Points missed in a blank-page recall are self-test gaps, not question mistakes: leave them out so they don't swamp the debrief.
+  const logged = input.mistakes.filter((m) => inWeek(m.created_at) && !isRecallMistake(m))
   const byType = new Map<string, typeof logged>()
   for (const m of logged) byType.set(m.mistake_type, [...(byType.get(m.mistake_type) ?? []), m])
   const topType = [...byType.entries()].sort((a, b) => b[1].length - a[1].length)[0]

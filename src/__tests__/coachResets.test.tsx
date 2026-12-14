@@ -12,6 +12,7 @@ import { ALWAYS, hiddenNow, isHidden, resetHiddenCache } from '@/features/coach/
 import { PLAN_SOURCES, openTasksFrom } from '@/features/planner/planSources'
 import { SCHEDULE_NOTE } from '@/features/planner/schedule'
 import { ClearPlanCard } from '@/features/settings/ClearPlanCard'
+import { RecallResetCard } from '@/features/settings/RecallResetCard'
 import { addDays, toDateKey, todayKey } from '@/lib/dates'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
@@ -84,5 +85,24 @@ describe('clear a plan', () => {
     await user.click(screen.getByRole('button', { name: 'Yes, remove 2' }))
     expect(await screen.findByText(/Removed 2 open tasks from “AAMC materials schedule”. 1 done task kept./)).toBeInTheDocument()
     expect((await repo.listTasks()).map((x) => x.title).sort()).toEqual(['AAMC Q pack', 'My own task', 'Read 1A'])
+  })
+})
+
+describe('clear blank-page recall', () => {
+  it('removes recall attempts and the misses they logged, nothing else', async () => {
+    const repo = new LocalRepository()
+    await repo.createNote({ title: 'Blank-page recall · 1A.1 Amino acids · 2026-12-14 · 2/4', body: 'x' })
+    await repo.createNote({ title: 'My own note', body: 'keep' })
+    await repo.createMistake({ mistake_type: 'knowledge_gap', description: 'Blank-page recall (1A.1): couldn’t recall “pKa”' })
+    await repo.createMistake({ mistake_type: 'calculation', description: 'Dropped a sign' })
+    wrap(repo, <RecallResetCard />)
+    const user = userEvent.setup()
+    expect(await screen.findByText(/1 attempt · 0 drawings · 1 logged miss/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Clear recall history' }))
+    await user.click(screen.getByRole('button', { name: 'Yes, clear 2' }))
+    expect(await screen.findByText('Cleared 1 attempt, 0 drawings and 1 logged miss.')).toBeInTheDocument()
+    expect((await repo.listNotes()).map((n) => n.title)).toEqual(['My own note'])
+    expect((await repo.listMistakes()).map((m) => m.description)).toEqual(['Dropped a sign'])
+    expect(await screen.findByText(/Nothing saved from blank-page recall/)).toBeInTheDocument()
   })
 })

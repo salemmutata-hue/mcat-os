@@ -18,6 +18,7 @@ import { NotificationsCard } from './NotificationsCard'
 import { BuddyLinksCard } from './BuddyLinksCard'
 import { DataCard, DeleteAccountCard, ResetDataCard } from './DataCards'
 import { ClearPlanCard } from './ClearPlanCard'
+import { RecallResetCard } from './RecallResetCard'
 
 export function SettingsPage() {
   const profileQ = useRepoQuery('profile', (r) => r.getProfile())
@@ -93,6 +94,7 @@ export function SettingsPage() {
           {mode === 'supabase' && user && <AccountCard email={user.email} />}
           <DataCard local={mode === 'local'} />
           <ClearPlanCard />
+          <RecallResetCard />
           <ResetDataCard />
           <DeleteAccountCard local={mode === 'local'} />
         </div>

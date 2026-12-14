@@ -32,6 +32,7 @@ _Last updated: 2026-12-14 (v0.1.0 + unreleased Phase 2–9 work)_
 - AI per task in Settings (reading / teaching / writing / quick help can each use their own provider and Claude model).
 - AI provider in Settings: Gemini, OpenAI or Claude (Sonnet 5.5 default; Opus 5.5 and Haiku 5.5 options). Claude needs ANTHROPIC_API_KEY + the `ai` redeploy.
 - Study buddy link (Settings → /buddy/:token): progress numbers + this week's plan titles, revocable (needs migration 20261213000100). Opt-in nudges from a buddy: Settings inbox + top-bar count + hourly phone push (needs migration 20261214000300 + `notify` redeploy).
+- Settings → Clear blank-page recall (attempts, drawings, logged misses); weekly debrief ignores recall misses.
 - Today's Coach: hide a step for today or for good (show again any time); Settings → Clear a plan removes the open tasks of one built plan (done and own tasks kept).
 - Flashcards: suspend / unsuspend a whole deck (with nested decks) from its options, like Anki.
 - Sync with Anki on the Flashcards page (AnkiConnect add-on on the computer; card text both ways, nothing deleted).
