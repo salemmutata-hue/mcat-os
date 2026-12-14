@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Weekly debrief on the Coach page: one thing that improved (accuracy by AAMC area
+  or science skill against the 4 weeks before), one mistake that keeps coming back
+  (Mistake Notebook type, else an area missed 2+ times, else losing between your
+  last two choices) with your own notes quoted, and one suggested change for next
+  week (e.g. "Add a 15-minute graph and experiment drill next week?"). One tap
+  adds it to the planner on your first study day next week. No migration.
 - "Why did I pick that?" in tutor-mode practice sets and the CARS Trainer: before
   you submit, tap the two choices you were between and jot what decided it; CARS
   passages also ask "Which line in the passage supports your choice?" (with a
