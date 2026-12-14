@@ -8,6 +8,8 @@ import { categoryTitle, sectionOfCategory } from '@/data/curriculum'
 import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { NewMistake, PracticeQuestion, PracticeSet, Resource } from '@/data/types'
 import { MistakeForm } from '@/features/practice/MistakeForm'
+import { PickWhyForm, PickWhyReview } from '@/features/practice/PickWhy'
+import { emptyPick, formatPickWhy } from '@/features/practice/pickWhy'
 import { isCarsSet } from '@/features/cars/cars'
 import { cn } from '@/lib/cn'
 import { LETTERS, setScore } from './generate'
@@ -179,6 +181,7 @@ function QuestionView({
   const topicsQ = useRepoQuery('topics', (r) => r.listTopics())
   const [choice, setChoice] = useState<number | null>(question.selected)
   const [confidence, setConfidence] = useState<Confidence | ''>(question.confidence ?? '')
+  const [pick, setPick] = useState(emptyPick)
   const [mistakeOpen, setMistakeOpen] = useState(false)
   const [mistakeSaved, setMistakeSaved] = useState(false)
   const [openError, setOpenError] = useState<string | null>(null)
@@ -186,7 +189,7 @@ function QuestionView({
   const fromFiles = Boolean(question.bank_question_id)
   const code = question.category_codes[0] ?? null
 
-  const submit = useMutation(async (r, selected: number, conf: Confidence) => {
+  const submit = useMutation(async (r, selected: number, conf: Confidence, why: string) => {
     const isCorrect = selected === question.answer
     const attempt = await r.createAttempt({
       source: fromFiles ? (resource?.title ?? 'Your question file').slice(0, 120) : 'MCAT OS practice set (AI-written)',
@@ -198,6 +201,7 @@ function QuestionView({
       correct_answer: LETTERS[question.answer],
       is_correct: isCorrect,
       confidence: conf,
+      my_reasoning: why || null,
       time_seconds: Math.min(7200, Math.round((Date.now() - shownAt.current) / 1000)),
     })
     return r.answerPracticeQuestion(question.id, {
@@ -280,6 +284,7 @@ function QuestionView({
             })}
           </fieldset>
 
+          {!answered && <PickWhyForm value={pick} onChange={setPick} options={question.options.length} cars={isCarsSet(set) && Boolean(question.passage)} />}
           {!answered ? (
             <div className="flex flex-wrap items-end gap-3">
               <Field label="How sure are you?" className="min-w-52 flex-1">
@@ -295,7 +300,7 @@ function QuestionView({
               <Button onClick={() => {
                   if (choice === null || !confidence) return
                   onAnswering()
-                  void submit.run(choice, confidence)
+                  void submit.run(choice, confidence, formatPickWhy(pick))
                 }} disabled={choice === null || !confidence} loading={submit.pending}>
                 Submit answer
               </Button>
@@ -305,6 +310,7 @@ function QuestionView({
               <Alert tone={question.is_correct ? 'success' : 'error'} title={question.is_correct ? 'Correct' : `Incorrect: the answer is ${LETTERS[question.answer]}`}>
                 <p className="whitespace-pre-wrap"><MathText text={question.explanation} /></p>
               </Alert>
+              <PickWhyReview attemptId={question.attempt_id} selected={question.selected} answer={question.answer} />
               <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
                 <BookOpen className="size-4" />
                 <span>
