@@ -30,12 +30,25 @@ versions follow [SemVer](https://semver.org/).
   Logged → Fixed (you write the rule) → Redone (a fresh try right, due the
   next day) → Mastered (right again a week later). A miss drops it back to
   Fixed. Shows the ladder with counts, what's due, a dot per try, and makes a
-  flashcard from the mistake and its fix. Needs migration 20261214000300.
+  flashcard from the mistake and its fix. Needs migration 20261214000400.
 - Content review schedule can break each area into its AAMC Content Map
   subtopics (on by default): one task per subtopic in outline order, areas
   still in the Knowledge Map road-map order, the area's reading on its first
   subtopic, subtopics at Practicing/Ready to Review skipped. Planner tasks
   about a subtopic link to it on the map; the map has "Plan my content review".
+- Mnemonics: Upload a PDF, photo/screenshot or text file of mnemonics you
+  found. "Quick scan" (no AI) finds simple "ACRONYM: what it's for" lists;
+  "Read with AI" (new `extract_mnemonics` action, FUNCTION_VERSION
+  2026-12-14a) reads any layout, including scanned pages drawn as
+  pictures, and suggests AAMC areas. Review, untick or edit, link a topic,
+  then save. Needs the `ai` redeploy for the AI part.
+- 💬 Study buddy nudges (opt-in per link): Settings → Study buddy link →
+  "Let them send me nudges". Your buddy's page then has quick nudges and a
+  short message box (≤280 characters, 5 an hour / 20 a day per link). Nudges
+  show in Settings (with a count in the top bar) and go to your phone within
+  the hour if notifications are on. Migration 20261214000300
+  (supabase-buddy-messages.sql): buddy_messages, buddy_links.allow_messages,
+  buddy_send(); `notify` NOTIFY_VERSION 2026-12-14a (redeploy).
 - AAMC Content Map (/content-map): the official outline ("What's on the
   MCAT Exam?", AAMC © 2020) as a study path. 150 subtopic headings and their
   bullet points across all 31 content categories, with codes, disciplines and
