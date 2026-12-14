@@ -5,6 +5,14 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- "Why did I pick that?" in tutor-mode practice sets and the CARS Trainer: before
+  you submit, tap the two choices you were between and jot what decided it; CARS
+  passages also ask "Which line in the passage supports your choice?" (with a
+  button to use highlighted text). After the answer shows, and again in Exam
+  Review, you see your pick beside the answer, whether the right answer was your
+  runner-up, and a box for why the wrong answer looked convincing. Exam Review
+  adds a card counting misses where the answer was your other choice vs not in
+  your two. Stored in the existing attempt fields (no migration).
 - Blank-page recall (/recall, Practice menu, and a button on each Content Map topic):
   your notes stay hidden while you type or draw (handwriting canvas) everything
   you remember. Then the AAMC outline points appear beside your attempt with
