@@ -2,7 +2,7 @@ import { uniqueVideos } from '@/lib/youtube'
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import { flashcardDefaults, inDeck, renamedDeck, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, clearAnswerDrafts } from './repository'
-import type { Mnemonic, NewMnemonic, MnemonicUpdate, BuddyLink, Video, NewVideo, VideoUpdate, PushDevice, NewPushDevice, PushDeviceUpdate, BookMark, BookMarkUpdate, NewBookMark, DebriefItem, DebriefItemUpdate, NewDebriefItem, NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import type { Mnemonic, NewMnemonic, MnemonicUpdate, BuddyLink, BuddyMessage, Video, NewVideo, VideoUpdate, PushDevice, NewPushDevice, PushDeviceUpdate, BookMark, BookMarkUpdate, NewBookMark, DebriefItem, DebriefItemUpdate, NewDebriefItem, NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
 import { validateMnemonic, validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
@@ -582,6 +582,10 @@ export class LocalRepository implements Repository {
 
   async makeVideoNotes(_video: Video, _transcript?: string): Promise<Video> {
     throw new RepositoryError('Video notes need the synced version of MCAT OS (signed in with Supabase).')
+  }
+
+  async extractMnemonics(_request: Parameters<Repository['extractMnemonics']>[0]): Promise<Awaited<ReturnType<Repository['extractMnemonics']>>> {
+    throw new RepositoryError('Reading mnemonics with AI needs the synced version of MCAT OS (signed in with Supabase). Quick scan (no AI) still works for files with text.')
   }
 
   async photoCards(_request: Parameters<Repository['photoCards']>[0]): Promise<Awaited<ReturnType<Repository['photoCards']>>> {
@@ -1171,6 +1175,18 @@ export class LocalRepository implements Repository {
   async createBuddyLink(_label: string | null): Promise<BuddyLink> {
     throw new RepositoryError('Study buddy links need the synced version of MCAT OS (signed in with Supabase).')
   }
+
+  async setBuddyMessages(_id: string, _on: boolean): Promise<BuddyLink> {
+    throw new RepositoryError('Study buddy links need the synced version of MCAT OS (signed in with Supabase).')
+  }
+
+  async listBuddyMessages(): Promise<BuddyMessage[]> {
+    return []
+  }
+
+  async markBuddyMessagesRead(_ids: string[]): Promise<void> {}
+
+  async deleteBuddyMessage(_id: string): Promise<void> {}
 
   async revokeBuddyLink(_id: string): Promise<BuddyLink> {
     throw new RepositoryError('Study buddy links need the synced version of MCAT OS (signed in with Supabase).')

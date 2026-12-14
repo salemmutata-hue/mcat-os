@@ -7,9 +7,11 @@ import type {
   PushDevice,
   Video,
   Mnemonic,
+  FoundMnemonic,
   NewMnemonic,
   MnemonicUpdate,
   BuddyLink,
+  BuddyMessage,
   PhotoCardResult,
   NewVideo,
   VideoUpdate,
@@ -156,6 +158,8 @@ export interface Repository {
   /** Asks the AI (server side) to write flashcards from the given pages of the user's own book. */
   generateCards(request: CardRequest): Promise<CardResult>
   /** Asks the AI (server side) to write flashcards from a photo of notes, a page or a slide. */
+  /** Asks the AI to list the mnemonics in an uploaded document: its text, or a picture of one page. */
+  extractMnemonics(request: { text: string } | { image: { mime: 'image/jpeg' | 'image/png' | 'image/webp'; data: string } }): Promise<{ model: string; mnemonics: FoundMnemonic[] }>
   photoCards(request: { image: { mime: 'image/jpeg' | 'image/png' | 'image/webp'; data: string }; count: number; note?: string }): Promise<PhotoCardResult>
   /** Asks the AI (server side) to explain a flashcard, or write a mnemonic for it (general knowledge, not the user's books). */
   cardHelp(request: { mode: 'explain' | 'mnemonic'; front: string; back: string; lapses: number }): Promise<{ model: string; text: string }>
@@ -295,6 +299,12 @@ export interface Repository {
   createBuddyLink(label: string | null): Promise<BuddyLink>
   /** Turns a link off for good (the page then shows nothing). */
   revokeBuddyLink(id: string): Promise<BuddyLink>
+  /** Lets the person with this link send you nudges, or stops it. */
+  setBuddyMessages(id: string, on: boolean): Promise<BuddyLink>
+  /** Nudges from buddies, newest first (the last 100). */
+  listBuddyMessages(): Promise<BuddyMessage[]>
+  markBuddyMessagesRead(ids: string[]): Promise<void>
+  deleteBuddyMessage(id: string): Promise<void>
   listVideos(): Promise<Video[]>
   /** Adds videos, or refreshes their YouTube details if already saved (your tags and watched marks are kept). Returns the saved rows. */
   saveVideos(videos: NewVideo[]): Promise<Video[]>
