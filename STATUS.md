@@ -32,6 +32,7 @@ _Last updated: 2026-12-14 (v0.1.0 + unreleased Phase 2–9 work)_
 - AI per task in Settings (reading / teaching / writing / quick help can each use their own provider and Claude model).
 - AI provider in Settings: Gemini, OpenAI or Claude (Sonnet 5.5 default; Opus 5.5 and Haiku 5.5 options). Claude needs ANTHROPIC_API_KEY + the `ai` redeploy.
 - Study buddy link (Settings → /buddy/:token): progress numbers + this week's plan titles, revocable (needs migration 20261213000100). Opt-in nudges from a buddy: Settings inbox + top-bar count + hourly phone push (needs migration 20261214000300 + `notify` redeploy).
+- Flashcards: suspend / unsuspend a whole deck (with nested decks) from its options, like Anki.
 - Sync with Anki on the Flashcards page (AnkiConnect add-on on the computer; card text both ways, nothing deleted).
 - Video library (/videos): YouTube videos/playlists/channels with real metadata, AI-sorted into AAMC areas (editable), embedded player, watched, add to plan; topic pages list videos (needs migration 002900 + YouTube Data API enabled).
 - Cards from a photo on the Flashcards page (AI reads notes/pages/slides; needs `ai` redeploy).

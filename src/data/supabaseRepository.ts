@@ -1027,6 +1027,15 @@ export class SupabaseRepository implements Repository {
     return n
   }
 
+  async setDeckSuspended(name: string, suspended: boolean) {
+    const ids = (await this.listFlashcards()).filter((c) => inDeck(c.deck, name) && c.suspended !== suspended).map((c) => c.id)
+    for (let i = 0; i < ids.length; i += 200) {
+      const { error } = await this.sb.from('flashcards').update({ suspended }).in('id', ids.slice(i, i + 200))
+      if (error) throw this.flashcardError(error, suspended ? 'suspend the deck' : 'unsuspend the deck')
+    }
+    return ids.length
+  }
+
   private examError(error: PostgrestError, action: string) {
     if (/PGRST205|42P01/.test(`${error.code}`)) return new RepositoryError('Full-length exams are not set up yet: run the newest migration (exams) in the Supabase SQL editor.', { cause: error })
     return wrap(error, action)

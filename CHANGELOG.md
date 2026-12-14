@@ -12,6 +12,10 @@ versions follow [SemVer](https://semver.org/).
   each section's own order (plus CARS as a daily track alongside), and
   "Builds on (earlier steps)" / "Next: step N" in the area panel. The review
   schedule builder and the Coach use the same order.
+- ⏸️ Suspend / unsuspend a whole flashcard deck (Flashcards → deck ⚙ options),
+  like Anki: every card in the deck and its nested decks is kept with its
+  progress but never comes up until unsuspended. Suspended decks show a
+  "Suspended" tag (or "n suspended" when only some cards are). No migration.
 - Equation Drills: Upload an equation sheet (PDF, photo/screenshot or text
   file). "Quick scan" (no AI) finds "Name: formula" lines; "Read with AI"
   (new `extract_equations` action, FUNCTION_VERSION 2026-12-14b) also
