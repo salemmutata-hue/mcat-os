@@ -63,7 +63,7 @@ export function WinsCard() {
           })}
         </ul>
         <p className="text-xs text-muted">
-          Earn points: question +{POINTS.answer} (+{POINTS.correct} if right) · flashcard +{POINTS.card} · planner task +{POINTS.task} · check-in +{POINTS.checkIn} · full-length +{POINTS.exam}
+          Earn points: question +{POINTS.answer} (+{POINTS.correct} if right) · flashcard +{POINTS.card} · planner task +{POINTS.task} · check-in +{POINTS.checkIn} · full-length +{POINTS.exam} · every 10 min of logged study +{POINTS.tenMinutes}
         </p>
         {allDone && <p className="flex items-center gap-2 text-sm font-medium text-ink"><PartyPopper className="size-4 text-accent" /> All three small goals done today. That’s a win.</p>}
         <button type="button" onClick={() => setSlot((s) => s + 1)} className="w-full rounded-lg border border-dashed border-line px-3 py-2 text-left text-sm italic text-ink hover:bg-surface-2" title="Tap for another">
