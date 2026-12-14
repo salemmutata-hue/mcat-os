@@ -574,6 +574,14 @@ export class LocalRepository implements Repository {
     throw new RepositoryError('AI help needs the synced version of MCAT OS (signed in with Supabase).')
   }
 
+  async makeVideoNotes(_video: Video, _transcript?: string): Promise<Video> {
+    throw new RepositoryError('Video notes need the synced version of MCAT OS (signed in with Supabase).')
+  }
+
+  async photoCards(_request: Parameters<Repository['photoCards']>[0]): Promise<Awaited<ReturnType<Repository['photoCards']>>> {
+    throw new RepositoryError('Cards from photos need the synced version of MCAT OS (signed in with Supabase).')
+  }
+
   async generateCards(_request: Parameters<Repository['generateCards']>[0]): Promise<Awaited<ReturnType<Repository['generateCards']>>> {
     throw new RepositoryError('Writing cards with AI needs the synced version of MCAT OS (signed in with Supabase).')
   }
@@ -1307,6 +1315,10 @@ export function mergeVideo(old: Video | undefined, v: NewVideo): Omit<Video, 'id
     tag_source: keepTags ? old!.tag_source : v.category_codes?.length ? v.tag_source ?? 'ai' : null,
     topic_id: old?.topic_id ?? v.topic_id ?? null,
     watched_at: old?.watched_at ?? null,
+    notes: old?.notes ?? null,
+    notes_model: old?.notes_model ?? null,
+    notes_at: old?.notes_at ?? null,
+    notes_from: old?.notes_from ?? null,
   }
 }
 

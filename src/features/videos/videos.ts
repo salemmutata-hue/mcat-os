@@ -3,7 +3,7 @@ import { withAiRetry } from '@/data/aiRetry'
 import { EXAM_SECTIONS } from '@/data/catalog'
 import { ALL_CATEGORY_CODES, CONTENT_CATEGORIES, CARS_SKILLS, sectionOfCategory, type SectionId } from '@/data/curriculum'
 import type { Repository } from '@/data/repository'
-import type { NewStudyTask, SectionText, Video } from '@/data/types'
+import type { NewFlashcard, NewStudyTask, SectionText, Video, VideoNotes } from '@/data/types'
 import { watchUrl } from '@/lib/youtube'
 
 /** Videos sent to the AI per call (the tagging action takes up to 40). */
@@ -127,4 +127,40 @@ export function watchTask(v: Video, date: string): NewStudyTask {
     resource_note: watchUrl(v.youtube_id),
     notes: `From your video library${v.channel ? ` (${v.channel})` : ''}. Open: /videos?play=${v.youtube_id}`,
   }
+}
+
+/** Deck name for cards made from a video: "Videos::<playlist or channel>". */
+export function videoDeck(v: Video): string {
+  const name = (v.playlist_title || v.channel || 'Lectures').replace(/::/g, ':').trim().slice(0, 80)
+  return `Videos::${name}`
+}
+
+/**
+ * Flashcards from a video's AI notes: one per term, and (if asked) one per
+ * quiz question. Each card names the video it came from.
+ */
+export function notesToCards(v: Video, notes: VideoNotes, opts: { questions?: boolean } = {}): NewFlashcard[] {
+  const base = { deck: videoDeck(v), category_code: v.category_codes[0] ?? null, topic_id: v.topic_id, source: 'ai' as const, source_ref: `video:${v.youtube_id}` }
+  const extra = `AI card from the video "${v.title.slice(0, 150)}".`
+  const cards: NewFlashcard[] = notes.terms.map((t) => ({ ...base, front: t.term, back: t.definition, extra }))
+  if (opts.questions) {
+    for (const q of notes.questions) {
+      const letters = 'ABCD'
+      cards.push({
+        ...base,
+        front: `${q.stem}\n\n${q.options.map((o, i) => `${letters[i]}. ${o}`).join('\n')}`,
+        back: `${letters[q.answer]}. ${q.options[q.answer]}\n\n${q.explanation}`,
+        extra,
+      })
+    }
+  }
+  return cards
+}
+
+/** 75 → "1:15", 3725 → "1:02:05". */
+export function formatTime(s: number): string {
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = String(Math.floor(s % 60)).padStart(2, '0')
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`
 }

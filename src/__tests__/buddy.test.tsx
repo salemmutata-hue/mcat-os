@@ -15,6 +15,7 @@ const TOKEN = 'a'.repeat(64)
 const progress: BuddyProgress = {
   label: 'Sam', today: '2026-12-13', days_to_exam: 40, streak_days: 5,
   week: { minutes: 330, answered: 80, correct: 60, cards: 210, tasks_done: 7 },
+  plan: [{ day: '2026-12-13', title: 'Read Kaplan Bio ch. 3', done: true }, { day: '2026-12-14', title: 'CARS passages', done: false }],
   daily_minutes: ['07', '08', '09', '10', '11', '12', '13'].map((d, i) => ({ day: `2026-12-${d}`, minutes: i * 10 })),
 }
 
@@ -30,6 +31,9 @@ describe('study buddy page', () => {
     expect(asked).toEqual([TOKEN])
     expect(screen.getByText('5 days')).toBeInTheDocument()
     expect(screen.getByText('75% right')).toBeInTheDocument()
+    expect(screen.getByText('Today')).toBeInTheDocument()
+    expect(screen.getByText('Read Kaplan Bio ch. 3')).toHaveClass('line-through')
+    expect(screen.getByText('CARS passages')).toBeInTheDocument()
     expect(screen.getByText('Days to the MCAT').parentElement?.nextElementSibling).toHaveTextContent('40')
   })
 

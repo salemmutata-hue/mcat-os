@@ -38,6 +38,7 @@ import { CoachPage } from '@/features/coach/CoachPage'
 import { KnowledgeMapPage } from '@/features/knowledge-map/KnowledgeMapPage'
 import { ReviewSchedulePage } from '@/features/planner/ReviewSchedulePage'
 import { StudyLogPage } from '@/features/sessions/StudyLogPage'
+import { FocusPage } from '@/features/focus/FocusPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 import { TopicsPage } from '@/features/topics/TopicsPage'
@@ -48,6 +49,7 @@ import { BuddyPage } from '@/features/buddy/BuddyPage'
 const BUILT: Record<string, React.ReactNode> = {
   '/planner': <PlannerPage />,
   '/study-log': <StudyLogPage />,
+  '/focus': <FocusPage />,
   '/settings': <SettingsPage />,
   '/subjects': <TopicsPage />,
   '/notes': <NotesPage />,

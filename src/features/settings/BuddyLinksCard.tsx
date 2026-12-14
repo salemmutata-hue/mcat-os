@@ -25,10 +25,10 @@ export function BuddyLinksCard({ local }: { local: boolean }) {
 
   return (
     <Card>
-      <CardHeader title="Study buddy link" icon={<Users className="size-4" />} description="A private link that shows a friend your progress for the last 7 days." />
+      <CardHeader title="Study buddy link" icon={<Users className="size-4" />} description="A private link that shows a friend your progress and this week\u2019s plan." />
       <CardBody className="space-y-3">
         <p className="text-sm text-muted">
-          They see only numbers: study time, questions and % right, cards reviewed, plan tasks done, your streak and days to your exam. No books, notes, cards, questions or email. Anyone with the link can see it, so share it only with people you trust; turn it off any time.
+          They see numbers for the last 7 days (study time, questions and % right, cards reviewed, plan tasks done, your streak, days to your exam) and the titles of your planner tasks for today and the next 6 days. No books, notes, task notes, cards, questions or email. Anyone with the link can see it, so share it only with people you trust; turn it off any time.
         </p>
         {local ? (
           <p className="text-sm text-muted">Needs the synced version of MCAT OS (signed in with Supabase).</p>

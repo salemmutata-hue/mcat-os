@@ -46,7 +46,7 @@ export function BuddyPage({ load = defaultLoad }: { load?: (token: string) => Pr
       ) : (
         <>
           <h1 className="font-serif text-3xl font-semibold text-ink">{who}'s MCAT week</h1>
-          <p className="text-sm text-muted">The last 7 days, from what they logged in MCAT OS. Numbers only: no notes, books or answers are shared.</p>
+          <p className="text-sm text-muted">The last 7 days, from what they logged in MCAT OS, and what's on their plan this week. No notes, books or answers are shared.</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Tile icon={<Flame className="size-5" />} label="Study streak" value={`${p.streak_days} day${p.streak_days === 1 ? '' : 's'}`} tint={1} />
             <Tile icon={<Timer className="size-5" />} label="Study time" value={formatMinutes(p.week.minutes)} tint={2} />
@@ -69,6 +69,7 @@ export function BuddyPage({ load = defaultLoad }: { load?: (token: string) => Pr
               </div>
             </CardBody>
           </Card>
+          <PlanList plan={p.plan ?? []} today={p.today} />
           <p className="text-xs text-muted">Cheer them on! They can turn this link off at any time.</p>
         </>
       )}
@@ -83,5 +84,35 @@ function Tile({ icon, label, value, sub, tint }: { icon: React.ReactNode; label:
       <p className="mt-1 font-serif text-2xl font-semibold text-ink tabular-nums">{value}</p>
       {sub && <p className="text-xs text-muted">{sub}</p>}
     </div>
+  )
+}
+
+function PlanList({ plan, today }: { plan: BuddyProgress['plan']; today: string }) {
+  const days = [...new Set(plan.map((t) => t.day))]
+  const name = (d: string) => (d === today ? 'Today' : new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }))
+  return (
+    <Card>
+      <CardBody className="space-y-3 pt-4">
+        <p className="text-sm font-medium text-ink">On the plan this week</p>
+        {plan.length === 0 ? (
+          <p className="text-sm text-muted">Nothing planned for the next 7 days.</p>
+        ) : (
+          days.map((d) => (
+            <div key={d}>
+              <p className="text-xs font-semibold text-muted">{name(d)}</p>
+              <ul className="mt-1 space-y-1">
+                {plan.filter((t) => t.day === d).map((t, i) => (
+                  <li key={i} className="flex items-start gap-2 text-sm">
+                    <span aria-hidden className="mt-0.5">{t.done ? '✅' : '⬜'}</span>
+                    <span className={t.done ? 'text-muted line-through' : 'text-ink'}>{t.title}</span>
+                    {t.done && <span className="sr-only">(done)</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        )}
+      </CardBody>
+    </Card>
   )
 }

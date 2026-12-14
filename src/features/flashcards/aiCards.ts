@@ -1,5 +1,5 @@
 import { categoryTitle } from '@/data/curriculum'
-import type { Flashcard, GeneratedCard, NewFlashcard, Resource, ResourceSection } from '@/data/types'
+import type { Flashcard, GeneratedCard, NewFlashcard, PhotoCardResult, Resource, ResourceSection } from '@/data/types'
 import { isTeachingSource } from '@/features/practice-sets/generate'
 
 /** Pages sent to the AI per request: a chapter is split into parts of this size. */
@@ -72,3 +72,11 @@ export function toNewCards(cards: GeneratedCard[], part: ChapterPart, deck: stri
     }
   })
 }
+
+/** The cards you kept from a photo, labelled AI and with the photo's name. */
+export function photoToNewCards(d: { cards: PhotoCardResult['cards']; keep: boolean[]; deck: string; name: string }): NewFlashcard[] {
+  return d.cards
+    .filter((_, i) => d.keep[i])
+    .map((c) => ({ front: c.front, back: c.back, deck: d.deck.trim(), category_code: c.code, source: 'ai' as const, source_ref: `photo:${d.name}`.slice(0, 300), extra: `AI card from your photo "${d.name.slice(0, 120)}".` }))
+}
+

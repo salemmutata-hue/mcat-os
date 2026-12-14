@@ -12,6 +12,7 @@ import {
   FlaskConical,
   Gauge,
   GraduationCap,
+  Hourglass,
   Layers,
   LayoutDashboard,
   Library,
@@ -65,7 +66,14 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Timer,
         status: 'ready',
         summary: 'Log the time you actually study, with optional timer.',
-        upcoming: ['Pomodoro and deep-focus modes', 'Comparing study methods against later performance'],
+        upcoming: ['Comparing study methods against later performance'],
+      },
+      {
+        path: '/focus',
+        label: 'Focus timer',
+        icon: Hourglass,
+        status: 'ready',
+        summary: 'Pomodoro-style focus blocks with breaks and background sounds; focus time is logged and earns points.',
       },
       {
         path: '/calendar',

@@ -75,10 +75,43 @@ versions follow [SemVer](https://semver.org/).
 - 👯 Study buddy link (Settings): a private, unguessable link a friend can
   open without signing in. It shows only numbers for the last 7 days (study
   time, questions and % right, cards reviewed, plan tasks done, streak,
-  days to the exam) and an optional name you choose. No books, notes, cards,
-  questions or email. Turn a link off at any time. Migration 20261213000100
+  days to the exam), the titles of your planner tasks for today and the
+  next 6 days, and an optional name you choose. No books, notes, task notes,
+  cards, questions or email. Turn a link off at any time. Migration 20261213000100
   (supabase-buddy-links.sql): table buddy_links and buddy_progress(), the
   only thing signed-out visitors can call.
+- 🔁 Sync with Anki (Flashcards page): two-way sync of card text with Anki
+  on your computer through the free AnkiConnect add-on (code 2055492159).
+  Pick which MCAT OS decks go to Anki and which Anki decks come here; edits
+  on one side are copied to the other, and when a card changed in both
+  places you choose which to keep. Cards are linked by their Anki note
+  (from .apkg import or a pull) or an `mcatos::<id>` tag on pushed notes.
+  Nothing is ever deleted, review history stays in each app, and notes with
+  pictures, sounds or clozes are only edited in Anki. Works from Chrome,
+  Edge or Firefox on the computer where Anki runs. No migration.
+- 📸 Cards from a photo (Flashcards page): take or choose a photo of your
+  notes, a textbook page, a slide or a whiteboard. It is shrunk in the
+  browser (≤1600 px JPEG), the AI you chose for "Writing" (Gemini, OpenAI or
+  Claude) writes cards only from what it can read, and you keep the ones you
+  want (deck Photos::<date>, labelled AI). The photo isn't saved. `ai`
+  action photo_cards; needs the `ai` redeploy.
+- ⏳ Focus timer (/focus): Pomodoro-style focus blocks (Classic 25/5, Deep
+  50/10, MCAT section 90/10, or your own) with a long break every few
+  rounds, a progress ring and a countdown in the top bar and browser tab on
+  every page. Background sounds made in the browser (brown, pink, white
+  noise, soft rain) and a chime when a block or break ends. Each finished
+  block is logged to the Study Log, tagged with the activity, subject and
+  planner task you picked; stopping early logs only the minutes that ran.
+  Breaks never start the next block by themselves. Points: +1 for every
+  full 10 minutes in a logged study session. No migration.
+- 📝 Video notes: in the video player, "Make notes" has Gemini watch the
+  lecture (public videos up to 3 hours; low resolution, about 100 tokens a
+  second) and write a summary, key points with times you can tap to jump
+  to, flip term cards and a short quiz, all labelled AI. Or paste the
+  transcript and your chosen AI uses only that. "Make flashcards" turns the
+  terms (and quiz questions) into cards in a Videos::<playlist> deck. Notes
+  are saved on the video, so they are made once. Needs migration 003100
+  (supabase-video-notes.sql) and the `ai` redeploy.
 - 📺 Video library (/videos): paste a YouTube video, a course playlist or
   a channel (then pick its playlists). Real titles, lengths and thumbnails
   come from YouTube (read-only Google sign-in). The AI sorts each video into

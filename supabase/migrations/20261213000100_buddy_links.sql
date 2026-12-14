@@ -1,7 +1,8 @@
 -- Study buddy links: a private, unguessable link that shows a friend your
--- progress NUMBERS only (study time, questions and accuracy, cards reviewed,
--- tasks done, streak, days to the exam). No books, notes, cards, questions,
--- mistakes or names are shared. You can turn a link off at any time.
+-- progress numbers (study time, questions and accuracy, cards reviewed,
+-- tasks done, streak, days to the exam) and the TITLES of your planner tasks
+-- for today and the next 6 days (Salem chose this). No books, notes, cards,
+-- questions, mistakes, task notes or emails are shared. You can turn a link off at any time.
 -- This is the only data anyone can see without signing in, and only through
 -- buddy_progress() below. Safe to re-run.
 
@@ -111,7 +112,17 @@ begin
         select sum(actual_minutes) from public.study_sessions s where s.user_id = link.user_id and (s.started_at at time zone tz)::date = g.day
       ), 0)) order by g.day)
       from (select (today - i) as day from generate_series(0, 6) as i) g
-    )
+    ),
+    -- Planner task titles only (no notes or links), today and the next 6 days.
+    'plan', coalesce((
+      select jsonb_agg(jsonb_build_object('day', t.scheduled_date, 'title', t.title, 'done', t.status = 'done') order by t.scheduled_date, t.created_at)
+      from (
+        select scheduled_date, title, status, created_at from public.study_tasks
+        where user_id = link.user_id and scheduled_date between today and today + 6 and status <> 'skipped'
+        order by scheduled_date, created_at
+        limit 60
+      ) t
+    ), '[]'::jsonb)
   ) into result;
   return result;
 end;
