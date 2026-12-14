@@ -66,9 +66,11 @@ describe('data drills page', () => {
     )
     const items = dailyDrill(todayKey())
     await screen.findByText(items[0].prompt)
-    for (const it of items) {
-      const right = screen.getAllByRole('button', { name: new RegExp(`^${'ABCD'[it.answer]}\\.`) }).find((b) => !(b as HTMLButtonElement).disabled)!
+    for (const [n, it] of items.entries()) {
+      // Wait for each answer to show before the next tap, so a slow render can't drop one.
+      const right = await waitFor(() => screen.getAllByRole('button', { name: new RegExp(`^${'ABCD'[it.answer]}\\.`) }).find((b) => !(b as HTMLButtonElement).disabled)!)
       fireEvent.click(right)
+      await waitFor(() => expect(screen.getAllByText(/✅ Right\./)).toHaveLength(n + 1))
     }
     expect(screen.getAllByText(/✅ Right\./)).toHaveLength(6)
     expect(await screen.findByText('6/6 right ✓')).toBeInTheDocument()
