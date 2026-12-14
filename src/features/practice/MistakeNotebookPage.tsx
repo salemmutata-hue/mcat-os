@@ -7,6 +7,7 @@ import { useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { MistakeUpdate, NewMistake } from '@/data/types'
 import { addDays, parseDateKey, toDateKey, todayKey } from '@/lib/dates'
 import { MistakeForm } from './MistakeForm'
+import { MasteryBoard } from './MasteryBoard'
 import { mistakePatterns, mistakesDue } from './stats'
 
 export function MistakeNotebookPage() {
@@ -42,6 +43,8 @@ export function MistakeNotebookPage() {
         </Card>
       )}
       {(mistakesQ.error || update.error || remove.error) && <Alert tone="error" className="mb-4">{mistakesQ.error?.message ?? update.error ?? remove.error}</Alert>}
+
+      {mistakesQ.data && <MasteryBoard mistakes={all} topics={topics} today={today} />}
 
       <div className="mb-6 grid gap-6 md:grid-cols-2">
         <Card>
