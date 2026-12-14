@@ -1110,3 +1110,12 @@ export interface Mnemonic {
 }
 export type NewMnemonic = Pick<Mnemonic, 'title' | 'phrase'> & Partial<Pick<Mnemonic, 'parts' | 'notes' | 'category_codes' | 'topic_id' | 'flashcard_id' | 'source' | 'library_key' | 'status'>>
 export type MnemonicUpdate = Partial<Pick<Mnemonic, 'title' | 'phrase' | 'parts' | 'notes' | 'category_codes' | 'topic_id' | 'flashcard_id' | 'status'>>
+
+/** A mnemonic the AI found in an uploaded document (not saved until you pick it). */
+export interface FoundMnemonic {
+  title: string
+  phrase: string
+  parts: MnemonicPart[]
+  notes: string
+  codes: string[]
+}

@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Mnemonics: Upload a PDF, photo/screenshot or text file of mnemonics you
+  found. "Quick scan" (no AI) finds simple "ACRONYM: what it's for" lists;
+  "Read with AI" (new `extract_mnemonics` action, FUNCTION_VERSION
+  2026-12-14a) reads any layout, including scanned pages drawn as
+  pictures, and suggests AAMC areas. Review, untick or edit, link a topic,
+  then save. Needs the `ai` redeploy for the AI part.
 - 💬 Study buddy nudges (opt-in per link): Settings → Study buddy link →
   "Let them send me nudges". Your buddy's page then has quick nudges and a
   short message box (≤280 characters, 5 an hour / 20 a day per link). Nudges

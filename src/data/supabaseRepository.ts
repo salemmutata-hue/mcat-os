@@ -558,6 +558,15 @@ export class SupabaseRepository implements Repository {
     return this.updateVideo(video.id, { notes: out.notes, notes_model: out.model, notes_from: out.from, notes_at: new Date().toISOString() })
   }
 
+  async extractMnemonics(request: Parameters<Repository['extractMnemonics']>[0]) {
+    try {
+      return (await this.invokeAi({ action: 'extract_mnemonics', ...request })) as Awaited<ReturnType<Repository['extractMnemonics']>>
+    } catch (e) {
+      if (e instanceof RepositoryError && /Unknown action/.test(e.message)) throw new RepositoryError('Reading mnemonics needs the newest AI function: redeploy "ai" in Supabase (Settings shows the steps).', { cause: e })
+      throw e
+    }
+  }
+
   async photoCards(request: Parameters<Repository['photoCards']>[0]) {
     return (await this.invokeAi({ action: 'photo_cards', ...request })) as PhotoCardResult
   }
