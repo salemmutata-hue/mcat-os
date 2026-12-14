@@ -15,6 +15,7 @@ interface Mod {
   redosDue(answered: { bank_question_id: string | null; stem: string; options: string[]; is_correct: boolean | null; answered_at: string | null }[], today: string, tz: string | null): number
   streakDays(days: Set<string>, today: string): number
   morningNote(d: { tasks: number; minutes: number; cardsDue: number; redos: number }): Note | null
+  buddyNote(msgs: { from_name: string | null; body: string }[]): Note | null
   eveningNote(d: { checkedIn: boolean; studiedToday: boolean; streak: number }): Note | null
   b64urlToBytes(s: string): Uint8Array
   bytesToB64url(b: Uint8Array): string
@@ -249,5 +250,15 @@ describe('test notification summary', () => {
     expect(mixed).toMatch(/Windows computer: the push service rejected the app's keys \(403\)/)
     expect(testSummary({ sent: 0, devices: 1, results: [{ device: 'iPhone', status: 410 }] })).toMatch(/expired/)
     expect(testSummary({ sent: 0, devices: 1, results: [{ device: 'iPhone', status: 0, detail: 'signing with the VAPID keys: bad key' }] })).toBe('Nothing was delivered. iPhone: the message could not be sent (signing with the VAPID keys: bad key).')
+  })
+})
+
+describe('notify: buddy nudges', () => {
+  it('turns new nudges into one notification', async () => {
+    expect(fn.buddyNote([])).toBeNull()
+    expect(fn.buddyNote([{ from_name: 'Sam', body: '  Go   study!  ' }])).toMatchObject({ title: '💬 Nudge from Sam', body: 'Go study!', url: '/settings#buddy', tag: 'buddy' })
+    const two = fn.buddyNote([{ from_name: null, body: 'Hi' }, { from_name: 'Jo', body: 'x' }])!
+    expect(two.title).toBe('💬 2 nudges from your study buddies')
+    expect(two.body).toBe('your study buddy: Hi')
   })
 })
