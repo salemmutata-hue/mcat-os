@@ -15,6 +15,8 @@ export interface Equation {
   vars: string
   /** One-line tip for remembering or using it. */
   tip?: string
+  /** Yours: uploaded from a file (its name), not part of the built-in sheet. */
+  from?: string
 }
 
 export const SECTION_LABEL: Record<EqSection, { label: string; emoji: string; tint: string }> = {
@@ -128,12 +130,12 @@ export const EQUATIONS: Equation[] = ROWS.map(([id, section, topic, name, tex, v
 export interface EqStat { right: number; seen: number; last: string }
 export type EqHistory = Record<string, EqStat>
 
-export function cleanEqHistory(x: unknown): EqHistory {
+export function cleanEqHistory(x: unknown, all: Equation[] = EQUATIONS): EqHistory {
   if (!x || typeof x !== 'object') return {}
   const out: EqHistory = {}
   for (const [k, v] of Object.entries(x as Record<string, unknown>)) {
     const s = v as EqStat
-    if (EQUATIONS.some((e) => e.id === k) && typeof s?.right === 'number' && typeof s?.seen === 'number' && typeof s?.last === 'string') out[k] = s
+    if (all.some((e) => e.id === k) && typeof s?.right === 'number' && typeof s?.seen === 'number' && typeof s?.last === 'string') out[k] = s
   }
   return out
 }
@@ -164,16 +166,16 @@ export interface EqItem {
  * A round of `count` items from the chosen sections: least-known equations
  * first, then shuffled. Each has 4 formula choices from the same section.
  */
-export function buildRound(sections: EqSection[], history: EqHistory, count: number, seed = Date.now()): EqItem[] {
+export function buildRound(sections: EqSection[], history: EqHistory, count: number, seed = Date.now(), all: Equation[] = EQUATIONS): EqItem[] {
   const rand = rng(seed)
-  const pool = EQUATIONS.filter((e) => sections.includes(e.section))
+  const pool = all.filter((e) => sections.includes(e.section))
   const score = (e: Equation) => {
     const s = history[e.id]
     return (s ? s.right / Math.max(1, s.seen) + Math.min(s.seen, 5) * 0.05 : -1) + rand() * 0.3
   }
   const picked = [...pool].sort((a, b) => score(a) - score(b)).slice(0, count)
   return picked.map((eq) => {
-    const same = EQUATIONS.filter((e) => e.id !== eq.id && e.section === eq.section)
+    const same = all.filter((e) => e.id !== eq.id && e.section === eq.section && e.tex !== eq.tex)
     const others = [...same].sort(() => rand() - 0.5).slice(0, 3)
     const choices = [...others, eq].sort(() => rand() - 0.5)
     return { eq, choices, answer: choices.indexOf(eq) }
@@ -183,4 +185,86 @@ export function buildRound(sections: EqSection[], history: EqHistory, count: num
 export function recordAnswer(history: EqHistory, id: string, right: boolean, day: string): EqHistory {
   const s = history[id] ?? { right: 0, seen: 0, last: day }
   return { ...history, [id]: { right: s.right + (right ? 1 : 0), seen: s.seen + 1, last: day } }
+}
+
+// ---------- Your own equations (uploaded), kept in profiles.preferences.myEquations ----------
+
+export const MY_EQ_MAX = 150
+/** Keeps the saved list well inside the 60 kB preferences limit. */
+export const MY_EQ_MAX_CHARS = 40000
+const SECTIONS_ALL: EqSection[] = ['phys', 'chem', 'bio', 'psych']
+
+/** Your saved equations, with anything malformed dropped. */
+export function cleanMyEquations(x: unknown): Equation[] {
+  if (!Array.isArray(x)) return []
+  const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+  return x
+    .map((e: Record<string, unknown>) => ({
+      id: text(e?.id, 60),
+      section: (SECTIONS_ALL.includes(e?.section as EqSection) ? e.section : 'phys') as EqSection,
+      topic: text(e?.topic, 60) || 'Yours',
+      name: text(e?.name, 120),
+      tex: text(e?.tex, 300),
+      vars: text(e?.vars, 200),
+      tip: text(e?.tip, 200) || undefined,
+      from: text(e?.from, 200) || 'your file',
+    }))
+    .filter((e) => e.id.startsWith('my-') && e.name && e.tex)
+    .slice(0, MY_EQ_MAX)
+}
+
+/** The list to save after adding `added`; throws a plain-language error when it would be too big. */
+export function withAdded(mine: Equation[], added: Equation[]): Equation[] {
+  const have = new Set(mine.map((e) => texKey(e.tex)))
+  const next = [...mine, ...added.filter((e) => !have.has(texKey(e.tex)))]
+  if (next.length > MY_EQ_MAX) throw new Error(`You can keep up to ${MY_EQ_MAX} of your own equations. Untick some, or delete ones you no longer need.`)
+  if (JSON.stringify(next).length > MY_EQ_MAX_CHARS) throw new Error('These equations are too long to save all at once. Untick some and try again.')
+  return next
+}
+
+/** Same formula, ignoring spaces and case. */
+export function texKey(tex: string): string {
+  return tex.replace(/\s+/g, '').toLowerCase()
+}
+
+/** A guess at the section from the formula's words and symbols (you can change it before saving). */
+export function guessSection(name: string, tex: string): EqSection {
+  const t = `${name} ${tex}`
+  if (/\b(mean|median|standard deviation|variance|z ?score|correlation|probability|p-value|chi)\b/i.test(t)) return 'psych'
+  if (/\b(pH|pKa|pOH|K_?a|K_?b|K_?sp|K_?eq|molarity|mol|Gibbs|enthalpy|entropy|Nernst|Henderson|Michaelis|V_?max|K_?m|Arrhenius|rate law|Beer)\b|ΔG|ΔH|ΔS|\\Delta [GHS]/i.test(t)) return 'chem'
+  if (/\b(Hardy|Weinberg|allele|cardiac output|GFR|filtration|Fick)\b/i.test(t)) return 'bio'
+  return 'phys'
+}
+
+/** An uploaded equation as saved in your list. */
+export function toMyEquation(e: { name: string; tex: string; vars: string; tip: string; section: EqSection; topic: string }, fileName: string, id: string): Equation {
+  return { id: `my-${id}`, section: e.section, topic: e.topic.trim() || 'Yours', name: e.name.trim(), tex: e.tex.trim(), vars: e.vars.trim(), tip: e.tip.trim() || undefined, from: fileName.slice(0, 200) }
+}
+
+/**
+ * A no-AI scan for equation sheets laid out as "Name: formula",
+ * "Name – formula", or a name on one line and the formula under it.
+ * Formulas keep the file's own text; the AI turns them into proper LaTeX.
+ */
+export function equationQuickScan(text: string): { name: string; tex: string; vars: string; tip: string; section: EqSection; topic: string }[] {
+  const lines = text.split(/\n/).map((l) => l.trim()).filter(Boolean)
+  const out: { name: string; tex: string; vars: string; tip: string; section: EqSection; topic: string }[] = []
+  const seen = new Set<string>()
+  const add = (name: string, tex: string) => {
+    name = name.replace(/^[•·*\-–\d.)\s]+/, '').replace(/[:\-–—\s]+$/, '').trim().slice(0, 120)
+    tex = tex.replace(/^\$+|\$+$/g, '').trim().slice(0, 300)
+    if (!name || !tex || !tex.includes('=') || seen.has(texKey(tex))) return
+    seen.add(texKey(tex))
+    out.push({ name, tex, vars: '', tip: '', section: guessSection(name, tex), topic: 'Yours' })
+  }
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const eq = line.indexOf('=')
+    if (eq < 0) continue
+    const head = line.slice(0, eq)
+    const m = /^(.{3,80}?)(?::\s+|\s[-–—]\s)(.+)$/.exec(line)
+    if (m && !m[1].includes('=') && /[a-z]{3}/i.test(m[1]) && m[2].includes('=')) add(m[1], m[2])
+    else if (!/[a-z]{4}\s+[a-z]{4}/i.test(head) && i > 0 && !lines[i - 1].includes('=') && lines[i - 1].length <= 80 && /[a-z]{3}/i.test(lines[i - 1])) add(lines[i - 1], line)
+  }
+  return out
 }

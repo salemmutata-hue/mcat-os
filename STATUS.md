@@ -3,6 +3,10 @@
 _Last updated: 2026-12-14 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
+- Weekly debrief on Coach (improved / recurring mistake / one-tap planner adjustment; no migration).
+- "Why did I pick that?" before submitting in tutor mode / CARS, shown after the answer and in Exam Review (no migration).
+- Blank-page recall at /recall (type or draw, reveal the outline, mark misses; no migration).
+- Mistake to mastery ladder on the Mistake Notebook (needs migration 20261214000400 → supabase-mistake-mastery.sql).
 - AAMC Content Map (/content-map, topic pages /content-map/1A.4): outline subtopics with status, coverage vs practice accuracy, practice + mistake logging, attachments, add to plan, spaced reviews; Study Next card on the dashboard (needs migration 20261214000200 → supabase-aamc-content-map.sql).
 - App shell, navigation, light/dark/system theme, mobile layout.
 - Local mode (no Supabase keys): fully usable, data saved in this browser only.
@@ -31,6 +35,7 @@ _Last updated: 2026-12-14 (v0.1.0 + unreleased Phase 2–9 work)_
 - Sync with Anki on the Flashcards page (AnkiConnect add-on on the computer; card text both ways, nothing deleted).
 - Video library (/videos): YouTube videos/playlists/channels with real metadata, AI-sorted into AAMC areas (editable), embedded player, watched, add to plan; topic pages list videos (needs migration 002900 + YouTube Data API enabled).
 - Cards from a photo on the Flashcards page (AI reads notes/pages/slides; needs `ai` redeploy).
+- Equation Drills: upload your own equation sheets (quick scan, or AI read after the `ai` redeploy 2026-12-14b).
 - Focus timer (/focus): focus blocks + breaks, browser-made sounds, chime; finished blocks logged to the Study Log; +1 point per 10 logged minutes.
 - Video library (/videos): YouTube videos/playlists/channels with real metadata, AI-sorted into AAMC areas (editable), embedded player, watched, add to plan; topic pages list videos (needs migration 002900 + YouTube Data API enabled). AI video notes in the player (summary, timed key points, terms, quiz, → flashcards; needs migration 003100 + `ai` redeploy).
 - Phone notifications (web push): Settings → Notifications, morning plan + evening check-in/streak nudge per device; iPhone needs Add to Home Screen (needs migration 002800, `notify` function, 3 secrets and the schedule SQL).

@@ -8,7 +8,7 @@ import { DataProvider } from '@/data/DataProvider'
 import { LocalRepository } from '@/data/localRepository'
 import { validateMnemonic } from '@/data/validation'
 import { LIBRARY } from '@/features/mnemonics/library'
-import { acronymFrom, filterViews, flashcardFor, libraryViews, NO_FILTER, partsFromPhrase, recallRound, sectionOf } from '@/features/mnemonics/mnemonics'
+import { pairByColumn, tileRows, tintIndex, ungroup, acronymFrom, filterViews, flashcardFor, libraryViews, NO_FILTER, partsFromPhrase, recallRound, sectionOf } from '@/features/mnemonics/mnemonics'
 import { MnemonicsPage } from '@/features/mnemonics/MnemonicsPage'
 
 beforeEach(() => localStorage.clear())
@@ -33,6 +33,37 @@ describe('built-in mnemonics', () => {
     expect(flat.parts.map((p) => p.cue).join('')).toBe('FLATPEG')
     const cadet = LIBRARY.find((m) => m.key === 'cadet')!
     expect(cadet.parts.map((p) => p.cue).join('')).toBe('CADET')
+  })
+})
+
+describe('tile layout and pair colours', () => {
+  const snow = LIBRARY.find((m) => m.key === 'snow-drop')!
+
+  it('lays word acronyms out in rows that line up by column', () => {
+    expect(tileRows(snow.phrase, snow.parts)).toEqual([4, 4])
+    expect(tileRows('FLAT PEG', LIBRARY.find((m) => m.key === 'flat-peg')!.parts)).toEqual([4, 3])
+    expect(tileRows('CADET, face right!', LIBRARY.find((m) => m.key === 'cadet')!.parts)).toBeNull()
+    expect(tileRows('Never Let Monkeys Eat Bananas', LIBRARY.find((m) => m.key === 'wbc-order')!.parts)).toBeNull()
+    expect(tileRows('AB CD', [{ cue: 'A', meaning: '' }, { cue: 'X', meaning: '' }, { cue: 'C', meaning: '' }, { cue: 'D', meaning: '' }])).toBeNull()
+  })
+
+  it('gives SNOW DROP pairs one colour each, in reading order', () => {
+    expect(snow.parts.map((p) => p.cue).join('')).toBe('SNOWDROP')
+    const colour = (cue: string, nth = 0) => tintIndex(snow.parts, snow.parts.map((p, i) => [p.cue, i] as const).filter(([c]) => c === cue)[nth][1])
+    expect(colour('S')).toBe(colour('D'))
+    expect(colour('N')).toBe(colour('R'))
+    expect(colour('W')).toBe(colour('P'))
+    expect(colour('S')).not.toBe(colour('N'))
+    expect(snow.parts.find((p) => p.cue === 'S')!.meaning).toBe('Southern blot')
+    expect(snow.parts.find((p) => p.cue === 'D')!.meaning).toBe('DNA')
+  })
+
+  it('pairs and unpairs your own pieces', () => {
+    const parts = 'ABCD'.split('').map((cue) => ({ cue, meaning: cue.toLowerCase() }))
+    const p = pairByColumn(parts, [2, 2])
+    expect(p.map((x) => x.group)).toEqual([0, 1, 0, 1])
+    expect(ungroup(p)).toEqual(parts)
+    expect(tintIndex(parts, 3)).toBe(3)
   })
 })
 
@@ -150,6 +181,25 @@ describe('Mnemonics page', () => {
     expect(m.parts).toHaveLength(5)
     expect(screen.getByRole('tab', { name: 'My mnemonics (1)' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('link', { name: /Personality/ })).toHaveAttribute('href', `/subjects/${topic.id}`)
+  })
+
+  it('shows SNOW DROP as two rows and lets you pair your own', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.type(await screen.findByLabelText('Search mnemonics'), 'blotting')
+    await user.click(screen.getByRole('button', { name: /SNOW DROP/ }))
+    expect(screen.getByRole('list', { name: 'Word 1' })).toHaveTextContent(/^Stap ?Ntap ?Otap ?Wtap$/)
+    expect(screen.getByRole('list', { name: 'Word 2' })).toHaveTextContent(/^Dtap ?Rtap ?Otap ?Ptap$/)
+
+    await user.click(screen.getByRole('button', { name: /New mnemonic/ }))
+    await user.type(screen.getByLabelText('The mnemonic'), 'AB CD')
+    await user.click(screen.getByRole('button', { name: 'Split the mnemonic into pieces' }))
+    const pair = screen.getByRole('checkbox', { name: /same column go together/ })
+    expect(pair).not.toBeChecked()
+    await user.click(pair)
+    expect(pair).toBeChecked()
+    expect(screen.getByLabelText('Piece 1 cue').className).toBe(screen.getByLabelText('Piece 3 cue').className)
+    expect(screen.getByLabelText('Piece 1 cue').className).not.toBe(screen.getByLabelText('Piece 2 cue').className)
   })
 
   it('asks the AI for a suggestion and adds it to the notes', async () => {

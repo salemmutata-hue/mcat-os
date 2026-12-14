@@ -254,6 +254,7 @@ export class SupabaseRepository implements Repository {
     const err = validateMistake(update)
     if (err) throw new RepositoryError(err)
     const { data, error } = await this.sb.from('mistakes').update(update).eq('id', id).select('*').single()
+    if (error && /mastery_step|mastery_log/.test(error.message)) throw new RepositoryError('Mistake to mastery needs a database update: run supabase-mistake-mastery.sql in the Supabase SQL editor.')
     if (error) throw wrap(error, 'update the mistake')
     return data as Mistake
   }
@@ -563,6 +564,15 @@ export class SupabaseRepository implements Repository {
       return (await this.invokeAi({ action: 'extract_mnemonics', ...request })) as Awaited<ReturnType<Repository['extractMnemonics']>>
     } catch (e) {
       if (e instanceof RepositoryError && /Unknown action/.test(e.message)) throw new RepositoryError('Reading mnemonics needs the newest AI function: redeploy "ai" in Supabase (Settings shows the steps).', { cause: e })
+      throw e
+    }
+  }
+
+  async extractEquations(request: Parameters<Repository['extractEquations']>[0]) {
+    try {
+      return (await this.invokeAi({ action: 'extract_equations', ...request })) as Awaited<ReturnType<Repository['extractEquations']>>
+    } catch (e) {
+      if (e instanceof RepositoryError && /Unknown action/.test(e.message)) throw new RepositoryError('Reading equations needs the newest AI function: redeploy "ai" in Supabase (Settings shows the steps).', { cause: e })
       throw e
     }
   }
