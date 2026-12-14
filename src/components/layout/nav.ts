@@ -177,6 +177,13 @@ export const NAV_GROUPS: NavGroup[] = [
         summary: 'Original AAMC-style questions written by AI from your own textbooks, citing the pages they come from.',
       },
       {
+        path: '/recall',
+        label: 'Blank-page recall',
+        icon: Brain,
+        status: 'ready',
+        summary: 'Notes hidden: type or draw everything you remember about a topic, then reveal the source and mark what you missed.',
+      },
+      {
         path: '/cars',
         label: 'CARS Trainer',
         icon: BookOpenText,
