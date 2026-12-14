@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Crosshair,
   BookMarked,
   BookOpen,
   BookOpenText,
@@ -253,6 +254,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: BarChart3,
         status: 'ready',
         summary: 'What kinds of questions you keep missing, with the number of answers behind every insight, and a study plan from it.',
+      },
+      {
+        path: '/calibration',
+        label: 'Confidence Calibration',
+        icon: Crosshair,
+        status: 'ready',
+        summary: 'Does "sure" mean right for you? Lucky guesses, sure-but-wrong misses, and the areas you under- or over-rate.',
       },
       {
         path: '/aamc',

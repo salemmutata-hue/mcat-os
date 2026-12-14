@@ -2,8 +2,8 @@ import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, GraduationCap, Timer, XC
 import { confetti } from '@/features/fun/confetti'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, PageHeader, Select, Spinner, Stat } from '@/components/ui'
-import { CONFIDENCE_LEVELS, isConfident, type Confidence } from '@/data/catalog'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner, Stat } from '@/components/ui'
+import { isConfident, type Confidence } from '@/data/catalog'
 import { categoryTitle, sectionOfCategory } from '@/data/curriculum'
 import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { NewMistake, PracticeQuestion, PracticeSet, Resource } from '@/data/types'
@@ -14,7 +14,7 @@ import { isCarsSet } from '@/features/cars/cars'
 import { cn } from '@/lib/cn'
 import { LETTERS, setScore } from './generate'
 import { formatClock, loadDraft, newDraft, saveDraft, timeLimitSeconds, type TestDraft } from './testMode'
-import { TestView } from './TestView'
+import { ConfidenceChips, TestView } from './TestView'
 import { MathText } from '@/features/notebooks/MathText'
 
 const SKILL_NAMES: Record<number, string> = {
@@ -287,16 +287,10 @@ function QuestionView({
           {!answered && <PickWhyForm value={pick} onChange={setPick} options={question.options.length} cars={isCarsSet(set) && Boolean(question.passage)} />}
           {!answered ? (
             <div className="flex flex-wrap items-end gap-3">
-              <Field label="How sure are you?" className="min-w-52 flex-1">
-                {(id) => (
-                  <Select id={id} value={confidence} onChange={(e) => setConfidence(e.target.value as Confidence)}>
-                    <option value="">Choose…</option>
-                    {CONFIDENCE_LEVELS.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </Select>
-                )}
-              </Field>
+              <div className="min-w-52 flex-1">
+                <p className="mb-1.5 text-sm font-medium text-ink">How sure are you?</p>
+                <ConfidenceChips label="How sure are you?" value={confidence || undefined} onChange={setConfidence} />
+              </div>
               <Button onClick={() => {
                   if (choice === null || !confidence) return
                   onAnswering()

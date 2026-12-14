@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🎯 Confidence Calibration (/calibration, under Progress): compares each
+  confidence tap (💯 sure … 🎲 guessed) with how often it was right, against a
+  labelled reference line; flags overconfident / underrated feelings after 5
+  answers; lists 🍀 lucky guesses and ⚠️ sure-but-wrong misses (click to
+  reveal, one-tap redo set); content areas you under- or over-rate. Tutor
+  mode now rates confidence with one-tap coloured chips instead of a menu.
+  No migration (uses answers you already rate).
 - 🧹 Settings → Clear blank-page recall: removes saved recall attempts,
   drawings and the misses recall logged in the Mistake Notebook (after a
   confirm). Other notes, mistakes and Content Map progress stay. The weekly

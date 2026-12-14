@@ -93,7 +93,7 @@ function Analysis({ data, exam }: { data: Data; exam: Exam | null }) {
         <Stat label="Answers" value={a.answered} sub={exam ? 'In this exam' : 'All practice'} />
         <Stat label="Missed" value={a.missed} sub={`${pct(a.missRate!)} of answers`} />
         <Stat label="Sure, but wrong" value={a.ratedMisses ? a.kinds[0].count : null} sub={a.ratedMisses ? `of ${a.ratedMisses} rated misses` : undefined} emptyHint="No ratings" />
-        <Stat label="Right, but guessed" value={a.luckyRight} sub="Review these too" />
+        <Stat label="Right, but guessed" value={a.luckyRight} sub={<Link to="/calibration" className="text-primary hover:underline">See them in Confidence Calibration</Link>} />
       </div>
 
       <Stuck

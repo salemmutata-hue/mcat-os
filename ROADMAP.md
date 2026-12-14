@@ -105,3 +105,10 @@ Done: CARS Trainer (passages from files or AI, pace per passage, skill and
 weekly tracking).
 Concept graph and prerequisite gaps, CARS-specific tracking and practice,
 adaptive learning engine refinements, account deletion flow, scheduled backups.
+
+## Phase 10 — Getting ahead (Salem, 2026-12-14)
+- [x] Confidence calibration: sure / unsure / guessed vs results, lucky guesses, under/over-rated areas
+- [ ] Interleaved mixed sets weighted toward due redos and weak areas
+- [ ] Pacing heatmap by section and question type, plus a skip-and-return drill
+- [ ] AI experiment passages from real recent paper abstracts (cited, no invented data)
+- [ ] Socratic tutor on misses (leading questions before the explanation)
