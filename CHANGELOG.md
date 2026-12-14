@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Blank-page recall (/recall, Practice menu, and a button on each Content Map topic):
+  your notes stay hidden while you type or draw (handwriting canvas) everything
+  you remember. Then the AAMC outline points appear beside your attempt with
+  your own notes; mark each Got it / Partly / Missed. Saving keeps the attempt as a
+  note (and the drawing as a handwritten note) on the topic, ticks the points you
+  got on the Content Map, and can send each missed point to Mistake to mastery.
+  No migration.
 - Mistake to mastery on the Mistake Notebook: every mistake climbs
   Logged → Fixed (you write the rule) → Redone (a fresh try right, due the
   next day) → Mastered (right again a week later). A miss drops it back to

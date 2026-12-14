@@ -354,7 +354,15 @@ export function ContentTopicPage() {
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <div className="space-y-4">
           <Card>
-            <CardHeader title="🧭 What the AAMC lists here" description="Tick each point once you've covered it. Words from the official outline." />
+            <CardHeader
+              title="🧭 What the AAMC lists here"
+              description="Tick each point once you've covered it. Words from the official outline."
+              action={
+                <Link to={`/recall/${entry.code}`} className="inline-flex h-8 items-center rounded-lg bg-tint-2-soft px-3 text-xs font-semibold text-tint-2 hover:opacity-90">
+                  🧠 Blank-page recall
+                </Link>
+              }
+            />
             <CardBody className="pt-0">
               {entry.items.length === 0 ? (
                 <p className="text-sm text-muted">The outline lists this heading without bullet points.</p>
