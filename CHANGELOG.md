@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🧹 Settings → Clear blank-page recall: removes saved recall attempts,
+  drawings and the misses recall logged in the Mistake Notebook (after a
+  confirm). Other notes, mistakes and Content Map progress stay. The weekly
+  debrief on the Coach no longer counts blank-page recall misses as question
+  mistakes, so they stop driving its "recurring mistake" and suggestion.
 - 🙈 Hide a coach step: every step on Today's Coach (Coach page and Dashboard)
   has a hide button: "Hide today" or "Stop showing". Hidden steps are listed
   under Today's focus with "Show again" / "Show all again" (this device,
