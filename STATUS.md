@@ -5,7 +5,7 @@ _Last updated: 2026-12-14 (v0.1.0 + unreleased Phase 2–9 work)_
 ## Working now
 - "Why did I pick that?" before submitting in tutor mode / CARS, shown after the answer and in Exam Review (no migration).
 - Blank-page recall at /recall (type or draw, reveal the outline, mark misses; no migration).
-- Mistake to mastery ladder on the Mistake Notebook (needs migration 20261214000300 → supabase-mistake-mastery.sql).
+- Mistake to mastery ladder on the Mistake Notebook (needs migration 20261214000400 → supabase-mistake-mastery.sql).
 - AAMC Content Map (/content-map, topic pages /content-map/1A.4): outline subtopics with status, coverage vs practice accuracy, practice + mistake logging, attachments, add to plan, spaced reviews; Study Next card on the dashboard (needs migration 20261214000200 → supabase-aamc-content-map.sql).
 - App shell, navigation, light/dark/system theme, mobile layout.
 - Local mode (no Supabase keys): fully usable, data saved in this browser only.
@@ -22,14 +22,14 @@ _Last updated: 2026-12-14 (v0.1.0 + unreleased Phase 2–9 work)_
   broken into Content Map subtopics in Knowledge Map order.
   "Catch up" reschedules missed tasks (fit into free time or push the plan back).
 - Subjects & Topics: AAMC outline with your topics; topic workspaces with notes.
-- Mnemonics (/mnemonics): built-in common MCAT mnemonics + your own, tap-to-reveal tiles, recall game, AI suggestion, links to AAMC areas/topics/flashcards (needs migration 20261214000100).
+- Mnemonics (/mnemonics): built-in common MCAT mnemonics + your own, tap-to-reveal tiles, recall game, AI suggestion, links to AAMC areas/topics/flashcards (needs migration 20261214000100). Upload a PDF/photo/text of mnemonics (quick scan, or AI read after the `ai` redeploy 2026-12-14a).
 - Personal Notes page. Installable to a phone home screen.
 - Resource Library: Google Drive / YouTube / web links per topic (link only,
   no Google sign-in), favorites, search, bulk paste.
 - Import from Google Drive (read-only folder scan; Client ID configured).
 - AI per task in Settings (reading / teaching / writing / quick help can each use their own provider and Claude model).
 - AI provider in Settings: Gemini, OpenAI or Claude (Sonnet 5.5 default; Opus 5.5 and Haiku 5.5 options). Claude needs ANTHROPIC_API_KEY + the `ai` redeploy.
-- Study buddy link (Settings → /buddy/:token): progress numbers + this week's plan titles, revocable (needs migration 20261213000100).
+- Study buddy link (Settings → /buddy/:token): progress numbers + this week's plan titles, revocable (needs migration 20261213000100). Opt-in nudges from a buddy: Settings inbox + top-bar count + hourly phone push (needs migration 20261214000300 + `notify` redeploy).
 - Sync with Anki on the Flashcards page (AnkiConnect add-on on the computer; card text both ways, nothing deleted).
 - Video library (/videos): YouTube videos/playlists/channels with real metadata, AI-sorted into AAMC areas (editable), embedded player, watched, add to plan; topic pages list videos (needs migration 002900 + YouTube Data API enabled).
 - Cards from a photo on the Flashcards page (AI reads notes/pages/slides; needs `ai` redeploy).
