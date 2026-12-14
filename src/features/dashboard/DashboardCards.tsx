@@ -118,7 +118,7 @@ export function CoachCard() {
           <p className="text-sm text-muted">You’re on track: today’s tasks are done, no cards are due and nothing is overdue.</p>
         ) : (
           <>
-            <FocusSteps steps={b.steps.slice(0, 3)} />
+            <FocusSteps steps={b.steps.slice(0, 3)} canHide />
             {b.steps.length > 3 && <p className="mt-2 text-xs text-muted">{b.steps.length - 3} more step{b.steps.length - 3 === 1 ? '' : 's'} in the <Link to="/coach" className="text-primary hover:underline">full briefing</Link>.</p>}
           </>
         )}

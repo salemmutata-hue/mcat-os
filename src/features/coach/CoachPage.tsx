@@ -1,4 +1,5 @@
-import { ArrowRight, Compass } from 'lucide-react'
+import { ArrowRight, Compass, EyeOff } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner, Stat } from '@/components/ui'
 import { tint } from '@/features/notebooks/tints'
@@ -7,6 +8,7 @@ import { formatMinutes, todayKey } from '@/lib/dates'
 import { examLine, weekPlanLine, type CoachStep } from './briefing'
 import { CheckInCard, CheckInHistory } from './CheckIn'
 import { useBriefing } from './useBriefing'
+import { hideStep, showAllSteps, showStep } from './hidden'
 import { TestDayCard } from './TestDayCard'
 import { RoutineCard } from './RoutineCard'
 import { WeeklyDebrief } from './WeeklyDebrief'
@@ -16,7 +18,7 @@ import { YesterdayQuiz } from '@/features/review/YesterdayQuiz'
 import { ReadinessCard } from '@/features/readiness/ReadinessCard'
 
 /** The ordered steps, as coloured rows with a link each. */
-export function FocusSteps({ steps }: { steps: CoachStep[] }) {
+export function FocusSteps({ steps, canHide = false }: { steps: CoachStep[]; canHide?: boolean }) {
   return (
     <ol className="space-y-3">
       {steps.map((s, i) => {
@@ -28,9 +30,12 @@ export function FocusSteps({ steps }: { steps: CoachStep[] }) {
               <p className="text-sm font-semibold text-ink"><span className="sr-only">Step {i + 1}: </span>{s.title}</p>
               <p className="text-xs text-muted">{s.why}</p>
             </div>
-            <Link to={s.to} className="inline-flex shrink-0 items-center gap-1 self-start rounded-lg bg-surface px-3 py-1.5 text-sm font-medium text-primary hover:underline sm:self-center">
-              {s.action} <ArrowRight className="size-3.5" aria-hidden />
-            </Link>
+            <div className="flex shrink-0 items-center gap-1 self-start sm:self-center">
+              <Link to={s.to} className="inline-flex items-center gap-1 rounded-lg bg-surface px-3 py-1.5 text-sm font-medium text-primary hover:underline">
+                {s.action} <ArrowRight className="size-3.5" aria-hidden />
+              </Link>
+              {canHide && <HideMenu step={s} />}
+            </div>
           </li>
         )
       })}
@@ -38,9 +43,54 @@ export function FocusSteps({ steps }: { steps: CoachStep[] }) {
   )
 }
 
+/** Hide a step for today, or until you show it again (this device). */
+function HideMenu({ step }: { step: CoachStep }) {
+  const [open, setOpen] = useState(false)
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="rounded-md p-1.5 text-muted hover:bg-surface hover:text-ink" aria-label={`Hide “${step.title}”`} title="Hide this step">
+        <EyeOff className="size-4" />
+      </button>
+    )
+  }
+  return (
+    <span className="flex flex-wrap gap-1" role="group" aria-label="Hide this step">
+      <button type="button" className="rounded-md bg-surface px-2 py-1 text-xs font-medium text-ink hover:underline" onClick={() => hideStep(step.id, 'today', todayKey())}>Hide today</button>
+      <button type="button" className="rounded-md bg-surface px-2 py-1 text-xs font-medium text-ink hover:underline" onClick={() => hideStep(step.id, 'always', todayKey())}>Stop showing</button>
+      <button type="button" className="rounded-md px-2 py-1 text-xs text-muted hover:underline" onClick={() => setOpen(false)}>Cancel</button>
+    </span>
+  )
+}
+
+/** Steps you hid, with a way to bring each back. */
+function HiddenStepsNote({ steps }: { steps: CoachStep[] }) {
+  const [open, setOpen] = useState(false)
+  if (!steps.length) return null
+  return (
+    <div className="mt-3 rounded-lg border border-dashed border-line p-2 text-xs text-muted">
+      <p>
+        {steps.length} step{steps.length === 1 ? '' : 's'} hidden.{' '}
+        <button type="button" className="text-primary hover:underline" onClick={() => setOpen(!open)}>{open ? 'Hide the list' : 'See them'}</button>
+        {' · '}<button type="button" className="text-primary hover:underline" onClick={showAllSteps}>Show all again</button>
+        {' · '}<Link to="/settings#clear-plan" className="text-primary hover:underline">Clear a plan you built</Link>
+      </p>
+      {open && (
+        <ul className="mt-2 space-y-1">
+          {steps.map((s) => (
+            <li key={s.id} className="flex items-center gap-2">
+              <span className="min-w-0 flex-1 truncate">{s.emoji} {s.title}</span>
+              <button type="button" className="shrink-0 text-primary hover:underline" onClick={() => showStep(s.id)}>Show again</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 /** AI Study Coach: a daily briefing and next steps, from your real planner, cards, goals and answers. */
 export function CoachPage() {
-  const { loading, error, briefing: b, findings, reflections } = useBriefing()
+  const { loading, error, briefing: b, findings, reflections, hiddenSteps } = useBriefing()
   if (loading && !b) return <Spinner label="Getting your briefing" />
   if (error && !b) return <Alert tone="error" title="Couldn't load your briefing">{error.message}</Alert>
   if (!b) return null
@@ -85,8 +135,9 @@ export function CoachPage() {
               Today’s tasks are done, no cards are due and nothing is overdue. Rest, or get ahead in the Study Planner.
             </EmptyState>
           ) : (
-            <FocusSteps steps={b.steps} />
+            <FocusSteps steps={b.steps} canHide />
           )}
+          <HiddenStepsNote steps={hiddenSteps} />
         </CardBody>
       </Card>
 
