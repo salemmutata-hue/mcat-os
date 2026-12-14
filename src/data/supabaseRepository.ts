@@ -567,6 +567,15 @@ export class SupabaseRepository implements Repository {
     }
   }
 
+  async extractEquations(request: Parameters<Repository['extractEquations']>[0]) {
+    try {
+      return (await this.invokeAi({ action: 'extract_equations', ...request })) as Awaited<ReturnType<Repository['extractEquations']>>
+    } catch (e) {
+      if (e instanceof RepositoryError && /Unknown action/.test(e.message)) throw new RepositoryError('Reading equations needs the newest AI function: redeploy "ai" in Supabase (Settings shows the steps).', { cause: e })
+      throw e
+    }
+  }
+
   async photoCards(request: Parameters<Repository['photoCards']>[0]) {
     return (await this.invokeAi({ action: 'photo_cards', ...request })) as PhotoCardResult
   }
