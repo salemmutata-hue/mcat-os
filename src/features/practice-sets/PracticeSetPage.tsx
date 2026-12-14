@@ -9,6 +9,7 @@ import { useData, useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { NewMistake, PracticeQuestion, PracticeSet, Resource } from '@/data/types'
 import { MistakeForm } from '@/features/practice/MistakeForm'
 import { PickWhyForm, PickWhyReview } from '@/features/practice/PickWhy'
+import { SocraticTutor } from '@/features/practice/SocraticTutor'
 import { emptyPick, formatPickWhy } from '@/features/practice/pickWhy'
 import { isCarsSet } from '@/features/cars/cars'
 import { cn } from '@/lib/cn'
@@ -185,9 +186,12 @@ function QuestionView({
   const [confidence, setConfidence] = useState<Confidence | ''>(question.confidence ?? '')
   const [pick, setPick] = useState(emptyPick)
   const [mistakeOpen, setMistakeOpen] = useState(false)
+  // A fresh miss hides the answer while the Socratic tutor helps you find the mistake.
+  const [gate, setGate] = useState(false)
   const [mistakeSaved, setMistakeSaved] = useState(false)
   const [openError, setOpenError] = useState<string | null>(null)
   const answered = question.selected !== null
+  const gated = gate && question.is_correct === false
   const fromFiles = Boolean(question.bank_question_id)
   const code = question.category_codes[0] ?? null
 
@@ -265,7 +269,7 @@ function QuestionView({
           <fieldset className="space-y-2" disabled={answered}>
             <legend className="sr-only">Answer choices</legend>
             {question.options.map((opt, i) => {
-              const isAnswer = answered && i === question.answer
+              const isAnswer = answered && !gated && i === question.answer
               const isWrongPick = answered && i === question.selected && i !== question.answer
               return (
                 <label
@@ -296,11 +300,13 @@ function QuestionView({
               <Button onClick={() => {
                   if (choice === null || !confidence) return
                   onAnswering()
-                  void submit.run(choice, confidence, formatPickWhy(pick))
+                  void submit.run(choice, confidence, formatPickWhy(pick)).then((r) => { if (r && r.is_correct === false) setGate(true) })
                 }} disabled={choice === null || !confidence} loading={submit.pending}>
                 Submit answer
               </Button>
             </div>
+          ) : gated ? (
+            <SocraticTutor question={question} why={formatPickWhy(pick)} attemptId={question.attempt_id} onReveal={() => setGate(false)} />
           ) : (
             <div className="space-y-3">
               <Alert tone={question.is_correct ? 'success' : 'error'} title={question.is_correct ? 'Correct' : `Incorrect: the answer is ${LETTERS[question.answer]}`}>

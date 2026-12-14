@@ -377,6 +377,22 @@ export interface PaperAbstract {
   url: string
 }
 
+/** One exchange in the Socratic "find my mistake" chat on a missed question. */
+export interface SocraticMessage { role: 'tutor' | 'student'; text: string }
+export interface SocraticRequest {
+  passage: string | null
+  stem: string
+  options: string[]
+  answer: number
+  selected: number | null
+  explanation: string
+  /** "Why did I pick that?" as the student wrote it. */
+  why: string
+  history: SocraticMessage[]
+}
+/** The tutor's turn: a leading question, or (done) the wrap-up. */
+export interface SocraticTurn { message: string; found: boolean; done: boolean }
+
 /** An experiment passage written from one paper's abstract (numbers only from the abstract). */
 export interface ExperimentResult extends GenerateResult {
   paper: PaperAbstract

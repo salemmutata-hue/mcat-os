@@ -62,6 +62,7 @@ describe('pick reasons in a CARS set', () => {
     fireEvent.change(screen.getByLabelText('Which line in the passage supports your choice?'), { target: { value: 'Gardens are argued over.' } })
     fireEvent.click(screen.getByRole('radio', { name: /^Unsure$/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Submit answer' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Just show me the answer' }))
     expect(await screen.findByText(/was the other choice you were weighing/)).toBeInTheDocument()
     expect(screen.getByText('“Gardens are argued over.”')).toBeInTheDocument()
     const [attempt] = await repo.listAttempts()
