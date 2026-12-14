@@ -294,6 +294,13 @@ and the only function granted to `anon`: for an active link it returns numbers f
 plus planner task titles (title, day, done) for today and the next 6 days,
 in the user's time zone. Unknown, malformed or turned-off tokens return null.
 
+### `mnemonics` (Mnemonics page)
+`id, user_id, title (1–160), phrase (1–500), parts (jsonb array ≤40 of {cue, meaning}), notes (≤4000),
+category_codes (text[] ≤8, AAMC areas), topic_id (→ topics, set null), flashcard_id (→ flashcards, set null),
+source ('mine'|'library'|'ai'), library_key (≤80; one copy per built-in mnemonic, partial unique index),
+status ('learning'|'known'), created_at, updated_at`. Per-user RLS; a linked topic or flashcard must be
+the user's. The built-in library lives in `src/features/mnemonics/library.ts`; only your copies are stored.
+
 ## Migration history
 | File | Summary |
 | --- | --- |
@@ -325,6 +332,7 @@ in the user's time zone. Unknown, malformed or turned-off tokens return null.
 | `20261210003000_notify_service_grants.sql` | service_role: select on the tables the hourly reminders read; select/update/delete on push_subscriptions |
 | `20261210003100_video_notes.sql` | videos: notes, notes_model, notes_at, notes_from (AI video notes) |
 | `20261213000100_buddy_links.sql` | buddy_links + buddy_progress() (study buddy page: numbers + plan titles) |
+| `20261214000100_mnemonics.sql` | mnemonics (your own and saved built-in memory aids, linked to AAMC areas, topics, flashcards) |
 | `20261210002900_videos.sql` | videos (YouTube video library sorted into AAMC areas) |
 | `20261210002800_push_notifications.sql` | push_subscriptions (devices that get phone reminders, with morning/evening times) |
 | `20261209001300_note_links.sql` | canvas_notes: notebook optional, topic_id; note_resources (note ↔ book links) |

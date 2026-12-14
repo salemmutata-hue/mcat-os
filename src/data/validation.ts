@@ -1,6 +1,6 @@
 import { MCAT_SCORE_MAX, MCAT_SCORE_MIN, RESOURCE_KINDS, SUBJECTS } from './catalog'
 import { ALL_CATEGORY_CODES } from './curriculum'
-import type { NewVideo, VideoUpdate, BookMarkUpdate, NewBookMark, NewDebriefItem, NewScoreLog, NewReflection, NewMilestone, NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
+import type { NewMnemonic, MnemonicUpdate, NewVideo, VideoUpdate, BookMarkUpdate, NewBookMark, NewDebriefItem, NewScoreLog, NewReflection, NewMilestone, NewExam, NewFlashcard, NewNotebook, NewNotebookItem, NewNotebookSource, NewResource, NewMistake, NewNote, NewQuestionAttempt, NewStudySession, NewStudyTask, NewTopic, ProfileUpdate } from './types'
 
 /** Validation shared by the UI and both storage backends. Returns an error message or null. */
 
@@ -286,5 +286,24 @@ export function validateVideo(r: Partial<NewVideo> & VideoUpdate): string | null
 
 export function validateBuddyLabel(label: string | null): string | null {
   if (label != null && label.trim().length > 40) return 'Keep the name to 40 characters or fewer.'
+  return null
+}
+
+export const MNEMONIC_MAX_CODES = 8
+export const MNEMONIC_MAX_PARTS = 40
+/** Checks a mnemonic before saving (lengths, parts, AAMC codes). */
+export function validateMnemonic(r: Partial<NewMnemonic> & MnemonicUpdate): string | null {
+  if (r.title != null && (r.title.trim().length < 1 || r.title.length > 160)) return 'Say what it helps you remember (1–160 characters).'
+  if (r.phrase != null && (r.phrase.trim().length < 1 || r.phrase.length > 500)) return 'Write the mnemonic itself (1–500 characters).'
+  if ((r.notes?.length ?? 0) > 4000) return 'The notes can be up to 4000 characters.'
+  if (r.parts != null) {
+    if (!Array.isArray(r.parts) || r.parts.length > MNEMONIC_MAX_PARTS) return `A mnemonic can have up to ${MNEMONIC_MAX_PARTS} pieces.`
+    if (r.parts.some((p) => typeof p?.cue !== 'string' || typeof p?.meaning !== 'string' || p.cue.length > 60 || p.meaning.length > 300)) return 'Each piece needs a short cue and what it stands for.'
+  }
+  if (r.category_codes?.some((c) => !ALL_CATEGORY_CODES.includes(c))) return 'Pick AAMC areas from the outline.'
+  if (r.category_codes != null && r.category_codes.length > MNEMONIC_MAX_CODES) return `A mnemonic can be in up to ${MNEMONIC_MAX_CODES} AAMC areas.`
+  if (r.source != null && !['mine', 'library', 'ai'].includes(r.source)) return 'Unknown mnemonic source.'
+  if (r.status != null && !['learning', 'known'].includes(r.status)) return 'Pick learning or known.'
+  if ((r.library_key?.length ?? 0) > 80) return 'Unknown library mnemonic.'
   return null
 }
