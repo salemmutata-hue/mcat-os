@@ -19,6 +19,7 @@ import { dueQueue, startOfDay } from './schedule'
 import { reviewsPerDay, streak, todaySummary, trueRetention } from './stats'
 import { StudySession } from './StudySession'
 import { AiCards } from './AiCards'
+import { AnkiSync } from './AnkiSync'
 import { PhotoCards } from './PhotoCards'
 import { ApkgImport } from './ApkgImport'
 import { HardCards } from './HardCards'
@@ -88,6 +89,7 @@ export function FlashcardsPage() {
           <PsychSocTerms cards={cards} />
           <FromMistakes cards={cards} missed={missed} />
           <div ref={importRef} className="scroll-mt-4"><AnkiCard cards={cards} /></div>
+          <AnkiSync cards={cards} />
           <AddonsCard addons={addons} onChange={setAddon} />
         </div>
       </div>

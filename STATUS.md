@@ -23,6 +23,8 @@ _Last updated: 2026-12-10 (v0.1.0 + unreleased Phase 2–5 work)_
 - Import from Google Drive (read-only folder scan; Client ID configured).
 - AI per task in Settings (reading / teaching / writing / quick help can each use their own provider and Claude model).
 - AI provider in Settings: Gemini, OpenAI or Claude (Sonnet 5.5 default; Opus 5.5 and Haiku 5.5 options). Claude needs ANTHROPIC_API_KEY + the `ai` redeploy.
+- Sync with Anki on the Flashcards page (AnkiConnect add-on on the computer; card text both ways, nothing deleted).
+- Video library (/videos): YouTube videos/playlists/channels with real metadata, AI-sorted into AAMC areas (editable), embedded player, watched, add to plan; topic pages list videos (needs migration 002900 + YouTube Data API enabled).
 - Cards from a photo on the Flashcards page (AI reads notes/pages/slides; needs `ai` redeploy).
 - Focus timer (/focus): focus blocks + breaks, browser-made sounds, chime; finished blocks logged to the Study Log; +1 point per 10 logged minutes.
 - Video library (/videos): YouTube videos/playlists/channels with real metadata, AI-sorted into AAMC areas (editable), embedded player, watched, add to plan; topic pages list videos (needs migration 002900 + YouTube Data API enabled). AI video notes in the player (summary, timed key points, terms, quiz, → flashcards; needs migration 003100 + `ai` redeploy).

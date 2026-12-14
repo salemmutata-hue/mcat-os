@@ -72,6 +72,15 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 🔁 Sync with Anki (Flashcards page): two-way sync of card text with Anki
+  on your computer through the free AnkiConnect add-on (code 2055492159).
+  Pick which MCAT OS decks go to Anki and which Anki decks come here; edits
+  on one side are copied to the other, and when a card changed in both
+  places you choose which to keep. Cards are linked by their Anki note
+  (from .apkg import or a pull) or an `mcatos::<id>` tag on pushed notes.
+  Nothing is ever deleted, review history stays in each app, and notes with
+  pictures, sounds or clozes are only edited in Anki. Works from Chrome,
+  Edge or Firefox on the computer where Anki runs. No migration.
 - 📸 Cards from a photo (Flashcards page): take or choose a photo of your
   notes, a textbook page, a slide or a whiteboard. It is shrunk in the
   browser (≤1600 px JPEG), the AI you chose for "Writing" (Gemini, OpenAI or
