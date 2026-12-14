@@ -6,8 +6,8 @@ import { compareVideos, mergeVideo, compareBookMarks, cleanDebriefItem, cleanRef
 import { aiChoiceFor } from '@/lib/aiProvider'
 import { env } from '@/lib/env'
 import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, clearAnswerDrafts, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, flashcardMediaKey, inDeck, MAX_UPLOAD_BYTES, mediaType, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { PhotoCardResult, Video, VideoNotes, PushDevice, BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
-import { validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { BuddyLink, BuddyProgress, PhotoCardResult, Video, VideoNotes, PushDevice, BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
+import { validateBuddyLabel, validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Supabase-backed storage. Every table has Row Level Security so a user can
@@ -1212,6 +1212,31 @@ export class SupabaseRepository implements Repository {
     return rows.sort(compareVideos)
   }
 
+  async listBuddyLinks() {
+    const { data, error } = await this.sb.from('buddy_links').select('*').order('created_at', { ascending: false })
+    if (error) throw this.buddyError(error, 'load your buddy links')
+    return data as BuddyLink[]
+  }
+
+  async createBuddyLink(label: string | null) {
+    const err = validateBuddyLabel(label)
+    if (err) throw new RepositoryError(err)
+    const { data, error } = await this.sb.from('buddy_links').insert({ user_id: this.userId, label: label?.trim() || null }).select().single()
+    if (error) throw this.buddyError(error, 'make the link')
+    return data as BuddyLink
+  }
+
+  async revokeBuddyLink(id: string) {
+    const { data, error } = await this.sb.from('buddy_links').update({ revoked_at: new Date().toISOString() }).eq('id', id).select().single()
+    if (error) throw this.buddyError(error, 'turn the link off')
+    return data as BuddyLink
+  }
+
+  private buddyError(error: PostgrestError, action: string) {
+    if (/buddy_links|relation .* does not exist|schema cache/i.test(error.message)) return new RepositoryError(`Couldn't ${action}: run supabase-buddy-links.sql in the Supabase SQL Editor first.`, { cause: error })
+    return wrap(error, action)
+  }
+
   async saveVideos(input: Parameters<Repository['saveVideos']>[0]) {
     // A video can be in several playlists; Postgres refuses to upsert one row twice in a batch.
     const videos = uniqueVideos(input)
@@ -1424,4 +1449,15 @@ export function notifyErrorMessage(message: string, status?: number): string {
     return `Couldn't reach the notify function (it may have crashed while starting). Open ${url} in a browser: it should show "ok": true. If it shows an error, open Supabase → Edge Functions → notify → Logs, or paste the newest notify-edge-function.ts and deploy again.`
   }
   return message
+}
+
+/**
+ * Reads a study buddy page (no sign-in needed): calls buddy_progress(), which
+ * returns numbers only, or null for an unknown or turned-off link.
+ */
+export async function readBuddyProgress(sb: SupabaseClient, token: string): Promise<BuddyProgress | null> {
+  if (!/^[0-9a-f]{64}$/.test(token)) return null
+  const { data, error } = await sb.rpc('buddy_progress', { p_token: token })
+  if (error) throw new RepositoryError(/function .* does not exist|schema cache/i.test(error.message) ? 'This page is not set up yet.' : `Couldn't load this page: ${error.message}`, { cause: error })
+  return (data as BuddyProgress | null) ?? null
 }

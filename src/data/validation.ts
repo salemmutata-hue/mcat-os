@@ -283,3 +283,8 @@ export function validateVideo(r: Partial<NewVideo> & VideoUpdate): string | null
   if (r.notes != null && JSON.stringify(r.notes).length > 150000) return 'These video notes are too long to save.'
   return null
 }
+
+export function validateBuddyLabel(label: string | null): string | null {
+  if (label != null && label.trim().length > 40) return 'Keep the name to 40 characters or fewer.'
+  return null
+}

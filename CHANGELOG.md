@@ -72,6 +72,14 @@ versions follow [SemVer](https://semver.org/).
   it off. Needs the `ai` redeploy.
 
 ### Added
+- 👯 Study buddy link (Settings): a private, unguessable link a friend can
+  open without signing in. It shows only numbers for the last 7 days (study
+  time, questions and % right, cards reviewed, plan tasks done, streak,
+  days to the exam), the titles of your planner tasks for today and the
+  next 6 days, and an optional name you choose. No books, notes, task notes,
+  cards, questions or email. Turn a link off at any time. Migration 20261213000100
+  (supabase-buddy-links.sql): table buddy_links and buddy_progress(), the
+  only thing signed-out visitors can call.
 - 🔁 Sync with Anki (Flashcards page): two-way sync of card text with Anki
   on your computer through the free AnkiConnect add-on (code 2055492159).
   Pick which MCAT OS decks go to Anki and which Anki decks come here; edits
