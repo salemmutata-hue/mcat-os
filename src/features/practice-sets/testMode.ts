@@ -43,7 +43,11 @@ export interface TestDraft {
   /** Test-day mode (full-length exams): no pause and an exam-style screen. */
   testDay?: boolean
   /** Timing drills: the target seconds per question, shown as a per-question clock. */
-  drill?: { perQuestion: number }
+  drill?: { perQuestion: number; skipReturn?: boolean }
+  /** Skip-and-return drills: questions skipped once they passed the target time. */
+  skipped?: string[]
+  /** Skipped questions you have come back to on the return pass. */
+  revisited?: string[]
 }
 
 const key = (setId: string) => `mcat-os:test:${setId}`

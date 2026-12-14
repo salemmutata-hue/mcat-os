@@ -95,3 +95,120 @@ export function drillPool(summaries: BankQuestionSummary[], resources: Resource[
   }
   return out
 }
+
+/* ---------- Pacing heatmap ---------- */
+
+export type PaceColumn = 'passage' | 'discrete' | 'skill1' | 'skill2' | 'skill3' | 'skill4'
+export const PACE_COLUMNS: { id: PaceColumn; label: string }[] = [
+  { id: 'passage', label: 'Passage' },
+  { id: 'discrete', label: 'Stand-alone' },
+  { id: 'skill1', label: 'Skill 1' },
+  { id: 'skill2', label: 'Skill 2' },
+  { id: 'skill3', label: 'Skill 3' },
+  { id: 'skill4', label: 'Skill 4' },
+]
+
+export interface PaceCell {
+  section: SectionId
+  column: PaceColumn
+  n: number
+  correct: number
+  /** Average seconds per question. */
+  avg: number
+  target: number
+  /** avg / target: 1 = AAMC pace. */
+  ratio: number
+  /** Seconds spent beyond the target, summed over these answers. */
+  overSeconds: number
+}
+
+const columnsOf = (q: Pick<PracticeQuestion, 'question_type' | 'skill'>): PaceColumn[] => {
+  const cols: PaceColumn[] = [q.question_type === 'passage' ? 'passage' : 'discrete']
+  if (q.skill && q.skill >= 1 && q.skill <= 4) cols.push(`skill${q.skill}` as PaceColumn)
+  return cols
+}
+
+/** Time per question by section × question type (and AAMC skill when the question has one). */
+export function paceGrid(answered: PracticeQuestion[], sectionOf: (q: PracticeQuestion) => SectionId | null): PaceCell[] {
+  const map = new Map<string, PracticeQuestion[]>()
+  for (const q of answered) {
+    if (q.time_seconds == null || q.time_seconds <= 0 || q.is_correct == null) continue
+    const s = sectionOf(q)
+    if (!s) continue
+    for (const c of columnsOf(q)) map.set(`${s}|${c}`, [...(map.get(`${s}|${c}`) ?? []), q])
+  }
+  const out: PaceCell[] = []
+  for (const [k, qs] of map) {
+    const [section, column] = k.split('|') as [SectionId, PaceColumn]
+    const target = targetSeconds(section)
+    const total = qs.reduce((n, q) => n + q.time_seconds!, 0)
+    const avg = total / qs.length
+    out.push({
+      section, column, n: qs.length, correct: qs.filter((q) => q.is_correct).length,
+      avg: Math.round(avg), target, ratio: avg / target,
+      overSeconds: Math.round(qs.reduce((n, q) => n + Math.max(0, q.time_seconds! - target), 0)),
+    })
+  }
+  return out
+}
+
+/** Where the minutes go: cells with the most time beyond target (3+ answers), biggest first. */
+export function minuteSinks(cells: PaceCell[], max = 3): PaceCell[] {
+  return cells.filter((c) => c.n >= 3 && c.overSeconds > 0 && !c.column.startsWith('skill')).sort((a, b) => b.overSeconds - a.overSeconds).slice(0, max)
+}
+
+/* ---------- Skip-and-return drill ---------- */
+
+/** Skip-and-return drills nudge you to move on at this many times the target. */
+export const SKIP_AT = 1
+
+export const skipKey = (setId: string) => `mcat-os:skip-drill:${setId}`
+
+/** The questions you skipped in a skip-and-return drill, kept after the drill ends. */
+export function loadSkipLog(setId: string): string[] | null {
+  try {
+    const raw = localStorage.getItem(skipKey(setId))
+    const v = raw ? (JSON.parse(raw) as unknown) : null
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : null
+  } catch {
+    return null
+  }
+}
+
+export function saveSkipLog(setId: string, ids: string[]) {
+  try {
+    localStorage.setItem(skipKey(setId), JSON.stringify(ids))
+  } catch {
+    // Blocked storage: the drill still works, only the skip summary is lost.
+  }
+}
+
+/**
+ * Where to go after skipping question `index`: the next question that is
+ * neither answered nor skipped; when none is left, the first skipped one not
+ * yet revisited (the return pass). -1 when there is nowhere left to go.
+ */
+export function nextAfterSkip(ids: string[], answers: Record<string, number>, skipped: string[], index: number, revisited: string[] = []): number {
+  const open = (i: number) => answers[ids[i]] == null && !skipped.includes(ids[i])
+  for (let i = index + 1; i < ids.length; i++) if (open(i)) return i
+  for (let i = 0; i < index; i++) if (open(i)) return i
+  return returnTarget(ids, skipped, revisited, index)
+}
+
+/** The first skipped question (other than `index`) you have not come back to yet; -1 if none. */
+export function returnTarget(ids: string[], skipped: string[], revisited: string[], index = -1): number {
+  return ids.findIndex((id, i) => i !== index && skipped.includes(id) && !revisited.includes(id))
+}
+
+export interface SkipSummary {
+  skipped: number
+  skippedRight: number
+  others: number
+  othersRight: number
+}
+
+export function skipSummary(answered: Pick<PracticeQuestion, 'id' | 'is_correct'>[], skipped: string[]): SkipSummary {
+  const s = answered.filter((q) => skipped.includes(q.id))
+  const o = answered.filter((q) => !skipped.includes(q.id))
+  return { skipped: s.length, skippedRight: s.filter((q) => q.is_correct).length, others: o.length, othersRight: o.filter((q) => q.is_correct).length }
+}

@@ -99,7 +99,8 @@ describe('timing drills', () => {
         </AuthProvider>
       </ThemeProvider>,
     )
-    expect(await screen.findByText('Bio/Biochem')).toBeInTheDocument()
+    expect((await screen.findAllByText('Bio/Biochem')).length).toBe(2) // pace card + heatmap row
+    expect(screen.getByRole('columnheader', { name: 'Stand-alone' })).toBeInTheDocument()
     expect(screen.getByText('1 timed answer')).toBeInTheDocument()
     expect(screen.getByText(/No timed CARS answers yet/)).toBeInTheDocument()
     expect(screen.getByText(/No timed Psych\/Soc answers yet/)).toBeInTheDocument()

@@ -10,6 +10,7 @@ import { confetti } from '@/features/fun/confetti'
 import { LETTERS } from './generate'
 import { clearDraft, drillPace, formatClock, saveDraft, splitHighlights, testScore, unrated, type TestDraft } from './testMode'
 import { MathText } from '@/features/notebooks/MathText'
+import { nextAfterSkip, returnTarget, saveSkipLog, SKIP_AT } from '@/features/drills/drills'
 
 type Screen = 'question' | 'review' | 'rate'
 
@@ -68,10 +69,27 @@ export function TestView({
   }, [timeUp, screen])
 
   const go = (i: number) => {
-    update((x) => ({ ...x, current: Math.max(0, Math.min(questions.length - 1, i)) }))
+    update((x) => {
+      const current = Math.max(0, Math.min(questions.length - 1, i))
+      const id = questions[current]?.id
+      // Coming back to a skipped question counts as the return pass.
+      const back = id && x.skipped?.includes(id) && !x.revisited?.includes(id) && current !== x.current
+      return { ...x, current, ...(back ? { revisited: [...(x.revisited ?? []), id] } : {}) }
+    })
     setScreen('question')
   }
   const flagged = d.flags.includes(q.id)
+  const skipMode = Boolean(d.drill?.skipReturn)
+  const wasSkipped = (d.skipped ?? []).includes(q.id)
+  const overTime = Boolean(pace && pace.onThis >= pace.target * SKIP_AT)
+
+  function skip() {
+    const skipped = wasSkipped ? d.skipped ?? [] : [...(d.skipped ?? []), q.id]
+    const next = nextAfterSkip(questions.map((x) => x.id), d.answers, skipped, d.current, d.revisited)
+    update((x) => ({ ...x, skipped, flags: x.flags.includes(q.id) ? x.flags : [...x.flags, q.id] }))
+    if (next >= 0) go(next)
+    else setScreen('review')
+  }
 
   function highlight() {
     const sel = window.getSelection()
@@ -114,6 +132,7 @@ export function TestView({
         })
       }
       await repo.updatePracticeSet(set.id, { status: 'done', completed_at: new Date().toISOString() })
+      if (d.drill?.skipReturn) saveSkipLog(set.id, d.skipped ?? [])
       clearDraft(set.id)
       invalidate()
       confetti()
@@ -266,6 +285,15 @@ export function TestView({
               <span className="text-sm font-semibold text-ink">Question {q.position}</span>
               <Badge>{q.question_type === 'passage' ? 'Passage-based' : 'Discrete'}</Badge>
             </div>
+            {skipMode && wasSkipped && (
+              <div className="rounded-xl bg-tint-5-soft px-3 py-2 text-sm text-ink" role="status">🔁 <span className="font-semibold">Return pass.</span> You skipped this one earlier. Use the time you saved.</div>
+            )}
+            {skipMode && !wasSkipped && overTime && (
+              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-tint-4-soft px-3 py-2 text-sm text-ink" role="alert">
+                <span className="flex-1">⏭️ <span className="font-semibold">Past {formatClock(pace!.target)}.</span> Pick your best guess, then skip it and come back at the end.</span>
+                <Button size="sm" onClick={skip}>Skip &amp; come back</Button>
+              </div>
+            )}
             <p className="whitespace-pre-wrap text-ink"><Marked text={q.stem} marks={marks} /></p>
             <fieldset className="space-y-2">
               <legend className="sr-only">Answer choices</legend>
@@ -309,7 +337,11 @@ export function TestView({
               {d.current < questions.length - 1 ? (
                 <Button onClick={() => go(d.current + 1)}>Next <ArrowRight className="size-4" /></Button>
               ) : (
-                <Button onClick={() => setScreen('review')}>Finish <ArrowRight className="size-4" /></Button>
+                skipMode && returnTarget(questions.map((x) => x.id), d.skipped ?? [], d.revisited ?? [], d.current) >= 0 ? (
+                  <Button onClick={() => go(returnTarget(questions.map((x) => x.id), d.skipped ?? [], d.revisited ?? [], d.current))}>🔁 Return to skipped</Button>
+                ) : (
+                  <Button onClick={() => setScreen('review')}>Finish <ArrowRight className="size-4" /></Button>
+                )
               )}
             </div>
           </CardBody>
