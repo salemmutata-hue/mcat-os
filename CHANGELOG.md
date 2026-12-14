@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Knowledge Map: one road map with a clear start. The order now puts every
+  area after everything it builds on in any section (it used to only check
+  within a section, so 1A said "learn 5B first" while 1A was step 1). A
+  "Start here / Your next step" card, step numbers on every area, tabs for
+  each section's own order (plus CARS as a daily track alongside), and
+  "Builds on (earlier steps)" / "Next: step N" in the area panel. The review
+  schedule builder and the Coach use the same order.
 - Content review schedule can break each area into its AAMC Content Map
   subtopics (on by default): one task per subtopic in outline order, areas
   still in the Knowledge Map road-map order, the area's reading on its first

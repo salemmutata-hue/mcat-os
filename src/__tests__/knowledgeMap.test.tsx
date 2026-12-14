@@ -25,12 +25,16 @@ describe('Knowledge Map', () => {
     expect(leadsTo('1A')).toEqual(expect.arrayContaining(['1B', '1D', '2A']))
   })
 
-  it('orders a review schedule groundwork-first within each section, mixing sections', () => {
+  it('makes one road map where every area comes after all it builds on, in any section', () => {
     const all = CONTENT_CATEGORIES.map((c) => c.code)
     const order = orderAreas(all, 'roadmap')
     expect(order).toHaveLength(all.length)
-    for (const c of order) for (const p of PREREQS[c]) if (sectionOfCategory(p) === sectionOfCategory(c)) expect(order.indexOf(p)).toBeLessThan(order.indexOf(c))
-    expect(order.slice(0, 3).map(sectionOfCategory)).toEqual(['bb', 'cp', 'ps'])
+    // No loops: every "builds on" link points to an earlier step, across sections too.
+    for (const c of order) for (const p of PREREQS[c]) expect(order.indexOf(p)).toBeLessThan(order.indexOf(c))
+    expect(order[0]).toBe('4E')
+    expect(order.indexOf('5B')).toBeLessThan(order.indexOf('1A'))
+    // Sections still mix once they can.
+    expect(new Set(order.slice(0, 10).map(sectionOfCategory))).toEqual(new Set(['bb', 'cp', 'ps']))
     // Unpicked (e.g. already learned) groundwork doesn't hold an area back.
     expect(orderAreas(['1B', '1C'], 'roadmap')).toEqual(['1B', '1C'])
   })
@@ -62,9 +66,18 @@ describe('Knowledge Map', () => {
     )
     expect(await screen.findByRole('group', { name: 'Bio/Biochem map' })).toBeInTheDocument()
     expect(screen.getByText(/Not started · 31/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /^1B .*Not started/ }))
+    expect(screen.getByText('Start here · step 1 of 31')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Step \d+: 1B .*Not started/ }))
     const panel = screen.getByRole('button', { name: 'Close' }).closest('div')!.parentElement!.parentElement!
     expect(within(panel).getByText('No answers in this area yet.', { exact: false })).toBeInTheDocument()
-    expect(within(panel).getByRole('button', { name: /1A/ })).toBeInTheDocument()
+    const order = orderAreas(CONTENT_CATEGORIES.map((c) => c.code), 'roadmap')
+    expect(within(panel).getByText(`Step ${order.indexOf('1B') + 1} of 31`)).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: `Step ${order.indexOf('1A') + 1} · 1A` })).toBeInTheDocument()
+    // Next walks the road map.
+    fireEvent.click(within(panel).getByRole('button', { name: /^Next: step/ }))
+    expect(screen.getByText(`Step ${order.indexOf('1B') + 2} of 31`)).toBeInTheDocument()
+    // One section's order.
+    fireEvent.click(screen.getByRole('tab', { name: /Psych\/Soc/ }))
+    expect(screen.getByText(/Your order within this section/)).toBeInTheDocument()
   })
 })

@@ -37,7 +37,7 @@ describe('AI Study Coach briefing', () => {
     expect(b.overdue).toBe(1)
     expect(b.nextGoal).toMatchObject({ title: 'Full-length 1', when: 'In 14 days' })
     expect(b.steps.map((s) => s.id)).toEqual(['catchup', 'today', 'cards', 'roadmap', 'finding-unreviewed', 'checkin'])
-    expect(b.steps.find((s) => s.id === 'roadmap')?.title).toMatch(/^Next on your road map: 1A /)
+    expect(b.steps.find((s) => s.id === 'roadmap')?.title).toMatch(/^Next on your road map: 4E /)
   })
 
   it('asks for an exam date and a plan when there is none, and switches phase near the exam', () => {
@@ -45,9 +45,9 @@ describe('AI Study Coach briefing', () => {
     expect(empty.daysToExam).toBeNull()
     expect(empty.phase).toBeNull()
     expect(empty.steps.map((s) => s.id)).toEqual(['exam', 'roadmap', 'plan', 'checkin'])
-    // Once 1A is checked off, the road map moves on and says its groundwork is done.
-    const next = buildBriefing({ today: TODAY, examDate: null, tasks: [], topics: [{ category_codes: ['1A'], learned_at: '2026-12-01' }], milestones: [], dueCards: 0, findings: [] })
-    expect(next.steps.find((s) => s.id === 'roadmap')?.title).toMatch(/road map: 4A /)
+    // Once 4E is checked off, the road map moves on and says its groundwork is done.
+    const next = buildBriefing({ today: TODAY, examDate: null, tasks: [], topics: [{ category_codes: ['4E'], learned_at: '2026-12-01' }], milestones: [], dueCards: 0, findings: [] })
+    expect(next.steps.find((s) => s.id === 'roadmap')).toMatchObject({ title: expect.stringMatching(/road map: 5B /), why: 'Step 2 of 31. Its groundwork (4E) is checked off.' })
     expect(buildBriefing({ today: TODAY, examDate: '2027-01-20', tasks: [], topics: [], milestones: [], dueCards: 0, findings: [] }).phase?.name).toBe('Practice phase')
     expect(buildBriefing({ today: TODAY, examDate: '2026-12-14', tasks: [], topics: [], milestones: [], dueCards: 0, findings: [] }).phase?.name).toBe('Final week')
   })

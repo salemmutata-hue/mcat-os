@@ -120,7 +120,8 @@ export function buildBriefing(input: BriefingInput): Briefing {
     steps.push({ id: 'weak-topic', emoji: '🧩', title: `Practise ${first.label}${rest.length ? ` (+${rest.length} more weak topic${rest.length === 1 ? '' : 's'})` : ''}`, why: 'You missed 4+ of your last 10 here. Weak topics come back 1, 3, 7 and 14 days apart as you get them right.', to: '/exam-review#weak-topics', action: 'Practise it', tint: 2 })
   }
   if (input.dueRedos) steps.push({ id: 'redo', emoji: '🔁', title: `Redo ${input.dueRedos} missed question${input.dueRedos === 1 ? '' : 's'}`, why: 'Misses come back 3 and 7 days later. Getting them right on a delay is what makes them stick.', to: '/exam-review', action: 'Start the redo', tint: 4 })
-  const next = orderAreas(CONTENT_CATEGORIES.map((c) => c.code), 'roadmap').find((c) => !learnedSet.has(c))
+  const road = orderAreas(CONTENT_CATEGORIES.map((c) => c.code), 'roadmap')
+  const next = road.find((c) => !learnedSet.has(c))
   if (next) {
     const pre = prereqsOf(next)
     const done = pre.filter((p) => learnedSet.has(p))
@@ -128,7 +129,7 @@ export function buildBriefing(input: BriefingInput): Briefing {
       id: 'roadmap',
       emoji: '🧭',
       title: `Next on your road map: ${next} ${categoryTitle(next)}`,
-      why: pre.length === 0 ? 'A starting point: it builds on nothing else.' : done.length === pre.length ? `Its groundwork (${pre.join(', ')}) is checked off.` : `Builds on ${pre.join(', ')}${done.length ? ` (${done.join(', ')} done)` : ''}. Check areas off in Subjects & Topics as you learn them.`,
+      why: `Step ${road.indexOf(next) + 1} of ${road.length}. ` + (pre.length === 0 ? 'A starting point: it builds on nothing else.' : done.length === pre.length ? `Its groundwork (${pre.join(', ')}) is checked off.` : `Builds on ${pre.join(', ')}${done.length ? ` (${done.join(', ')} done)` : ''}. Check areas off in Subjects & Topics as you learn them.`),
       to: '/knowledge-map',
       action: 'See the map',
       tint: 1,
