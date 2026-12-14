@@ -6,6 +6,7 @@ import type { PlanTask } from '@/features/analytics/plan'
 import { isQuestionFile } from '@/features/practice-sets/generate'
 import { guessPublisher, publisherName, type PublisherId } from '@/features/resources/publisher'
 import { addDays, parseDateKey, toDateKey } from '@/lib/dates'
+import { estimateMinutes, MAP_ENTRIES, statusOf, type MapEntry } from '@/features/content-map/contentMap'
 
 /** Marks tasks made by the schedule builder, so a second schedule can warn about overlap. */
 export const SCHEDULE_NOTE = 'From your content review schedule.'
@@ -48,6 +49,13 @@ export interface ScheduleOptions {
   progress?: Progress
   /** Minutes already taken on a date by your own tasks (not from a schedule). */
   busy?: Record<string, number>
+  /**
+   * Break each area into its AAMC Content Map subtopics: one task per
+   * subtopic (in outline order, inside the Knowledge Map area order), with
+   * the area's reading listed on its first subtopic. Subtopics already at
+   * Practicing or Ready to Review on the map are skipped.
+   */
+  breakdown?: boolean
 }
 
 /** Done work from earlier schedules: pages read per book title, and areas whose practice set is done. */
@@ -99,7 +107,7 @@ export function areaOfTask(title: string): string | null {
 }
 
 export type BookResource = Pick<Resource, 'id' | 'title' | 'kind' | 'folder_path' | 'subject'>
-type TopicRef = Pick<Topic, 'id' | 'subject' | 'category_codes' | 'learned_at'>
+type TopicRef = Pick<Topic, 'id' | 'subject' | 'category_codes' | 'learned_at'> & Partial<Pick<Topic, 'outline_code' | 'study_status'>>
 
 export interface Schedule {
   tasks: PlanTask[]
@@ -253,11 +261,20 @@ function* studyDates(start: string, budget: (key: string) => number) {
 
 interface Unit {
   code: string
-  kind: 'read' | 'practice' | 'teach' | 'recap'
+  kind: 'read' | 'practice' | 'teach' | 'recap' | 'sub'
   minutes: number
   reading?: Reading
   earlier?: Reading[]
+  sub?: MapEntry
+  /** For subtopic units: the area's reading, on its first subtopic only (or a pointer to it). */
+  note?: string
 }
+
+/** Task title for a Content Map subtopic in a schedule (the planner links it back to the map by its code). */
+export const subtopicTitle = (e: Pick<MapEntry, 'code' | 'name'>) => `Learn ${e.code}: ${short(e.name, 120)}`
+const SUB_TITLE = /^Learn (\d{1,2}[A-E]\.\d{1,2}): /
+/** The outline code in a schedule task title, e.g. "1A.4". */
+export const subtopicOfTask = (title: string) => SUB_TITLE.exec(title)?.[1] ?? null
 
 /**
  * A content review schedule: each AAMC area gets its reading (real page
@@ -299,6 +316,27 @@ export function buildSchedule(opts: ScheduleOptions, sections: ResourceSection[]
     const allRead = found.reading.length > 0 && reading.length === 0
     if (allRead && progress?.practiced.has(code)) continue
     if (fb) fallback.push(code)
+    if (opts.breakdown) {
+      const subs = MAP_ENTRIES.filter((e) => e.category === code)
+      const left = subs.filter((e) => !['practicing', 'review'].includes(statusOf(topics.find((t) => t.outline_code === e.code) as Topic | undefined)))
+      if (left.length === 0 && progress?.practiced.has(code)) continue
+      if (found.reading.length === 0 && earlier.length === 0) noReading.push(code)
+      const readMinutes = found.reading.reduce((a, r) => a + (r.end - r.start + 1) * perPage, 0)
+      const weight = Math.max(1, subs.reduce((a, e) => a + Math.max(1, e.items.length), 0))
+      const pages = (list: Reading[]) => list.map((r) => `${r.book.title} pp. ${r.start}–${r.end}`).join('; ')
+      const where = found.reading.length
+        ? `Reading for ${code}: ${short(pages(found.reading), 400)}.`
+        : earlier.length
+          ? `Already read for an earlier area: ${short(pages(earlier), 300)}. Skim it again with ${code} in mind.`
+          : `No chapter in your library is tagged ${code} yet. Use Teach me in a notebook, or add a book for it.`
+      left.forEach((e, i) => {
+        const share = readMinutes ? (readMinutes * Math.max(1, e.items.length)) / weight : estimateMinutes(e)
+        const minutes = Math.min(Math.max(MIN_CHUNK_MINUTES, share), daily)
+        units.push({ code, kind: 'sub', minutes, sub: e, note: i === 0 ? where : found.reading.length ? `Keep going in the ${code} reading.` : where })
+      })
+      if (!progress?.practiced.has(code)) units.push({ code, kind: 'practice', minutes: Math.min(PRACTICE_MINUTES, daily) })
+      continue
+    }
     if (allRead) {
       // Read already; only the practice set is left.
     } else if (reading.length === 0 && earlier.length > 0) {
@@ -368,7 +406,24 @@ export function buildSchedule(opts: ScheduleOptions, sections: ResourceSection[]
     left -= Math.ceil(u.minutes)
     contentMinutes += minutes
     const key = `${u.code}:${u.kind}:${n++}`
-    if (u.kind === 'read') {
+    if (u.kind === 'sub') {
+      const e = u.sub!
+      const t = topics.find((x) => x.outline_code === e.code)
+      tasks.push({
+        key,
+        task: {
+          ...base(u.code),
+          topic: short(e.name, 200),
+          topic_id: t?.id ?? base(u.code).topic_id,
+          title: subtopicTitle(e),
+          task_type: 'content_review',
+          scheduled_date: day,
+          estimated_minutes: minutes,
+          resource_note: short(u.note ?? '', 500),
+          notes: `${SCHEDULE_NOTE} AAMC ${e.code} · ${e.name}. Open it on the Content Map and tick the points you cover.`,
+        },
+      })
+    } else if (u.kind === 'read') {
       const r = u.reading!
       tasks.push({
         key,

@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Content review schedule can break each area into its AAMC Content Map
+  subtopics (on by default): one task per subtopic in outline order, areas
+  still in the Knowledge Map road-map order, the area's reading on its first
+  subtopic, subtopics at Practicing/Ready to Review skipped. Planner tasks
+  about a subtopic link to it on the map; the map has "Plan my content review".
 - AAMC Content Map (/content-map): the official outline ("What's on the
   MCAT Exam?", AAMC © 2020) as a study path. 150 subtopic headings and their
   bullet points across all 31 content categories, with codes, disciplines and

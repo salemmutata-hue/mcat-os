@@ -1,11 +1,15 @@
 import { Check, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui'
 import { labelOf, PRIORITIES, SUBJECTS, TASK_TYPES } from '@/data/catalog'
 import type { StudyTask, StudyTaskUpdate } from '@/data/types'
 import { formatMinutes } from '@/lib/dates'
 import { cn } from '@/lib/cn'
 import { COLOR_CLASS, useLook } from '@/lib/personalize'
+
+/** Content Map subtopic a task is about ("AAMC 1A.4 · …" in its notes). */
+const MAP_CODE = /AAMC (\d{1,2}[A-E]\.\d{1,2})\b/
 
 export function TaskRow({
   task,
@@ -28,6 +32,7 @@ export function TaskRow({
 }) {
   const done = task.status === 'done'
   const look = useLook('taskType', task.task_type)
+  const mapCode = MAP_CODE.exec(task.notes ?? '')?.[1] ?? null
   const [confirming, setConfirming] = useState(false)
 
   function toggle() {
@@ -63,6 +68,11 @@ export function TaskRow({
           {loggedMinutes ? <span>· {formatMinutes(loggedMinutes)} logged</span> : null}
           {showDate && task.scheduled_date && <span>· {task.scheduled_date}</span>}
           {task.status === 'skipped' && <Badge>Skipped</Badge>}
+          {mapCode && (
+            <Link to={`/content-map/${mapCode}`} className="font-medium text-primary hover:underline">
+              · 🗺️ {mapCode} on the map
+            </Link>
+          )}
         </div>
         {!compact && task.resource_note && <p className="mt-1 truncate text-xs text-muted">Resource: {task.resource_note}</p>}
       </div>
