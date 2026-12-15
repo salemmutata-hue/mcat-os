@@ -12,6 +12,68 @@ versions follow [SemVer](https://semver.org/).
   thermodynamics (ΔG = ΔH − TΔS, crossover, K) and electrochemistry (10
   half-cells, Nernst, ΔG and K). pH everywhere comes from an exact charge
   balance, so dilute solutions and titration endpoints are right.
+- 🧬 Question Mutation Engine: after a miss (or an unsure answer) in tutor
+  mode, and from Question Training, "Make variations" asks the AI for 1–5
+  original variations of that question: new numbers, new context, graph or
+  table, reverse reasoning, cross-subject, experiment passage, or harder.
+  Each one is grounded in pages from your own read textbooks when they cover
+  the topic, any variation sharing an 8-word run with the original is thrown
+  out, and a second blind solve must agree with the answer key or it is
+  dropped. Kept variations are saved as a practice set "🧬 Variations · …",
+  marked "AI-generated variation, not official AAMC or publisher material".
+  New `ai` action `mutate_question` (FUNCTION_VERSION 2026-12-15a; redeploy).
+- Fixed: going from one practice set straight to another kept the old
+  set's mode and position; each set now opens fresh.
+- 🔁 Reverse Flashcards (/training/reverse, also linked from Flashcards):
+  you see the answer ("Apparent Km increases; Vmax is unchanged") and build
+  the question: the mechanism and why. 30 built-in MCAT mechanisms
+  (enzyme inhibition, hemoglobin, ADH, feedback loops, SN1/SN2, optics,
+  circuits, operant conditioning, inheritance…), or your own text
+  flashcards back to front. Type or say your answer, reveal the mechanism,
+  see which key ideas your answer mentions (a simple word match, labelled
+  as such) and grade yourself; missed and new cards come first. Uses the
+  `question_training` table. No AI.
+- 🙈 Blind Review: when a timed practice set ends (after the confidence
+  ratings, before the answer key), pick questions to revisit with no clock;
+  flagged, omitted and unsure/guessed ones are picked for you. Answer each
+  again with a new confidence and optional reasoning, then see timed vs
+  untimed side by side (right both times / fixed without the clock /
+  changed a right answer / wrong both times). Saved per question with the
+  original answer, confidence and time, the revised answer, confidence,
+  reasoning and final correctness; Question Training compares timed and
+  untimed accuracy and gives a takeaway after 8 reviewed questions. "Skip,
+  show the answer key" keeps the old flow. Not offered inside full-length
+  exams. Uses the `question_training` table. No AI.
+- 🕵️ Distractor Detective: after a miss in tutor mode, "What trap got you?"
+  logs the trap behind the choice you picked in one tap (10 kinds: true but
+  irrelevant, wrong relationship, opposite direction, wrong units, unsupported
+  assumption, misread data, confused terms, extreme language, answers a
+  different question, outside the passage), with a defense tip. The drill
+  (/training/detective) shows the right answer of a question you've already
+  answered (misses first) and asks why each wrong choice is wrong: pick the
+  trap, say why, then check yourself against the explanation. Question
+  Training shows the traps that catch you (all time and last 30 days) and
+  your most common trap once it has caught you 3 times. Uses the
+  `question_training` table from the Predict the Answer migration. No AI.
+- 🔮 Predict the Answer: a "Predict before choices" switch on practice sets
+  (tutor mode). The choices stay hidden while you write (or say) your own
+  answer; reveal them, tap the choice that matches your prediction (or
+  "None of them"), then answer as usual. Each answer is sorted into
+  prediction held / choices helped / choices misled you / wrong prediction
+  / missed, shown right after the answer and summarized on the new
+  Question Training page (/training), with a takeaway after 10
+  predictions. Saved in the new `question_training` table (needs migration
+  20261215000100 → supabase-question-training.sql). No AI.
+- 🧮 Mental Math (/mental-math, under Practice): no-calculator drills for 14
+  MCAT calculation skills (scientific notation, logs, exponents, fractions,
+  estimation, percentages, ratios, unit conversions, dimensional analysis,
+  square roots, proportional reasoning, graph reading, equation rearranging,
+  MCAT shortcuts). Problems are built by fixed rules, so every answer is
+  exact; wrong choices are the classic slips. Practice 10 (with a
+  how-to after each) or 1- and 2-minute races with personal records per
+  skill and for mixed sets. Levels adapt per skill (3 quick right answers
+  up, 2 misses down). Accuracy over the last 20, average time and race
+  history are saved in your profile. No migration, no AI.
 - 🧪 Study Method Experiment (/methods): for 8 methods (textbook, video,
   flashcards, practice, teaching aloud, diagrams, handwritten notes,
   simulations), accuracy on never-seen questions in the same area 1, 7 and 14

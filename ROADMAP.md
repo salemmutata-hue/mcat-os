@@ -124,3 +124,11 @@ stated textbook equations in plain app code (no AI). One PR per subject.
 - [ ] Biology: membrane transport, osmosis, cardiovascular, endocrine feedback, respiratory, kidney
 - [ ] Psychology & Sociology: classical and operant conditioning, memory, cognitive biases, research methods, social scenarios
 - [x] Confusion Library (/confusions): 10 starting pairs, sorting challenge, suggestions from your mistakes, your own comparisons
+
+## Phase 12 — Question training and math drills (Salem, 2026-12-14)
+- [x] Mental math drills: 14 calculation skills, timed races, personal records, adaptive levels
+- [x] Predict the Answer: hide the choices, predict first, track whether choices help or hurt
+- [x] Distractor Detective: classify why each wrong choice is wrong; track the traps that catch you
+- [x] Blind Review after timed sets: re-answer chosen questions before the key, compare timed vs untimed
+- [x] Reverse flashcards: see the answer, build the question and the mechanism
+- [x] Question Mutation Engine: AI variations of a missed question, labelled as AI-generated, saved for practice
