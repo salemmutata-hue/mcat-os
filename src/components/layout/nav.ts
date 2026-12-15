@@ -22,6 +22,7 @@ import {
   FileQuestion,
   Flag,
   FlaskConical,
+  Clapperboard,
   Gift,
   Gauge,
   GraduationCap,
@@ -298,6 +299,13 @@ export const NAV_GROUPS: NavGroup[] = [
         summary: 'Every question you missed or were unsure of, across practice sets and timed tests, with one-click redo.',
       },
       {
+        path: '/game-review',
+        label: 'Game Review',
+        icon: Clapperboard,
+        status: 'ready',
+        summary: 'Replay a finished set like a chess game review: each answer labelled from your time, confidence and changes, plus a Passage Autopsy.',
+      },
+      {
         path: '/mistakes',
         label: 'Mistake Notebook',
         icon: TriangleAlert,
@@ -329,6 +337,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: BatteryMedium,
         status: 'ready',
         summary: 'How accuracy, speed and guessing change across a sitting or full-length: first vs last 20, quarters, breaks, hard passages.',
+      },
+      {
+        path: '/training-load',
+        label: 'Training Load',
+        icon: Gauge,
+        status: 'ready',
+        summary: 'Garmin-style: this week’s study load vs your usual, sleep and energy, a readiness call for today, and your weekly accuracy trend.',
       },
       {
         path: '/wrapped',

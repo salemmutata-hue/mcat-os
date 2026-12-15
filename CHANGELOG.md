@@ -16,6 +16,24 @@ versions follow [SemVer](https://semver.org/).
   such. A reasoning profile shows right/answered per step from your real
   answers. Linked from Experiment Passages and Data Drills. Saved in profile
   preferences (`researchRoom`); no migration, no AI.
+- 🎬 Game Review + Passage Autopsy (/game-review): replay a finished set one
+  question at a time. Each answer is labelled Brilliant / Solid / Slow win /
+  Lucky / Mistake / Blunder from its time vs AAMC pace, confidence and answer
+  changes; a timeline coloured by label (grouped by passage); per question the
+  recorded time, confidence, answer change, flag, crossed-out choices,
+  highlights, "why I picked", trap and logged cause; per passage the time,
+  score, highlights and flags. Timed tests now keep a replay record (flags,
+  highlights, crossed-out choices) on the device. No migration, no AI.
+- ⌚ Training Load & Readiness (/training-load): this week's study load (Study
+  Log minutes, card time, question time) against your usual week, with zones
+  (below usual / productive / high / overreaching, after 14 days of records);
+  sleep and energy per day (prefs `recoveryLog`, no migration); today's
+  readiness from the weakest of sleep, energy and load; weekly accuracy with
+  likely ranges.
+- 👀 See it, then fix it: after a miss or unsure answer in tutor mode, colourful
+  tiles to the matching Science Lab simulation, Confusion Library pair, video
+  from your library, mnemonics and Content Map topic; the same "See it" tiles
+  on every Content Map topic page. Matching is by AAMC code (no AI, no migration).
 - 🔁 Today's Loop on the Dashboard and Coach: warm up (due cards) → learn
   (Study Next topic or 25 learning minutes) → practise (20 questions) → fix
   (a cause for every miss) → reflect (check-in). Rings fill from today's

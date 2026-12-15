@@ -19,6 +19,7 @@ import { ConfidenceChips, TestView } from './TestView'
 import { MathText } from '@/features/notebooks/MathText'
 import { PredictBox, PredictMatch } from '@/features/training/PredictFirst'
 import { TrapPicker } from '@/features/training/TrapPicker'
+import { SeeItPanel } from '@/features/seeit/SeeItPanel'
 import { MutatePanel } from '@/features/training/MutatePanel'
 import { isMutationSet } from '@/features/training/mutate'
 import { OUTCOME_LABEL, outcome, predictFirstOn, setPredictFirst } from '@/features/training/predict'
@@ -75,7 +76,7 @@ function PracticeSetView({ setId }: { setId: string }) {
   const header = (
     <PageHeader
       title={set.title}
-      description={<>{isMutationSet(set) ? '🧬 AI-generated variations of a question you struggled with: original wording, answers checked by a second AI solve. Not official AAMC or publisher material' : mixed ? 'Questions from your files, plus AI-written ones (each question says which)' : fromFiles ? 'Questions from your own question files' : set.title.startsWith(EXPERIMENT_PREFIX) ? 'AI-written from a published paper abstract (source under the passage)' : 'AI-written practice from your books'} · <Link to="/practice" className="text-primary hover:underline">All practice sets</Link></>}
+      description={<>{isMutationSet(set) ? '🧬 AI-generated variations of a question you struggled with: original wording, answers checked by a second AI solve. Not official AAMC or publisher material' : mixed ? 'Questions from your files, plus AI-written ones (each question says which)' : fromFiles ? 'Questions from your own question files' : set.title.startsWith(EXPERIMENT_PREFIX) ? 'AI-written from a published paper abstract (source under the passage)' : 'AI-written practice from your books'} · <Link to="/practice" className="text-primary hover:underline">All practice sets</Link>{done && <> · <Link to={`/game-review/${set.id}`} className="text-primary hover:underline">🎬 Game Review</Link></>}</>}
     />
   )
 
@@ -378,6 +379,7 @@ function QuestionView({
                   <Badge key={c} tone="primary">{c} · {categoryTitle(c)}</Badge>
                 ))}
               </div>
+              {(!question.is_correct || (question.confidence && !isConfident(question.confidence))) && <SeeItPanel codes={question.category_codes} />}
               {(!question.is_correct || (question.confidence && !isConfident(question.confidence))) && !mistakeSaved && !mistakeOpen && (
                 <Button size="sm" variant="secondary" onClick={() => setMistakeOpen(true)}>Add to Mistake Notebook</Button>
               )}
