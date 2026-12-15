@@ -1,4 +1,7 @@
 import { isShown } from '@/lib/visibility'
+import { getRewards } from '@/features/rewards/store'
+
+const EMOJI = ['🎉', '⭐', '🧬', '🧠', '✨', '🏆', '💪', '🔥']
 /**
  * A tiny confetti burst (no library): colored squares fall from the top of the
  * screen and are removed after 2.5 s. Skipped when the system asks for reduced
@@ -8,6 +11,11 @@ export function confetti(pieces = 80) {
   if (!isShown('confetti')) return
   if (typeof window === 'undefined' || typeof document === 'undefined') return
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  // Rewards → celebration style (only when rewards are on; otherwise the classic confetti).
+  const r = getRewards()
+  const style = r.on ? r.celebration : 'confetti'
+  if (style === 'off') return
+  const emoji = style === 'emoji'
   const layer = document.createElement('div')
   layer.setAttribute('aria-hidden', 'true')
   layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9999'
@@ -15,7 +23,11 @@ export function confetti(pieces = 80) {
   for (let i = 0; i < pieces; i++) {
     const p = document.createElement('span')
     const size = 6 + Math.random() * 6
-    p.style.cssText = `position:absolute;top:-12px;left:${Math.random() * 100}%;width:${size}px;height:${size * 0.6}px;background:${tints[i % tints.length]};border-radius:2px;opacity:.95`
+    if (emoji) {
+      if (i % 2) continue
+      p.textContent = EMOJI[i % EMOJI.length]
+      p.style.cssText = `position:absolute;top:-40px;left:${Math.random() * 100}%;font-size:${18 + Math.random() * 18}px`
+    } else p.style.cssText = `position:absolute;top:-12px;left:${Math.random() * 100}%;width:${size}px;height:${size * 0.6}px;background:${tints[i % tints.length]};border-radius:2px;opacity:.95`
     layer.appendChild(p)
     p.animate?.(
       [
