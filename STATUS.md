@@ -1,10 +1,11 @@
 # Status
 
-_Last updated: 2026-12-14 (v0.1.0 + unreleased Phase 2–9 work)_
+_Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
 - Blind Spot Detector (/blind-spots): 8 plain rules over practice, flashcards, sessions, videos and planner tasks; each finding has its numbers and a one-tap task for today (no migration).
 - Mental Endurance (/endurance): first vs last 20, quarters, breaks, hard passages, guessing and speed over a sitting, drop-off point; counts and likely ranges, trends after 3 sittings (no migration).
+- CARS passages from question files: each passage now goes with its own questions; scenario questions ("Assume that…") stay whole. Files imported earlier need "Read all again" (no migration).
 - Socratic tutor on misses (tutor mode): leading questions before the explanation, uses "Why did I pick that?" (needs `ai` redeploy 2026-12-14d; no migration).
 - Experiment Passages (/experiments): passages from real recent paper abstracts via Europe PMC, cited, numbers checked against the abstract (needs `ai` redeploy 2026-12-14c; no migration).
 - Timing Drills: pacing heatmap (section × question type/skill) with minute sinks; skip-and-return drill option (no migration).
@@ -139,6 +140,7 @@ _Last updated: 2026-12-14 (v0.1.0 + unreleased Phase 2–9 work)_
 - Morning quiz on yesterday's misses (Coach, Dashboard).
 
 ## Blockers / needs Salem
+- After the CARS passage fix merges: Question Bank → Question files → "Read all again" so imported CARS books get their passages.
 - Video library: run supabase-videos.sql and enable "YouTube Data API v3" in Google Cloud (project MCAT OS).
 - Notifications: run supabase-push-notifications.sql, deploy `notify` (Verify JWT off), add VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / CRON_SECRET secrets, then run supabase-push-schedule.sql. See INTEGRATIONS.md → Phone notifications.
 - Live app: https://mcat-os.vercel.app (Vercel Hobby, auto-deploys from `main`).
