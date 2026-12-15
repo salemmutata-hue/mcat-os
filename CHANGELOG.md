@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🔁 Today's Loop on the Dashboard and Coach: warm up (due cards) → learn
+  (Study Next topic or 25 learning minutes) → practise (20 questions) → fix
+  (a cause for every miss) → reflect (check-in). Rings fill from today's
+  real records, the next step has a Start button, a 7-day history and a
+  loop streak; confetti when the loop closes. No migration, no AI.
 - 🎁 MCAT Wrapped (/wrapped, Insights): weekly and monthly story-style recaps
   built only from recorded activity: the big numbers with change vs the period
   before, most improved section (needs 10+ answers on each side, says when the
