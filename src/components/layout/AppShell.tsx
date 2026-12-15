@@ -6,6 +6,7 @@ import { SandboxBanner } from '@/features/sandbox/SandboxBanner'
 import { useData } from '@/data/DataProvider'
 import { useSyncPersonal } from '@/lib/personalize'
 import { useShown, useSyncVisibility } from '@/lib/visibility'
+import { useSyncRewards } from '@/features/rewards/store'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 
@@ -18,6 +19,7 @@ export function AppShell() {
   const { repo } = useData()
   useSyncPersonal(repo)
   useSyncVisibility(repo)
+  useSyncRewards(repo)
   const scratch = useShown('scratch')
 
   const toggle = () => {
