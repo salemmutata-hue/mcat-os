@@ -170,6 +170,14 @@ versions follow [SemVer](https://semver.org/).
   linked to AAMC areas, a topic and a flashcard ("Mnemonics" deck).
   Topic pages list their mnemonics. Needs migration 20261214000100.
 ### Fixed
+- CARS passages from question files: the file reader gave every question the
+  first passage in a book (each later passage was dropped as if it were the
+  last question's explanation), and a long question such as "Assume that…" or
+  "Suppose…" was cut in two with its first sentences saved as a "passage".
+  Now a new passage (with a "Passage II" heading, or any long text with no
+  answer in it) goes with its own questions, and a numbered or scenario
+  question stays whole. Press "Read all again" in Question Bank → Question
+  files to re-read files imported before this fix. No migration.
 - Mnemonics: built-in mnemonics you saved before the word rows and pair
   colours came in (SNOW DROP, SE PI, FLAT PEG…) now show in the new layout
   too, keeping your own wording. Copies whose letters you changed stay as
