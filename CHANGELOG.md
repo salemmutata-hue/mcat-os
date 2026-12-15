@@ -12,6 +12,13 @@ versions follow [SemVer](https://semver.org/).
   notes, flashcards and mnemonics are edited on sandbox copies; books, question
   files and notebooks are read-only. Banner on every page with "Leave sandbox";
   "Start over" erases the sandbox only. No migration.
+- ⚗️ Science Lab, General Chemistry batch: acid–base equilibrium, titration
+  curves, buffers, chemical equilibrium (ICE table, Q vs K, time course),
+  Le Chatelier (N₂O₄ ⇌ 2 NO₂ with seven stresses, exact re-equilibration and
+  van 't Hoff), gas laws (Boyle/Charles/Gay-Lussac plus van der Waals),
+  thermodynamics (ΔG = ΔH − TΔS, crossover, K) and electrochemistry (10
+  half-cells, Nernst, ΔG and K). pH everywhere comes from an exact charge
+  balance, so dilute solutions and titration endpoints are right.
 - 🧬 Question Mutation Engine: after a miss (or an unsure answer) in tutor
   mode, and from Question Training, "Make variations" asks the AI for 1–5
   original variations of that question: new numbers, new context, graph or
