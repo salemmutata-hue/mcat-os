@@ -29,6 +29,7 @@ import {
 import { useMapData } from './mapData'
 import { SeeItPanel } from '@/features/seeit/SeeItPanel'
 import { WhereToRead } from '@/features/reading/WhereToRead'
+import { TopicPractice } from '@/features/practice-sets/TopicPractice'
 
 const KIND_META: Record<TopicAttachment['kind'], { label: string; icon: typeof BookOpen; tint: string }> = {
   video: { label: 'Video', icon: MonitorPlay, tint: 'bg-tint-7-soft text-tint-7' },
@@ -388,6 +389,8 @@ export function ContentTopicPage() {
           </Card>
 
           <SeeItPanel codes={[entry.code]} title="👀 See it: simulations, comparisons and mnemonics" videos={false} topics={false} books={false} />
+
+          <TopicPractice codes={[entry.category]} name={entry.name} note={`Your files are tagged by category (${entry.category}), not by subtopic, so these cover all of ${entry.category}`} />
 
           <Card>
             <CardHeader title="✍️ Log practice" description="Questions you did on this topic anywhere (UWorld, AAMC, books). Each one goes to your Question Bank." />

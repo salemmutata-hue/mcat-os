@@ -3,6 +3,7 @@
 _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–13 work)_
 
 ## Working now
+- 🎯 Practice this topic (src/features/practice-sets/TopicPractice.tsx) on topic and Content Map pages: questions from your files tagged with the topic (tutor/timed), AI-written questions from the tagged book chapters, AI tutor link; replaces the "Not built yet" card. No migration, no `ai` redeploy.
 - 📖 Tagged chapters open the PDF at their page (Where to read on topic and Content Map pages, "Read it" tiles, library contents); reader strip for the tagged pages (`?page=13&end=24`). No migration.
 - 🪟 Side by side (src/features/split): two copies of the app in frames on one screen, draggable divider, swap, per-side menu, open-in-window, full screen; stacked below 760px; remembered in localStorage `mcat-os:split`. Inside a side there is no music dock, scratch pad or local-mode banner. No migration.
 - 🎵 Study music (src/features/music): docked Spotify embed player on every page, pasted links + Spotify's study playlists, keeps playing across pages and when minimized (prefs `music`, no migration, no Spotify login in MCAT OS).

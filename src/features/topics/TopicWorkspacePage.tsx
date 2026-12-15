@@ -1,8 +1,8 @@
 import { LearnedBar, LearnedButton, LearnedCheck, learnedCount } from './LearnedCheck'
-import { ArrowLeft, BookOpen, Library, ListPlus, Clock, NotebookPen, Pencil, Plus, Sparkles, Target, Trash2, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, BookOpen, Library, ListPlus, Clock, NotebookPen, Pencil, Plus, Target, Trash2, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner, Stat } from '@/components/ui'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, PageHeader, Spinner, Stat } from '@/components/ui'
 import { labelOf, MISTAKE_TYPES, SUBJECTS, TASK_STATUSES } from '@/data/catalog'
 import { categoryTitle } from '@/data/curriculum'
 import { useMutation, useRepoQuery } from '@/data/DataProvider'
@@ -23,6 +23,7 @@ import { useNoteIndex } from '@/features/notes/noteIndex'
 import { KIND_LABEL, TopicForm } from './TopicForm'
 import { TopicFlashcards } from '@/features/flashcards/TopicFlashcards'
 import { TopicMnemonics } from '@/features/mnemonics/TopicMnemonics'
+import { TopicPractice } from '@/features/practice-sets/TopicPractice'
 
 export function TopicWorkspacePage() {
   const { topicId = '' } = useParams()
@@ -187,6 +188,7 @@ export function TopicWorkspacePage() {
           </Card>
 
           <WhereToRead codes={topic.category_codes} />
+          <TopicPractice codes={topic.category_codes} name={topic.name} />
           <VideosForTopic codes={topic.category_codes} />
 
           <Card>
@@ -269,17 +271,6 @@ export function TopicWorkspacePage() {
 
           <TopicMnemonics topic={topic} />
 
-          <Card>
-            <CardHeader title="Coming to this workspace" icon={<Sparkles className="size-4" />} />
-            <CardBody className="pt-0">
-              <EmptyState compact title="Not built yet">
-                <ul className="space-y-1 text-left">
-                  <li className="flex gap-2"><BookOpen className="size-3.5 shrink-0" /> Practice questions written from your materials (next)</li>
-                  <li className="flex gap-2"><Sparkles className="size-3.5 shrink-0" /> AI tutor grounded in your sources (phase 7)</li>
-                </ul>
-              </EmptyState>
-            </CardBody>
-          </Card>
         </div>
       </div>
     </>
