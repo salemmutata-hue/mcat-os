@@ -5,6 +5,16 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🧪 Science Lab, Organic Chemistry batch: molecular geometry (VSEPR shapes,
+  angles, hybridisation, polarity, with a drawn molecule), stereochemistry
+  (Fischer projections: swap, rotate and replace groups, CIP priorities and
+  R/S with the shortcut explained), functional group identification (groups
+  highlighted in aspirin, cysteine, acetaminophen and more; suffix priority),
+  reaction recognition (SN1/SN2/E1/E2 from substrate, reagent, solvent and
+  heat; carbonyl and redox reagent table), spectroscopy (schematic IR spectra
+  you can scan, ¹H NMR n + 1 splitting and shift ranges, degrees of
+  unsaturation) and acidity and basicity trends (real pKa values by factor,
+  proton-transfer K). Lab charts can now run a reversed x axis.
 - CARS Trainer resets: "Start over" on today's CARS passage deletes today's
   set (and its answers) so it can be started again, and "Reset CARS from my
   files" deletes every CARS set made on that page from your files, after a
