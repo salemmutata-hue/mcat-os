@@ -3,6 +3,7 @@
 _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–13 work)_
 
 ## Working now
+- Score Log shows AAMC percentile ranks (2026–27 table in src/data/aamcPercentiles.ts; replace the values each May 1).
 - Experiment and Research Room (/research): 6 original studies over 3 levels, each worked in 10 reasoning steps (background → next evidence) with interactive tasks; results hidden until you predict; reasoning profile per step from real answers (prefs `researchRoom`, no migration, no AI).
 - Puzzles (/puzzles): daily puzzle + 3-minute Puzzle Rush from past misses, streak and best (prefs `puzzles`; practice only, no migration).
 - Game Review + Passage Autopsy (/game-review, link on finished practice sets): move labels, timeline, recorded details only; replay record of flags/highlights/strikes kept in localStorage `mcat-os:replay:<setId>` from timed tests (device only; no migration).

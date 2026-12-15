@@ -78,6 +78,10 @@ describe('score log', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add score' }))
     await waitFor(async () => expect((await repo.listScoreLogs()).map((l) => l.total)).toEqual([506]))
     expect(await screen.findByRole('img', { name: /AAMC Full-Length 1 506/ })).toBeInTheDocument()
+    // 506 is the 67th percentile in AAMC's 2026–27 table; CARS 125 is the 62nd.
+    expect(screen.getByText('67th pct')).toBeInTheDocument()
+    expect(screen.getByText(/CARS 125 \(62nd\)/)).toBeInTheDocument()
+    expect(screen.getByText('🏔️ AAMC percentiles')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit AAMC Full-Length 1' }))
     fireEvent.change(screen.getByLabelText('CARS'), { target: { value: '127' } })

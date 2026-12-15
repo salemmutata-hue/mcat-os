@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🏔️ AAMC percentiles on the Score Log, from AAMC's 2026–27 percentile table
+  (in effect May 1, 2026 – April 30, 2027): percentile next to every total and
+  section score, on Latest / Best / target, and a percentile scale card with
+  your latest, best and target marked. Values copied from the AAMC PDF into
+  `src/data/aamcPercentiles.ts`; a note appears once the table expires.
 - 🔭 Experiment and Research Room (/research): work a study through ten steps
   (read the background, research question, hypothesis, variables, controls,
   predict the results, interpret the figure, evaluate conclusions,
