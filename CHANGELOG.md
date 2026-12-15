@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🫀 Science Lab, Biology batch: membrane transport (Fick vs saturable
+  carriers; Nernst and GHK resting potential with adjustable K⁺ and Na⁺),
+  osmosis and tonicity (NaCl, glucose, CaCl₂, urea; red cells shrink, swell or
+  burst), cardiovascular physiology (pressure–volume loop, CO, EF, blood
+  pressure, 1/r⁴ resistance), endocrine feedback (HPA and thyroid axes with
+  primary, secondary, tertiary and drug patterns), respiratory physiology
+  (alveolar ventilation, alveolar gas equation, altitude, pH) and kidney
+  physiology (afferent/efferent arterioles, Starling forces, GFR, filtration
+  fraction, clearance).
 - 🛟 Point Recovery Center (/recovery, Insights): where you lose questions,
   counted only from causes you confirmed (Mistake Notebook types, full-length
   debrief sorting, traps you named) and what the app recorded exactly. Shows
