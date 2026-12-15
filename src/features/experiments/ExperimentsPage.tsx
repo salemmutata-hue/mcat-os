@@ -76,6 +76,10 @@ export function ExperimentsPage() {
         description="Practise the passage type the real exam loves: a real experiment. Pick a recent paper and the AI writes an original MCAT-style passage and 5 questions from its published abstract. The source is cited under the passage, and any passage with a number that isn't in the abstract is thrown away."
       />
       <div className="space-y-4">
+        <Link to="/research" className="flex items-center gap-3 rounded-xl border border-line bg-tint-3-soft px-4 py-3 text-sm text-ink hover:ring-2 hover:ring-primary/30">
+          <span className="text-2xl" aria-hidden>🔭</span>
+          <span><strong>New to experiment passages?</strong> Warm up in the Research Room: work a study step by step, from hypothesis to limitations.</span>
+        </Link>
         <Card>
           <CardHeader title="🔬 Find a recent study" description="Papers from the last two years with an abstract, searched on Europe PMC (free, no account)." />
           <CardBody className="space-y-3 pt-0">

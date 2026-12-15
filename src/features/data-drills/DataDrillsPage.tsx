@@ -131,6 +131,10 @@ export function DataDrillsPage() {
             </CardBody>
           </Card>
 
+          <Link to="/research" className="block rounded-xl border border-line bg-tint-3-soft px-4 py-3 text-sm text-ink hover:ring-2 hover:ring-primary/30">
+            🔭 <strong>Go deeper:</strong> the Research Room takes one study through all ten steps, from research question to the next experiment.
+          </Link>
+
           <Card>
             <CardHeader title="🗂️ Past drills" description="Every day you did is kept. Open one to go over it." />
             <CardBody className="space-y-2 pt-0">

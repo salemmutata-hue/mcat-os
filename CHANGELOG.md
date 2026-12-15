@@ -5,6 +5,17 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🔭 Experiment and Research Room (/research): work a study through ten steps
+  (read the background, research question, hypothesis, variables, controls,
+  predict the results, interpret the figure, evaluate conclusions,
+  limitations, next evidence). Tap-a-sentence, sorting, select-all and
+  sketch-the-graph tasks with explanations; the results stay hidden until you
+  predict them. Six original studies over three levels (single question → two
+  variables → observational data and overreaching claims); each level opens
+  after a study of the level below. Data are illustrative and labelled as
+  such. A reasoning profile shows right/answered per step from your real
+  answers. Linked from Experiment Passages and Data Drills. Saved in profile
+  preferences (`researchRoom`); no migration, no AI.
 - 🧩 Puzzles (/puzzles): a daily puzzle from questions you missed before
   (still-wrong ones first, no repeats within 14 days, 3 tries with wrong picks
   crossed out, explanation and See-it tiles after) and a 3-minute Puzzle Rush
