@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🧪 Study Method Experiment (/methods): for 8 methods (textbook, video,
+  flashcards, practice, teaching aloud, diagrams, handwritten notes,
+  simulations), accuracy on never-seen questions in the same area 1, 7 and 14
+  days after studying, plus the difference from your usual first-try accuracy
+  there. Sample sizes, likely ranges and caveats shown; cells wait for 10+
+  answers. Episodes come from existing data, plus a one-tap log saved in
+  profile preferences (`methodLog`; no migration).
 - ⚗️ Science Lab (/lab), Biochemistry batch: seven interactive simulations
   (Michaelis–Menten, enzyme inhibition, Lineweaver–Burk, protein structure and
   folding, amino acid charge, metabolic pathway regulation, hemoglobin O₂
