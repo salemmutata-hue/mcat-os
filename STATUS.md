@@ -3,6 +3,7 @@
 _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
+- Puzzles (/puzzles): daily puzzle + 3-minute Puzzle Rush from past misses, streak and best (prefs `puzzles`; practice only, no migration).
 - Game Review + Passage Autopsy (/game-review, link on finished practice sets): move labels, timeline, recorded details only; replay record of flags/highlights/strikes kept in localStorage `mcat-os:replay:<setId>` from timed tests (device only; no migration).
 - Training Load & Readiness (/training-load): 7-day vs 28-day load, sleep/energy log (prefs `recoveryLog`), readiness call, weekly accuracy trend (no migration, no AI).
 - See it, then fix it: misses (tutor mode) and Content Map topic pages link to the Lab simulation, Confusion pair, video, mnemonics and topic for the same AAMC code (src/features/seeit, no migration).

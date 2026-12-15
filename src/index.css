@@ -278,3 +278,10 @@ body {
   cursor: default;
   user-select: none;
 }
+
+/* A short side-to-side shake for a wrong pick (Puzzles). */
+@keyframes wiggle {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}

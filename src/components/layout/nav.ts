@@ -23,6 +23,7 @@ import {
   FlaskConical,
   Clapperboard,
   Gauge,
+  Puzzle,
   GraduationCap,
   Hourglass,
   Layers,
@@ -208,6 +209,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Shuffle,
         status: 'ready',
         summary: 'Interleaved sets across topics and sections, weighted toward due redos and weak areas, from your own questions.',
+      },
+      {
+        path: '/puzzles',
+        label: 'Puzzles',
+        icon: Puzzle,
+        status: 'ready',
+        summary: 'A daily puzzle and a 3-minute Puzzle Rush, built from questions you missed before. Practice only.',
       },
       {
         path: '/training',
