@@ -3,6 +3,7 @@
 _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
+- AI Tutor personalities (8, same AI and grounding; Accountability Coach uses your real study log) and Teach Me, Professor Salem (you teach an AI student at 10-year-old / undergrad / MCAT examiner level; report card = Explain it back check). Needs `ai` redeploy 2026-12-15b; no migration.
 - Point Recovery Center (/recovery): misses by confirmed cause, potentially avoidable, recurring errors, distractor types, timing losses, answer changes (exact in timed tests from now on), right-by-guessing, corrective exercises and a one-tap training session (redo set + today's exercises). Answer changes need migration 20261215000200 → supabase-answer-changes.sql.
 - CARS Trainer: "Start over" on today's passage and "Reset CARS from my files" (deletes those sets and answers after a confirmation; no migration).
 - Science Lab (/lab): Biochem simulations (Michaelis–Menten, inhibition, Lineweaver–Burk, protein folding, amino acid charge, metabolic regulation, hemoglobin), each with Explore / Predict / Challenge, equations, assumptions and sources; record saved in profile preferences (no migration). Other subjects are listed as coming next.
