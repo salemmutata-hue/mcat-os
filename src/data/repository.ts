@@ -1,4 +1,7 @@
 import type {
+  NewTrainingEntry,
+  TrainingEntry,
+  TrainingKind,
   ReasoningRequest,
   ReasoningReview,
   NewReflection,
@@ -328,6 +331,11 @@ export interface Repository {
   updateMnemonic(id: string, u: MnemonicUpdate): Promise<Mnemonic>
   deleteMnemonic(id: string): Promise<void>
 
+  /** Training steps (predict, distractor, blind review, reverse cards), newest first; one kind or all. */
+  listTraining(kind?: TrainingKind): Promise<TrainingEntry[]>
+  createTraining(e: NewTrainingEntry): Promise<TrainingEntry>
+  deleteTraining(id: string): Promise<void>
+
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
 
@@ -385,6 +393,7 @@ export interface ExportData {
   book_marks?: BookMark[]
   videos?: Video[]
   mnemonics?: Mnemonic[]
+  question_training?: TrainingEntry[]
 }
 
 export interface PushTestResult {

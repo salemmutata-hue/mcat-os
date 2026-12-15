@@ -1147,6 +1147,46 @@ do $$ declare n int; begin
 end $$;
 reset role;
 
+-- ---- Question training log ----
+reset role;
+set role authenticated;
+do $$ begin perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false); end $$;
+do $$ declare a uuid; begin
+  select id into a from public.question_attempts limit 1;
+  insert into public.question_training (kind, attempt_id, question_ref, data) values ('predict', a, 'q1', '{"prediction":"competitive"}');
+  assert (select count(*) from public.question_training) = 1, 'A saves a training step';
+  begin
+    insert into public.question_training (kind, data) values ('nope', '{}');
+    raise exception 'expected check violation for kind';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.question_training (kind, data) values ('predict', '[]');
+    raise exception 'expected check violation for non-object data';
+  exception when check_violation then null;
+  end;
+end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ declare n int; a uuid; begin
+  assert (select count(*) from public.question_training) = 0, 'B cannot see A''s training log';
+  delete from public.question_training;
+  get diagnostics n = row_count;
+  assert n = 0, 'B cannot delete A''s training log';
+  begin
+    insert into public.question_training (user_id, kind) values ('11111111-1111-1111-1111-111111111111', 'predict');
+    raise exception 'expected RLS violation for foreign user_id';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+  select id into a from public.question_attempts where user_id = '11111111-1111-1111-1111-111111111111' limit 1;
+  set role authenticated;
+  begin
+    insert into public.question_training (kind, attempt_id) values ('predict', a);
+    raise exception 'expected RLS violation for someone else''s attempt';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
 -- ---- anonymous visitors cannot reach the tables at all ----
 reset role;
 set role anon;
@@ -1160,6 +1200,11 @@ do $$ begin
   begin
     perform count(*) from public.mnemonics;
     raise exception 'expected permission denied for anon on mnemonics';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform count(*) from public.question_training;
+    raise exception 'expected permission denied for anon on question_training';
   exception when insufficient_privilege then null;
   end;
   begin
@@ -1230,6 +1275,7 @@ do $$ begin
   assert (select count(*) from public.buddy_links) = 0, 'buddy links cascade on user delete';
   assert (select count(*) from public.buddy_messages) = 0, 'buddy messages cascade on user delete';
   assert (select count(*) from public.mnemonics) = 0, 'mnemonics cascade on user delete';
+  assert (select count(*) from public.question_training) = 0, 'training log cascades on user delete';
 end $$;
 
 \echo 'All RLS tests passed.'

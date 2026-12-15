@@ -30,6 +30,7 @@ import { AamcPage } from '@/features/aamc/AamcPage'
 import { DataDrillsPage } from '@/features/data-drills/DataDrillsPage'
 import { EquationsPage } from '@/features/equations/EquationsPage'
 import { MentalMathPage } from '@/features/mental-math/MentalMathPage'
+import { TrainingPage } from '@/features/training/TrainingPage'
 import { DebriefPage } from '@/features/debrief/DebriefPage'
 import { CarsPage } from '@/features/cars/CarsPage'
 import { CalendarPage } from '@/features/planner/CalendarPage'
@@ -92,6 +93,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/data-drills': <DataDrillsPage />,
   '/equations': <EquationsPage />,
   '/mental-math': <MentalMathPage />,
+  '/training': <TrainingPage />,
   '/drills': <DrillsPage />,
   '/calibration': <CalibrationPage />,
   '/endurance': <EndurancePage />,

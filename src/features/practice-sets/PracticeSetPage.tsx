@@ -17,6 +17,8 @@ import { LETTERS, setScore } from './generate'
 import { formatClock, loadDraft, newDraft, saveDraft, timeLimitSeconds, type TestDraft } from './testMode'
 import { ConfidenceChips, TestView } from './TestView'
 import { MathText } from '@/features/notebooks/MathText'
+import { PredictBox, PredictMatch } from '@/features/training/PredictFirst'
+import { OUTCOME_LABEL, outcome, predictFirstOn, setPredictFirst } from '@/features/training/predict'
 import { PassageText } from '@/features/experiments/PassageText'
 import { EXPERIMENT_PREFIX } from '@/features/experiments/passageBlocks'
 
@@ -46,6 +48,7 @@ export function PracticeSetPage() {
   const [index, setIndex] = useState<number | null>(null)
   const [draft, setDraft] = useState<TestDraft | null>(() => loadDraft(setId))
   const [mode, setMode] = useState<'choose' | 'tutor'>('choose')
+  const [predictFirst, setPredictFirstState] = useState(predictFirstOn)
 
   if (q.loading && !q.data) return <Spinner />
   if (q.error) return <Alert tone="error">{q.error.message}</Alert>
@@ -118,6 +121,13 @@ export function PracticeSetPage() {
         <Stat label="Correct" value={score.answered ? score.correct : null} emptyHint="No answers yet" />
         <Stat label="Raw score" value={percent === null ? null : `${percent}%`} sub={done ? 'Of all questions · raw percent, not a scaled MCAT score' : 'Raw percent only, not a scaled MCAT score'} emptyHint="No answers yet" />
       </div>
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+        <button type="button" aria-pressed={predictFirst} onClick={() => { setPredictFirst(!predictFirst); setPredictFirstState(!predictFirst) }}
+          className={cn('rounded-full border px-3 py-1', predictFirst ? 'border-transparent bg-tint-2-soft font-medium text-tint-2' : 'border-line text-muted hover:bg-surface-2')}>
+          🔮 Predict before choices: {predictFirst ? 'on' : 'off'}
+        </button>
+        {predictFirst && <Link to="/training" className="text-primary hover:underline">See how predicting goes</Link>}
+      </div>
       <nav aria-label="Questions" className="mb-4 flex flex-wrap gap-1.5">
         {questions.map((x, i) => (
           <button
@@ -143,6 +153,7 @@ export function PracticeSetPage() {
           resource={resources.find((r) => r.id === question.resource_id) ?? null}
           fileRef={question.bank_question_id ? refs.get(question.bank_question_id) ?? null : null}
           onAnswering={() => setIndex(current)}
+          predictFirst={predictFirst}
           isLast={current === questions.length - 1}
           allAnswered={score.answered === score.total}
           onPrev={current > 0 ? () => setIndex(current - 1) : undefined}
@@ -159,6 +170,7 @@ function QuestionView({
   resource,
   fileRef,
   onAnswering,
+  predictFirst,
   isLast,
   allAnswered,
   onPrev,
@@ -171,6 +183,8 @@ function QuestionView({
   fileRef: string | null
   /** Called before saving, so the view stays on this question once it is no longer the first unanswered one. */
   onAnswering(): void
+  /** Hide the choices until you write your own answer (Predict the Answer). */
+  predictFirst: boolean
   isLast: boolean
   allAnswered: boolean
   onPrev?: () => void
@@ -189,8 +203,14 @@ function QuestionView({
   // A fresh miss hides the answer while the Socratic tutor helps you find the mistake.
   const [gate, setGate] = useState(false)
   const [mistakeSaved, setMistakeSaved] = useState(false)
+  const [prediction, setPrediction] = useState('')
+  const [revealedAt, setRevealedAt] = useState<number | null>(null)
+  const [matched, setMatched] = useState<number | null | undefined>(undefined)
+  const [predictError, setPredictError] = useState<string | null>(null)
   const [openError, setOpenError] = useState<string | null>(null)
   const answered = question.selected !== null
+  const predicting = predictFirst && !answered && revealedAt === null
+  const predicted = predictFirst && revealedAt !== null
   const gated = gate && question.is_correct === false
   const fromFiles = Boolean(question.bank_question_id)
   const code = question.category_codes[0] ?? null
@@ -266,7 +286,9 @@ function QuestionView({
             {question.skill && <Badge>{SKILL_NAMES[question.skill]}</Badge>}
           </div>
           <p className="whitespace-pre-wrap text-ink"><MathText text={question.stem} /></p>
-          <fieldset className="space-y-2" disabled={answered}>
+          {predicting && <PredictBox value={prediction} onChange={setPrediction} onReveal={() => setRevealedAt(Date.now())} />}
+          {predicted && <PredictMatch prediction={prediction} options={question.options.length} matched={matched} onMatch={setMatched} locked={answered} />}
+          {!predicting && <fieldset className="space-y-2" disabled={answered}>
             <legend className="sr-only">Answer choices</legend>
             {question.options.map((opt, i) => {
               const isAnswer = answered && !gated && i === question.answer
@@ -288,10 +310,10 @@ function QuestionView({
                 </label>
               )
             })}
-          </fieldset>
+          </fieldset>}
 
-          {!answered && <PickWhyForm value={pick} onChange={setPick} options={question.options.length} cars={isCarsSet(set) && Boolean(question.passage)} />}
-          {!answered ? (
+          {predicting ? null : !answered && <PickWhyForm value={pick} onChange={setPick} options={question.options.length} cars={isCarsSet(set) && Boolean(question.passage)} />}
+          {predicting ? null : !answered ? (
             <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-52 flex-1">
                 <p className="mb-1.5 text-sm font-medium text-ink">How sure are you?</p>
@@ -300,7 +322,18 @@ function QuestionView({
               <Button onClick={() => {
                   if (choice === null || !confidence) return
                   onAnswering()
-                  void submit.run(choice, confidence, formatPickWhy(pick)).then((r) => { if (r && r.is_correct === false) setGate(true) })
+                  void submit.run(choice, confidence, formatPickWhy(pick)).then((r) => {
+                    if (r && r.is_correct === false) setGate(true)
+                    if (r && predicted) {
+                      const t = Date.now()
+                      repo.createTraining({
+                        kind: 'predict',
+                        attempt_id: r.attempt_id,
+                        question_ref: question.id,
+                        data: { prediction: prediction.trim().slice(0, 1000), matched: prediction.trim() ? (matched ?? null) : null, selected: choice, answer: question.answer, predictSeconds: Math.round((revealedAt! - shownAt.current) / 1000), totalSeconds: Math.round((t - shownAt.current) / 1000), code },
+                      }).catch((e: unknown) => setPredictError(`Your answer is saved, but the prediction was not: ${e instanceof Error ? e.message : String(e)}`))
+                    }
+                  })
                 }} disabled={choice === null || !confidence} loading={submit.pending}>
                 Submit answer
               </Button>
@@ -312,6 +345,10 @@ function QuestionView({
               <Alert tone={question.is_correct ? 'success' : 'error'} title={question.is_correct ? 'Correct' : `Incorrect: the answer is ${LETTERS[question.answer]}`}>
                 <p className="whitespace-pre-wrap"><MathText text={question.explanation} /></p>
               </Alert>
+              {predicted && prediction.trim() && question.selected !== null && (() => {
+                const o = OUTCOME_LABEL[outcome({ matched: matched ?? null, selected: question.selected, answer: question.answer })]
+                return <p className={cn('rounded-lg px-3 py-1.5 text-sm', o.tint)}>{o.emoji} <strong>{o.label}.</strong> {o.meaning}</p>
+              })()}
               <PickWhyReview attemptId={question.attempt_id} selected={question.selected} answer={question.answer} />
               <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
                 <BookOpen className="size-4" />
@@ -355,6 +392,7 @@ function QuestionView({
             </div>
           )}
           {submit.error && <Alert tone="error">{submit.error}</Alert>}
+          {predictError && <Alert tone="error">{predictError}</Alert>}
           {finish.error && <Alert tone="error">{finish.error}</Alert>}
 
           <div className="flex justify-between gap-2 border-t border-line pt-3">

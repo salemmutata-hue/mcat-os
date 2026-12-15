@@ -2,8 +2,8 @@ import { uniqueVideos } from '@/lib/youtube'
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import { flashcardDefaults, inDeck, renamedDeck, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, clearAnswerDrafts } from './repository'
-import type { Mnemonic, NewMnemonic, MnemonicUpdate, BuddyLink, BuddyMessage, Video, NewVideo, VideoUpdate, PushDevice, NewPushDevice, PushDeviceUpdate, BookMark, BookMarkUpdate, NewBookMark, DebriefItem, DebriefItemUpdate, NewDebriefItem, NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateMnemonic, validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { NewTrainingEntry, TrainingEntry, TrainingKind, Mnemonic, NewMnemonic, MnemonicUpdate, BuddyLink, BuddyMessage, Video, NewVideo, VideoUpdate, PushDevice, NewPushDevice, PushDeviceUpdate, BookMark, BookMarkUpdate, NewBookMark, DebriefItem, DebriefItemUpdate, NewDebriefItem, NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateTraining, validateMnemonic, validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -43,6 +43,7 @@ interface LocalDb {
   bookMarks: BookMark[]
   videos: Video[]
   mnemonics: Mnemonic[]
+  training: TrainingEntry[]
 }
 
 function now() {
@@ -89,6 +90,7 @@ function emptyDb(): LocalDb {
     bookMarks: [],
     videos: [],
     mnemonics: [],
+    training: [],
   }
 }
 
@@ -123,6 +125,7 @@ export class LocalRepository implements Repository {
       db.bookMarks = db.bookMarks ?? []
       db.videos = db.videos ?? []
       db.mnemonics = db.mnemonics ?? []
+      db.training = db.training ?? []
       db.practiceSets = db.practiceSets.map((x) => ({ ...x, origin: x.origin ?? 'ai' }))
       return db
     } catch (cause) {
@@ -353,6 +356,7 @@ export class LocalRepository implements Repository {
     const db = this.read()
     db.attempts = db.attempts.filter((a) => a.id !== id)
     db.mistakes = db.mistakes.map((m) => (m.attempt_id === id ? { ...m, attempt_id: null } : m))
+    db.training = db.training.map((x) => (x.attempt_id === id ? { ...x, attempt_id: null } : x))
     this.write(db)
   }
 
@@ -1311,9 +1315,29 @@ export class LocalRepository implements Repository {
     this.write(db)
   }
 
+  async listTraining(kind?: TrainingKind) {
+    return this.read().training.filter((x) => !kind || x.kind === kind).sort((a, b) => b.created_at.localeCompare(a.created_at))
+  }
+
+  async createTraining(e: NewTrainingEntry) {
+    const err = validateTraining(e)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const row: TrainingEntry = { id: newId(), user_id: LOCAL_USER_ID, kind: e.kind, data: e.data, attempt_id: e.attempt_id ?? null, question_ref: e.question_ref ?? null, created_at: new Date().toISOString() }
+    db.training.push(row)
+    this.write(db)
+    return row
+  }
+
+  async deleteTraining(id: string) {
+    const db = this.read()
+    db.training = db.training.filter((x) => x.id !== id)
+    this.write(db)
+  }
+
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones, reflections: db.reflections, score_logs: db.scoreLogs, debrief_items: db.debriefItems, book_marks: db.bookMarks, videos: db.videos, mnemonics: db.mnemonics }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones, reflections: db.reflections, score_logs: db.scoreLogs, debrief_items: db.debriefItems, book_marks: db.bookMarks, videos: db.videos, mnemonics: db.mnemonics, question_training: db.training }
   }
 
   async deleteAccount() {

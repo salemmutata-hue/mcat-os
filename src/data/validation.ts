@@ -326,6 +326,18 @@ export function validateMnemonic(r: Partial<NewMnemonic> & MnemonicUpdate): stri
   return null
 }
 
+export const TRAINING_KINDS = ['predict', 'distractor', 'blind_review', 'reverse'] as const
+/** Mirrors the 16 kB jsonb cap on question_training.data (with room for encoding). */
+export const TRAINING_MAX_DATA = 12000
+
+export function validateTraining(e: { kind?: unknown; data?: unknown; question_ref?: string | null }): string | null {
+  if (!TRAINING_KINDS.includes(e.kind as (typeof TRAINING_KINDS)[number])) return 'Unknown training mode.'
+  if (!e.data || typeof e.data !== 'object' || Array.isArray(e.data)) return 'Training details are missing.'
+  if (JSON.stringify(e.data).length > TRAINING_MAX_DATA) return 'That is too much text to save for one question; shorten your notes.'
+  if ((e.question_ref?.length ?? 0) > 200) return 'Unknown question.'
+  return null
+}
+
 /** Your own comparison in the Confusion Library (kept in profile preferences). */
 export function validateComparison(c: { a: string; b: string; tell?: string; rows?: { aspect: string; a: string; b: string }[]; traps?: string }): string | null {
   if (!c.a.trim() || !c.b.trim()) return 'Name both things you mix up.'

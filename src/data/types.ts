@@ -1176,3 +1176,20 @@ export interface FoundEquation {
   section: 'phys' | 'chem' | 'bio' | 'psych'
   topic: string
 }
+
+/** Training modes logged per question (`question_training`, migration 20261215000100). */
+export type TrainingKind = 'predict' | 'distractor' | 'blind_review' | 'reverse'
+
+/** Mirrors `question_training`: one training step on one question; the details of each kind are in `data`. */
+export interface TrainingEntry {
+  id: string
+  user_id: string
+  kind: TrainingKind
+  attempt_id: string | null
+  /** Which question, e.g. a practice question id or "card:<id>". */
+  question_ref: string | null
+  data: Record<string, unknown>
+  created_at: string
+}
+
+export type NewTrainingEntry = Pick<TrainingEntry, 'kind' | 'data'> & Partial<Pick<TrainingEntry, 'attempt_id' | 'question_ref'>>
