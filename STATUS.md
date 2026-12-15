@@ -3,7 +3,7 @@
 _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
-- Science Lab (/lab): Biochem simulations (Michaelis–Menten, inhibition, Lineweaver–Burk, protein folding, amino acid charge, metabolic regulation, hemoglobin), each with Explore / Predict / Challenge, equations, assumptions and sources; record saved in profile preferences (no migration). Other subjects are listed as coming next.
+- Science Lab (/lab): Biochem simulations (Michaelis–Menten, inhibition, Lineweaver–Burk, protein folding, amino acid charge, metabolic regulation, hemoglobin) and Gen Chem (acid-base, titration, buffers, equilibrium, Le Chatelier, gas laws, thermodynamics, electrochemistry), each with Explore / Predict / Challenge, equations, assumptions and sources; record saved in profile preferences (no migration). Other subjects are listed as coming next.
 - Confusion Library (/confusions): 10 look-alike pairs side by side with traps and a sorting challenge, suggestions from your mistake notes ("confused X with Y" → new comparison), your own comparisons; links to Content Map codes and mnemonics (no migration).
 - Blind Spot Detector (/blind-spots): 8 plain rules over practice, flashcards, sessions, videos and planner tasks; each finding has its numbers and a one-tap task for today (no migration).
 - Mental Endurance (/endurance): first vs last 20, quarters, breaks, hard passages, guessing and speed over a sitting, drop-off point; counts and likely ranges, trends after 3 sittings (no migration).
@@ -172,7 +172,7 @@ _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
   from here (sandbox can't reach Supabase); first live run will confirm it.
 
 ## Next steps
-- Science Lab: General Chemistry batch next, then Physics, Orgo, Biology, Psych/Soc (one PR each).
+- Science Lab: Physics batch next, then Orgo, Biology, Psych/Soc (one PR each).
 - Google Calendar sync built. Needs the Calendar API enabled and the scopes
   calendar.app.created + calendar.freebusy added in the Google Cloud project.
 - Goals and milestones built (migration 002000; Salem must run it in the SQL

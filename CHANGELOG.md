@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- ⚗️ Science Lab, General Chemistry batch: acid–base equilibrium, titration
+  curves, buffers, chemical equilibrium (ICE table, Q vs K, time course),
+  Le Chatelier (N₂O₄ ⇌ 2 NO₂ with seven stresses, exact re-equilibration and
+  van 't Hoff), gas laws (Boyle/Charles/Gay-Lussac plus van der Waals),
+  thermodynamics (ΔG = ΔH − TΔS, crossover, K) and electrochemistry (10
+  half-cells, Nernst, ΔG and K). pH everywhere comes from an exact charge
+  balance, so dilute solutions and titration endpoints are right.
 - ⚗️ Science Lab (/lab), Biochemistry batch: seven interactive simulations
   (Michaelis–Menten, enzyme inhibition, Lineweaver–Burk, protein structure and
   folding, amino acid charge, metabolic pathway regulation, hemoglobin O₂
