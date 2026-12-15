@@ -1155,6 +1155,9 @@ do $$ declare a uuid; begin
   select id into a from public.question_attempts limit 1;
   insert into public.question_training (kind, attempt_id, question_ref, data) values ('predict', a, 'q1', '{"prediction":"competitive"}');
   assert (select count(*) from public.question_training) = 1, 'A saves a training step';
+  insert into public.question_training (kind, attempt_id, question_ref, data) values ('answer_change', a, 'q1', '{"first":0,"final":1,"answer":0}');
+  assert (select count(*) from public.question_training where kind = 'answer_change') = 1, 'A saves an answer change';
+  delete from public.question_training where kind = 'answer_change';
   begin
     insert into public.question_training (kind, data) values ('nope', '{}');
     raise exception 'expected check violation for kind';
