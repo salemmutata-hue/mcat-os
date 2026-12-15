@@ -44,7 +44,10 @@ interface ChartProps {
 const PAD = { l: 52, r: 16, t: 14, b: 42 }
 
 /** Round tick steps (1, 2, 5 × 10ⁿ). */
-export function ticks([lo, hi]: [number, number], count = 5): number[] {
+export function ticks([a, b]: [number, number], count = 5): number[] {
+  // A reversed axis (e.g. IR wavenumbers 4000 → 500) gets the same ticks.
+  const lo = Math.min(a, b)
+  const hi = Math.max(a, b)
   const span = hi - lo
   if (!(span > 0)) return [lo]
   const raw = span / count
@@ -82,7 +85,7 @@ export function Chart({ x, y, xLabel, yLabel, series, markers = [], vLines = [],
     const py = ((e.clientY - box.top) / box.height) * H
     const dx = x[0] + ((px - PAD.l) / (W - PAD.l - PAD.r)) * (x[1] - x[0])
     const dy = y[0] + ((H - PAD.b - py) / (H - PAD.t - PAD.b)) * (y[1] - y[0])
-    onDrag(Math.min(Math.max(dx, x[0]), x[1]), Math.min(Math.max(dy, y[0]), y[1]))
+    onDrag(Math.min(Math.max(dx, Math.min(x[0], x[1])), Math.max(x[0], x[1])), Math.min(Math.max(dy, y[0]), y[1]))
   }
 
   /** A non-finite value breaks the line, so curves with an asymptote don't get a false vertical join. */
