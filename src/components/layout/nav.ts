@@ -21,6 +21,7 @@ import {
   FileQuestion,
   Flag,
   FlaskConical,
+  Gift,
   Gauge,
   GraduationCap,
   Hourglass,
@@ -327,6 +328,20 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Gauge,
         status: 'ready',
         summary: 'Garmin-style: this week’s study load vs your usual, sleep and energy, a readiness call for today, and your weekly accuracy trend.',
+      },
+      {
+        path: '/wrapped',
+        label: 'MCAT Wrapped',
+        icon: Gift,
+        status: 'ready',
+        summary: 'Your week or month in study, story style: most improved subject, nemesis, comebacks, records, consistency and badges, with a picture and report to download.',
+      },
+      {
+        path: '/rewards',
+        label: 'Rewards',
+        icon: Trophy,
+        status: 'ready',
+        summary: 'Optional: badges, subject awards, weekly challenges, mystery boxes, your own reward list, themes, avatar, streak protection and rest days.',
       },
       {
         path: '/recovery',
