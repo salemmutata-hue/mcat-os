@@ -143,7 +143,7 @@ export const MODE_LABELS: Record<TeachMode, string> = {
  */
 export async function askNotebook(
   repo: Repository,
-  opts: { notebook: Notebook; mode: TeachMode; prompt: string; ranges: SourceRange[]; items: NotebookItem[]; fillGaps?: boolean; parent?: MapParent },
+  opts: { notebook: Notebook; mode: TeachMode; prompt: string; ranges: SourceRange[]; items: NotebookItem[]; fillGaps?: boolean; parent?: MapParent; persona?: { id: string; label: string; progress?: string } },
   onStep: (label: string) => void = () => {},
   sleep?: (ms: number) => Promise<void>,
 ): Promise<NotebookItem[]> {
@@ -167,12 +167,14 @@ export async function askNotebook(
 
   onStep('Searching your sources…')
   const { sources, refs } = await gatherSources(repo, opts.ranges, query, carry)
-  if (sources.length === 0 && !fill) {
+  // The Accountability Coach can answer about your progress numbers without a textbook page.
+  const coach = opts.mode === 'chat' && opts.persona?.id === 'coach' && !!opts.persona.progress
+  if (sources.length === 0 && !fill && !coach) {
     throw new RepositoryError("No page in this notebook's sources mentions those words. Try other words, or add a source that covers it.")
   }
-  onStep(sources.length ? `Reading ${sources.length} pages and writing…` : 'No pages matched; writing from general MCAT knowledge…')
+  onStep(sources.length ? `Reading ${sources.length} pages and writing…` : coach ? 'Looking at your study log…' : 'No pages matched; writing from general MCAT knowledge…')
   const history = opts.mode === 'chat' ? chat.slice(-8).map((i) => ({ role: i.kind === 'question' ? ('user' as const) : ('ai' as const), text: i.body })) : []
-  const result = await withAiRetry(() => repo.teach({ mode: opts.mode, notebook: opts.notebook.title, prompt, history, sources, ...(fill ? { fill_gaps: true, categories: opts.notebook.category_codes ?? [] } : {}) }), { sleep, onStep })
+  const result = await withAiRetry(() => repo.teach({ mode: opts.mode, notebook: opts.notebook.title, prompt, history, sources, ...(fill ? { fill_gaps: true, categories: opts.notebook.category_codes ?? [] } : {}), ...(opts.mode === 'chat' && opts.persona ? { persona: opts.persona.id, ...(opts.persona.id === 'coach' && opts.persona.progress ? { progress: opts.persona.progress } : {}) } : {}) }), { sleep, onStep })
   const { body, cited: inBody } = cleanCitations(result.body, new Set(refs.keys()))
   // Structured parts (quiz, cards, games) carry their own source numbers.
   const cited = [...new Set([...inBody, ...(result.cited ?? []).filter((n) => refs.has(n))])].sort((a, b) => a - b)
@@ -182,13 +184,15 @@ export async function askNotebook(
     pages_sent: sources.length,
     // Only trust "filled" when it was asked for; an older function never fills.
     ...(fill && result.filled ? { filled: true } : {}),
+    // Only recorded when the function confirms it used the personality (an older one ignores it).
+    ...(opts.mode === 'chat' && opts.persona && result.persona === opts.persona.id ? { persona: opts.persona.id } : {}),
     ...(opts.parent && opts.mode === 'mind_map' ? { parent: { item: opts.parent.item, node: opts.parent.node }, path: opts.parent.path } : {}),
   }
 
   onStep('Saving…')
   const saved: NotebookItem[] = []
   if (opts.mode === 'chat') {
-    saved.push(await repo.createNotebookItem({ notebook_id: opts.notebook.id, kind: 'question', body: prompt.slice(0, 100000) }))
+    saved.push(await repo.createNotebookItem({ notebook_id: opts.notebook.id, kind: 'question', body: `${opts.persona?.label ?? ''}${prompt}`.slice(0, 100000) }))
     saved.push(await repo.createNotebookItem({ notebook_id: opts.notebook.id, kind: 'answer', body, citations, data, model: result.model }))
   } else {
     const title = result.title || `${MODE_LABELS[opts.mode]}: ${prompt}`

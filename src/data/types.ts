@@ -615,6 +615,10 @@ export interface TeachRequest {
   fill_gaps?: boolean
   /** The notebook's AAMC content categories (steers what gets filled in). */
   categories?: string[]
+  /** Chat only: which tutor personality answers (same AI, different voice). */
+  persona?: string
+  /** The Accountability Coach only: the student's real progress numbers, as plain lines. */
+  progress?: string
 }
 
 export interface TeachResult {
@@ -642,6 +646,29 @@ export interface TeachResult {
   quiz?: QuizItem[]
   /** Explain it back: the AI's check of the student's explanation. */
   recall?: RecallCheck
+  /** Chat: the personality that answered (an older function leaves this out). */
+  persona?: string
+}
+
+/** Teach Me, Professor Salem: the student teaches and the AI plays a curious student. */
+export type StudentLevel = 'kid' | 'undergrad' | 'examiner'
+export interface ClassMessage { role: 'teacher' | 'student'; text: string }
+export interface StudentRequest {
+  topic: string
+  level: StudentLevel
+  /** The class so far, oldest first; the last message is the teacher's. */
+  history: ClassMessage[]
+  /** Pages from the student's own books, used by the AI student only to notice gaps. */
+  sources: TeachSource[]
+}
+export type StudentMove = 'question' | 'challenge' | 'example' | 'confused' | 'got_it'
+export interface StudentTurn {
+  message: string
+  move: StudentMove
+  /** The AI's sense (0-4) of how clear the explanation has been so far; null when it gave none. */
+  clarity: number | null
+  /** Class is over (the student got it, or the last turn was reached). */
+  done: boolean
 }
 
 export interface RecallPoint { point: string; sources: number[] }

@@ -599,6 +599,10 @@ export class LocalRepository implements Repository {
     throw new RepositoryError('The AI tutor needs the synced version of MCAT OS (signed in with Supabase).')
   }
 
+  async student(_request: Parameters<Repository['student']>[0]): Promise<Awaited<ReturnType<Repository['student']>>> {
+    throw new RepositoryError('The AI tutor needs the synced version of MCAT OS (signed in with Supabase).')
+  }
+
   async findAbstracts(_request: Parameters<Repository['findAbstracts']>[0]): Promise<Awaited<ReturnType<Repository['findAbstracts']>>> {
     throw new RepositoryError('Finding papers needs the synced version of MCAT OS (signed in with Supabase).')
   }
