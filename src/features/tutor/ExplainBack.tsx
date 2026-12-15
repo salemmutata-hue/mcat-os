@@ -41,13 +41,6 @@ export function ExplainBack({ notebook, ranges, readable, onCite, sleep }: {
     }
   }
 
-  const pages = (ns: number[]) =>
-    ns.map((n) => result?.citations.find((c) => c.n === n)).filter((c): c is Citation => !!c).map((c) => (
-      <button key={c.n} type="button" onClick={() => onCite(c)} className="ml-1 rounded bg-primary-soft px-1.5 text-xs font-medium text-primary hover:underline" aria-label={`Source ${c.n}, page ${c.page}`}>
-        p. {c.page}
-      </button>
-    ))
-
   return (
     <div className="grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <Card>
@@ -78,46 +71,61 @@ export function ExplainBack({ notebook, ranges, readable, onCite, sleep }: {
             <p className="text-sm text-muted">Your check shows here: what you got right, what you left out and what to fix, with page numbers. It is also saved in your tutor chat.</p>
           ) : (
             <>
-              <div>
-                <div className="flex gap-1" role="img" aria-label={`AI's rating: ${result.recall.rating ?? '?'} of 4`}>
-                  {[1, 2, 3, 4].map((i) => (
-                    <span key={i} className={cn('h-3 flex-1 rounded-full', result.recall.rating != null && i <= result.recall.rating ? 'bg-primary' : 'bg-surface-2')} />
-                  ))}
-                </div>
-                <p className="mt-1 text-sm font-semibold text-ink">{result.recall.rating != null ? `${result.recall.rating}/4 · ${STARS[result.recall.rating]}` : 'No rating'} <span className="font-normal text-muted">(AI's check)</span></p>
-              </div>
-              {result.recall.right.length > 0 && (
-                <section>
-                  <h3 className="text-sm font-semibold text-primary">✅ What you got right</h3>
-                  <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-ink">{result.recall.right.map((x, i) => <li key={i}>{x.point}{pages(x.sources)}</li>)}</ul>
-                </section>
-              )}
-              {result.recall.missing.length > 0 && (
-                <section>
-                  <h3 className="text-sm font-semibold text-accent">🧩 What you left out</h3>
-                  <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-ink">{result.recall.missing.map((x, i) => <li key={i}>{x.point}{pages(x.sources)}</li>)}</ul>
-                </section>
-              )}
-              {result.recall.wrong.length > 0 && (
-                <section>
-                  <h3 className="text-sm font-semibold text-danger">🔧 What to fix</h3>
-                  <ul className="mt-1 space-y-2 text-sm text-ink">
-                    {result.recall.wrong.map((x, i) => (
-                      <li key={i} className="rounded-lg bg-danger-soft p-2">
-                        <span className="block text-muted">You said: {x.said}</span>
-                        <span className="block">→ {x.fix}{pages(x.sources)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-              {result.recall.follow_up && <p className="rounded-lg bg-surface-2 p-3 text-sm text-ink">🤔 {result.recall.follow_up}</p>}
-              {result.notCovered && <p className="text-xs text-muted">Not in your sources: {result.notCovered}</p>}
+              <RecallResult result={result} onCite={onCite} />
               <Button variant="secondary" onClick={() => { setText(''); setResult(null) }}>Try again from memory</Button>
             </>
           )}
         </CardBody>
       </Card>
+    </div>
+  )
+}
+
+/** The AI's check of an explanation: rating, what was right, left out and wrong, with page links. */
+export function RecallResult({ result, onCite }: { result: { recall: RecallCheck; citations: Citation[]; notCovered: string }; onCite: (c: Citation) => void }) {
+  const pages = (ns: number[]) =>
+    ns.map((n) => result.citations.find((c) => c.n === n)).filter((c): c is Citation => !!c).map((c) => (
+      <button key={c.n} type="button" onClick={() => onCite(c)} className="ml-1 rounded bg-primary-soft px-1.5 text-xs font-medium text-primary hover:underline" aria-label={`Source ${c.n}, page ${c.page}`}>
+        p. {c.page}
+      </button>
+    ))
+  return (
+    <div className="space-y-4">
+      <div>
+        <div className="flex gap-1" role="img" aria-label={`AI's rating: ${result.recall.rating ?? '?'} of 4`}>
+          {[1, 2, 3, 4].map((i) => (
+            <span key={i} className={cn('h-3 flex-1 rounded-full', result.recall.rating != null && i <= result.recall.rating ? 'bg-primary' : 'bg-surface-2')} />
+          ))}
+        </div>
+        <p className="mt-1 text-sm font-semibold text-ink">{result.recall.rating != null ? `${result.recall.rating}/4 · ${STARS[result.recall.rating]}` : 'No rating'} <span className="font-normal text-muted">(AI's check)</span></p>
+      </div>
+      {result.recall.right.length > 0 && (
+        <section>
+          <h3 className="text-sm font-semibold text-primary">✅ What you got right</h3>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-ink">{result.recall.right.map((x, i) => <li key={i}>{x.point}{pages(x.sources)}</li>)}</ul>
+        </section>
+      )}
+      {result.recall.missing.length > 0 && (
+        <section>
+          <h3 className="text-sm font-semibold text-accent">🧩 What you left out</h3>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-ink">{result.recall.missing.map((x, i) => <li key={i}>{x.point}{pages(x.sources)}</li>)}</ul>
+        </section>
+      )}
+      {result.recall.wrong.length > 0 && (
+        <section>
+          <h3 className="text-sm font-semibold text-danger">🔧 What to fix</h3>
+          <ul className="mt-1 space-y-2 text-sm text-ink">
+            {result.recall.wrong.map((x, i) => (
+              <li key={i} className="rounded-lg bg-danger-soft p-2">
+                <span className="block text-muted">You said: {x.said}</span>
+                <span className="block">→ {x.fix}{pages(x.sources)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {result.recall.follow_up && <p className="rounded-lg bg-surface-2 p-3 text-sm text-ink">🤔 {result.recall.follow_up}</p>}
+      {result.notCovered && <p className="text-xs text-muted">Not in your sources: {result.notCovered}</p>}
     </div>
   )
 }

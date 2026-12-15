@@ -289,6 +289,7 @@ export class SandboxRepository implements Repository {
   reviewReasoning(...a: P<'reviewReasoning'>) { return this.real.reviewReasoning(...a) }
   generateCars(...a: P<'generateCars'>) { return this.real.generateCars(...a) }
   socratic(...a: P<'socratic'>) { return this.real.socratic(...a) }
+  student(...a: P<'student'>) { return this.real.student(...a) }
   findAbstracts(...a: P<'findAbstracts'>) { return this.real.findAbstracts(...a) }
   generateExperiment(...a: P<'generateExperiment'>) { return this.real.generateExperiment(...a) }
   extractQuestions(...a: P<'extractQuestions'>) { return this.real.extractQuestions(...a) }

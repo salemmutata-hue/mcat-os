@@ -74,7 +74,7 @@ import type {
   StudySession,
   StudySessionUpdate,
   StudyTask,
-  StudyTaskUpdate, GenerateRequest, GenerateResult, ExperimentResult, PaperAbstract, SocraticRequest, SocraticTurn, NewPracticeQuestion, NewPracticeSet, PracticeAnswer, PracticeQuestion, PracticeSet, PracticeSetUpdate, BankQuestion, BankQuestionSummary, ExtractRequest, ExtractResult, NewBankQuestion, NewNotebook, NewNotebookItem, NewNotebookSource, Notebook, NotebookItem, NotebookSource, NotebookUpdate, TeachRequest, TeachResult, PageRange, PageHit, CanvasNote, CanvasNoteSummary, CanvasNoteUpdate, NewCanvasNote, NoteResource, NewNoteResource, AudioLine, SpokenAudio } from './types'
+  StudyTaskUpdate, GenerateRequest, GenerateResult, ExperimentResult, PaperAbstract, SocraticRequest, SocraticTurn, StudentRequest, StudentTurn, NewPracticeQuestion, NewPracticeSet, PracticeAnswer, PracticeQuestion, PracticeSet, PracticeSetUpdate, BankQuestion, BankQuestionSummary, ExtractRequest, ExtractResult, NewBankQuestion, NewNotebook, NewNotebookItem, NewNotebookSource, Notebook, NotebookItem, NotebookSource, NotebookUpdate, TeachRequest, TeachResult, PageRange, PageHit, CanvasNote, CanvasNoteSummary, CanvasNoteUpdate, NewCanvasNote, NoteResource, NewNoteResource, AudioLine, SpokenAudio } from './types'
 
 /**
  * The single interface the UI uses for persistence. There are two
@@ -184,6 +184,8 @@ export interface Repository {
   generateCars(request: { theme: string }): Promise<GenerateResult>
   /** The next turn of the Socratic tutor on a missed question. */
   socratic(request: SocraticRequest): Promise<{ model: string; turn: SocraticTurn }>
+  /** Teach Me, Professor Salem: the AI student's next reply to the student's teaching. */
+  student(request: StudentRequest): Promise<{ model: string; turn: StudentTurn }>
   /** Recent papers with abstracts on a topic, from Europe PMC (no AI used). */
   findAbstracts(request: { topic: string }): Promise<PaperAbstract[]>
   /** An original MCAT experiment passage from one paper's abstract; the server fetches the abstract itself. */
