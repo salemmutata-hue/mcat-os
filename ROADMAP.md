@@ -145,4 +145,4 @@ stated textbook equations in plain app code (no AI). One PR per subject.
 - [x] Training Load & Readiness (this week vs your usual, sleep and energy)
 - [x] Game Review / Passage Autopsy: replay a sitting with recorded time, changes, flags and labels
 - [x] Daily Puzzle from your own misses (+ Puzzle Rush)
-- [ ] AAMC percentiles on the Score Log (needs AAMC's current published table)
+- [x] AAMC percentiles on the Score Log (AAMC's 2026–27 table)

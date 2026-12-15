@@ -1,5 +1,7 @@
 import { Pencil, Trash2, Trophy } from 'lucide-react'
 import { PredictionCard } from './PredictionCard'
+import { PercentileCard, pctText } from './PercentileCard'
+import { percentileLabel, sectionPercentile, totalPercentile } from '@/data/aamcPercentiles'
 import { predictScore } from './predict'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -43,13 +45,13 @@ export function ScoreLogPage() {
         description="Type in your full-length practice exam scores (AAMC or other companies) to see your trend against your target. Your trend shows only the scores you enter. The predicted score is a labelled estimate from your practice."
       />
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Latest" value={s.latest?.total ?? null} sub={s.latest ? `${s.latest.exam_name}${s.change != null ? ` · ${signed(s.change)} vs before` : ''}` : undefined} emptyHint="No scores yet" />
-        <Stat label="Best" value={s.best?.total ?? null} sub={s.best?.exam_name} emptyHint="No scores yet" />
+        <Stat label="Latest" value={s.latest?.total ?? null} sub={s.latest ? `${pctText(totalPercentile(s.latest.total))}${s.latest.exam_name}${s.change != null ? ` · ${signed(s.change)} vs before` : ''}` : undefined} emptyHint="No scores yet" />
+        <Stat label="Best" value={s.best?.total ?? null} sub={s.best ? `${pctText(totalPercentile(s.best.total))}${s.best.exam_name}` : undefined} emptyHint="No scores yet" />
         <Stat label="Recent average" value={s.recentAverage} sub={s.count ? `Last ${Math.min(3, s.count)} exam${s.count === 1 ? '' : 's'}` : undefined} emptyHint="No scores yet" />
         <Stat
           label="To your target"
           value={s.gap == null ? null : s.gap <= 0 ? 'Reached' : `${s.gap} pts`}
-          sub={target ? `Target ${target}` : undefined}
+          sub={target ? `Target ${target}${totalPercentile(target) != null ? ` (${percentileLabel(totalPercentile(target))} percentile)` : ''}` : undefined}
           emptyHint={target ? 'Log a score first' : 'Set a target in Settings'}
         />
       </div>
@@ -58,6 +60,7 @@ export function ScoreLogPage() {
         <ScoreForm key={editing?.id ?? 'new'} editing={editing} onDone={() => setEditing(null)} names={[...new Set(logs.map((l) => l.exam_name))]} />
         <div className="space-y-4">
           <PredictionCard p={prediction} />
+          <PercentileCard latest={s.latest} best={s.best} target={target} />
           <Card>
             <CardHeader title="📈 Your trend" description={target ? `Dashed line: your target of ${target}.` : <>Set a target score in <Link className="text-primary hover:underline" to="/settings">Settings</Link> to see it here.</>} />
             <CardBody className="pt-0">
@@ -94,11 +97,12 @@ export function ScoreLogPage() {
                   {[...logs].reverse().map((l) => (
                     <li key={l.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5">
                       <span className="text-lg font-semibold text-ink">{l.total}</span>
+                      {totalPercentile(l.total) != null && <span className="rounded-full bg-tint-1-soft px-2 py-0.5 text-xs font-semibold text-tint-1" title="AAMC percentile rank, 2026–27 table">{percentileLabel(totalPercentile(l.total))} pct</span>}
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm text-ink">{l.exam_name} <Badge tone={l.source === 'aamc' ? 'primary' : 'neutral'}>{l.source === 'aamc' ? 'AAMC' : 'Other company'}</Badge></span>
                         <span className="block text-xs text-muted">
                           {fmtDay(l.taken_on)}
-                          {SECTIONS.some((x) => l[x.key] != null) && ` · ${SECTIONS.map((x) => `${x.short} ${l[x.key] ?? '—'}`).join(' · ')}`}
+                          {SECTIONS.some((x) => l[x.key] != null) && ` · ${SECTIONS.map((x) => `${x.short} ${l[x.key] ?? '—'}${sectionPercentile(x.key, l[x.key]) != null ? ` (${percentileLabel(sectionPercentile(x.key, l[x.key]))})` : ''}`).join(' · ')}`}
                         </span>
                         {l.notes && <span className="block text-xs whitespace-pre-wrap text-muted">{l.notes}</span>}
                       </span>
