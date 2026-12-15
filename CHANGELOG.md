@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🎯 Practice this topic, on Subjects & Topics pages and AAMC Content Map
+  topic pages: first the questions in your own question files tagged with the
+  topic (new vs done, which files, your % right here, 5/10/20, tutor or
+  timed), then "Write 5/10 questions" from the tagged chapters of your review
+  books (labelled AI-written, cites pages, never from question files), and a
+  link to ask the AI tutor about the topic. Replaces the old "Coming to this
+  workspace: Not built yet" card. No migration, no `ai` redeploy.
 - 📖 Tagged book pages open the book: on a topic page ("Where to read"),
   an AAMC Content Map topic page, the "See it" tiles ("Read it · p. 13–24")
   and a book's contents list in the Resource Library, tapping a chapter opens
