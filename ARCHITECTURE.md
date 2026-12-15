@@ -85,6 +85,15 @@ scripts/test-db.sh        applies migrations to a temp DB and runs RLS tests
 7. **Times:** timestamps are stored as `timestamptz` (UTC); planned dates are
    plain `date` values in the user's local calendar. The profile stores the
    user's time zone for future calendar features.
+8. **Sandbox mode** (`src/data/sandboxRepository.ts`, page `/sandbox`). A
+   third repository wraps the real one when the switch in `src/data/sandbox.ts`
+   is on. Study activity (tasks, sessions, answers, sets, exams, attempts,
+   mistakes, reviews, scores, goals, reflections) goes to a separate
+   `LocalRepository` store (`mcat-os:sandbox-db:v1:<user>`), so real stats never
+   see it. Topics, notes, flashcards and mnemonics are copy-on-write; the
+   library (files, books, notebooks, videos, decks) is read-only there.
+   Profile settings are copied in once, minus `ACTIVITY_PREFERENCES` (add new record-type preference keys there). New
+   repository methods must be routed in `SandboxRepository` too.
 
 ## Auth flow
 - Email + password via Supabase Auth; sign-up may require email confirmation.

@@ -63,6 +63,7 @@ import { LabPage } from '@/features/lab/LabPage'
 import { LabModulePage } from '@/features/lab/LabModulePage'
 import { ConfusionsPage } from '@/features/confusions/ConfusionsPage'
 import { ConfusionPairPage } from '@/features/confusions/ConfusionPairPage'
+import { SandboxPage } from '@/features/sandbox/SandboxPage'
 
 const BUILT: Record<string, React.ReactNode> = {
   '/planner': <PlannerPage />,
@@ -105,6 +106,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/experiments': <ExperimentsPage />,
   '/lab': <LabPage />,
   '/confusions': <ConfusionsPage />,
+  '/sandbox': <SandboxPage />,
 }
 
 export function AppRoutes() {

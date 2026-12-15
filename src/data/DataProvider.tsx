@@ -4,6 +4,8 @@ import { getSupabase } from '@/lib/supabase'
 import { LocalRepository } from './localRepository'
 import type { Repository } from './repository'
 import { SupabaseRepository } from './supabaseRepository'
+import { isSandboxOn, onSandboxChange, sandboxDbKey } from './sandbox'
+import { SandboxRepository } from './sandboxRepository'
 
 interface DataContextValue {
   repo: Repository
@@ -17,6 +19,8 @@ const DataContext = createContext<DataContextValue | null>(null)
 export function DataProvider({ children, repository }: { children: ReactNode; repository?: Repository }) {
   const { user, mode } = useAuth()
   const [version, setVersion] = useState(0)
+  const [sandbox, setSandbox] = useState(() => isSandboxOn())
+  useEffect(() => onSandboxChange(() => setSandbox(isSandboxOn())), [])
 
   // Keyed on the user id, not the user object: Supabase hands out a new user
   // object on every token refresh and when the tab regains focus, which made
@@ -25,9 +29,10 @@ export function DataProvider({ children, repository }: { children: ReactNode; re
   const repo = useMemo<Repository>(() => {
     if (repository) return repository
     const sb = getSupabase()
-    if (mode === 'supabase' && sb && userId) return new SupabaseRepository(sb, userId)
-    return new LocalRepository()
-  }, [repository, mode, userId])
+    const real = mode === 'supabase' && sb && userId ? new SupabaseRepository(sb, userId) : new LocalRepository()
+    // Sandbox mode: test activity goes to a separate store; real stats stay untouched.
+    return sandbox ? new SandboxRepository(real, sandboxDbKey(userId)) : real
+  }, [repository, mode, userId, sandbox])
 
   const invalidate = useCallback(() => setVersion((v) => v + 1), [])
   const value = useMemo(() => ({ repo, version, invalidate }), [repo, version, invalidate])

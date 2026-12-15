@@ -105,6 +105,7 @@ Done: CARS Trainer (passages from files or AI, pace per passage, skill and
 weekly tracking).
 Concept graph and prerequisite gaps, CARS-specific tracking and practice,
 adaptive learning engine refinements, account deletion flow, scheduled backups.
+- [x] Sandbox mode for testing features, questions and exams without touching real stats (Salem, 2026-12-15).
 
 ## Phase 10 — Getting ahead (Salem, 2026-12-14)
 - [x] Confidence calibration: sure / unsure / guessed vs results, lucky guesses, under/over-rated areas
