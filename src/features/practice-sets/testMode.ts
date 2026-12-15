@@ -48,6 +48,21 @@ export interface TestDraft {
   skipped?: string[]
   /** Skipped questions you have come back to on the return pass. */
   revisited?: string[]
+  /** The first choice you picked on each question, so answer changes can be counted. */
+  first?: Record<string, number>
+}
+
+/** Picks a choice, remembering the first one you ever picked on that question. */
+export function choose(d: TestDraft, id: string, choice: number): TestDraft {
+  const first = d.first ?? {}
+  return { ...d, answers: { ...d.answers, [id]: choice }, first: id in first ? first : { ...first, [id]: choice } }
+}
+
+/** The first choice on a question when your final answer differs from it, else null. */
+export function changedFrom(d: Pick<TestDraft, 'answers' | 'first'>, id: string): number | null {
+  const first = d.first?.[id]
+  const final = d.answers[id]
+  return first != null && final != null && first !== final ? first : null
 }
 
 const key = (setId: string) => `mcat-os:test:${setId}`
