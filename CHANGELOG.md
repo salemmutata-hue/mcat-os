@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🎵 Study music: a Spotify player on every page (🎵 tab on the right edge).
+  Paste a Spotify playlist, album, song, artist or podcast link, or pick one of
+  Spotify's study playlists; it keeps playing while you change pages and when
+  minimized. Uses Spotify's free embed player (no Spotify developer app);
+  full songs need you signed in to Spotify in the browser. Your links are
+  saved to your profile (prefs `music`, no migration). Can be hidden in
+  Settings → Show or hide.
 - 🏔️ AAMC percentiles on the Score Log, from AAMC's 2026–27 percentile table
   (in effect May 1, 2026 – April 30, 2027): percentile next to every total and
   section score, on Latest / Best / target, and a percentile scale card with

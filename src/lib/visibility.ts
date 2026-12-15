@@ -10,6 +10,7 @@ import { savePreference } from './preferences'
  */
 export const FEATURES = [
   { id: 'scratch', label: '✏️ Pop-up pencil', detail: 'The floating scratch pad button on every page.' },
+  { id: 'music', label: '🎵 Music player', detail: 'The Spotify button on every page: play your playlists while you study.' },
   { id: 'levels', label: '⭐ Points and levels', detail: 'Your level at the top of every page and the wins card on the Dashboard.' },
   { id: 'daily-quote', label: '💬 Daily line', detail: 'A pep talk or science joke a day, with the countdown to test day, on the Dashboard.' },
   { id: 'confetti', label: '🎉 Confetti', detail: 'When you finish a set, test or exam.' },
