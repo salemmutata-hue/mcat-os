@@ -85,11 +85,20 @@ export function Chart({ x, y, xLabel, yLabel, series, markers = [], vLines = [],
     onDrag(Math.min(Math.max(dx, x[0]), x[1]), Math.min(Math.max(dy, y[0]), y[1]))
   }
 
-  const path = (pts: [number, number][]) =>
-    pts
-      .filter(([, v]) => Number.isFinite(v))
-      .map(([a, b], i) => `${i ? 'L' : 'M'}${sx(a).toFixed(1)},${sy(clampY(b)).toFixed(1)}`)
-      .join('')
+  /** A non-finite value breaks the line, so curves with an asymptote don't get a false vertical join. */
+  const path = (pts: [number, number][]) => {
+    let d = ''
+    let gap = true
+    for (const [a, b] of pts) {
+      if (!Number.isFinite(b)) {
+        gap = true
+        continue
+      }
+      d += `${gap ? 'M' : 'L'}${sx(a).toFixed(1)},${sy(clampY(b)).toFixed(1)}`
+      gap = false
+    }
+    return d
+  }
 
   return (
     <figure ref={box} className={cn('w-full', className)}>
@@ -171,7 +180,12 @@ export function Chart({ x, y, xLabel, yLabel, series, markers = [], vLines = [],
             <g key={`m${i}`}>
               <circle cx={sx(m.x)} cy={sy(clampY(m.y))} r={7} className={cn(tint(m.tint).fill, 'stroke-surface')} strokeWidth={2.5} />
               {m.label && (
-                <text x={sx(m.x) + 10} y={sy(clampY(m.y)) - 8} className={cn('text-[11px] font-semibold', tint(m.tint).fill)}>
+                <text
+                  x={sx(m.x) > W - PAD.r - 80 ? sx(m.x) - 10 : sx(m.x) + 10}
+                  y={sy(clampY(m.y)) - 8}
+                  textAnchor={sx(m.x) > W - PAD.r - 80 ? 'end' : 'start'}
+                  className={cn('text-[11px] font-semibold', tint(m.tint).fill)}
+                >
                   {m.label}
                 </text>
               )}

@@ -206,7 +206,7 @@ describe('Science Lab pages', () => {
     wrap(new LocalRepository(), '/lab')
     expect(await screen.findByText('Michaelis–Menten kinetics')).toBeInTheDocument()
     expect(screen.getByText('Hemoglobin O₂ dissociation')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('tab', { name: /Physics/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /Biology/ }))
     expect(screen.getByText(/being built next/)).toBeInTheDocument()
     expect(screen.queryByText('Michaelis–Menten kinetics')).not.toBeInTheDocument()
   })

@@ -5,6 +5,16 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🧲 Science Lab, Physics batch: electrical circuits (series, parallel and
+  R₁ + R₂∥R₃ with every voltage, current and power, plus RC charging), fluid
+  dynamics (continuity, Bernoulli, Poiseuille r⁴), pressure and buoyancy
+  (four fluids, floating fraction, gauge pressure with depth), refraction
+  (Snell, critical angle, total internal reflection), lenses and mirrors
+  (thin-lens equation with a live ray diagram), waves and sound (Doppler,
+  decibels, string/open/closed harmonics), forces and motion (projectiles on
+  Earth, Moon and Mars) and work and energy (ramp with friction, energy
+  bar chart). Lab charts now break a line at an asymptote and keep marker
+  labels inside the chart.
 - ⚗️ Science Lab, General Chemistry batch: acid–base equilibrium, titration
   curves, buffers, chemical equilibrium (ICE table, Q vs K, time course),
   Le Chatelier (N₂O₄ ⇌ 2 NO₂ with seven stresses, exact re-equilibration and
