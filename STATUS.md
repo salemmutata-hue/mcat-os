@@ -5,6 +5,7 @@ _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
 ## Working now
 - Study phases (/planner/phases): six adjustable phases fitted to the exam date, availability, workload capacity and a daily cap; 7-day block preview → planner; current phase on Coach (prefs `phases`, no migration).
 - Emergency catch-up: "Most important first" mode in Catch up (due reviews, exams, high priority first; weekly hours; exam-day limit; low-priority overflow skipped; reasons and day loads in the preview).
+- Point Recovery Center (/recovery): misses by confirmed cause, potentially avoidable, recurring errors, distractor types, timing losses, answer changes (exact in timed tests from now on), right-by-guessing, corrective exercises and a one-tap training session (redo set + today's exercises). Answer changes need migration 20261215000200 → supabase-answer-changes.sql.
 - CARS Trainer: "Start over" on today's passage and "Reset CARS from my files" (deletes those sets and answers after a confirmation; no migration).
 - Science Lab (/lab): Biochem simulations (Michaelis–Menten, inhibition, Lineweaver–Burk, protein folding, amino acid charge, metabolic regulation, hemoglobin), each with Explore / Predict / Challenge, equations, assumptions and sources; record saved in profile preferences (no migration). Other subjects are listed as coming next.
 - Sandbox mode (/sandbox): test features, questions and exams apart from real stats (activity kept in a separate browser store, content copy-on-write or read-only, banner + Leave sandbox, Start over; no migration).
@@ -154,6 +155,7 @@ _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
 - Morning quiz on yesterday's misses (Coach, Dashboard).
 
 ## Blockers / needs Salem
+- Run supabase-answer-changes.sql (migration 20261215000200) so timed tests can save answer changes for the Point Recovery Center (needs supabase-question-training.sql first).
 - After the CARS passage fix merges: Question Bank → Question files → "Read all again" so imported CARS books get their passages.
 - Video library: run supabase-videos.sql and enable "YouTube Data API v3" in Google Cloud (project MCAT OS).
 - Notifications: run supabase-push-notifications.sql, deploy `notify` (Verify JWT off), add VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / CRON_SECRET secrets, then run supabase-push-schedule.sql. See INTEGRATIONS.md → Phone notifications.

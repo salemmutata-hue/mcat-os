@@ -133,3 +133,4 @@ stated textbook equations in plain app code (no AI). One PR per subject.
 - [x] Blind Review after timed sets: re-answer chosen questions before the key, compare timed vs untimed
 - [x] Reverse flashcards: see the answer, build the question and the mechanism
 - [x] Question Mutation Engine: AI variations of a missed question, labelled as AI-generated, saved for practice
+- [x] Point Recovery Center: misses by confirmed cause, recurring errors, traps, timing, answer changes, lucky guesses, corrective exercises and a training session built from them

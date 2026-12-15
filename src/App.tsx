@@ -65,6 +65,7 @@ import { LabModulePage } from '@/features/lab/LabModulePage'
 import { ConfusionsPage } from '@/features/confusions/ConfusionsPage'
 import { ConfusionPairPage } from '@/features/confusions/ConfusionPairPage'
 import { SandboxPage } from '@/features/sandbox/SandboxPage'
+import { RecoveryPage } from '@/features/recovery/RecoveryPage'
 
 const BUILT: Record<string, React.ReactNode> = {
   '/planner': <PlannerPage />,
@@ -102,6 +103,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/calibration': <CalibrationPage />,
   '/endurance': <EndurancePage />,
   '/blind-spots': <BlindSpotsPage />,
+  '/recovery': <RecoveryPage />,
   '/methods': <MethodsPage />,
   '/mixed': <MixedPage />,
   '/experiments': <ExperimentsPage />,

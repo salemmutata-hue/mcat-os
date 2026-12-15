@@ -9,11 +9,13 @@ import { cn } from '@/lib/cn'
 import { BlindReview } from '@/features/training/BlindReview'
 import { confetti } from '@/features/fun/confetti'
 import { LETTERS } from './generate'
-import { clearDraft, drillPace, formatClock, saveDraft, splitHighlights, testScore, unrated, type TestDraft } from './testMode'
+import { changedFrom, choose, clearDraft, drillPace, formatClock, saveDraft, splitHighlights, testScore, unrated, type TestDraft } from './testMode'
 import { MathText } from '@/features/notebooks/MathText'
 import { nextAfterSkip, returnTarget, saveSkipLog, SKIP_AT } from '@/features/drills/drills'
 
 type Screen = 'question' | 'review' | 'rate' | 'blind'
+/** One question whose answer you changed during the test. */
+type ChangeRow = { attemptId: string; questionId: string; first: number; final: number; answer: number; code: string | null }
 
 /**
  * A timed test like the real exam: one clock for the whole set, no answers until the end,
@@ -41,6 +43,8 @@ export function TestView({
   const [paused, setPaused] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** Answers saved, but the answer changes could not be (usually: the answer-changes SQL is not run yet). */
+  const [changeError, setChangeError] = useState<string | null>(null)
   const textRef = useRef<HTMLDivElement>(null)
   const remaining = d.limitSeconds - d.usedSeconds
   const timeUp = remaining <= 0
@@ -106,10 +110,12 @@ export function TestView({
   async function save() {
     setSaving(true)
     setError(null)
+    const changes: ChangeRow[] = []
     try {
       for (const question of questions) {
         const selected = d.answers[question.id]
         if (selected == null || question.selected !== null) continue
+        const first = changedFrom(d, question.id)
         const conf = d.confidence[question.id]
         const code = question.category_codes[0] ?? null
         const isCorrect = selected === question.answer
@@ -125,6 +131,7 @@ export function TestView({
           is_correct: isCorrect,
           confidence: conf,
           time_seconds: Math.min(7200, d.timeOn[question.id] ?? 0),
+          changed_answer: first !== null,
         })
         await repo.answerPracticeQuestion(question.id, {
           selected,
@@ -134,19 +141,35 @@ export function TestView({
           attempt_id: attempt.id,
           answered_at: new Date().toISOString(),
         })
+        if (first !== null) changes.push({ attemptId: attempt.id, questionId: question.id, first, final: selected, answer: question.answer, code })
       }
       await repo.updatePracticeSet(set.id, { status: 'done', completed_at: new Date().toISOString() })
       if (d.drill?.skipReturn) saveSkipLog(set.id, d.skipped ?? [])
       clearDraft(set.id)
+      const changeFail = await saveChanges(changes)
       invalidate()
       confetti()
-      if (blindReview) setScreen('blind')
-      else onDone()
+      if (changeFail) setChangeError(changeFail)
+      else finish()
     } catch (e) {
       setError(`Some answers were not saved yet: ${e instanceof Error ? e.message : 'unknown error'}. Press Save again; nothing is lost.`)
       invalidate()
     } finally {
       setSaving(false)
+    }
+  }
+
+  const finish = () => (blindReview ? setScreen('blind') : onDone())
+
+  /** Logs each changed answer for the Point Recovery Center. The answers themselves are already saved. */
+  async function saveChanges(list: ChangeRow[]): Promise<string | null> {
+    try {
+      for (const c of list) {
+        await repo.createTraining({ kind: 'answer_change', attempt_id: c.attemptId, question_ref: c.questionId, data: { setTitle: set.title.slice(0, 200), first: c.first, final: c.final, answer: c.answer, code: c.code } })
+      }
+      return null
+    } catch (e) {
+      return e instanceof Error ? e.message : String(e)
     }
   }
 
@@ -225,12 +248,18 @@ export function TestView({
               </>
             )}
             {error && <Alert tone="error">{error}</Alert>}
-            <div className="flex flex-wrap justify-end gap-2">
+            {changeError && (
+              <Alert tone="error" title="Your answers are saved, but your answer changes were not">
+                The Point Recovery Center counts right→wrong and wrong→right changes from them. If this says the kind is not allowed, run supabase-answer-changes.sql in the Supabase SQL editor. ({changeError})
+                <div className="mt-2"><Button size="sm" onClick={finish}>Continue to results</Button></div>
+              </Alert>
+            )}
+            {!changeError && <div className="flex flex-wrap justify-end gap-2">
               {!timeUp && <Button variant="ghost" onClick={() => setScreen('review')} disabled={saving}>Back to the test</Button>}
               <Button onClick={() => void save()} loading={saving} disabled={saving || need.length > 0}>
                 {need.length > 0 ? `Rate ${need.length} more to see results` : 'See results and explanations'}
               </Button>
-            </div>
+            </div>}
           </CardBody>
         </Card>
       </>
@@ -316,7 +345,7 @@ export function TestView({
                     }}
                   >
                     <label className="flex flex-1 cursor-pointer items-start gap-3">
-                      <input type="radio" name={`t-${q.id}`} className="mt-0.5 accent-forest-700" checked={choice === i} onChange={() => update((x) => ({ ...x, answers: { ...x.answers, [q.id]: i } }))} />
+                      <input type="radio" name={`t-${q.id}`} className="mt-0.5 accent-forest-700" checked={choice === i} onChange={() => update((x) => choose(x, q.id, i))} />
                       <span className={cn('font-semibold text-ink', out && 'text-muted line-through')}>{LETTERS[i]}.</span>
                       <span className={cn('flex-1 text-ink', out && 'text-muted line-through')}><Marked text={opt} marks={marks} /></span>
                     </label>
