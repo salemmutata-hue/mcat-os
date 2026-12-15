@@ -323,6 +323,13 @@ export const NAV_GROUPS: NavGroup[] = [
         summary: 'How accuracy, speed and guessing change across a sitting or full-length: first vs last 20, quarters, breaks, hard passages.',
       },
       {
+        path: '/training-load',
+        label: 'Training Load',
+        icon: Gauge,
+        status: 'ready',
+        summary: 'Garmin-style: this week’s study load vs your usual, sleep and energy, a readiness call for today, and your weekly accuracy trend.',
+      },
+      {
         path: '/wrapped',
         label: 'MCAT Wrapped',
         icon: Gift,
