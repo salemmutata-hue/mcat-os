@@ -202,12 +202,13 @@ const wrap = (repo: LocalRepository, path: string) =>
   )
 
 describe('Science Lab pages', () => {
-  it('lists the Biochem simulations and is honest about subjects still to come', async () => {
+  it('lists the Biochem simulations and switches subjects', async () => {
     wrap(new LocalRepository(), '/lab')
     expect(await screen.findByText('Michaelis–Menten kinetics')).toBeInTheDocument()
     expect(screen.getByText('Hemoglobin O₂ dissociation')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: /Psychology/ }))
-    expect(screen.getByText(/being built next/)).toBeInTheDocument()
+    expect(screen.getByText('Classical conditioning')).toBeInTheDocument()
+    expect(screen.queryByText(/being built next/)).not.toBeInTheDocument()
     expect(screen.queryByText('Michaelis–Menten kinetics')).not.toBeInTheDocument()
   })
 

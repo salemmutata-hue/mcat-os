@@ -21,6 +21,15 @@ versions follow [SemVer](https://semver.org/).
   on or after the exam day, and skips low-priority work that cannot fit
   within 7–28 days. The preview shows why each task moved and each affected
   day's load before anything changes.
+- 🧠 Science Lab, Psychology & Sociology batch (the lab now covers all six
+  subjects): classical conditioning (Rescorla–Wagner acquisition, extinction,
+  rest and Kamin blocking), operant conditioning (FR/VR/FI/VI cumulative
+  records and the reinforcement/punishment grid), memory (forgetting curves,
+  cramming vs spaced reviews), cognitive biases (base-rate neglect drawn as
+  1000 people, 12 biases with scenarios), research methods (power, Type I/II
+  error, sample size, study designs; links to the research skills mnemonics)
+  and social interaction (published Asch, Darley & Latané and Milgram results,
+  plus everyday scenarios).
 - 🎭 AI Tutor personalities: "Who's teaching?" picker with The Professor,
   The Examiner, The Researcher, The Socratic Tutor, The Skeptic, The
   Storyteller, The Surgeon and The Accountability Coach. All use the same `ai`
