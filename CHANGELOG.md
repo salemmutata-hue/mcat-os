@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🔮 Predict the Answer: a "Predict before choices" switch on practice sets
+  (tutor mode). The choices stay hidden while you write (or say) your own
+  answer; reveal them, tap the choice that matches your prediction (or
+  "None of them"), then answer as usual. Each answer is sorted into
+  prediction held / choices helped / choices misled you / wrong prediction
+  / missed, shown right after the answer and summarized on the new
+  Question Training page (/training), with a takeaway after 10
+  predictions. Saved in the new `question_training` table (needs migration
+  20261215000100 → supabase-question-training.sql). No AI.
 - 🧮 Mental Math (/mental-math, under Practice): no-calculator drills for 14
   MCAT calculation skills (scientific notation, logs, exponents, fractions,
   estimation, percentages, ratios, unit conversions, dimensional analysis,

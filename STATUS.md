@@ -3,6 +3,7 @@
 _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
+- Predict the Answer (tutor mode switch) + Question Training page (/training): hide choices, predict, match, outcomes and takeaway (needs migration 20261215000100 → supabase-question-training.sql).
 - Mental Math (/mental-math): 14 no-calculator skills, practice rounds, 1/2-minute races with personal records, adaptive levels per skill (no migration, no AI).
 - Socratic tutor on misses (tutor mode): leading questions before the explanation, uses "Why did I pick that?" (needs `ai` redeploy 2026-12-14d; no migration).
 - Experiment Passages (/experiments): passages from real recent paper abstracts via Europe PMC, cited, numbers checked against the abstract (needs `ai` redeploy 2026-12-14c; no migration).

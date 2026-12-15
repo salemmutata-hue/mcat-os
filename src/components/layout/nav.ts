@@ -7,6 +7,7 @@ import {
   BookOpen,
   BookOpenText,
   Calculator,
+  Dumbbell,
   Brain,
   CalendarDays,
   ClipboardCheck,
@@ -186,6 +187,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Shuffle,
         status: 'ready',
         summary: 'Interleaved sets across topics and sections, weighted toward due redos and weak areas, from your own questions.',
+      },
+      {
+        path: '/training',
+        label: 'Question Training',
+        icon: Dumbbell,
+        status: 'ready',
+        summary: 'Train how you answer: predict before the choices show, and see whether the choices help or mislead you.',
       },
       {
         path: '/recall',
