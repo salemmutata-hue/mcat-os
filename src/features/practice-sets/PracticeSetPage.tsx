@@ -76,7 +76,7 @@ function PracticeSetView({ setId }: { setId: string }) {
   const header = (
     <PageHeader
       title={set.title}
-      description={<>{isMutationSet(set) ? '🧬 AI-generated variations of a question you struggled with: original wording, answers checked by a second AI solve. Not official AAMC or publisher material' : mixed ? 'Questions from your files, plus AI-written ones (each question says which)' : fromFiles ? 'Questions from your own question files' : set.title.startsWith(EXPERIMENT_PREFIX) ? 'AI-written from a published paper abstract (source under the passage)' : 'AI-written practice from your books'} · <Link to="/practice" className="text-primary hover:underline">All practice sets</Link></>}
+      description={<>{isMutationSet(set) ? '🧬 AI-generated variations of a question you struggled with: original wording, answers checked by a second AI solve. Not official AAMC or publisher material' : mixed ? 'Questions from your files, plus AI-written ones (each question says which)' : fromFiles ? 'Questions from your own question files' : set.title.startsWith(EXPERIMENT_PREFIX) ? 'AI-written from a published paper abstract (source under the passage)' : 'AI-written practice from your books'} · <Link to="/practice" className="text-primary hover:underline">All practice sets</Link>{done && <> · <Link to={`/game-review/${set.id}`} className="text-primary hover:underline">🎬 Game Review</Link></>}</>}
     />
   )
 

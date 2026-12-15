@@ -5,6 +5,14 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🎬 Game Review + Passage Autopsy (/game-review): replay a finished set one
+  question at a time. Each answer is labelled Brilliant / Solid / Slow win /
+  Lucky / Mistake / Blunder from its time vs AAMC pace, confidence and answer
+  changes; a timeline coloured by label (grouped by passage); per question the
+  recorded time, confidence, answer change, flag, crossed-out choices,
+  highlights, "why I picked", trap and logged cause; per passage the time,
+  score, highlights and flags. Timed tests now keep a replay record (flags,
+  highlights, crossed-out choices) on the device. No migration, no AI.
 - ⌚ Training Load & Readiness (/training-load): this week's study load (Study
   Log minutes, card time, question time) against your usual week, with zones
   (below usual / productive / high / overreaching, after 14 days of records);

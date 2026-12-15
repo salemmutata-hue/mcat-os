@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn'
 import { BlindReview } from '@/features/training/BlindReview'
 import { confetti } from '@/features/fun/confetti'
 import { LETTERS } from './generate'
+import { saveReplay } from '@/features/game-review/gameReview'
 import { changedFrom, choose, clearDraft, drillPace, formatClock, saveDraft, splitHighlights, testScore, unrated, type TestDraft } from './testMode'
 import { MathText } from '@/features/notebooks/MathText'
 import { nextAfterSkip, returnTarget, saveSkipLog, SKIP_AT } from '@/features/drills/drills'
@@ -145,6 +146,7 @@ export function TestView({
       }
       await repo.updatePracticeSet(set.id, { status: 'done', completed_at: new Date().toISOString() })
       if (d.drill?.skipReturn) saveSkipLog(set.id, d.skipped ?? [])
+      saveReplay(d)
       clearDraft(set.id)
       const changeFail = await saveChanges(changes)
       invalidate()

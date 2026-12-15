@@ -21,6 +21,7 @@ import {
   FileQuestion,
   Flag,
   FlaskConical,
+  Clapperboard,
   Gift,
   Gauge,
   GraduationCap,
@@ -288,6 +289,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: BookOpen,
         status: 'ready',
         summary: 'Every question you missed or were unsure of, across practice sets and timed tests, with one-click redo.',
+      },
+      {
+        path: '/game-review',
+        label: 'Game Review',
+        icon: Clapperboard,
+        status: 'ready',
+        summary: 'Replay a finished set like a chess game review: each answer labelled from your time, confidence and changes, plus a Passage Autopsy.',
       },
       {
         path: '/mistakes',
