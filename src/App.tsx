@@ -47,6 +47,7 @@ import { FocusPage } from '@/features/focus/FocusPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { CalibrationPage } from '@/features/calibration/CalibrationPage'
 import { EndurancePage } from '@/features/endurance/EndurancePage'
+import { GameReviewListPage, GameReviewPage } from '@/features/game-review/GameReviewPage'
 import { TrainingLoadPage } from '@/features/load/TrainingLoadPage'
 import { BlindSpotsPage } from '@/features/blindspots/BlindSpotsPage'
 import { MethodsPage } from '@/features/methods/MethodsPage'
@@ -104,6 +105,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/calibration': <CalibrationPage />,
   '/endurance': <EndurancePage />,
   '/training-load': <TrainingLoadPage />,
+  '/game-review': <GameReviewListPage />,
   '/blind-spots': <BlindSpotsPage />,
   '/recovery': <RecoveryPage />,
   '/methods': <MethodsPage />,
@@ -137,6 +139,7 @@ export function AppRoutes() {
           <Route path="lab/:moduleId" element={<LabModulePage />} />
           <Route path="confusions/:pairId" element={<ConfusionPairPage />} />
           <Route path="practice/:setId" element={<PracticeSetPage />} />
+          <Route path="game-review/:setId" element={<GameReviewPage />} />
           <Route path="exam-simulator/:examId" element={<ExamPage />} />
           <Route path="notebooks/:notebookId" element={<NotebookPage />} />
           <Route path="notebooks/:notebookId/notes/:noteId" element={<CanvasNotePage />} />
