@@ -16,6 +16,11 @@ versions follow [SemVer](https://semver.org/).
   such. A reasoning profile shows right/answered per step from your real
   answers. Linked from Experiment Passages and Data Drills. Saved in profile
   preferences (`researchRoom`); no migration, no AI.
+- 🧩 Puzzles (/puzzles): a daily puzzle from questions you missed before
+  (still-wrong ones first, no repeats within 14 days, 3 tries with wrong picks
+  crossed out, explanation and See-it tiles after) and a 3-minute Puzzle Rush
+  (one try each, 3 strikes, personal best). Puzzle streak and first-try count.
+  Practice only: not saved as answers. Results in prefs `puzzles`; no migration.
 - 🎬 Game Review + Passage Autopsy (/game-review): replay a finished set one
   question at a time. Each answer is labelled Brilliant / Solid / Slow win /
   Lucky / Mistake / Blunder from its time vs AAMC pace, confidence and answer

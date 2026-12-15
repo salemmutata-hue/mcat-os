@@ -48,6 +48,7 @@ import { SettingsPage } from '@/features/settings/SettingsPage'
 import { CalibrationPage } from '@/features/calibration/CalibrationPage'
 import { EndurancePage } from '@/features/endurance/EndurancePage'
 import { GameReviewListPage, GameReviewPage } from '@/features/game-review/GameReviewPage'
+import { PuzzlesPage } from '@/features/puzzles/PuzzlesPage'
 import { TrainingLoadPage } from '@/features/load/TrainingLoadPage'
 import { BlindSpotsPage } from '@/features/blindspots/BlindSpotsPage'
 import { MethodsPage } from '@/features/methods/MethodsPage'
@@ -109,6 +110,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/endurance': <EndurancePage />,
   '/training-load': <TrainingLoadPage />,
   '/game-review': <GameReviewListPage />,
+  '/puzzles': <PuzzlesPage />,
   '/blind-spots': <BlindSpotsPage />,
   '/recovery': <RecoveryPage />,
   '/wrapped': <WrappedPage />,

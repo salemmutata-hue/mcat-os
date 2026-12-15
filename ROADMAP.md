@@ -144,4 +144,5 @@ stated textbook equations in plain app code (no AI). One PR per subject.
 - [x] See it, fix it: every miss links to its Lab simulation, Confusion pair, mnemonic, video and Content Map topic
 - [x] Training Load & Readiness (this week vs your usual, sleep and energy)
 - [x] Game Review / Passage Autopsy: replay a sitting with recorded time, changes, flags and labels
-- [ ] Daily Puzzle from your own misses
+- [x] Daily Puzzle from your own misses (+ Puzzle Rush)
+- [ ] AAMC percentiles on the Score Log (needs AAMC's current published table)
