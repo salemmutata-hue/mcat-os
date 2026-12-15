@@ -58,6 +58,10 @@ const KEY_ENTRY = /^(\d{1,4})\s*[.):]?\s*[(（]?([A-J])[)）]?(?=$|[\s.:,;—–
 const SURE_ENTRY = /^(?:is\s+(?:the\s+)?(?:correct|right|best)\b|$)/i
 /** In an answer section: "12. The correct answer is C…" */
 const KEY_ENTRY_TEXT = /^(\d{1,4})\s*[.):]\s*(.*)$/
+/** "Passage I", "Passage 3 (Questions 12-17)", "Questions 5-9 are based on the following passage." */
+const PASSAGE_HEADING = /^(?:Passage\s*(?:[IVXL]{1,6}|\d{1,3})\b(?!\s*(?:is|was|describes|states|suggests)\b)|Questions?\s+\d{1,4}\s*(?:[-–—]|to|through)\s*\d{1,4}\s+(?:are|is|refer)\b.*\bpassage\b)/i
+/** A question that sets up its own scenario: "Assume that…", "Suppose…". Its first sentences are the question, not a passage. */
+const SCENARIO = /^(?:Assume|Suppose|Imagine|Consider|If\b|Given\b|Based on|According to|In the passage|The author|Which of the following)/
 const NO_PASSAGE = /(?:not|n't)\s+(?:based on|refer to|related to)\s+(?:a|any)\s+(?:descriptive\s+)?passage|independent of any passage|discrete question/i
 const ANSWER_PATTERNS: RegExp[] = [
   /(?:^|\n)\s*Correct\s*(?:answer)?\s*[-–—:=]\s*[(（]?([A-J])[)）]?(?![A-Za-z])/,
@@ -223,6 +227,15 @@ function stemStart(ls: Line[]): number {
     i--
   }
   return i
+}
+
+/** Moves `cut` back to a scenario sentence ("Suppose…") just before the question, when there is one. */
+function scenarioStart(ls: Line[], cut: number): number {
+  for (let j = cut - 1; j >= 0; j--) {
+    if (joinLines(ls.slice(j, cut)).length >= 700) break
+    if (SCENARIO.test(ls[j].text) && (j === 0 || /[.?!:"”)\]]$/.test(ls[j - 1].text))) return j
+  }
+  return cut
 }
 
 /** "Time spent: 0 sec QID:400059" ends a UWorld export block; Subject/System/Topic labels follow it. */
@@ -433,7 +446,16 @@ function splitPoint(region: Line[]): number {
     }
     return Math.min(e, region.length)
   }
-  for (let k = region.length - 1; k >= 0; k--) if (region[k].text && questionStart(region[k].text)) return k
+  for (let k = region.length - 1; k >= 0; k--) {
+    if (!region[k].text || !questionStart(region[k].text)) continue
+    // A new passage between the last question's choices and this question belongs to this one, not to the
+    // last question's explanation: from its "Passage II" heading, or all of it when it has no answer in it.
+    for (let h = k - 1; h >= 0; h--) if (region[h].text && PASSAGE_HEADING.test(region[h].text)) return h
+    const head = region.slice(0, k)
+    const text = joinLines(head)
+    if (text.length >= 200 && !hasAnswerMarker(text) && !NO_PASSAGE.test(text)) return 0
+    return k
+  }
   // No marker: if the region has an answer marker, the explanation runs to the end of that paragraph.
   for (let k = 0; k < region.length; k++) {
     if (region[k].text && hasAnswerMarker(region[k].text)) {
@@ -520,7 +542,9 @@ export function parseWithReport(pages: string[]): ParseReport {
     before = before.filter((l) => l.page >= firstPage - 1)
     // Exports often put the passage (and figure captions) right before the question: keep only the question itself.
     const textLines = stemLines.filter((l) => l.text)
-    const cut = stemStart(textLines)
+    // A numbered question's text starts at its number ("1. Assume that…"): nothing after it is a passage.
+    // Without a number, a scenario ("Suppose…") is still part of the question.
+    const cut = start?.rest ? 0 : scenarioStart(textLines, stemStart(textLines))
     if (cut > 0) {
       const head = textLines.slice(0, cut)
       if (joinLines(head).length >= 200 || CAPTION.test(head[0].text) || before.some((l) => l.text)) {
@@ -531,8 +555,10 @@ export function parseWithReport(pages: string[]): ParseReport {
     let stem = joinLines(stemLines)
     const beforeText = joinLines(before)
     if (NO_PASSAGE.test(joinLines(region))) passage = null
+    // A new "Passage II" heading: the last passage is over, even if this one's text is a picture.
+    if (before.some((l) => l.text && PASSAGE_HEADING.test(l.text))) passage = null
     if (beforeText.length >= 200) {
-      passage = beforeText.replace(/^Passage\s*[IVX\d]*\s*(?:\([^)]*\))?\s*/i, '').trim()
+      passage = beforeText.replace(/^(?:Passage\s*[IVXL\d]*\s*(?:\([^)]*\))?|Questions?\s+\d{1,4}\s*(?:[-–—]|to|through)\s*\d{1,4}\s+(?:are|is|refer)\b.*\bpassage\b[^\n]*)\s*/i, '').trim()
     } else if (!stem && beforeText) {
       stem = beforeText
     }

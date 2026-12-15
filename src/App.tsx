@@ -44,6 +44,9 @@ import { StudyLogPage } from '@/features/sessions/StudyLogPage'
 import { FocusPage } from '@/features/focus/FocusPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { CalibrationPage } from '@/features/calibration/CalibrationPage'
+import { EndurancePage } from '@/features/endurance/EndurancePage'
+import { BlindSpotsPage } from '@/features/blindspots/BlindSpotsPage'
+import { MethodsPage } from '@/features/methods/MethodsPage'
 import { MixedPage } from '@/features/mixed/MixedPage'
 import { ExperimentsPage } from '@/features/experiments/ExperimentsPage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
@@ -55,6 +58,10 @@ import { ContentMapPage } from '@/features/content-map/ContentMapPage'
 import { ContentTopicPage } from '@/features/content-map/ContentTopicPage'
 import { RecallPage } from '@/features/recall/RecallPage'
 import { MnemonicsPage } from '@/features/mnemonics/MnemonicsPage'
+import { LabPage } from '@/features/lab/LabPage'
+import { LabModulePage } from '@/features/lab/LabModulePage'
+import { ConfusionsPage } from '@/features/confusions/ConfusionsPage'
+import { ConfusionPairPage } from '@/features/confusions/ConfusionPairPage'
 
 const BUILT: Record<string, React.ReactNode> = {
   '/planner': <PlannerPage />,
@@ -90,8 +97,13 @@ const BUILT: Record<string, React.ReactNode> = {
   '/training': <TrainingPage />,
   '/drills': <DrillsPage />,
   '/calibration': <CalibrationPage />,
+  '/endurance': <EndurancePage />,
+  '/blind-spots': <BlindSpotsPage />,
+  '/methods': <MethodsPage />,
   '/mixed': <MixedPage />,
   '/experiments': <ExperimentsPage />,
+  '/lab': <LabPage />,
+  '/confusions': <ConfusionsPage />,
 }
 
 export function AppRoutes() {
@@ -112,6 +124,8 @@ export function AppRoutes() {
           <Route path="subjects/:topicId" element={<TopicWorkspacePage />} />
           <Route path="content-map/:code" element={<ContentTopicPage />} />
           <Route path="recall/:code" element={<RecallPage />} />
+          <Route path="lab/:moduleId" element={<LabModulePage />} />
+          <Route path="confusions/:pairId" element={<ConfusionPairPage />} />
           <Route path="practice/:setId" element={<PracticeSetPage />} />
           <Route path="exam-simulator/:examId" element={<ExamPage />} />
           <Route path="notebooks/:notebookId" element={<NotebookPage />} />

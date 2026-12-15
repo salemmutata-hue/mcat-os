@@ -228,4 +228,37 @@ Demographics and Social Structure
     expect(isAnswerFile('UWorld Bio 答案.pdf')).toBe(true)
     expect(isAnswerFile('UWorld Bio 题目.pdf')).toBe(false)
   })
+
+  describe('CARS books with several passages', () => {
+    const HAIR = 'Hairstyling, like portraiture, has long depended on an understanding of facial proportion. Stylists who learn the classical ratios can flatter almost any face.\nThe best designers, the author argues, rely less on fashion than on these old principles, which any student can learn.'
+    const LIES = 'Studies show untrained people swallow 75% of lies without realizing it. However, with training, people can learn to detect lies correctly 75% of the time.\nSome experts say a 75% hit rate is every bit as accurate as a polygraph, which is why courts remain wary of both.'
+    const q1 = '1. Assume that recently obtained lesson plans from an\nancient art school in Venice indicate that students were\ntaught classical facial proportions in order to more\nbeautifully recreate the subjects of their portraiture.\nThis information would:\nA. weaken the argument.\nB. strengthen the argument.\nC. have no effect.\nD. contradict the passage.'
+    const q2 = "2. An unstated assumption in the author's discussion of\nhairstyling is that:\nA. people want to be attractive.\nB. bald people benefit.\nC. designers are overpriced.\nD. anyone can cut hair."
+    const q3 = '3. The author of the passage several times refers to "75%".\nThis figure refers to all of the following:\nI. untrained people who believe lies\nII. lies detected by trained people\nIII. lies detected by a polygrapher\nA. II only\nB. I and III only\nC. II and III only\nD. I, II, and III'
+    const q4 = '4. What is the main idea?\nA. a1\nB. b1\nC. c1\nD. d1'
+
+    it('gives each passage to its own questions and keeps scenario questions whole', () => {
+      const q = parseQuestions([`Passage I\n${HAIR}\n${q1}\n${q2}`, `Passage II (Questions 3-4)\n${LIES}\n${q3}\n${q4}`])
+      expect(q.map((x) => x.number)).toEqual([1, 2, 3, 4])
+      expect(q[0].stem).toMatch(/^Assume that recently obtained[\s\S]*This information would:$/)
+      expect(q[0].passage).toBe(q[1].passage)
+      expect(q[0].passage).toMatch(/^Hairstyling/)
+      expect(q[2].passage).toMatch(/^Studies show untrained/)
+      expect(q[3].passage).toBe(q[2].passage)
+      expect(q[2].stem).toContain('III. lies detected by a polygrapher')
+    })
+
+    it('finds a second passage with no heading', () => {
+      const q = parseQuestions([`${HAIR}\n${q1}\n${q2}`, `${LIES}\n${q3}\n${q4}`])
+      expect(q[1].passage).toMatch(/^Hairstyling/)
+      expect(q[2].passage).toMatch(/^Studies show untrained/)
+    })
+
+    it('keeps a scenario question whole when questions have no numbers', () => {
+      const stem = 'Suppose that a new survey found that most stylists in Milan never studied facial\nproportions at all, yet their clients reported being very happy with the results of\ntheir haircuts.\nHow would this affect the argument?'
+      const q = parseQuestions([`${HAIR}\n${stem}\nA. weaken it\nB. strengthen it\nC. no effect\nD. unclear`])
+      expect(q[0].passage).toMatch(/^Hairstyling/)
+      expect(q[0].stem).toMatch(/^Suppose that a new survey/)
+    })
+  })
 })
