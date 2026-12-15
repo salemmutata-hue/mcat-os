@@ -3,6 +3,7 @@
 _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
+- Training Load & Readiness (/training-load): 7-day vs 28-day load, sleep/energy log (prefs `recoveryLog`), readiness call, weekly accuracy trend (no migration, no AI).
 - See it, then fix it: misses (tutor mode) and Content Map topic pages link to the Lab simulation, Confusion pair, video, mnemonics and topic for the same AAMC code (src/features/seeit, no migration).
 - Today's Loop (Dashboard + Coach): five steps (warm up, learn, practise, fix, reflect) filled from today's cards, sessions, Content Map topics, answers, mistakes and check-in; next-step button, 7-day history, loop streak (no migration).
 - Study phases (/planner/phases): six adjustable phases fitted to the exam date, availability, workload capacity and a daily cap; 7-day block preview → planner; current phase on Coach (prefs `phases`, no migration).

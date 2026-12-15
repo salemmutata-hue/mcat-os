@@ -47,6 +47,7 @@ import { FocusPage } from '@/features/focus/FocusPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { CalibrationPage } from '@/features/calibration/CalibrationPage'
 import { EndurancePage } from '@/features/endurance/EndurancePage'
+import { TrainingLoadPage } from '@/features/load/TrainingLoadPage'
 import { BlindSpotsPage } from '@/features/blindspots/BlindSpotsPage'
 import { MethodsPage } from '@/features/methods/MethodsPage'
 import { MixedPage } from '@/features/mixed/MixedPage'
@@ -102,6 +103,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/drills': <DrillsPage />,
   '/calibration': <CalibrationPage />,
   '/endurance': <EndurancePage />,
+  '/training-load': <TrainingLoadPage />,
   '/blind-spots': <BlindSpotsPage />,
   '/recovery': <RecoveryPage />,
   '/methods': <MethodsPage />,

@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- ⌚ Training Load & Readiness (/training-load): this week's study load (Study
+  Log minutes, card time, question time) against your usual week, with zones
+  (below usual / productive / high / overreaching, after 14 days of records);
+  sleep and energy per day (prefs `recoveryLog`, no migration); today's
+  readiness from the weakest of sleep, energy and load; weekly accuracy with
+  likely ranges.
 - 👀 See it, then fix it: after a miss or unsure answer in tutor mode, colourful
   tiles to the matching Science Lab simulation, Confusion Library pair, video
   from your library, mnemonics and Content Map topic; the same "See it" tiles
