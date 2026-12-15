@@ -39,6 +39,8 @@ export interface LabModule {
   blurb: string
   /** AAMC Content Map subtopic codes (e.g. 1A.4). */
   codes: string[]
+  /** Links to the research and math skills mnemonics (for modules without a content code). */
+  skills?: boolean
   /** Equations in TeX, each with a plain label. */
   equations: { label: string; tex: string }[]
   assumptions: string[]
