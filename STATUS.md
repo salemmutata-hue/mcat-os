@@ -3,6 +3,7 @@
 _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
+- Mental Math (/mental-math): 14 no-calculator skills, practice rounds, 1/2-minute races with personal records, adaptive levels per skill (no migration, no AI).
 - Study Method Experiment (/methods): new-question accuracy 1/7/14 days after each of 8 methods, vs your usual, with n and likely ranges; log diagrams/teaching/simulations by hand (prefs `methodLog`, no migration).
 - Science Lab (/lab): Biochem simulations (Michaelis–Menten, inhibition, Lineweaver–Burk, protein folding, amino acid charge, metabolic regulation, hemoglobin), each with Explore / Predict / Challenge, equations, assumptions and sources; record saved in profile preferences (no migration). Other subjects are listed as coming next.
 - Confusion Library (/confusions): 10 look-alike pairs side by side with traps and a sorting challenge, suggestions from your mistake notes ("confused X with Y" → new comparison), your own comparisons; links to Content Map codes and mnemonics (no migration).

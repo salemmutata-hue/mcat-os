@@ -5,6 +5,16 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🧮 Mental Math (/mental-math, under Practice): no-calculator drills for 14
+  MCAT calculation skills (scientific notation, logs, exponents, fractions,
+  estimation, percentages, ratios, unit conversions, dimensional analysis,
+  square roots, proportional reasoning, graph reading, equation rearranging,
+  MCAT shortcuts). Problems are built by fixed rules, so every answer is
+  exact; wrong choices are the classic slips. Practice 10 (with a
+  how-to after each) or 1- and 2-minute races with personal records per
+  skill and for mixed sets. Levels adapt per skill (3 quick right answers
+  up, 2 misses down). Accuracy over the last 20, average time and race
+  history are saved in your profile. No migration, no AI.
 - 🧪 Study Method Experiment (/methods): for 8 methods (textbook, video,
   flashcards, practice, teaching aloud, diagrams, handwritten notes,
   simulations), accuracy on never-seen questions in the same area 1, 7 and 14

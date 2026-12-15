@@ -11,6 +11,7 @@ import {
   BookMarked,
   BookOpen,
   BookOpenText,
+  Calculator,
   Brain,
   CalendarDays,
   ClipboardCheck,
@@ -246,6 +247,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Sigma,
         status: 'ready',
         summary: 'Pick the right formula for each equation, weakest first, plus the full equation sheet with units.',
+      },
+      {
+        path: '/mental-math',
+        label: 'Mental Math',
+        icon: Calculator,
+        status: 'ready',
+        summary: 'No-calculator drills: scientific notation, logs, estimation, units, graphs and more, with timed races, records and adaptive levels.',
       },
       {
         path: '/questions',
