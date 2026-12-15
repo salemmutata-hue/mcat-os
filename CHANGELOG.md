@@ -14,6 +14,20 @@ versions follow [SemVer](https://semver.org/).
   error, sample size, study designs; links to the research skills mnemonics)
   and social interaction (published Asch, Darley & Latané and Milgram results,
   plus everyday scenarios).
+- 🎭 AI Tutor personalities: "Who's teaching?" picker with The Professor,
+  The Examiner, The Researcher, The Socratic Tutor, The Skeptic, The
+  Storyteller, The Surgeon and The Accountability Coach. All use the same `ai`
+  function and grounding rules (your books, with pages); only the voice
+  changes. The Coach gets your real study log (minutes vs weekly goal, tasks
+  done/overdue, exam date) and never invents numbers. Saved questions show who
+  answered. Needs `ai` redeploy 2026-12-15b.
+- 🎓 Teach Me, Professor Salem (AI Tutor tab, /tutor?mode=teach): you teach,
+  an AI student (Maya, 10; Jordan, undergrad; Dr. Reyes, MCAT examiner) asks
+  clarifying questions, challenges gaps and asks for examples for up to 5
+  turns, with an AI clarity meter. Classes are saved in the tutor chat; the
+  report card is the Explain it back check of everything you taught; a ladder
+  tracks which of the three levels you taught per topic. Needs `ai` redeploy
+  2026-12-15b; no migration.
 - 🫀 Science Lab, Biology batch: membrane transport (Fick vs saturable
   carriers; Nernst and GHK resting potential with adjustable K⁺ and Na⁺),
   osmosis and tonicity (NaCl, glucose, CaCl₂, urea; red cells shrink, swell or

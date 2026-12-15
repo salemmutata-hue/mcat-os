@@ -53,7 +53,7 @@ export function aiChoice(): { provider: AiProvider; claude_model?: ClaudeModel }
 /** Kinds of AI work that can each use their own company and model (Settings → AI per task). */
 export const AI_TASKS = [
   { id: 'reading', name: 'Reading & sorting books', hint: 'Read & tag, question-file import, mnemonics and equations from a PDF. Lots of pages, simple job: a cheap model is fine.', actions: ['tag_sections', 'extract_questions', 'extract_mnemonics', 'extract_equations'] },
-  { id: 'teaching', name: 'Teaching & tutor', hint: 'AI Tutor, notebooks, lessons, mind maps, audio. Quality matters most here.', actions: ['teach'] },
+  { id: 'teaching', name: 'Teaching & tutor', hint: 'AI Tutor (all personalities), Teach Me Professor Salem, notebooks, lessons, mind maps, audio. Quality matters most here.', actions: ['teach', 'student'] },
   { id: 'writing', name: 'Writing questions & cards', hint: 'Practice sets, CARS passages, experiment passages, question variations, AI flashcards, cards from photos, video notes from a pasted transcript.', actions: ['generate_questions', 'generate_cars', 'experiment_passage', 'mutate_question', 'generate_cards', 'video_notes', 'photo_cards'] },
   { id: 'quick', name: 'Quick help', hint: 'Card explain/mnemonic, "Check my reasoning" and "Find my mistake".', actions: ['card_help', 'reasoning_review', 'socratic'] },
 ] as const
