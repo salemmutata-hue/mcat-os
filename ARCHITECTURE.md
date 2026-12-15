@@ -92,7 +92,7 @@ scripts/test-db.sh        applies migrations to a temp DB and runs RLS tests
    `LocalRepository` store (`mcat-os:sandbox-db:v1:<user>`), so real stats never
    see it. Topics, notes, flashcards and mnemonics are copy-on-write; the
    library (files, books, notebooks, videos, decks) is read-only there.
-   Profile settings are copied in once, minus `ACTIVITY_PREFERENCES`. New
+   Profile settings are copied in once, minus `ACTIVITY_PREFERENCES` (add new record-type preference keys there). New
    repository methods must be routed in `SandboxRepository` too.
 
 ## Auth flow

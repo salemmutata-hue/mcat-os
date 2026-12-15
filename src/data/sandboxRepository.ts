@@ -6,7 +6,7 @@ import type { Flashcard, Mnemonic, Note, Profile, Topic } from './types'
  * Preference keys that hold study records rather than settings: the sandbox
  * starts these empty so drills, Lab and AAMC tracking can be tested fresh.
  */
-export const ACTIVITY_PREFERENCES = ['aamc', 'dataDrills', 'equations', 'lab']
+export const ACTIVITY_PREFERENCES = ['aamc', 'dataDrills', 'equations', 'lab', 'methodLog']
 
 type P<K extends keyof Repository> = Repository[K] extends (...args: infer A) => unknown ? A : never
 
