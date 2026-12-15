@@ -43,6 +43,7 @@ import { SettingsPage } from '@/features/settings/SettingsPage'
 import { CalibrationPage } from '@/features/calibration/CalibrationPage'
 import { EndurancePage } from '@/features/endurance/EndurancePage'
 import { BlindSpotsPage } from '@/features/blindspots/BlindSpotsPage'
+import { MethodsPage } from '@/features/methods/MethodsPage'
 import { MixedPage } from '@/features/mixed/MixedPage'
 import { ExperimentsPage } from '@/features/experiments/ExperimentsPage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
@@ -89,6 +90,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/calibration': <CalibrationPage />,
   '/endurance': <EndurancePage />,
   '/blind-spots': <BlindSpotsPage />,
+  '/methods': <MethodsPage />,
   '/mixed': <MixedPage />,
   '/experiments': <ExperimentsPage />,
 }

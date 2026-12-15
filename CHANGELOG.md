@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🧪 Study Method Experiment (/methods): for 8 methods (textbook, video,
+  flashcards, practice, teaching aloud, diagrams, handwritten notes,
+  simulations), accuracy on never-seen questions in the same area 1, 7 and 14
+  days after studying, plus the difference from your usual first-try accuracy
+  there. Sample sizes, likely ranges and caveats shown; cells wait for 10+
+  answers. Episodes come from existing data, plus a one-tap log saved in
+  profile preferences (`methodLog`; no migration).
 - 🔦 Blind Spot Detector (/blind-spots): finds where study activity may look
   like mastery: reading/video/notes without practice, strong flashcards with
   weak passage questions, leaning on familiar (repeat) questions, videos with no
