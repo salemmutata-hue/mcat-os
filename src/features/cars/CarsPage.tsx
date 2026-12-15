@@ -1,4 +1,4 @@
-import { BookOpenText, Clock, Play, Sparkles, TrendingUp } from 'lucide-react'
+import { BookOpenText, Clock, Play, RotateCcw, Sparkles, TrendingUp } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Select, Spinner, Stat } from '@/components/ui'
@@ -10,7 +10,7 @@ import { CARS_THEMES } from '@/features/exam/exam'
 import { cn } from '@/lib/cn'
 import { parseDateKey, todayKey } from '@/lib/dates'
 import { newDraft, saveDraft } from '@/features/practice-sets/testMode'
-import { PASSAGE_TYPES, statsByType, type CarsAnswer, bankToPractice, dailyStreak, dailyTitle, dayRand, carsAnswers, carsBankIds, carsStats, groupBankPassages, MINUTES_PER_PASSAGE, passageResults, pickPassages, type CarsPassage } from './cars'
+import { PASSAGE_TYPES, statsByType, type CarsAnswer, bankToPractice, dailyStreak, dailyTitle, dayRand, carsAnswers, carsBankIds, carsFileSets, carsStats, groupBankPassages, MINUTES_PER_PASSAGE, passageResults, pickPassages, type CarsPassage } from './cars'
 
 interface Data {
   answered: PracticeQuestion[]
@@ -223,7 +223,65 @@ function Trainer({ data, passagesLoading, rand }: { data: Data; passagesLoading:
           </Card>
         </div>
       )}
+
+      <ResetCars data={data} />
     </div>
+  )
+}
+
+/** Deletes the CARS sets made here from your files (and their answers), e.g. to try again after a file is re-read. */
+function ResetCars({ data }: { data: Data }) {
+  const { repo, invalidate } = useData()
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const sets = carsFileSets(data.sets)
+  if (!sets.length) return null
+  const ids = new Set(sets.map((s) => s.id))
+  const answers = data.answered.filter((q) => ids.has(q.set_id)).length
+
+  async function reset() {
+    setBusy(true)
+    setError(null)
+    try {
+      for (const s of sets) await repo.deletePracticeSet(s.id)
+      setOpen(false)
+      invalidate()
+    } catch (e) {
+      setError(`Could not reset every set: ${e instanceof Error ? e.message : String(e)}`)
+      invalidate()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card>
+      <CardBody className="space-y-3 pt-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted">
+            Start CARS from your files over: deletes the {sets.length} CARS set{sets.length === 1 ? '' : 's'} made here from your files, including daily passages.
+          </p>
+          {!open && (
+            <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
+              <RotateCcw className="size-4" /> Reset CARS from my files
+            </Button>
+          )}
+        </div>
+        {open && (
+          <Alert tone="warning" title="Reset CARS practice from your files?">
+            <p>
+              This deletes {sets.length} set{sets.length === 1 ? '' : 's'} and {answers} answer{answers === 1 ? '' : 's'} for good, so they leave your CARS stats, streak and analytics. Your question files, AI-written passages, exams and mixed sets stay.
+            </p>
+            <div className="mt-2 flex gap-2">
+              <Button size="sm" onClick={() => void reset()} loading={busy} disabled={busy}>Delete and reset</Button>
+              <Button size="sm" variant="ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>
+            </div>
+          </Alert>
+        )}
+        {error && <Alert tone="error">{error}</Alert>}
+      </CardBody>
+    </Card>
   )
 }
 
@@ -232,6 +290,7 @@ function DailyPassage({ data }: { data: Data }) {
   const { repo, invalidate } = useData()
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
+  const [confirm, setConfirm] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const today = todayKey()
   const set = data.sets.find((s) => s.title === dailyTitle(today))
@@ -258,6 +317,21 @@ function DailyPassage({ data }: { data: Data }) {
     }
   }
 
+  async function startOver() {
+    if (!set) return
+    setBusy(true)
+    setError(null)
+    try {
+      await repo.deletePracticeSet(set.id)
+      setConfirm(false)
+      invalidate()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <Card className="border-tint-4 bg-tint-4-soft">
       <CardBody className="flex flex-col gap-3 pt-5 sm:flex-row sm:items-center">
@@ -272,8 +346,22 @@ function DailyPassage({ data }: { data: Data }) {
                 : 'One passage from your files, 10 minutes, a clock on every question.'}
             {streak > 0 && ` 🔥 ${streak}-day streak.`}
           </p>
+          {confirm && set && (
+            <Alert tone="warning" className="mt-2" title="Start today’s passage over?">
+              <p>This deletes today’s set{done.length ? ` and your ${done.length} answer${done.length === 1 ? '' : 's'} on it` : ''}, then you can start it again with the passage as your files read now.</p>
+              <div className="mt-2 flex gap-2">
+                <Button size="sm" onClick={() => void startOver()} loading={busy} disabled={busy}>Delete and start over</Button>
+                <Button size="sm" variant="ghost" onClick={() => setConfirm(false)} disabled={busy}>Cancel</Button>
+              </div>
+            </Alert>
+          )}
           {error && <Alert tone="error" className="mt-2">{error}</Alert>}
         </div>
+        {set && !confirm && (
+          <Button size="sm" variant="ghost" className="shrink-0 self-start sm:self-center" onClick={() => setConfirm(true)}>
+            <RotateCcw className="size-4" /> Start over
+          </Button>
+        )}
         {finished ? (
           <Link to={`/exam-review?set=${set!.id}`} className="inline-flex shrink-0 items-center gap-1 self-start rounded-lg bg-surface px-3 py-2 text-sm font-medium text-primary hover:underline sm:self-center">
             Review my reasoning
