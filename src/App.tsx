@@ -31,6 +31,7 @@ import { DataDrillsPage } from '@/features/data-drills/DataDrillsPage'
 import { EquationsPage } from '@/features/equations/EquationsPage'
 import { MentalMathPage } from '@/features/mental-math/MentalMathPage'
 import { TrainingPage } from '@/features/training/TrainingPage'
+import { DetectivePage } from '@/features/training/DetectivePage'
 import { DebriefPage } from '@/features/debrief/DebriefPage'
 import { CarsPage } from '@/features/cars/CarsPage'
 import { CalendarPage } from '@/features/planner/CalendarPage'
@@ -105,6 +106,7 @@ export function AppRoutes() {
             <Route key={item.path} path={item.path.slice(1)} element={BUILT[item.path] ?? <ModulePlaceholder item={item} />} />
           ))}
           <Route path="planner/review-schedule" element={<ReviewSchedulePage />} />
+          <Route path="training/detective" element={<DetectivePage />} />
           <Route path="scores/:logId/debrief" element={<DebriefPage />} />
           <Route path="library/:resourceId/read" element={<ReaderPage />} />
           <Route path="subjects/:topicId" element={<TopicWorkspacePage />} />

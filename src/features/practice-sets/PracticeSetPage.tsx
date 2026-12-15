@@ -18,6 +18,7 @@ import { formatClock, loadDraft, newDraft, saveDraft, timeLimitSeconds, type Tes
 import { ConfidenceChips, TestView } from './TestView'
 import { MathText } from '@/features/notebooks/MathText'
 import { PredictBox, PredictMatch } from '@/features/training/PredictFirst'
+import { TrapPicker } from '@/features/training/TrapPicker'
 import { OUTCOME_LABEL, outcome, predictFirstOn, setPredictFirst } from '@/features/training/predict'
 import { PassageText } from '@/features/experiments/PassageText'
 import { EXPERIMENT_PREFIX } from '@/features/experiments/passageBlocks'
@@ -350,6 +351,7 @@ function QuestionView({
                 return <p className={cn('rounded-lg px-3 py-1.5 text-sm', o.tint)}>{o.emoji} <strong>{o.label}.</strong> {o.meaning}</p>
               })()}
               <PickWhyReview attemptId={question.attempt_id} selected={question.selected} answer={question.answer} />
+              {question.is_correct === false && question.selected !== null && <TrapPicker questionId={question.id} attemptId={question.attempt_id} choice={question.selected} answer={question.answer} code={code} />}
               <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
                 <BookOpen className="size-4" />
                 <span>
