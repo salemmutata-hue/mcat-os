@@ -112,3 +112,15 @@ adaptive learning engine refinements, account deletion flow, scheduled backups.
 - [x] Pacing heatmap by section and question type, plus a skip-and-return drill
 - [x] AI experiment passages from real recent paper abstracts (cited, no invented data)
 - [x] Socratic tutor on misses (leading questions before the explanation)
+
+## Phase 11 — Interactive learning laboratory (Salem, 2026-12-14)
+Science Lab (/lab): simulations with Explore, Predict and Challenge modes, built on
+stated textbook equations in plain app code (no AI). One PR per subject.
+- [x] Lab framework, record in profile preferences (no migration)
+- [x] Biochemistry: Michaelis–Menten, inhibition, Lineweaver–Burk, protein structure, amino acid charge, metabolic regulation, hemoglobin
+- [ ] General Chemistry: acid-base, titration, buffers, equilibrium, Le Chatelier, gas laws, thermodynamics, electrochemistry
+- [ ] Physics: circuits, fluids, optics, lenses and mirrors, waves and sound, forces, work and energy, pressure and buoyancy
+- [ ] Organic Chemistry: geometry, stereochemistry, functional groups, reactions, spectroscopy, acidity trends
+- [ ] Biology: membrane transport, osmosis, cardiovascular, endocrine feedback, respiratory, kidney
+- [ ] Psychology & Sociology: classical and operant conditioning, memory, cognitive biases, research methods, social scenarios
+- [x] Confusion Library (/confusions): 10 starting pairs, sorting challenge, suggestions from your mistakes, your own comparisons

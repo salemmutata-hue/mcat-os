@@ -44,7 +44,7 @@ export function LabPage() {
               role="tab"
               aria-selected={on}
               onClick={() => setSubject(x.id)}
-              className={cn('flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium', on ? cn(tint(x.tint).bg, 'border-transparent text-white') : 'border-line bg-surface text-ink hover:bg-surface-2')}
+              className={cn('flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium', on ? cn(tint(x.tint).bg, 'border-transparent text-white dark:text-bg dark:text-bg') : 'border-line bg-surface text-ink hover:bg-surface-2')}
             >
               <span aria-hidden>{x.emoji}</span> {x.label}
               <span className={cn('rounded-full px-1.5 text-xs', on ? 'bg-white/25' : 'bg-surface-2 text-muted')}>{n || 'soon'}</span>

@@ -3,6 +3,8 @@
 _Last updated: 2026-12-14 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
+- Science Lab (/lab): Biochem simulations (Michaelis–Menten, inhibition, Lineweaver–Burk, protein folding, amino acid charge, metabolic regulation, hemoglobin), each with Explore / Predict / Challenge, equations, assumptions and sources; record saved in profile preferences (no migration). Other subjects are listed as coming next.
+- Confusion Library (/confusions): 10 look-alike pairs side by side with traps and a sorting challenge, suggestions from your mistake notes ("confused X with Y" → new comparison), your own comparisons; links to Content Map codes and mnemonics (no migration).
 - Socratic tutor on misses (tutor mode): leading questions before the explanation, uses "Why did I pick that?" (needs `ai` redeploy 2026-12-14d; no migration).
 - Experiment Passages (/experiments): passages from real recent paper abstracts via Europe PMC, cited, numbers checked against the abstract (needs `ai` redeploy 2026-12-14c; no migration).
 - Timing Drills: pacing heatmap (section × question type/skill) with minute sinks; skip-and-return drill option (no migration).
@@ -166,6 +168,7 @@ _Last updated: 2026-12-14 (v0.1.0 + unreleased Phase 2–9 work)_
   from here (sandbox can't reach Supabase); first live run will confirm it.
 
 ## Next steps
+- Science Lab: General Chemistry batch next, then Physics, Orgo, Biology, Psych/Soc (one PR each).
 - Google Calendar sync built. Needs the Calendar API enabled and the scopes
   calendar.app.created + calendar.freebusy added in the Google Cloud project.
 - Goals and milestones built (migration 002000; Salem must run it in the SQL

@@ -5,7 +5,7 @@
  * "mixed" and list the reasons. It does not model amounts or rates.
  */
 
-export type Signal = 'insulin' | 'glucagon' | 'highATP' | 'highAMP' | 'citrate' | 'acetylCoA' | 'g6p' | 'f26bp' | 'malonylCoA' | 'nadh'
+export type Signal = 'insulin' | 'glucagon' | 'highATP' | 'highAMP' | 'citrate' | 'acetylCoA' | 'g6p' | 'f26bp' | 'f26bpLow' | 'malonylCoA' | 'malonylLow' | 'nadh'
 
 export const SIGNALS: { id: Signal; label: string; hint: string }[] = [
   { id: 'insulin', label: 'Insulin ↑', hint: 'Fed state (liver)' },
@@ -25,8 +25,11 @@ export function derivedSignals(on: Set<Signal>): Set<Signal> {
   const glu = on.has('glucagon')
   // Insulin dephosphorylates the bifunctional enzyme → PFK-2 active → F2,6BP rises. Glucagon does the opposite.
   if (ins && !glu) out.add('f26bp')
+  if (glu && !ins) out.add('f26bpLow')
   // Insulin + citrate activate ACC, which makes malonyl-CoA (unless glucagon/AMP shut ACC off).
   if ((ins || on.has('citrate')) && !glu && !on.has('highAMP')) out.add('malonylCoA')
+  // Glucagon or AMP (via AMPK) switch ACC off, so malonyl-CoA falls and CPT-1 is freed.
+  else if (glu || on.has('highAMP')) out.add('malonylLow')
   return out
 }
 
@@ -41,8 +44,8 @@ export interface Enzyme {
 }
 
 export const ENZYMES: Enzyme[] = [
-  { id: 'pfk1', name: 'PFK-1', pathway: 'Glycolysis (committed step)', effects: { highAMP: 1, f26bp: 1, highATP: -1, citrate: -1 } },
-  { id: 'fbpase1', name: 'Fructose-1,6-bisphosphatase', pathway: 'Gluconeogenesis', effects: { highAMP: -1, f26bp: -1 } },
+  { id: 'pfk1', name: 'PFK-1', pathway: 'Glycolysis (committed step)', effects: { highAMP: 1, f26bp: 1, f26bpLow: -1, highATP: -1, citrate: -1 } },
+  { id: 'fbpase1', name: 'Fructose-1,6-bisphosphatase', pathway: 'Gluconeogenesis', effects: { highAMP: -1, f26bp: -1, f26bpLow: 1 } },
   { id: 'pk', name: 'Pyruvate kinase (liver)', pathway: 'Glycolysis (last step)', effects: { insulin: 1, glucagon: -1, highATP: -1 } },
   { id: 'pdh', name: 'Pyruvate dehydrogenase', pathway: 'Pyruvate → acetyl-CoA', effects: { insulin: 1, acetylCoA: -1, nadh: -1, highATP: -1 } },
   { id: 'pc', name: 'Pyruvate carboxylase', pathway: 'Gluconeogenesis (pyruvate → OAA)', effects: { acetylCoA: 1 } },
@@ -50,7 +53,7 @@ export const ENZYMES: Enzyme[] = [
   { id: 'gp', name: 'Glycogen phosphorylase', pathway: 'Glycogen breakdown', effects: { glucagon: 1, highAMP: 1, insulin: -1, highATP: -1, g6p: -1 } },
   { id: 'gs', name: 'Glycogen synthase', pathway: 'Glycogen synthesis', effects: { insulin: 1, g6p: 1, glucagon: -1 } },
   { id: 'acc', name: 'Acetyl-CoA carboxylase', pathway: 'Fatty acid synthesis', effects: { insulin: 1, citrate: 1, glucagon: -1, highAMP: -1 } },
-  { id: 'cpt1', name: 'Carnitine acyltransferase I (CPT-1)', pathway: 'Fatty acid entry for β-oxidation', effects: { malonylCoA: -1 } },
+  { id: 'cpt1', name: 'Carnitine acyltransferase I (CPT-1)', pathway: 'Fatty acid entry for β-oxidation', effects: { malonylCoA: -1, malonylLow: 1 } },
   { id: 'hmgr', name: 'HMG-CoA reductase', pathway: 'Cholesterol synthesis', effects: { insulin: 1, glucagon: -1, highAMP: -1 } },
 ]
 
@@ -65,7 +68,9 @@ const SIGNAL_NAME: Record<Signal, string> = {
   acetylCoA: 'acetyl-CoA',
   g6p: 'glucose-6-phosphate',
   f26bp: 'fructose-2,6-bisphosphate (made when insulin switches PFK-2 on)',
+  f26bpLow: 'low fructose-2,6-bisphosphate (glucagon switches FBPase-2 on)',
   malonylCoA: 'malonyl-CoA (made by active acetyl-CoA carboxylase)',
+  malonylLow: 'low malonyl-CoA (acetyl-CoA carboxylase switched off)',
   nadh: 'NADH',
 }
 

@@ -132,7 +132,7 @@ export const metabolicRegulation: LabModule = {
   equations: [],
   assumptions: [
     'Qualitative model: each enzyme counts its textbook activators and inhibitors; it shows direction, not size.',
-    'Hormone effects are those in liver (glucagon acts on liver, not muscle). Insulin raises fructose-2,6-bisphosphate; insulin or citrate (without glucagon or high AMP) make malonyl-CoA.',
+    'Hormone effects are those in liver (glucagon acts on liver, not muscle). Insulin raises fructose-2,6-bisphosphate and glucagon lowers it; insulin or citrate (without glucagon or high AMP) make malonyl-CoA, while glucagon or high AMP lower it.',
     'When signals pull both ways the model says so instead of guessing which wins.',
   ],
   sources: ['Lehninger Principles of Biochemistry, ch. 14–15 and 23 (regulation and hormonal integration of metabolism).'],

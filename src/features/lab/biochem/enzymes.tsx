@@ -232,8 +232,8 @@ function InhibitionExplore() {
           xLabel={`[S] (${S_UNIT})`}
           yLabel={`v (${V_UNIT})`}
           series={curves(vmax, km, inh, 40)}
-          hLines={[{ at: vmax, label: 'Vmax', tint: 2 }, ...(inh.i > 0 ? [{ at: app.vmax, label: 'Vmax,app', tint: 7 }] : [])]}
-          vLines={[{ at: km, label: 'Km', tint: 2 }, ...(inh.i > 0 ? [{ at: app.km, label: 'Km,app', tint: 7 }] : [])]}
+          hLines={[{ at: vmax, label: Math.abs(app.vmax - vmax) < 0.5 ? 'Vmax (same with inhibitor)' : 'Vmax', tint: 2 }, ...(Math.abs(app.vmax - vmax) >= 0.5 ? [{ at: app.vmax, label: 'Vmax,app', tint: 7 }] : [])]}
+          vLines={[{ at: km, label: Math.abs(app.km - km) < 0.05 ? 'Km (same)' : 'Km', tint: 2 }, ...(Math.abs(app.km - km) >= 0.05 ? [{ at: app.km, label: 'Km,app', tint: 7 }] : [])]}
         />
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Readout label="Km,app" value={app.km} unit={S_UNIT} color={4} />

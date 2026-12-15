@@ -36,7 +36,7 @@ function OptionList({ options, answer, picked, onPick }: { options: string[]; an
               done && !right && i !== picked && 'border-line bg-surface text-muted opacity-70',
             )}
           >
-            <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white', done ? (right ? 'bg-tint-2' : i === picked ? 'bg-danger' : 'bg-surface-2 text-muted') : tint(OPTION_TINTS[i % 5]).bg)}>
+            <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white dark:text-bg dark:text-bg', done ? (right ? 'bg-tint-2' : i === picked ? 'bg-danger' : 'bg-surface-2 text-muted') : tint(OPTION_TINTS[i % 5]).bg)}>
               {done && right ? <Check className="h-3.5 w-3.5" /> : done && i === picked ? <X className="h-3.5 w-3.5" /> : String.fromCharCode(65 + i)}
             </span>
             <MathText text={o} />

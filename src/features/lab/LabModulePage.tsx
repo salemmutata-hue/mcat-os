@@ -91,12 +91,12 @@ export function LabModulePage() {
               role="tab"
               aria-selected={on}
               onClick={() => setParams(t.id === 'explore' ? {} : { mode: t.id }, { replace: true })}
-              className={cn('rounded-xl border-2 px-2 py-2 text-left transition sm:px-3', on ? cn(tint(t.color).bg, 'border-transparent text-white shadow') : 'border-line bg-surface text-ink hover:bg-surface-2')}
+              className={cn('rounded-xl border-2 px-2 py-2 text-left transition sm:px-3', on ? cn(tint(t.color).bg, 'border-transparent text-white dark:text-bg dark:text-bg shadow') : 'border-line bg-surface text-ink hover:bg-surface-2')}
             >
               <span className="flex items-center gap-1.5 text-sm font-semibold">
                 <t.icon className="h-4 w-4" aria-hidden /> {t.label}
               </span>
-              <span className={cn('hidden text-xs sm:block', on ? 'text-white/85' : 'text-muted')}>{t.hint}</span>
+              <span className={cn('hidden text-xs sm:block', on ? 'text-white/85 dark:text-bg/80' : 'text-muted')}>{t.hint}</span>
             </button>
           )
         })}

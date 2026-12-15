@@ -153,8 +153,8 @@ export function ConfusionsPage() {
           return (
             <Link key={c.id} to={`/confusions/${c.id}`} className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition hover:-translate-y-0.5 hover:shadow-md">
               <div className="grid grid-cols-2">
-                <div className={cn('px-3 py-2.5 text-sm font-bold text-white', tint(c.a.tint).bg)}>{c.a.name}</div>
-                <div className={cn('px-3 py-2.5 text-right text-sm font-bold text-white', tint(c.b.tint).bg)}>{c.b.name}</div>
+                <div className={cn('px-3 py-2.5 text-sm font-bold text-white dark:text-bg dark:text-bg', tint(c.a.tint).bg)}>{c.a.name}</div>
+                <div className={cn('px-3 py-2.5 text-right text-sm font-bold text-white dark:text-bg dark:text-bg', tint(c.b.tint).bg)}>{c.b.name}</div>
               </div>
               <div className="flex flex-1 flex-col p-3">
                 <p className="text-sm text-muted">
@@ -177,8 +177,8 @@ export function ConfusionsPage() {
           rec.custom.map((c) => (
             <Link key={c.id} to={`/confusions/${c.id}`} className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition hover:-translate-y-0.5 hover:shadow-md">
               <div className="grid grid-cols-2">
-                <div className="bg-tint-9 px-3 py-2.5 text-sm font-bold text-white">{c.a}</div>
-                <div className="bg-tint-10 px-3 py-2.5 text-right text-sm font-bold text-white">{c.b}</div>
+                <div className="bg-tint-9 px-3 py-2.5 text-sm font-bold text-white dark:text-bg dark:text-bg">{c.a}</div>
+                <div className="bg-tint-10 px-3 py-2.5 text-right text-sm font-bold text-white dark:text-bg dark:text-bg">{c.b}</div>
               </div>
               <div className="flex flex-1 flex-col p-3">
                 <p className="text-sm text-muted">{c.tell || `${c.rows.length} difference${c.rows.length === 1 ? '' : 's'} noted`}</p>

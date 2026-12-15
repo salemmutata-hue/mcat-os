@@ -40,7 +40,7 @@ export function SortGame({ pair, onFinish }: { pair: ConfusionPair; onFinish: (r
       <button
         type="button"
         onClick={() => choose(side)}
-        className={cn('min-h-14 flex-1 rounded-xl px-3 py-2 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 active:translate-y-0', tint(s.tint).bg)}
+        className={cn('min-h-14 flex-1 rounded-xl px-3 py-2 text-sm font-bold text-white dark:text-bg dark:text-bg shadow-sm transition hover:-translate-y-0.5 active:translate-y-0', tint(s.tint).bg)}
       >
         {side === 'a' ? '⬅ ' : ''}
         {s.name}

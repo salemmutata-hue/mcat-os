@@ -73,7 +73,7 @@ export function Chips<T extends string>({
             onClick={() => onChange(o.id)}
             className={cn(
               'min-h-9 rounded-full border px-3 text-sm font-medium transition',
-              on ? cn(tint(o.color ?? 1).bg, 'border-transparent text-white shadow-sm') : 'border-line bg-surface text-ink hover:bg-surface-2',
+              on ? cn(tint(o.color ?? 1).bg, 'border-transparent text-white dark:text-bg dark:text-bg shadow-sm') : 'border-line bg-surface text-ink hover:bg-surface-2',
             )}
           >
             {o.label}
@@ -93,7 +93,7 @@ export function Toggle({ label, on, onChange, color = 1 }: { label: ReactNode; o
       onClick={() => onChange(!on)}
       className={cn(
         'min-h-9 rounded-full border px-3 text-sm font-medium transition',
-        on ? cn(tint(color).bg, 'border-transparent text-white shadow-sm') : 'border-line bg-surface text-ink hover:bg-surface-2',
+        on ? cn(tint(color).bg, 'border-transparent text-white dark:text-bg dark:text-bg shadow-sm') : 'border-line bg-surface text-ink hover:bg-surface-2',
       )}
     >
       {on ? '✓ ' : ''}
@@ -107,7 +107,7 @@ export function Readout({ label, value, unit, color = 1 }: { label: ReactNode; v
   return (
     <div className={cn('rounded-xl px-3 py-2', tint(color).soft)}>
       <div className="text-xs text-muted">{label}</div>
-      <div className={cn('font-mono text-lg font-bold tabular-nums', tint(color).text)}>
+      <div className={cn('font-bold tabular-nums', typeof value === 'string' && value.length > 8 ? 'text-sm leading-snug' : 'font-mono text-lg', tint(color).text)}>
         {typeof value === 'number' ? fmt(value) : value}
         {unit && <span className="ml-1 text-xs font-medium">{unit}</span>}
       </div>

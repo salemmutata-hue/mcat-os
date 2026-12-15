@@ -6,6 +6,14 @@ import { tint } from '../tints'
 import { between, fmt, pick, shuffled, type ChallengeItem, type LabModule, type PredictItem, type Rng } from '../types'
 import { AMINO_ACIDS, aminoByCode, isoelectric, netCharge, pIShortcut, protonated, type AminoAcid } from './models'
 
+/** 0.0263 → "2.6%", tiny values → "<0.1%". */
+export function pctText(f: number): string {
+  const p = f * 100
+  if (p > 0 && p < 0.1) return '<0.1%'
+  if (p < 100 && p > 99.9) return '>99.9%'
+  return `${p >= 10 ? Math.round(p) : Number(p.toFixed(1))}%`
+}
+
 const GROUP_COLOR = { acid: 7, base: 1, neutral: 2 } as const
 
 function groups(aa: AminoAcid) {
@@ -45,7 +53,7 @@ function AminoExplore() {
               aria-checked={on}
               title={a.name}
               onClick={() => setCode(a.code)}
-              className={cn('min-h-9 min-w-12 rounded-lg border px-2 text-sm font-semibold transition', on ? cn(tint(color).bg, 'border-transparent text-white') : cn('border-line', tint(color).soft, tint(color).text))}
+              className={cn('min-h-9 min-w-12 rounded-lg border px-2 text-sm font-semibold transition', on ? cn(tint(color).bg, 'border-transparent text-white dark:text-bg dark:text-bg') : cn('border-line', tint(color).soft, tint(color).text))}
             >
               {a.code}
             </button>
@@ -83,7 +91,7 @@ function AminoExplore() {
                     <div className={cn('h-full', tint(GROUP_COLOR[g.type]).bg)} style={{ width: `${prot * 100}%` }} />
                   </div>
                   <div className="mt-0.5 text-xs text-muted">
-                    {fmt(prot * 100, 3)}% protonated → {g.type === 'acid' ? `${fmt((1 - prot) * 100, 3)}% carry −1` : `${fmt(prot * 100, 3)}% carry +1`}
+                    {pctText(prot)} protonated → {g.type === 'acid' ? `${pctText(1 - prot)} carry −1` : `${pctText(prot)} carry +1`}
                   </div>
                 </li>
               )

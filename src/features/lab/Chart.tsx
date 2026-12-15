@@ -1,4 +1,4 @@
-import { useId, useRef, type PointerEvent } from 'react'
+import { useEffect, useId, useRef, useState, type PointerEvent } from 'react'
 import { cn } from '@/lib/cn'
 import { fmt } from './types'
 import { tint } from './tints'
@@ -41,8 +41,6 @@ interface ChartProps {
   className?: string
 }
 
-const W = 560
-const H = 320
 const PAD = { l: 52, r: 16, t: 14, b: 42 }
 
 /** Round tick steps (1, 2, 5 × 10ⁿ). */
@@ -60,6 +58,17 @@ export function ticks([lo, hi]: [number, number], count = 5): number[] {
 /** A plain SVG line chart that scales to its box and works with touch and Pencil. */
 export function Chart({ x, y, xLabel, yLabel, series, markers = [], vLines = [], hLines = [], onDrag, title, className }: ChartProps) {
   const ref = useRef<SVGSVGElement>(null)
+  const box = useRef<HTMLElement>(null)
+  // Draw in real pixels (so labels stay readable on a phone), 560 wide by default.
+  const [W, setW] = useState(560)
+  useEffect(() => {
+    const el = box.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(([e]) => setW(Math.max(300, Math.min(720, Math.round(e.contentRect.width)))))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const H = W < 480 ? Math.round(W * 0.78) : 320
   const clip = `lab-clip-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const sx = (v: number) => PAD.l + ((v - x[0]) / (x[1] - x[0])) * (W - PAD.l - PAD.r)
   const sy = (v: number) => H - PAD.b - ((v - y[0]) / (y[1] - y[0])) * (H - PAD.t - PAD.b)
@@ -83,7 +92,7 @@ export function Chart({ x, y, xLabel, yLabel, series, markers = [], vLines = [],
       .join('')
 
   return (
-    <figure className={cn('w-full', className)}>
+    <figure ref={box} className={cn('w-full', className)}>
       <svg
         ref={ref}
         viewBox={`0 0 ${W} ${H}`}
