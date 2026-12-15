@@ -179,6 +179,9 @@ export class SandboxRepository implements Repository {
   updateDebriefItem(...a: P<'updateDebriefItem'>) { return this.box.updateDebriefItem(...a) }
   deleteDebriefItem(...a: P<'deleteDebriefItem'>) { return this.box.deleteDebriefItem(...a) }
   listFlashcardReviews(...a: P<'listFlashcardReviews'>) { return this.box.listFlashcardReviews(...a) }
+  listTraining(...a: P<'listTraining'>) { return this.box.listTraining(...a) }
+  createTraining(...a: P<'createTraining'>) { return this.box.createTraining(...a) }
+  deleteTraining(...a: P<'deleteTraining'>) { return this.box.deleteTraining(...a) }
 
   // ---- topics, notes, flashcards, mnemonics: copy-on-write ---------------
 
@@ -289,6 +292,7 @@ export class SandboxRepository implements Repository {
   findAbstracts(...a: P<'findAbstracts'>) { return this.real.findAbstracts(...a) }
   generateExperiment(...a: P<'generateExperiment'>) { return this.real.generateExperiment(...a) }
   extractQuestions(...a: P<'extractQuestions'>) { return this.real.extractQuestions(...a) }
+  mutateQuestion(...a: P<'mutateQuestion'>) { return this.real.mutateQuestion(...a) }
   aiStatus() { return this.real.aiStatus() }
   speakLines(...a: P<'speakLines'>) { return this.real.speakLines(...a) }
   teach(...a: P<'teach'>) { return this.real.teach(...a) }

@@ -1,4 +1,9 @@
 import type {
+  MutateRequest,
+  MutateResult,
+  NewTrainingEntry,
+  TrainingEntry,
+  TrainingKind,
   ReasoningRequest,
   ReasoningReview,
   NewReflection,
@@ -182,6 +187,8 @@ export interface Repository {
   /** Recent papers with abstracts on a topic, from Europe PMC (no AI used). */
   findAbstracts(request: { topic: string }): Promise<PaperAbstract[]>
   /** An original MCAT experiment passage from one paper's abstract; the server fetches the abstract itself. */
+  /** AI: original variations of one question that test the same principle, each checked by a blind re-solve. */
+  mutateQuestion(request: MutateRequest): Promise<MutateResult>
   generateExperiment(request: { id: string; source: string; codes: string[] }): Promise<ExperimentResult>
 
   /** Replaces the Question Bank questions read from one question file. */
@@ -330,6 +337,11 @@ export interface Repository {
   updateMnemonic(id: string, u: MnemonicUpdate): Promise<Mnemonic>
   deleteMnemonic(id: string): Promise<void>
 
+  /** Training steps (predict, distractor, blind review, reverse cards), newest first; one kind or all. */
+  listTraining(kind?: TrainingKind): Promise<TrainingEntry[]>
+  createTraining(e: NewTrainingEntry): Promise<TrainingEntry>
+  deleteTraining(id: string): Promise<void>
+
   /** Every row the user owns, for data export. */
   exportAll(): Promise<ExportData>
 
@@ -387,6 +399,7 @@ export interface ExportData {
   book_marks?: BookMark[]
   videos?: Video[]
   mnemonics?: Mnemonic[]
+  question_training?: TrainingEntry[]
 }
 
 export interface PushTestResult {

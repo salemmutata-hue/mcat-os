@@ -14,7 +14,7 @@ const SANDBOX_RULES: { title: string; tone: string; icon: typeof ShieldCheck; wh
     tone: 'bg-tint-5-soft text-tint-5',
     icon: ShieldCheck,
     what: 'Saved only in the sandbox. Your real stats, analytics, coach, streaks and spaced reviews never see it.',
-    items: ['Answers, practice sets and timed exams', 'Question Bank attempts and Mistake Notebook', 'Study sessions, planner tasks, focus time', 'Flashcard reviews', 'Score Log, debriefs, goals, check-ins', 'Drill, Lab and AAMC tracker records (your settings are copied in once)'],
+    items: ['Answers, practice sets and timed exams', 'Question Training records (mental math, predict, blind review…)', 'Question Bank attempts and Mistake Notebook', 'Study sessions, planner tasks, focus time', 'Flashcard reviews', 'Score Log, debriefs, goals, check-ins', 'Drill, Lab and AAMC tracker records (your settings are copied in once)'],
   },
   {
     title: 'Edited on a copy',

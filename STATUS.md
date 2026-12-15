@@ -4,6 +4,12 @@ _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
 - Sandbox mode (/sandbox): test features, questions and exams apart from real stats (activity kept in a separate browser store, content copy-on-write or read-only, banner + Leave sandbox, Start over; no migration).
+- 🧬 Question Mutation Engine: "Make variations" after a miss or unsure answer (tutor mode) and on /training. AI writes original variations (new numbers, context, graph, reverse, cross-subject, experiment, harder), grounded in your read textbook pages when they cover the topic, rejects copied wording, and keeps only variations a blind re-solve agrees with. Saved as practice sets titled "🧬 Variations · …", labelled AI-generated (needs `ai` redeploy 2026-12-15a; no migration).
+- Reverse Flashcards (/training/reverse): 30 built-in answer → mechanism cards + your own cards back to front, self-graded (uses the question_training migration).
+- Blind Review after timed practice sets (before the answer key): re-answer chosen questions untimed, timed vs untimed on /training (uses the question_training migration).
+- Distractor Detective: one-tap trap after a miss (tutor mode), drill at /training/detective, trap chart on /training (uses the question_training migration).
+- Predict the Answer (tutor mode switch) + Question Training page (/training): hide choices, predict, match, outcomes and takeaway (needs migration 20261215000100 → supabase-question-training.sql).
+- Mental Math (/mental-math): 14 no-calculator skills, practice rounds, 1/2-minute races with personal records, adaptive levels per skill (no migration, no AI).
 - Study Method Experiment (/methods): new-question accuracy 1/7/14 days after each of 8 methods, vs your usual, with n and likely ranges; log diagrams/teaching/simulations by hand (prefs `methodLog`, no migration).
 - Science Lab (/lab): Biochem simulations (Michaelis–Menten, inhibition, Lineweaver–Burk, protein folding, amino acid charge, metabolic regulation, hemoglobin), each with Explore / Predict / Challenge, equations, assumptions and sources; record saved in profile preferences (no migration). Other subjects are listed as coming next.
 - Confusion Library (/confusions): 10 look-alike pairs side by side with traps and a sorting challenge, suggestions from your mistake notes ("confused X with Y" → new comparison), your own comparisons; links to Content Map codes and mnemonics (no migration).

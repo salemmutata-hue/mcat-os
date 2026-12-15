@@ -6,8 +6,8 @@ import { cleanMnemonic, compareVideos, mergeVideo, compareBookMarks, cleanDebrie
 import { aiChoiceFor } from '@/lib/aiProvider'
 import { env } from '@/lib/env'
 import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, clearAnswerDrafts, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, flashcardMediaKey, inDeck, MAX_UPLOAD_BYTES, mediaType, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { Mnemonic, BuddyLink, BuddyMessage, BuddyProgress, PhotoCardResult, Video, VideoNotes, PushDevice, BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, ExperimentResult, PaperAbstract, SocraticTurn, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
-import { validateMnemonic, validateBuddyLabel, validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { MutateRequest, MutateResult, NewTrainingEntry, TrainingEntry, TrainingKind, Mnemonic, BuddyLink, BuddyMessage, BuddyProgress, PhotoCardResult, Video, VideoNotes, PushDevice, BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, ExperimentResult, PaperAbstract, SocraticTurn, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
+import { validateTraining, validateMnemonic, validateBuddyLabel, validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Supabase-backed storage. Every table has Row Level Security so a user can
@@ -542,6 +542,10 @@ export class SupabaseRepository implements Repository {
   async findAbstracts(request: Parameters<Repository['findAbstracts']>[0]) {
     const r = (await this.invokeAi({ action: 'find_abstracts', ...request })) as { papers?: PaperAbstract[] }
     return r.papers ?? []
+  }
+
+  async mutateQuestion(request: MutateRequest) {
+    return (await this.invokeAi({ action: 'mutate_question', ...request })) as MutateResult
   }
 
   async generateExperiment(request: Parameters<Repository['generateExperiment']>[0]) {
@@ -1281,6 +1285,37 @@ export class SupabaseRepository implements Repository {
     if (error) throw this.mnemonicError(error, 'delete the mnemonic')
   }
 
+  private trainingError(error: PostgrestError, action: string) {
+    if (/PGRST205|42P01/.test(`${error.code}`)) return new RepositoryError('Question training is not set up yet: run the newest migration (question training) in the Supabase SQL editor.', { cause: error })
+    return wrap(error, action)
+  }
+
+  async listTraining(kind?: TrainingKind) {
+    const rows: TrainingEntry[] = []
+    for (let from = 0; ; from += 1000) {
+      let q = this.sb.from('question_training').select('*')
+      if (kind) q = q.eq('kind', kind)
+      const { data, error } = await q.order('created_at', { ascending: false }).order('id').range(from, from + 999)
+      if (error) throw this.trainingError(error, 'load your training log')
+      rows.push(...(data as TrainingEntry[]))
+      if (data.length < 1000 || rows.length >= 20000) break
+    }
+    return rows
+  }
+
+  async createTraining(e: NewTrainingEntry) {
+    const err = validateTraining(e)
+    if (err) throw new RepositoryError(err)
+    const { data, error } = await this.sb.from('question_training').insert({ kind: e.kind, data: e.data, attempt_id: e.attempt_id ?? null, question_ref: e.question_ref ?? null, user_id: this.userId }).select().single()
+    if (error) throw this.trainingError(error, 'save this training step')
+    return data as TrainingEntry
+  }
+
+  async deleteTraining(id: string) {
+    const { error } = await this.sb.from('question_training').delete().eq('id', id)
+    if (error) throw this.trainingError(error, 'delete the training step')
+  }
+
   async listVideos() {
     const rows: Video[] = []
     for (let from = 0; ; from += 1000) {
@@ -1454,11 +1489,12 @@ export class SupabaseRepository implements Repository {
     const [notebooks, notebookSources, notebookItems, canvasNotes, noteResources] = await Promise.all([notebookRows('notebooks'), notebookRows('notebook_sources'), notebookRows('notebook_items'), notebookRows('canvas_notes'), notebookRows('note_resources')])
     const [flashcards, flashcardReviews, flashcardDecks, exams, milestones, reflections, scoreLogs] = await Promise.all([notebookRows('flashcards'), notebookRows('flashcard_reviews'), notebookRows('flashcard_decks'), notebookRows('exams'), notebookRows('milestones'), notebookRows('reflections'), notebookRows('score_logs')])
     const [debriefItems, bookMarks, videos, mnemonics] = await Promise.all([notebookRows('debrief_items'), notebookRows('book_marks'), notebookRows('videos'), notebookRows('mnemonics')])
+    const questionTraining = await notebookRows('question_training')
     return {
       profile, tasks, sessions, topics, notes, attempts, mistakes, resources,
       practice_sets: practiceSets, practice_questions: practiceQuestions as PracticeQuestion[], bank_questions: bankQuestions,
       notebooks: notebooks as Notebook[], notebook_sources: notebookSources as NotebookSource[], notebook_items: notebookItems as NotebookItem[], canvas_notes: canvasNotes as CanvasNote[], note_resources: noteResources as NoteResource[],
-      flashcards: flashcards as Flashcard[], flashcard_reviews: flashcardReviews as FlashcardReview[], flashcard_decks: flashcardDecks as FlashcardDeck[], exams: exams as Exam[], milestones: milestones as Milestone[], reflections: reflections as Reflection[], score_logs: scoreLogs as ScoreLog[], debrief_items: debriefItems as DebriefItem[], book_marks: bookMarks as BookMark[], videos: videos as Video[], mnemonics: mnemonics as Mnemonic[],
+      flashcards: flashcards as Flashcard[], flashcard_reviews: flashcardReviews as FlashcardReview[], flashcard_decks: flashcardDecks as FlashcardDeck[], exams: exams as Exam[], milestones: milestones as Milestone[], reflections: reflections as Reflection[], score_logs: scoreLogs as ScoreLog[], debrief_items: debriefItems as DebriefItem[], book_marks: bookMarks as BookMark[], videos: videos as Video[], mnemonics: mnemonics as Mnemonic[], question_training: questionTraining as TrainingEntry[],
     }
   }
 
