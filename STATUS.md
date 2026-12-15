@@ -3,6 +3,7 @@
 _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
+- Today's Loop (Dashboard + Coach): five steps (warm up, learn, practise, fix, reflect) filled from today's cards, sessions, Content Map topics, answers, mistakes and check-in; next-step button, 7-day history, loop streak (no migration).
 - Study phases (/planner/phases): six adjustable phases fitted to the exam date, availability, workload capacity and a daily cap; 7-day block preview → planner; current phase on Coach (prefs `phases`, no migration).
 - Emergency catch-up: "Most important first" mode in Catch up (due reviews, exams, high priority first; weekly hours; exam-day limit; low-priority overflow skipped; reasons and day loads in the preview).
 - AI Tutor personalities (8, same AI and grounding; Accountability Coach uses your real study log) and Teach Me, Professor Salem (you teach an AI student at 10-year-old / undergrad / MCAT examiner level; report card = Explain it back check). Needs `ai` redeploy 2026-12-15b; no migration.
