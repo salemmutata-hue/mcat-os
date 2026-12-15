@@ -141,7 +141,7 @@ stated textbook equations in plain app code (no AI). One PR per subject.
 
 ## Phase 14 — One connected loop (Salem, 2026-12-15, from the competition review)
 - [x] Today's Loop: warm up → learn → practise → fix → reflect, filled from real activity
-- [ ] See it, fix it: every miss links to its Lab simulation, Confusion pair, mnemonic, video and Content Map topic
+- [x] See it, fix it: every miss links to its Lab simulation, Confusion pair, mnemonic, video and Content Map topic
 - [ ] Training Load & Readiness (this week vs your usual, sleep and energy)
 - [ ] Game Review / Passage Autopsy: replay a sitting with recorded time, changes, flags and labels
 - [ ] Daily Puzzle from your own misses
