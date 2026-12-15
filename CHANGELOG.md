@@ -5,6 +5,21 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🛟 Point Recovery Center (/recovery, Insights): where you lose questions,
+  counted only from causes you confirmed (Mistake Notebook types, full-length
+  debrief sorting, traps you named) and what the app recorded exactly. Shows
+  questions missed by cause (grouped, with potentially avoidable ones marked),
+  recurring errors (same cause 3+ times, same cause in the same AAMC area),
+  most common distractor types, questions lost to timing, answer changes
+  (right → wrong, wrong → right), right answers by guessing, recommended
+  corrective exercises with one-tap "Add to today", and a personalized
+  training session (a redo set of the questions behind your findings plus
+  today's top exercises). Counts questions, never promises scaled-score gains.
+- Timed tests and exams now record your first and final choice when you
+  change an answer (question_training kind `answer_change`, migration
+  20261215000200 → supabase-answer-changes.sql), and set "changed answer" on
+  the attempt. If the SQL hasn't been run, answers still save and the test
+  says so.
 - 🧲 Science Lab, Physics batch: electrical circuits (series, parallel and
   R₁ + R₂∥R₃ with every voltage, current and power, plus RC charging), fluid
   dynamics (continuity, Bernoulli, Poiseuille r⁴), pressure and buoyancy
