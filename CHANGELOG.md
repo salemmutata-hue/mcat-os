@@ -5,6 +5,22 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🗂️ Study phases (Planner → Study phases, /planner/phases): six adjustable
+  phases (diagnostic and baseline, content review, integrated practice,
+  advanced application, full-length preparation, final review) split from
+  today to the exam. Change any phase's length; dates, study days and planned
+  hours come from your weekly availability, days off, a workload capacity
+  (light 60% / steady 80% / full) and a daily cap. "Plan the next 7 days"
+  previews blocks in each day's phase mix (a full-length once a week on the
+  roomiest day) that fill only the time existing tasks leave free, then adds
+  them. The Coach shows your current phase. Saved in profile preferences
+  (`phases`); no migration.
+- 🚨 Emergency catch-up: Catch up now defaults to "Most important first":
+  due reviews, practice exams and high-priority tasks get the first free room
+  (an exam waits for a day long enough), uses your weekly hours, never lands
+  on or after the exam day, and skips low-priority work that cannot fit
+  within 7–28 days. The preview shows why each task moved and each affected
+  day's load before anything changes.
 - 🧠 Science Lab, Psychology & Sociology batch (the lab now covers all six
   subjects): classical conditioning (Rescorla–Wagner acquisition, extinction,
   rest and Kamin blocking), operant conditioning (FR/VR/FI/VI cumulative
