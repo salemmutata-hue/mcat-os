@@ -3,6 +3,7 @@
 _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
+- Blind Spot Detector (/blind-spots): 8 plain rules over practice, flashcards, sessions, videos and planner tasks; each finding has its numbers and a one-tap task for today (no migration).
 - Mental Endurance (/endurance): first vs last 20, quarters, breaks, hard passages, guessing and speed over a sitting, drop-off point; counts and likely ranges, trends after 3 sittings (no migration).
 - CARS passages from question files: each passage now goes with its own questions; scenario questions ("Assume that…") stay whole. Files imported earlier need "Read all again" (no migration).
 - Socratic tutor on misses (tutor mode): leading questions before the explanation, uses "Why did I pick that?" (needs `ai` redeploy 2026-12-14d; no migration).
