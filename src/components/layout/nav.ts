@@ -1,6 +1,7 @@
 import {
   BarChart3,
   BatteryMedium,
+  ScanEye,
   Crosshair,
   Microscope,
   Shuffle,
@@ -285,6 +286,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: BatteryMedium,
         status: 'ready',
         summary: 'How accuracy, speed and guessing change across a sitting or full-length: first vs last 20, quarters, breaks, hard passages.',
+      },
+      {
+        path: '/blind-spots',
+        label: 'Blind Spot Detector',
+        icon: ScanEye,
+        status: 'ready',
+        summary: 'Where your study may look like mastery but isn\'t yet: reading without practice, cards vs passages, familiar questions, untested areas.',
       },
       {
         path: '/aamc',

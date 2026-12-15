@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🔦 Blind Spot Detector (/blind-spots): finds where study activity may look
+  like mastery: reading/video/notes without practice, strong flashcards with
+  weak passage questions, leaning on familiar (repeat) questions, videos with no
+  recall afterwards, topics repeatedly put off, areas not tested in 21+ days,
+  studied-but-barely-tested areas, and untimed vs timed gaps. Each finding shows
+  its numbers and adds a next step to today's plan in one tap (no migration).
 - 🔋 Mental Endurance (/endurance): how accuracy, speed and guessing change
   across a sitting or full-length. First vs last 20, quarters, hour into the
   sitting, time of day, passage reading speed, before/after breaks, after hard
