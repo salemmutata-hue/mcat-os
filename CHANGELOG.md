@@ -5,6 +5,17 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🙈 Blind Review: when a timed practice set ends (after the confidence
+  ratings, before the answer key), pick questions to revisit with no clock;
+  flagged, omitted and unsure/guessed ones are picked for you. Answer each
+  again with a new confidence and optional reasoning, then see timed vs
+  untimed side by side (right both times / fixed without the clock /
+  changed a right answer / wrong both times). Saved per question with the
+  original answer, confidence and time, the revised answer, confidence,
+  reasoning and final correctness; Question Training compares timed and
+  untimed accuracy and gives a takeaway after 8 reviewed questions. "Skip,
+  show the answer key" keeps the old flow. Not offered inside full-length
+  exams. Uses the `question_training` table. No AI.
 - 🕵️ Distractor Detective: after a miss in tutor mode, "What trap got you?"
   logs the trap behind the choice you picked in one tap (10 kinds: true but
   irrelevant, wrong relationship, opposite direction, wrong units, unsupported

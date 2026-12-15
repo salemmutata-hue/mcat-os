@@ -76,7 +76,7 @@ export function PracticeSetPage() {
     return (
       <>
         {header}
-        <TestView set={set} questions={questions} resources={resources} initial={draft} onDone={() => { setDraft(null); setMode('tutor'); setIndex(0) }} />
+        <TestView set={set} questions={questions} resources={resources} initial={draft} blindReview onDone={() => { setDraft(null); setMode('tutor'); setIndex(0) }} />
       </>
     )
   }
