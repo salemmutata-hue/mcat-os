@@ -5,6 +5,18 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🧬 Question Mutation Engine: after a miss (or an unsure answer) in tutor
+  mode, and from Question Training, "Make variations" asks the AI for 1–5
+  original variations of that question: new numbers, new context, graph or
+  table, reverse reasoning, cross-subject, experiment passage, or harder.
+  Each one is grounded in pages from your own read textbooks when they cover
+  the topic, any variation sharing an 8-word run with the original is thrown
+  out, and a second blind solve must agree with the answer key or it is
+  dropped. Kept variations are saved as a practice set "🧬 Variations · …",
+  marked "AI-generated variation, not official AAMC or publisher material".
+  New `ai` action `mutate_question` (FUNCTION_VERSION 2026-12-15a; redeploy).
+- Fixed: going from one practice set straight to another kept the old
+  set's mode and position; each set now opens fresh.
 - 🔁 Reverse Flashcards (/training/reverse, also linked from Flashcards):
   you see the answer ("Apparent Km increases; Vmax is unchanged") and build
   the question: the mechanism and why. 30 built-in MCAT mechanisms

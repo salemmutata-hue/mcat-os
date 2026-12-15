@@ -1193,3 +1193,24 @@ export interface TrainingEntry {
 }
 
 export type NewTrainingEntry = Pick<TrainingEntry, 'kind' | 'data'> & Partial<Pick<TrainingEntry, 'attempt_id' | 'question_ref'>>
+
+/** Question Mutation Engine: the kinds of variation it can write. */
+export type MutationKind = 'numbers' | 'context' | 'graph' | 'reverse' | 'cross_subject' | 'experiment' | 'harder'
+
+export interface MutateRequest {
+  question: { passage: string | null; stem: string; options: string[]; answer: number; explanation: string }
+  kinds: MutationKind[]
+  count: number
+  codes: string[]
+  /** Trusted reference pages from the user's own read books, to check facts against. */
+  sources: { page: number; title: string; text: string }[]
+}
+
+export interface MutateResult {
+  model: string
+  /** The principle all variations test, as the AI named it. */
+  principle: string
+  questions: (GeneratedQuestion & { kind: MutationKind })[]
+  /** Variations thrown away: too close to the original, malformed, or a blind re-solve disagreed with the key. */
+  dropped: { copied: number; invalid: number; disagreed: number }
+}

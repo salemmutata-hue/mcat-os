@@ -1,10 +1,13 @@
-import { EyeOff, RotateCcw, Search, Sparkles } from 'lucide-react'
+import { Dna, EyeOff, RotateCcw, Search, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Alert, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner, Stat } from '@/components/ui'
 import { useRepoQuery } from '@/data/DataProvider'
 import type { TrainingEntry } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { BLIND_LABEL, BLIND_MIN, blindOutcome, blindTakeaway, readBlind, summarizeBlind, type BlindData, type BlindOutcome } from './blindReview'
+import { MathText } from '@/features/notebooks/MathText'
+import { MutatePanel } from './MutatePanel'
+import { isMutationSet } from './mutate'
 import { GRADE_LABEL, lastGrades, REVERSE_CARDS, type ReverseGrade } from './reverseCards'
 import { detectiveStats, TRAP_MIN, trapCounts, trapInfo } from './distractors'
 import { OUTCOME_LABEL, PREDICT_MIN, readPredict, summarize, takeaway, outcome, type PredictOutcome } from './predict'
@@ -20,6 +23,7 @@ export function TrainingPage() {
       />
       {q.loading && !q.data ? <Spinner label="Loading your training log" /> : q.error ? <Alert tone="error">{q.error.message}</Alert> : (
         <div className="space-y-4">
+          <VariationsCard />
           <PredictCard entries={q.data!.filter((e) => e.kind === 'predict')} />
           <TrapsCard entries={q.data!.filter((e) => e.kind === 'distractor')} />
           <BlindCard entries={q.data!.filter((e) => e.kind === 'blind_review')} />
@@ -198,6 +202,48 @@ function ReverseCardSummary({ entries }: { entries: TrainingEntry[] }) {
           <ul className="flex flex-wrap gap-1.5 text-sm">
             {(Object.keys(counts) as ReverseGrade[]).map((g) => <li key={g} className={cn('rounded-full px-3 py-1', GRADE_LABEL[g].tint)}>{GRADE_LABEL[g].label} last time: {counts[g]}</li>)}
           </ul>
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
+function VariationsCard() {
+  const q = useRepoQuery('training:variations', async (r) => {
+    const [sets, answered] = await Promise.all([r.listPracticeSets(), r.listAnsweredPracticeQuestions()])
+    const misses = answered.filter((x) => x.is_correct === false).sort((a, b) => (b.answered_at ?? '').localeCompare(a.answered_at ?? '')).slice(0, 5)
+    return { sets: sets.filter(isMutationSet), misses }
+  })
+  return (
+    <Card>
+      <CardHeader title="🧬 Question Mutation Engine" icon={<Dna className="size-4" />} description="When you struggle with a concept, the AI writes original variations that test the same principle: new numbers, contexts, data tables, reverse reasoning, cross-subject, experiment passages or one step harder. They are labelled AI-generated and saved as practice sets." />
+      <CardBody className="space-y-4 pt-0">
+        {q.loading && !q.data ? <Spinner /> : q.error ? <Alert tone="error">{q.error.message}</Alert> : (
+          <>
+            {q.data!.sets.length > 0 && (
+              <div>
+                <p className="mb-1.5 text-sm font-medium text-ink">Your variation sets</p>
+                <ul className="space-y-1 text-sm">
+                  {q.data!.sets.slice(0, 10).map((x) => (
+                    <li key={x.id}><Link to={`/practice/${x.id}`} className="text-primary hover:underline">{x.title}</Link> <span className="text-muted">· {x.status === 'done' ? 'done' : 'to do'}</span></li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {q.data!.misses.length ? (
+              <div>
+                <p className="mb-1.5 text-sm font-medium text-ink">Recent misses</p>
+                <ul className="space-y-2">
+                  {q.data!.misses.map((m) => (
+                    <li key={m.id} className="space-y-2 rounded-lg border border-line p-3 text-sm">
+                      <p className="line-clamp-2 text-ink"><MathText text={m.stem} /></p>
+                      <MutatePanel question={m} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : <p className="text-sm text-muted">No missed practice questions yet. After a miss in tutor mode, tap 🧬 Make variations.</p>}
+          </>
         )}
       </CardBody>
     </Card>
