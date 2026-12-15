@@ -15,6 +15,13 @@ versions follow [SemVer](https://semver.org/).
   Earth, Moon and Mars) and work and energy (ramp with friction, energy
   bar chart). Lab charts now break a line at an asymptote and keep marker
   labels inside the chart.
+- 🧪 Sandbox mode (/sandbox, sidebar above Settings): try features, test
+  questions, simulate exams and troubleshoot without touching real study
+  statistics. Answers, sessions, tasks, exams, attempts, mistakes, flashcard
+  reviews, scores and goals go to a separate store in this browser; topics,
+  notes, flashcards and mnemonics are edited on sandbox copies; books, question
+  files and notebooks are read-only. Banner on every page with "Leave sandbox";
+  "Start over" erases the sandbox only. No migration.
 - ⚗️ Science Lab, General Chemistry batch: acid–base equilibrium, titration
   curves, buffers, chemical equilibrium (ICE table, Q vs K, time course),
   Le Chatelier (N₂O₄ ⇌ 2 NO₂ with seven stresses, exact re-equilibration and

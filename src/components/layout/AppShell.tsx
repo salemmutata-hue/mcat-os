@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthProvider'
 import { ScratchPad } from '@/features/scratch/ScratchPad'
+import { SandboxBanner } from '@/features/sandbox/SandboxBanner'
 import { useData } from '@/data/DataProvider'
 import { useSyncPersonal } from '@/lib/personalize'
 import { useShown, useSyncVisibility } from '@/lib/visibility'
@@ -41,6 +42,7 @@ export function AppShell() {
             </Link>
           </div>
         )}
+        <SandboxBanner />
         <Topbar onOpenMobile={() => setMobileOpen(true)} />
         <main id="main" className="@container mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
           <Outlet />

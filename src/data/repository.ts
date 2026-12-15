@@ -84,6 +84,8 @@ import type {
  */
 export interface Repository {
   readonly kind: 'supabase' | 'local'
+  /** True in sandbox mode: activity is kept apart from real study records (see sandboxRepository.ts). */
+  readonly sandbox?: boolean
 
   getProfile(): Promise<Profile>
   updateProfile(update: ProfileUpdate): Promise<Profile>

@@ -375,6 +375,14 @@ export const SETTINGS_ITEM: NavItem = {
   summary: 'Profile, exam date, target score, appearance and integrations.',
 }
 
-export const ALL_NAV_ITEMS: NavItem[] = [...NAV_GROUPS.flatMap((g) => g.items), SETTINGS_ITEM]
+export const SANDBOX_ITEM: NavItem = {
+  path: '/sandbox',
+  label: 'Sandbox',
+  icon: TestTubes,
+  status: 'ready',
+  summary: 'Test features, questions and exams without touching your real study statistics.',
+}
+
+export const ALL_NAV_ITEMS: NavItem[] = [...NAV_GROUPS.flatMap((g) => g.items), SANDBOX_ITEM, SETTINGS_ITEM]
 
 export const BrandIcon = Brain
