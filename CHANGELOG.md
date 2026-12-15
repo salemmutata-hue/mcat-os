@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🔁 Reverse Flashcards (/training/reverse, also linked from Flashcards):
+  you see the answer ("Apparent Km increases; Vmax is unchanged") and build
+  the question: the mechanism and why. 30 built-in MCAT mechanisms
+  (enzyme inhibition, hemoglobin, ADH, feedback loops, SN1/SN2, optics,
+  circuits, operant conditioning, inheritance…), or your own text
+  flashcards back to front. Type or say your answer, reveal the mechanism,
+  see which key ideas your answer mentions (a simple word match, labelled
+  as such) and grade yourself; missed and new cards come first. Uses the
+  `question_training` table. No AI.
 - 🙈 Blind Review: when a timed practice set ends (after the confidence
   ratings, before the answer key), pick questions to revisit with no clock;
   flagged, omitted and unsure/guessed ones are picked for you. Answer each

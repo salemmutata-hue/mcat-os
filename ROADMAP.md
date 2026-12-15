@@ -118,5 +118,5 @@ adaptive learning engine refinements, account deletion flow, scheduled backups.
 - [x] Predict the Answer: hide the choices, predict first, track whether choices help or hurt
 - [x] Distractor Detective: classify why each wrong choice is wrong; track the traps that catch you
 - [x] Blind Review after timed sets: re-answer chosen questions before the key, compare timed vs untimed
-- [ ] Reverse flashcards: see the answer, build the question and the mechanism
+- [x] Reverse flashcards: see the answer, build the question and the mechanism
 - [ ] Question Mutation Engine: AI variations of a missed question, labelled as AI-generated, saved for practice

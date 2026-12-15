@@ -59,7 +59,7 @@ export function FlashcardsPage() {
 
   return (
     <>
-      <PageHeader title="Flashcards" description="Spaced repetition with FSRS, the scheduler Anki uses. Rate each card and it comes back right before you'd forget it." />
+      <PageHeader title="Flashcards" description={<>Spaced repetition with FSRS, the scheduler Anki uses. Rate each card and it comes back right before you'd forget it. · <Link to="/training/reverse" className="text-primary hover:underline">🔁 Play your cards in reverse</Link></>} />
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="To study today" value={cards.length ? all.fresh + all.learn + all.due : null} sub={`${all.fresh} new · ${all.learn} learning · ${all.due} due`} emptyHint="No cards yet" />
         <Stat label="Flashcard streak" value={reviews.length ? `${streak(perDay).days} day${streak(perDay).days === 1 ? '' : 's'}` : null} sub="Days in a row with reviews" emptyHint="No reviews yet" />
