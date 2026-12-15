@@ -55,6 +55,42 @@ versions follow [SemVer](https://semver.org/).
   skill and for mixed sets. Levels adapt per skill (3 quick right answers
   up, 2 misses down). Accuracy over the last 20, average time and race
   history are saved in your profile. No migration, no AI.
+- 🧪 Study Method Experiment (/methods): for 8 methods (textbook, video,
+  flashcards, practice, teaching aloud, diagrams, handwritten notes,
+  simulations), accuracy on never-seen questions in the same area 1, 7 and 14
+  days after studying, plus the difference from your usual first-try accuracy
+  there. Sample sizes, likely ranges and caveats shown; cells wait for 10+
+  answers. Episodes come from existing data, plus a one-tap log saved in
+  profile preferences (`methodLog`; no migration).
+- ⚗️ Science Lab (/lab), Biochemistry batch: seven interactive simulations
+  (Michaelis–Menten, enzyme inhibition, Lineweaver–Burk, protein structure and
+  folding, amino acid charge, metabolic pathway regulation, hemoglobin O₂
+  curve). Each has Explore (sliders, drag on the graph with finger or Pencil),
+  Predict (commit first, then see the model's outcome) and Challenge (fresh
+  numeric or applied problems with worked steps). Equations, assumptions and
+  sources are shown; everything is computed in the app, no AI. Your record is
+  saved in profile preferences.
+- 🔀 Confusion Library (/confusions): ten look-alike pairs (reinforcement,
+  punishment, SN1/SN2, E1/E2, inhibition, interference, validity/reliability,
+  accuracy/precision, sensitivity/specificity, prokaryotic/eukaryotic) side by
+  side with the one question that tells them apart, traps, a sorting
+  challenge, links to Content Map codes, mnemonics and the lab. Suggests pairs
+  from your mistake notes and new comparisons from phrases like "confused X
+  with Y"; you can make your own.
+- Mnemonics page accepts `?section=` (used by the research-skills links).
+- 🔦 Blind Spot Detector (/blind-spots): finds where study activity may look
+  like mastery: reading/video/notes without practice, strong flashcards with
+  weak passage questions, leaning on familiar (repeat) questions, videos with no
+  recall afterwards, topics repeatedly put off, areas not tested in 21+ days,
+  studied-but-barely-tested areas, and untimed vs timed gaps. Each finding shows
+  its numbers and adds a next step to today's plan in one tap (no migration).
+- 🔋 Mental Endurance (/endurance): how accuracy, speed and guessing change
+  across a sitting or full-length. First vs last 20, quarters, hour into the
+  sitting, time of day, passage reading speed, before/after breaks, after hard
+  passages, guessing toward the end and the drop-off point. Timed tests are
+  laid out by question order and time spent. Every figure shows its count and
+  likely range; trends wait for 3 sittings of 10+ answers; differences are
+  only called when the ranges don't overlap (no migration).
 - 🧭 Socratic tutor on misses: in tutor mode a fresh miss keeps the right
   answer hidden and offers "Find my mistake". The AI starts from what you
   picked and your "Why did I pick that?" notes, asks one leading question at
@@ -200,6 +236,14 @@ versions follow [SemVer](https://semver.org/).
   linked to AAMC areas, a topic and a flashcard ("Mnemonics" deck).
   Topic pages list their mnemonics. Needs migration 20261214000100.
 ### Fixed
+- CARS passages from question files: the file reader gave every question the
+  first passage in a book (each later passage was dropped as if it were the
+  last question's explanation), and a long question such as "Assume that…" or
+  "Suppose…" was cut in two with its first sentences saved as a "passage".
+  Now a new passage (with a "Passage II" heading, or any long text with no
+  answer in it) goes with its own questions, and a numbered or scenario
+  question stays whole. Press "Read all again" in Question Bank → Question
+  files to re-read files imported before this fix. No migration.
 - Mnemonics: built-in mnemonics you saved before the word rows and pair
   colours came in (SNOW DROP, SE PI, FLAT PEG…) now show in the new layout
   too, keeping your own wording. Copies whose letters you changed stay as

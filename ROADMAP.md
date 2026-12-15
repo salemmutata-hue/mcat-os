@@ -73,7 +73,7 @@ export (preserving progress), cards from mistakes.
 Already done: mistake notebook basics, strongest/weakest topics with minimum data,
 Performance Analytics (kinds of misses, by area/section/skill/format, per exam)
 with a study plan that adds tasks to the planner; "Why am I stuck?" rule-based
-diagnostics.
+diagnostics. [x] Mental Endurance (accuracy, speed and guessing across a sitting). [x] Blind Spot Detector. [x] Study Method Experiment.
 Mistake notebook with categories and recurring patterns; performance
 analytics with filters and observation counts; strongest/weakest topics;
 "Why am I stuck?" rule-based diagnostics.
@@ -113,7 +113,19 @@ adaptive learning engine refinements, account deletion flow, scheduled backups.
 - [x] AI experiment passages from real recent paper abstracts (cited, no invented data)
 - [x] Socratic tutor on misses (leading questions before the explanation)
 
-## Phase 11 — Question training and math drills (Salem, 2026-12-14)
+## Phase 11 — Interactive learning laboratory (Salem, 2026-12-14)
+Science Lab (/lab): simulations with Explore, Predict and Challenge modes, built on
+stated textbook equations in plain app code (no AI). One PR per subject.
+- [x] Lab framework, record in profile preferences (no migration)
+- [x] Biochemistry: Michaelis–Menten, inhibition, Lineweaver–Burk, protein structure, amino acid charge, metabolic regulation, hemoglobin
+- [ ] General Chemistry: acid-base, titration, buffers, equilibrium, Le Chatelier, gas laws, thermodynamics, electrochemistry
+- [ ] Physics: circuits, fluids, optics, lenses and mirrors, waves and sound, forces, work and energy, pressure and buoyancy
+- [ ] Organic Chemistry: geometry, stereochemistry, functional groups, reactions, spectroscopy, acidity trends
+- [ ] Biology: membrane transport, osmosis, cardiovascular, endocrine feedback, respiratory, kidney
+- [ ] Psychology & Sociology: classical and operant conditioning, memory, cognitive biases, research methods, social scenarios
+- [x] Confusion Library (/confusions): 10 starting pairs, sorting challenge, suggestions from your mistakes, your own comparisons
+
+## Phase 12 — Question training and math drills (Salem, 2026-12-14)
 - [x] Mental math drills: 14 calculation skills, timed races, personal records, adaptive levels
 - [x] Predict the Answer: hide the choices, predict first, track whether choices help or hurt
 - [x] Distractor Detective: classify why each wrong choice is wrong; track the traps that catch you
