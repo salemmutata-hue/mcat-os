@@ -41,6 +41,7 @@ import { TutorPage } from '@/features/tutor/TutorPage'
 import { CoachPage } from '@/features/coach/CoachPage'
 import { KnowledgeMapPage } from '@/features/knowledge-map/KnowledgeMapPage'
 import { ReviewSchedulePage } from '@/features/planner/ReviewSchedulePage'
+import { StudyPhasesPage } from '@/features/planner/StudyPhasesPage'
 import { StudyLogPage } from '@/features/sessions/StudyLogPage'
 import { FocusPage } from '@/features/focus/FocusPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
@@ -121,6 +122,7 @@ export function AppRoutes() {
             <Route key={item.path} path={item.path.slice(1)} element={BUILT[item.path] ?? <ModulePlaceholder item={item} />} />
           ))}
           <Route path="planner/review-schedule" element={<ReviewSchedulePage />} />
+          <Route path="planner/phases" element={<StudyPhasesPage />} />
           <Route path="training/detective" element={<DetectivePage />} />
           <Route path="training/reverse" element={<ReversePage />} />
           <Route path="scores/:logId/debrief" element={<DebriefPage />} />

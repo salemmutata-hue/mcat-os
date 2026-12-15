@@ -1,4 +1,4 @@
-import { CalendarArrowDown, CalendarRange, ChevronLeft, ChevronRight, ListChecks, Plus } from 'lucide-react'
+import { CalendarArrowDown, CalendarRange, ChevronLeft, ChevronRight, Layers, ListChecks, Plus } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMemo, useState } from 'react'
 import { Alert, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner } from '@/components/ui'
@@ -82,6 +82,9 @@ export function PlannerPage() {
           <Button variant="secondary" onClick={() => setExporting((x) => !x)} aria-expanded={exporting}>
             <CalendarArrowDown className="size-4" /> Add to calendar
           </Button>
+          <Link to="/planner/phases" className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-2">
+            <Layers className="size-4" /> Study phases
+          </Link>
           <Link to="/planner/review-schedule" className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-2">
             <CalendarRange className="size-4" /> Build a review schedule
           </Link>

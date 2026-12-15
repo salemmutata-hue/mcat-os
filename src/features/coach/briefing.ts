@@ -55,6 +55,8 @@ export interface BriefingInput {
   lastScoreOn?: string | null
   /** Test-day times saved on this device (undefined = not loaded). */
   testDay?: TestDay | null
+  /** Your saved study phase for today (Planner → Study phases), if any. */
+  studyPhase?: { n: number; name: string; goal: string; to: string } | null
 }
 
 /** Shortens a check-in answer for a one-line step title. */
@@ -99,7 +101,10 @@ export function buildBriefing(input: BriefingInput): Briefing {
   const lastCheckIn = [...reflections].filter((r) => r.day < today && dayDiff(r.day, today) <= 3).sort((a, b) => b.day.localeCompare(a.day))[0] ?? null
 
   let phase: Briefing['phase'] = null
-  if (daysToExam != null && daysToExam >= 0) {
+  if (input.studyPhase) {
+    const p = input.studyPhase
+    phase = { name: `Phase ${p.n}: ${p.name}`, detail: `${p.goal} Until ${parseDateKey(p.to).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}.` }
+  } else if (daysToExam != null && daysToExam >= 0) {
     if (daysToExam <= 7) phase = { name: 'Final week', detail: 'Light review, sleep and one last full-length at most. No new content.' }
     else if (daysToExam <= 70 || learned >= total) phase = { name: 'Practice phase', detail: 'Full-lengths, question blocks and reviewing every miss matter most now.' }
     else phase = { name: 'Content review', detail: `${learned} of ${total} AAMC areas checked off. Read, then do a few questions on each area.` }

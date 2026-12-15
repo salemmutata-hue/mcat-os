@@ -3,6 +3,8 @@
 _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
+- Study phases (/planner/phases): six adjustable phases fitted to the exam date, availability, workload capacity and a daily cap; 7-day block preview → planner; current phase on Coach (prefs `phases`, no migration).
+- Emergency catch-up: "Most important first" mode in Catch up (due reviews, exams, high priority first; weekly hours; exam-day limit; low-priority overflow skipped; reasons and day loads in the preview).
 - Sandbox mode (/sandbox): test features, questions and exams apart from real stats (activity kept in a separate browser store, content copy-on-write or read-only, banner + Leave sandbox, Start over; no migration).
 - 🧬 Question Mutation Engine: "Make variations" after a miss or unsure answer (tutor mode) and on /training. AI writes original variations (new numbers, context, graph, reverse, cross-subject, experiment, harder), grounded in your read textbook pages when they cover the topic, rejects copied wording, and keeps only variations a blind re-solve agrees with. Saved as practice sets titled "🧬 Variations · …", labelled AI-generated (needs `ai` redeploy 2026-12-15a; no migration).
 - Reverse Flashcards (/training/reverse): 30 built-in answer → mechanism cards + your own cards back to front, self-graded (uses the question_training migration).

@@ -106,7 +106,7 @@ export function CoachPage() {
           {examLine(b.daysToExam)}
         </p>
         {b.phase && (
-          <p className="mt-2 text-sm text-ink"><span className="font-semibold">{b.phase.name}.</span> {b.phase.detail}</p>
+          <p className="mt-2 text-sm text-ink"><span className="font-semibold">{b.phase.name}.</span> {b.phase.detail} <Link to="/planner/phases" className="text-primary hover:underline">Study phases</Link></p>
         )}
         {b.weekPlan && (
           <p className="mt-2 text-sm text-ink">
