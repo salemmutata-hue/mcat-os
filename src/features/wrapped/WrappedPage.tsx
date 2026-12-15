@@ -350,7 +350,7 @@ function buildSlides(w: Wrapped): Slide[] {
     ) : (
       <>
         <Big>None this {w.period.kind}</Big>
-        <Line>Badges come from milestones in your real activity: questions, cards, streaks, mastered mistakes and more.</Line>
+        <Line>See what’s close on the <Link className="underline" to="/rewards">Rewards</Link> page.</Line>
       </>
     ),
   })

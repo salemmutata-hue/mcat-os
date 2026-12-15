@@ -67,6 +67,7 @@ import { ConfusionPairPage } from '@/features/confusions/ConfusionPairPage'
 import { SandboxPage } from '@/features/sandbox/SandboxPage'
 import { RecoveryPage } from '@/features/recovery/RecoveryPage'
 import { WrappedPage } from '@/features/wrapped/WrappedPage'
+import { RewardsPage } from '@/features/rewards/RewardsPage'
 
 const BUILT: Record<string, React.ReactNode> = {
   '/planner': <PlannerPage />,
@@ -106,6 +107,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/blind-spots': <BlindSpotsPage />,
   '/recovery': <RecoveryPage />,
   '/wrapped': <WrappedPage />,
+  '/rewards': <RewardsPage />,
   '/methods': <MethodsPage />,
   '/mixed': <MixedPage />,
   '/experiments': <ExperimentsPage />,

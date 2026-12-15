@@ -16,6 +16,17 @@ versions follow [SemVer](https://semver.org/).
   methods (time used + any method clearly above your usual). Play it full
   screen as a story, download a 1080×1920 picture, download a stand-alone
   report (print to PDF), or share (no migration).
+- 🏅 Rewards (/rewards, Insights), all optional with a master switch and one
+  switch per part: achievement badges and subject awards (bronze/silver/gold
+  per section) worked out from real activity with the day earned; weekly
+  challenges (three a week, easy/normal/hard); mystery boxes (one per 200
+  points: sticker, science fact, streak freeze or a treat from your list); your
+  own reward list bought with points (spending never lowers your level);
+  unlockable color themes by level (tokens only, light and dark); an avatar
+  next to your level with extra characters unlocked by badges; protected
+  streak with rest weekdays, one-off rest days and up to 3 banked freezes;
+  celebration style (confetti, emoji rain or off). Saved in profile
+  preferences `rewards` (no migration).
 - 🗂️ Study phases (Planner → Study phases, /planner/phases): six adjustable
   phases (diagnostic and baseline, content review, integrated practice,
   advanced application, full-length preparation, final review) split from

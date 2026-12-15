@@ -330,6 +330,13 @@ export const NAV_GROUPS: NavGroup[] = [
         summary: 'Your week or month in study, story style: most improved subject, nemesis, comebacks, records, consistency and badges, with a picture and report to download.',
       },
       {
+        path: '/rewards',
+        label: 'Rewards',
+        icon: Trophy,
+        status: 'ready',
+        summary: 'Optional: badges, subject awards, weekly challenges, mystery boxes, your own reward list, themes, avatar, streak protection and rest days.',
+      },
+      {
         path: '/recovery',
         label: 'Point Recovery Center',
         icon: LifeBuoy,
