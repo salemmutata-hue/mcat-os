@@ -1,4 +1,6 @@
 import {
+  Atom,
+  GitCompareArrows,
   BarChart3,
   BatteryMedium,
   ScanEye,
@@ -146,6 +148,20 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Lightbulb,
         status: 'ready',
         summary: 'Common MCAT mnemonics and your own, with tap-to-reveal pieces, a recall game, and links to AAMC areas, topics and flashcards.',
+      },
+      {
+        path: '/lab',
+        label: 'Science Lab',
+        icon: Atom,
+        status: 'ready',
+        summary: 'Interactive simulations: move the variables, predict the outcome, then solve an application challenge. Built on stated textbook equations, no AI.',
+      },
+      {
+        path: '/confusions',
+        label: 'Confusion Library',
+        icon: GitCompareArrows,
+        status: 'ready',
+        summary: 'Look-alike concepts side by side, with examples, traps, a sorting challenge and suggestions from your mistakes.',
       },
       {
         path: '/tutor',
