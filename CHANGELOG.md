@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- CARS Trainer resets: "Start over" on today's CARS passage deletes today's
+  set (and its answers) so it can be started again, and "Reset CARS from my
+  files" deletes every CARS set made on that page from your files, after a
+  confirmation that says how many sets and answers go. AI-written passages,
+  exams, mixed sets and your question files stay. No migration.
 - ⚗️ Science Lab (/lab), Biochemistry batch: seven interactive simulations
   (Michaelis–Menten, enzyme inhibition, Lineweaver–Burk, protein structure and
   folding, amino acid charge, metabolic pathway regulation, hemoglobin O₂
