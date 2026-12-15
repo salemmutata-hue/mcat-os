@@ -75,7 +75,7 @@ export function LabModulePage() {
           </div>
         </div>
         <div className="mt-3">
-          <CodeLinks codes={mod.codes} />
+          <CodeLinks codes={mod.codes} skills={mod.skills} />
         </div>
       </div>
 

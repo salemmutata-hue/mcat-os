@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🧠 Science Lab, Psychology & Sociology batch (the lab now covers all six
+  subjects): classical conditioning (Rescorla–Wagner acquisition, extinction,
+  rest and Kamin blocking), operant conditioning (FR/VR/FI/VI cumulative
+  records and the reinforcement/punishment grid), memory (forgetting curves,
+  cramming vs spaced reviews), cognitive biases (base-rate neglect drawn as
+  1000 people, 12 biases with scenarios), research methods (power, Type I/II
+  error, sample size, study designs; links to the research skills mnemonics)
+  and social interaction (published Asch, Darley & Latané and Milgram results,
+  plus everyday scenarios).
 - 🫀 Science Lab, Biology batch: membrane transport (Fick vs saturable
   carriers; Nernst and GHK resting potential with adjustable K⁺ and Na⁺),
   osmosis and tonicity (NaCl, glucose, CaCl₂, urea; red cells shrink, swell or
