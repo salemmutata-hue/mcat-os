@@ -5,6 +5,22 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- ⚗️ Science Lab (/lab), Biochemistry batch: seven interactive simulations
+  (Michaelis–Menten, enzyme inhibition, Lineweaver–Burk, protein structure and
+  folding, amino acid charge, metabolic pathway regulation, hemoglobin O₂
+  curve). Each has Explore (sliders, drag on the graph with finger or Pencil),
+  Predict (commit first, then see the model's outcome) and Challenge (fresh
+  numeric or applied problems with worked steps). Equations, assumptions and
+  sources are shown; everything is computed in the app, no AI. Your record is
+  saved in profile preferences.
+- 🔀 Confusion Library (/confusions): ten look-alike pairs (reinforcement,
+  punishment, SN1/SN2, E1/E2, inhibition, interference, validity/reliability,
+  accuracy/precision, sensitivity/specificity, prokaryotic/eukaryotic) side by
+  side with the one question that tells them apart, traps, a sorting
+  challenge, links to Content Map codes, mnemonics and the lab. Suggests pairs
+  from your mistake notes and new comparisons from phrases like "confused X
+  with Y"; you can make your own.
+- Mnemonics page accepts `?section=` (used by the research-skills links).
 - 🔦 Blind Spot Detector (/blind-spots): finds where study activity may look
   like mastery: reading/video/notes without practice, strong flashcards with
   weak passage questions, leaning on familiar (repeat) questions, videos with no

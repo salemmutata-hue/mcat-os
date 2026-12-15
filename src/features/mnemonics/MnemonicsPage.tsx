@@ -25,7 +25,11 @@ export function MnemonicsPage() {
   })
   const [params, setParams] = useSearchParams()
   const [tab, setTab] = useState<'library' | 'mine'>(params.get('tab') === 'mine' ? 'mine' : 'library')
-  const [filter, setFilter] = useState<MnemonicFilter>({ ...NO_FILTER, code: params.get('code') ?? '' })
+  const [filter, setFilter] = useState<MnemonicFilter>({
+    ...NO_FILTER,
+    code: params.get('code') ?? '',
+    section: SECTIONS.includes(params.get('section') as MnemonicSection) ? (params.get('section') as MnemonicSection) : 'all',
+  })
   const [editing, setEditing] = useState<{ existing: Mnemonic | null; start?: EditorStart } | null>(
     params.get('new') ? { existing: null, start: { topicId: params.get('topic'), codes: params.get('code') ? [params.get('code') as string] : [] } } : null,
   )
