@@ -1204,8 +1204,8 @@ export interface FoundEquation {
   topic: string
 }
 
-/** Training modes logged per question (`question_training`, migration 20261215000100). */
-export type TrainingKind = 'predict' | 'distractor' | 'blind_review' | 'reverse'
+/** Training modes logged per question (`question_training`, migration 20261215000100; `answer_change` from 20261215000200). */
+export type TrainingKind = 'predict' | 'distractor' | 'blind_review' | 'reverse' | 'answer_change'
 
 /** Mirrors `question_training`: one training step on one question; the details of each kind are in `data`. */
 export interface TrainingEntry {

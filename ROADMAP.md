@@ -121,7 +121,7 @@ stated textbook equations in plain app code (no AI). One PR per subject.
 - [x] Biochemistry: Michaelis–Menten, inhibition, Lineweaver–Burk, protein structure, amino acid charge, metabolic regulation, hemoglobin
 - [x] General Chemistry: acid-base, titration, buffers, equilibrium, Le Chatelier, gas laws, thermodynamics, electrochemistry
 - [x] Physics: circuits, fluids, optics, lenses and mirrors, waves and sound, forces, work and energy, pressure and buoyancy
-- [ ] Organic Chemistry: geometry, stereochemistry, functional groups, reactions, spectroscopy, acidity trends
+- [x] Organic Chemistry: geometry, stereochemistry, functional groups, reactions, spectroscopy, acidity trends
 - [ ] Biology: membrane transport, osmosis, cardiovascular, endocrine feedback, respiratory, kidney
 - [ ] Psychology & Sociology: classical and operant conditioning, memory, cognitive biases, research methods, social scenarios
 - [x] Confusion Library (/confusions): 10 starting pairs, sorting challenge, suggestions from your mistakes, your own comparisons
@@ -133,3 +133,4 @@ stated textbook equations in plain app code (no AI). One PR per subject.
 - [x] Blind Review after timed sets: re-answer chosen questions before the key, compare timed vs untimed
 - [x] Reverse flashcards: see the answer, build the question and the mechanism
 - [x] Question Mutation Engine: AI variations of a missed question, labelled as AI-generated, saved for practice
+- [x] Point Recovery Center: misses by confirmed cause, recurring errors, traps, timing, answer changes, lucky guesses, corrective exercises and a training session built from them

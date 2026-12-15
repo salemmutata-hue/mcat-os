@@ -19,6 +19,31 @@ versions follow [SemVer](https://semver.org/).
   report card is the Explain it back check of everything you taught; a ladder
   tracks which of the three levels you taught per topic. Needs `ai` redeploy
   2026-12-15b; no migration.
+- 🛟 Point Recovery Center (/recovery, Insights): where you lose questions,
+  counted only from causes you confirmed (Mistake Notebook types, full-length
+  debrief sorting, traps you named) and what the app recorded exactly. Shows
+  questions missed by cause (grouped, with potentially avoidable ones marked),
+  recurring errors (same cause 3+ times, same cause in the same AAMC area),
+  most common distractor types, questions lost to timing, answer changes
+  (right → wrong, wrong → right), right answers by guessing, recommended
+  corrective exercises with one-tap "Add to today", and a personalized
+  training session (a redo set of the questions behind your findings plus
+  today's top exercises). Counts questions, never promises scaled-score gains.
+- Timed tests and exams now record your first and final choice when you
+  change an answer (question_training kind `answer_change`, migration
+  20261215000200 → supabase-answer-changes.sql), and set "changed answer" on
+  the attempt. If the SQL hasn't been run, answers still save and the test
+  says so.
+- 🧪 Science Lab, Organic Chemistry batch: molecular geometry (VSEPR shapes,
+  angles, hybridisation, polarity, with a drawn molecule), stereochemistry
+  (Fischer projections: swap, rotate and replace groups, CIP priorities and
+  R/S with the shortcut explained), functional group identification (groups
+  highlighted in aspirin, cysteine, acetaminophen and more; suffix priority),
+  reaction recognition (SN1/SN2/E1/E2 from substrate, reagent, solvent and
+  heat; carbonyl and redox reagent table), spectroscopy (schematic IR spectra
+  you can scan, ¹H NMR n + 1 splitting and shift ranges, degrees of
+  unsaturation) and acidity and basicity trends (real pKa values by factor,
+  proton-transfer K). Lab charts can now run a reversed x axis.
 - CARS Trainer resets: "Start over" on today's CARS passage deletes today's
   set (and its answers) so it can be started again, and "Reset CARS from my
   files" deletes every CARS set made on that page from your files, after a

@@ -4,6 +4,7 @@ _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
 - AI Tutor personalities (8, same AI and grounding; Accountability Coach uses your real study log) and Teach Me, Professor Salem (you teach an AI student at 10-year-old / undergrad / MCAT examiner level; report card = Explain it back check). Needs `ai` redeploy 2026-12-15b; no migration.
+- Point Recovery Center (/recovery): misses by confirmed cause, potentially avoidable, recurring errors, distractor types, timing losses, answer changes (exact in timed tests from now on), right-by-guessing, corrective exercises and a one-tap training session (redo set + today's exercises). Answer changes need migration 20261215000200 → supabase-answer-changes.sql.
 - CARS Trainer: "Start over" on today's passage and "Reset CARS from my files" (deletes those sets and answers after a confirmation; no migration).
 - Science Lab (/lab): Biochem simulations (Michaelis–Menten, inhibition, Lineweaver–Burk, protein folding, amino acid charge, metabolic regulation, hemoglobin), each with Explore / Predict / Challenge, equations, assumptions and sources; record saved in profile preferences (no migration). Other subjects are listed as coming next.
 - Sandbox mode (/sandbox): test features, questions and exams apart from real stats (activity kept in a separate browser store, content copy-on-write or read-only, banner + Leave sandbox, Start over; no migration).
@@ -14,7 +15,7 @@ _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
 - Predict the Answer (tutor mode switch) + Question Training page (/training): hide choices, predict, match, outcomes and takeaway (needs migration 20261215000100 → supabase-question-training.sql).
 - Mental Math (/mental-math): 14 no-calculator skills, practice rounds, 1/2-minute races with personal records, adaptive levels per skill (no migration, no AI).
 - Study Method Experiment (/methods): new-question accuracy 1/7/14 days after each of 8 methods, vs your usual, with n and likely ranges; log diagrams/teaching/simulations by hand (prefs `methodLog`, no migration).
-- Science Lab (/lab): Biochem simulations (Michaelis–Menten, inhibition, Lineweaver–Burk, protein folding, amino acid charge, metabolic regulation, hemoglobin) and Gen Chem (acid-base, titration, buffers, equilibrium, Le Chatelier, gas laws, thermodynamics, electrochemistry) and Physics (circuits, fluid dynamics, pressure and buoyancy, refraction, lenses and mirrors, waves and sound, forces and motion, work and energy), each with Explore / Predict / Challenge, equations, assumptions and sources; record saved in profile preferences (no migration). Other subjects are listed as coming next.
+- Science Lab (/lab): Biochem simulations (Michaelis–Menten, inhibition, Lineweaver–Burk, protein folding, amino acid charge, metabolic regulation, hemoglobin) and Gen Chem (acid-base, titration, buffers, equilibrium, Le Chatelier, gas laws, thermodynamics, electrochemistry) and Physics (circuits, fluid dynamics, pressure and buoyancy, refraction, lenses and mirrors, waves and sound, forces and motion, work and energy) and Organic Chemistry (molecular geometry, stereochemistry, functional groups, reaction recognition, spectroscopy, acidity trends), each with Explore / Predict / Challenge, equations, assumptions and sources; record saved in profile preferences (no migration). Other subjects are listed as coming next.
 - Confusion Library (/confusions): 10 look-alike pairs side by side with traps and a sorting challenge, suggestions from your mistake notes ("confused X with Y" → new comparison), your own comparisons; links to Content Map codes and mnemonics (no migration).
 - Blind Spot Detector (/blind-spots): 8 plain rules over practice, flashcards, sessions, videos and planner tasks; each finding has its numbers and a one-tap task for today (no migration).
 - Mental Endurance (/endurance): first vs last 20, quarters, breaks, hard passages, guessing and speed over a sitting, drop-off point; counts and likely ranges, trends after 3 sittings (no migration).
@@ -153,6 +154,7 @@ _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
 - Morning quiz on yesterday's misses (Coach, Dashboard).
 
 ## Blockers / needs Salem
+- Run supabase-answer-changes.sql (migration 20261215000200) so timed tests can save answer changes for the Point Recovery Center (needs supabase-question-training.sql first).
 - After the CARS passage fix merges: Question Bank → Question files → "Read all again" so imported CARS books get their passages.
 - Video library: run supabase-videos.sql and enable "YouTube Data API v3" in Google Cloud (project MCAT OS).
 - Notifications: run supabase-push-notifications.sql, deploy `notify` (Verify JWT off), add VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / CRON_SECRET secrets, then run supabase-push-schedule.sql. See INTEGRATIONS.md → Phone notifications.
@@ -183,7 +185,7 @@ _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
   from here (sandbox can't reach Supabase); first live run will confirm it.
 
 ## Next steps
-- Science Lab: Orgo batch next, then Biology, Psych/Soc (one PR each).
+- Science Lab: Biology batch next, then Psych/Soc (one PR each).
 - Google Calendar sync built. Needs the Calendar API enabled and the scopes
   calendar.app.created + calendar.freebusy added in the Google Cloud project.
 - Goals and milestones built (migration 002000; Salem must run it in the SQL

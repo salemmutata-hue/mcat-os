@@ -4,6 +4,7 @@ import {
   BarChart3,
   BatteryMedium,
   ScanEye,
+  LifeBuoy,
   TestTubes,
   Crosshair,
   Microscope,
@@ -319,6 +320,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: BatteryMedium,
         status: 'ready',
         summary: 'How accuracy, speed and guessing change across a sitting or full-length: first vs last 20, quarters, breaks, hard passages.',
+      },
+      {
+        path: '/recovery',
+        label: 'Point Recovery Center',
+        icon: LifeBuoy,
+        status: 'ready',
+        summary: 'Where you lose questions, from the causes you confirmed: misses by cause, recurring errors, traps, timing, answer changes, lucky guesses, and a training session built from it.',
       },
       {
         path: '/blind-spots',
