@@ -128,7 +128,7 @@ stated textbook equations in plain app code (no AI). One PR per subject.
 ## Phase 12 — Question training and math drills (Salem, 2026-12-14)
 - [x] Mental math drills: 14 calculation skills, timed races, personal records, adaptive levels
 - [x] Predict the Answer: hide the choices, predict first, track whether choices help or hurt
-- [ ] Distractor Detective: classify why each wrong choice is wrong; track the traps that catch you
+- [x] Distractor Detective: classify why each wrong choice is wrong; track the traps that catch you
 - [ ] Blind Review after timed sets: re-answer chosen questions before the key, compare timed vs untimed
 - [ ] Reverse flashcards: see the answer, build the question and the mechanism
 - [ ] Question Mutation Engine: AI variations of a missed question, labelled as AI-generated, saved for practice

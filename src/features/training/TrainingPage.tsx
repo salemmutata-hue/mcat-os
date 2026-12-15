@@ -1,9 +1,10 @@
-import { Sparkles } from 'lucide-react'
+import { Search, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Alert, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner, Stat } from '@/components/ui'
 import { useRepoQuery } from '@/data/DataProvider'
 import type { TrainingEntry } from '@/data/types'
 import { cn } from '@/lib/cn'
+import { detectiveStats, TRAP_MIN, trapCounts, trapInfo } from './distractors'
 import { OUTCOME_LABEL, PREDICT_MIN, readPredict, summarize, takeaway, outcome, type PredictOutcome } from './predict'
 
 /** Question Training: how the training modes (predicting first, …) are going, from your own answers. */
@@ -18,6 +19,7 @@ export function TrainingPage() {
       {q.loading && !q.data ? <Spinner label="Loading your training log" /> : q.error ? <Alert tone="error">{q.error.message}</Alert> : (
         <div className="space-y-4">
           <PredictCard entries={q.data!.filter((e) => e.kind === 'predict')} />
+          <TrapsCard entries={q.data!.filter((e) => e.kind === 'distractor')} />
         </div>
       )}
     </>
@@ -73,6 +75,49 @@ function PredictCard({ entries }: { entries: TrainingEntry[] }) {
                 })}
               </ul>
             </details>
+          </>
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
+function TrapsCard({ entries }: { entries: TrainingEntry[] }) {
+  const counts = trapCounts(entries)
+  const total = counts.reduce((n, c) => n + c.count, 0)
+  const drill = detectiveStats(entries)
+  const top = counts[0]
+  const max = top?.count ?? 0
+  return (
+    <Card>
+      <CardHeader title="🕵️ Distractor Detective" icon={<Search className="size-4" />} description="After a miss in tutor mode, tap “What trap got you?”. In the drill, you explain why every wrong choice is wrong." />
+      <CardBody className="space-y-4 pt-0">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/training/detective" className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-ink hover:opacity-90">Start the drill</Link>
+          <span className="text-sm text-muted">{drill.drills ? `${drill.drills} drill${drill.drills === 1 ? '' : 's'} done${drill.matchedPct === null ? '' : ` · your reasons matched the explanation ${drill.matchedPct}% of the time`}` : 'No drills yet.'}</span>
+        </div>
+        {!total ? (
+          <p className="text-sm text-muted">No traps logged yet. They show here after you name the trap behind a few misses.</p>
+        ) : (
+          <>
+            <p className="text-sm font-medium text-ink">Traps that caught you ({total} logged)</p>
+            <ul className="space-y-1.5">
+              {counts.map((c) => {
+                const t = trapInfo(c.trap)
+                return (
+                  <li key={c.trap} className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-2 text-sm">
+                    <span className="truncate text-ink">{t.emoji} {t.label}</span>
+                    <span className="h-3 rounded-full bg-surface-2"><span className={cn('block h-3 rounded-full', t.bar)} style={{ width: `${(100 * c.count) / max}%` }} /></span>
+                    <span className="tabular-nums text-muted">{c.count}{c.recent !== c.count ? ` (${c.recent} in 30 d)` : ''}</span>
+                  </li>
+                )
+              })}
+            </ul>
+            {top && top.count >= TRAP_MIN ? (
+              <Alert tone="info" title={`Your most common trap: ${trapInfo(top.trap).label}`}>
+                {trapInfo(top.trap).looks} {trapInfo(top.trap).defense} Then run the drill: naming this trap on purpose is how you start spotting it.
+              </Alert>
+            ) : <p className="text-sm text-muted">A pattern shows once one trap has caught you {TRAP_MIN} times.</p>}
           </>
         )}
       </CardBody>

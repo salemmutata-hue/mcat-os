@@ -4,25 +4,15 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { DataProvider } from '@/data/DataProvider'
 import { LocalRepository } from '@/data/localRepository'
-import type { NewPracticeQuestion } from '@/data/types'
 import { PracticeSetPage } from '@/features/practice-sets/PracticeSetPage'
 import { outcome, summarize, takeaway } from '@/features/training/predict'
 import { TrainingPage } from '@/features/training/TrainingPage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
+import { question } from './trainingFixtures'
 
 beforeEach(() => localStorage.clear())
 
-export function question(over: Partial<NewPracticeQuestion> = {}): NewPracticeQuestion {
-  return {
-    question_type: 'discrete', passage_title: null, passage: null,
-    stem: 'A competitive inhibitor is added. What happens to Km and Vmax?',
-    options: ['Km up, Vmax same', 'Km same, Vmax down', 'Both down', 'Both up'],
-    answer: 0, explanation: 'Competitive inhibitors raise apparent Km; Vmax is unchanged.',
-    skill: 1, category_codes: ['1A'], resource_id: null, cited_pages: [], ...over,
-  }
-}
-
-export function renderWith(repo: LocalRepository, path: string) {
+function renderWith(repo: LocalRepository, path: string) {
   return render(
     <ThemeProvider><AuthProvider><DataProvider repository={repo}>
       <MemoryRouter initialEntries={[path]}>

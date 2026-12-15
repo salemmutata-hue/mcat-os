@@ -5,6 +5,17 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🕵️ Distractor Detective: after a miss in tutor mode, "What trap got you?"
+  logs the trap behind the choice you picked in one tap (10 kinds: true but
+  irrelevant, wrong relationship, opposite direction, wrong units, unsupported
+  assumption, misread data, confused terms, extreme language, answers a
+  different question, outside the passage), with a defense tip. The drill
+  (/training/detective) shows the right answer of a question you've already
+  answered (misses first) and asks why each wrong choice is wrong: pick the
+  trap, say why, then check yourself against the explanation. Question
+  Training shows the traps that catch you (all time and last 30 days) and
+  your most common trap once it has caught you 3 times. Uses the
+  `question_training` table from the Predict the Answer migration. No AI.
 - 🔮 Predict the Answer: a "Predict before choices" switch on practice sets
   (tutor mode). The choices stay hidden while you write (or say) your own
   answer; reveal them, tap the choice that matches your prediction (or
