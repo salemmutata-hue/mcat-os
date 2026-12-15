@@ -29,6 +29,7 @@ import { ScoreLogPage } from '@/features/scores/ScoreLogPage'
 import { AamcPage } from '@/features/aamc/AamcPage'
 import { DataDrillsPage } from '@/features/data-drills/DataDrillsPage'
 import { EquationsPage } from '@/features/equations/EquationsPage'
+import { MentalMathPage } from '@/features/mental-math/MentalMathPage'
 import { DebriefPage } from '@/features/debrief/DebriefPage'
 import { CarsPage } from '@/features/cars/CarsPage'
 import { CalendarPage } from '@/features/planner/CalendarPage'
@@ -83,6 +84,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/aamc': <AamcPage />,
   '/data-drills': <DataDrillsPage />,
   '/equations': <EquationsPage />,
+  '/mental-math': <MentalMathPage />,
   '/drills': <DrillsPage />,
   '/calibration': <CalibrationPage />,
   '/mixed': <MixedPage />,
