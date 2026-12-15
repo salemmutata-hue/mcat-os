@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthProvider'
 import { ScratchPad } from '@/features/scratch/ScratchPad'
+import { MusicDock } from '@/features/music/MusicDock'
+import { useSyncMusic } from '@/features/music/spotify'
 import { SandboxBanner } from '@/features/sandbox/SandboxBanner'
 import { useData } from '@/data/DataProvider'
 import { useSyncPersonal } from '@/lib/personalize'
@@ -20,7 +22,9 @@ export function AppShell() {
   useSyncPersonal(repo)
   useSyncVisibility(repo)
   useSyncRewards(repo)
+  useSyncMusic(repo)
   const scratch = useShown('scratch')
+  const music = useShown('music')
 
   const toggle = () => {
     setCollapsed((c) => {
@@ -51,6 +55,7 @@ export function AppShell() {
         </main>
       </div>
       {scratch && <ScratchPad />}
+      {music && <MusicDock />}
     </div>
   )
 }
