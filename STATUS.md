@@ -4,6 +4,7 @@ _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–13 work)_
 
 ## Working now
 - Experiment and Research Room (/research): 6 original studies over 3 levels, each worked in 10 reasoning steps (background → next evidence) with interactive tasks; results hidden until you predict; reasoning profile per step from real answers (prefs `researchRoom`, no migration, no AI).
+- Today's Loop (Dashboard + Coach): five steps (warm up, learn, practise, fix, reflect) filled from today's cards, sessions, Content Map topics, answers, mistakes and check-in; next-step button, 7-day history, loop streak (no migration).
 - 🏅 Rewards (/rewards): optional badges, subject awards, weekly challenges, mystery boxes, own reward list, themes, avatar, protected streak with rest days and freezes, celebration style; master switch + per-part switches (prefs `rewards`, no migration).
 - 🎁 MCAT Wrapped (/wrapped): weekly/monthly story recaps from real activity (improved section, nemesis, comebacks, power hours, confusions, mastered, records, consistency, retention, badges, methods); story mode, picture/report/share export (no migration).
 - Study phases (/planner/phases): six adjustable phases fitted to the exam date, availability, workload capacity and a daily cap; 7-day block preview → planner; current phase on Coach (prefs `phases`, no migration).
