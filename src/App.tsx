@@ -41,6 +41,7 @@ import { StudyLogPage } from '@/features/sessions/StudyLogPage'
 import { FocusPage } from '@/features/focus/FocusPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { CalibrationPage } from '@/features/calibration/CalibrationPage'
+import { EndurancePage } from '@/features/endurance/EndurancePage'
 import { MixedPage } from '@/features/mixed/MixedPage'
 import { ExperimentsPage } from '@/features/experiments/ExperimentsPage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
@@ -85,6 +86,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/equations': <EquationsPage />,
   '/drills': <DrillsPage />,
   '/calibration': <CalibrationPage />,
+  '/endurance': <EndurancePage />,
   '/mixed': <MixedPage />,
   '/experiments': <ExperimentsPage />,
 }

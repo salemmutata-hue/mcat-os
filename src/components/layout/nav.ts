@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  BatteryMedium,
   Crosshair,
   Microscope,
   Shuffle,
@@ -277,6 +278,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Crosshair,
         status: 'ready',
         summary: 'Does "sure" mean right for you? Lucky guesses, sure-but-wrong misses, and the areas you under- or over-rate.',
+      },
+      {
+        path: '/endurance',
+        label: 'Mental Endurance',
+        icon: BatteryMedium,
+        status: 'ready',
+        summary: 'How accuracy, speed and guessing change across a sitting or full-length: first vs last 20, quarters, breaks, hard passages.',
       },
       {
         path: '/aamc',
