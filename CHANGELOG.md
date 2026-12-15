@@ -5,6 +5,17 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🎁 MCAT Wrapped (/wrapped, Insights): weekly and monthly story-style recaps
+  built only from recorded activity: the big numbers with change vs the period
+  before, most improved section (needs 10+ answers on each side, says when the
+  gain could be noise), academic nemesis, biggest comeback (missed questions
+  redone right), most productive time of day and best day, what tripped you up
+  (traps, mistake types, look-alike pairs from your notes), concepts mastered
+  (mistakes mastered, cards reaching 21 days), all-time personal records with
+  NEW markers, consistency strip, retention trends, badges earned and study
+  methods (time used + any method clearly above your usual). Play it full
+  screen as a story, download a 1080×1920 picture, download a stand-alone
+  report (print to PDF), or share (no migration).
 - 🗂️ Study phases (Planner → Study phases, /planner/phases): six adjustable
   phases (diagnostic and baseline, content review, integrated practice,
   advanced application, full-length preparation, final review) split from

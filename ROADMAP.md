@@ -134,3 +134,7 @@ stated textbook equations in plain app code (no AI). One PR per subject.
 - [x] Reverse flashcards: see the answer, build the question and the mechanism
 - [x] Question Mutation Engine: AI variations of a missed question, labelled as AI-generated, saved for practice
 - [x] Point Recovery Center: misses by confirmed cause, recurring errors, traps, timing, answer changes, lucky guesses, corrective exercises and a training session built from them
+
+## Phase 13 — Wrapped and rewards (Salem, 2026-12-15)
+- [x] MCAT Wrapped: weekly and monthly recaps from recorded activity, story mode, picture/report export
+- [ ] Rewards and customization (optional and configurable): badges, subject awards, themes, avatar, mystery rewards, personal reward list, weekly challenges, streak protection, rest days
