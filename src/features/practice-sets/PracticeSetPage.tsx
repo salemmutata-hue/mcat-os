@@ -19,6 +19,7 @@ import { ConfidenceChips, TestView } from './TestView'
 import { MathText } from '@/features/notebooks/MathText'
 import { PredictBox, PredictMatch } from '@/features/training/PredictFirst'
 import { TrapPicker } from '@/features/training/TrapPicker'
+import { SeeItPanel } from '@/features/seeit/SeeItPanel'
 import { MutatePanel } from '@/features/training/MutatePanel'
 import { isMutationSet } from '@/features/training/mutate'
 import { OUTCOME_LABEL, outcome, predictFirstOn, setPredictFirst } from '@/features/training/predict'
@@ -378,6 +379,7 @@ function QuestionView({
                   <Badge key={c} tone="primary">{c} · {categoryTitle(c)}</Badge>
                 ))}
               </div>
+              {(!question.is_correct || (question.confidence && !isConfident(question.confidence))) && <SeeItPanel codes={question.category_codes} />}
               {(!question.is_correct || (question.confidence && !isConfident(question.confidence))) && !mistakeSaved && !mistakeOpen && (
                 <Button size="sm" variant="secondary" onClick={() => setMistakeOpen(true)}>Add to Mistake Notebook</Button>
               )}

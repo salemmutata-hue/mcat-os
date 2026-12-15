@@ -5,6 +5,10 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 👀 See it, then fix it: after a miss or unsure answer in tutor mode, colourful
+  tiles to the matching Science Lab simulation, Confusion Library pair, video
+  from your library, mnemonics and Content Map topic; the same "See it" tiles
+  on every Content Map topic page. Matching is by AAMC code (no AI, no migration).
 - 🔁 Today's Loop on the Dashboard and Coach: warm up (due cards) → learn
   (Study Next topic or 25 learning minutes) → practise (20 questions) → fix
   (a cause for every miss) → reflect (check-in). Rings fill from today's
