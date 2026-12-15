@@ -10,6 +10,16 @@ versions follow [SemVer](https://semver.org/).
   files" deletes every CARS set made on that page from your files, after a
   confirmation that says how many sets and answers go. AI-written passages,
   exams, mixed sets and your question files stay. No migration.
+- 🧲 Science Lab, Physics batch: electrical circuits (series, parallel and
+  R₁ + R₂∥R₃ with every voltage, current and power, plus RC charging), fluid
+  dynamics (continuity, Bernoulli, Poiseuille r⁴), pressure and buoyancy
+  (four fluids, floating fraction, gauge pressure with depth), refraction
+  (Snell, critical angle, total internal reflection), lenses and mirrors
+  (thin-lens equation with a live ray diagram), waves and sound (Doppler,
+  decibels, string/open/closed harmonics), forces and motion (projectiles on
+  Earth, Moon and Mars) and work and energy (ramp with friction, energy
+  bar chart). Lab charts now break a line at an asymptote and keep marker
+  labels inside the chart.
 - 🧪 Sandbox mode (/sandbox, sidebar above Settings): try features, test
   questions, simulate exams and troubleshoot without touching real study
   statistics. Answers, sessions, tasks, exams, attempts, mistakes, flashcard
