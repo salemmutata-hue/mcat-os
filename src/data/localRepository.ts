@@ -14,7 +14,7 @@ const KEY = 'mcat-os:local-db:v1'
 const NEEDS_SYNC = 'Reading files with AI needs the synced version of MCAT OS (signed in with Supabase).'
 export const LOCAL_USER_ID = 'local-user'
 
-interface LocalDb {
+export interface LocalDb {
   profile: Profile
   tasks: StudyTask[]
   sessions: StudySession[]
@@ -44,6 +44,8 @@ interface LocalDb {
   videos: Video[]
   mnemonics: Mnemonic[]
 }
+
+export type LocalRowTable = 'topics' | 'notes' | 'flashcards' | 'mnemonics'
 
 function now() {
   return new Date().toISOString()
@@ -95,12 +97,33 @@ function emptyDb(): LocalDb {
 export class LocalRepository implements Repository {
   readonly kind = 'local' as const
   private storage: Storage
-  constructor(storage: Storage = window.localStorage) {
+  private key: string
+  /** `key` lets sandbox mode keep its own separate browser database. */
+  constructor(storage: Storage = window.localStorage, key: string = KEY) {
     this.storage = storage
+    this.key = key
+  }
+
+  /** Array tables that can hold copies of rows from another store (sandbox mode's copy-on-write). */
+  hasRow<K extends LocalRowTable>(table: K, id: string): boolean {
+    return (this.read()[table] as { id: string }[]).some((r) => r.id === id)
+  }
+
+  /** Stores a copy of a row from another store as-is (sandbox mode edits the copy, never the original). */
+  adoptRow<K extends LocalRowTable>(table: K, row: LocalDb[K][number]) {
+    const db = this.read()
+    const rows = db[table] as { id: string }[]
+    if (!rows.some((r) => r.id === (row as { id: string }).id)) rows.push(row as { id: string })
+    this.write(db)
+  }
+
+  /** Erases this store completely (sandbox mode's "Start over"). */
+  wipe() {
+    this.storage.removeItem(this.key)
   }
 
   private read(): LocalDb {
-    const raw = this.storage.getItem(KEY)
+    const raw = this.storage.getItem(this.key)
     if (!raw) return emptyDb()
     try {
       const parsed = JSON.parse(raw) as LocalDb
@@ -132,7 +155,7 @@ export class LocalRepository implements Repository {
 
   private write(db: LocalDb) {
     try {
-      this.storage.setItem(KEY, JSON.stringify(db))
+      this.storage.setItem(this.key, JSON.stringify(db))
     } catch (cause) {
       throw new RepositoryError('Could not save to browser storage (it may be full or disabled).', { cause })
     }
@@ -1317,7 +1340,7 @@ export class LocalRepository implements Repository {
   }
 
   async deleteAccount() {
-    this.storage.removeItem(KEY)
+    this.storage.removeItem(this.key)
   }
 
   async resetData(parts: Parameters<Repository['resetData']>[0]) {
@@ -1329,7 +1352,8 @@ export class LocalRepository implements Repository {
       db.practiceQuestions = db.practiceQuestions.map((q) => ({ ...q, selected: null, confidence: null, is_correct: null, time_seconds: null, attempt_id: null, answered_at: null }))
       db.practiceSets = db.practiceSets.map((s) => ({ ...s, status: 'in_progress', completed_at: null, updated_at: t }))
       db.exams = []
-      clearAnswerDrafts(this.storage)
+      // The sandbox's own store must not clear the real sets' drafts in this browser.
+      if (this.key === KEY) clearAnswerDrafts(this.storage)
     }
     if (parts.includes('attempts')) {
       db.attempts = []

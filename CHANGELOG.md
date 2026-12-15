@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🧪 Sandbox mode (/sandbox, sidebar above Settings): try features, test
+  questions, simulate exams and troubleshoot without touching real study
+  statistics. Answers, sessions, tasks, exams, attempts, mistakes, flashcard
+  reviews, scores and goals go to a separate store in this browser; topics,
+  notes, flashcards and mnemonics are edited on sandbox copies; books, question
+  files and notebooks are read-only. Banner on every page with "Leave sandbox";
+  "Start over" erases the sandbox only. No migration.
 - ⚗️ Science Lab (/lab), Biochemistry batch: seven interactive simulations
   (Michaelis–Menten, enzyme inhibition, Lineweaver–Burk, protein structure and
   folding, amino acid charge, metabolic pathway regulation, hemoglobin O₂
