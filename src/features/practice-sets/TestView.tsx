@@ -6,13 +6,14 @@ import { sectionOfCategory } from '@/data/curriculum'
 import { useData } from '@/data/DataProvider'
 import type { PracticeQuestion, PracticeSet, Resource } from '@/data/types'
 import { cn } from '@/lib/cn'
+import { BlindReview } from '@/features/training/BlindReview'
 import { confetti } from '@/features/fun/confetti'
 import { LETTERS } from './generate'
 import { clearDraft, drillPace, formatClock, saveDraft, splitHighlights, testScore, unrated, type TestDraft } from './testMode'
 import { MathText } from '@/features/notebooks/MathText'
 import { nextAfterSkip, returnTarget, saveSkipLog, SKIP_AT } from '@/features/drills/drills'
 
-type Screen = 'question' | 'review' | 'rate'
+type Screen = 'question' | 'review' | 'rate' | 'blind'
 
 /**
  * A timed test like the real exam: one clock for the whole set, no answers until the end,
@@ -24,12 +25,15 @@ export function TestView({
   resources,
   initial,
   onDone,
+  blindReview = false,
 }: {
   set: PracticeSet
   questions: PracticeQuestion[]
   resources: Resource[]
   initial: TestDraft
   onDone(): void
+  /** Offer Blind Review (re-answer chosen questions with no clock) before the answer key. */
+  blindReview?: boolean
 }) {
   const { repo, invalidate } = useData()
   const [d, setD] = useState<TestDraft>(initial)
@@ -53,7 +57,7 @@ export function TestView({
 
   // One clock for the whole test; time is also added to the question on screen.
   useEffect(() => {
-    if (paused || screen === 'rate' || timeUp) return
+    if (paused || screen === 'rate' || screen === 'blind' || timeUp) return
     const t = setInterval(() => {
       update((x) => {
         const id = questions[x.current]?.id
@@ -65,7 +69,7 @@ export function TestView({
   }, [paused, screen, timeUp])
 
   useEffect(() => {
-    if (timeUp && screen !== 'rate') setScreen('rate')
+    if (timeUp && (screen === 'question' || screen === 'review')) setScreen('rate')
   }, [timeUp, screen])
 
   const go = (i: number) => {
@@ -136,7 +140,8 @@ export function TestView({
       clearDraft(set.id)
       invalidate()
       confetti()
-      onDone()
+      if (blindReview) setScreen('blind')
+      else onDone()
     } catch (e) {
       setError(`Some answers were not saved yet: ${e instanceof Error ? e.message : 'unknown error'}. Press Save again; nothing is lost.`)
       invalidate()
@@ -193,6 +198,8 @@ export function TestView({
       </>
     )
   }
+
+  if (screen === 'blind') return <BlindReview set={set} questions={questions} timed={d} onDone={onDone} />
 
   if (screen === 'rate') {
     const need = unrated(d)

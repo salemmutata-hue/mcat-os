@@ -1,9 +1,10 @@
-import { Search, Sparkles } from 'lucide-react'
+import { EyeOff, Search, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Alert, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner, Stat } from '@/components/ui'
 import { useRepoQuery } from '@/data/DataProvider'
 import type { TrainingEntry } from '@/data/types'
 import { cn } from '@/lib/cn'
+import { BLIND_LABEL, BLIND_MIN, blindOutcome, blindTakeaway, readBlind, summarizeBlind, type BlindData, type BlindOutcome } from './blindReview'
 import { detectiveStats, TRAP_MIN, trapCounts, trapInfo } from './distractors'
 import { OUTCOME_LABEL, PREDICT_MIN, readPredict, summarize, takeaway, outcome, type PredictOutcome } from './predict'
 
@@ -20,6 +21,7 @@ export function TrainingPage() {
         <div className="space-y-4">
           <PredictCard entries={q.data!.filter((e) => e.kind === 'predict')} />
           <TrapsCard entries={q.data!.filter((e) => e.kind === 'distractor')} />
+          <BlindCard entries={q.data!.filter((e) => e.kind === 'blind_review')} />
         </div>
       )}
     </>
@@ -118,6 +120,58 @@ function TrapsCard({ entries }: { entries: TrainingEntry[] }) {
                 {trapInfo(top.trap).looks} {trapInfo(top.trap).defense} Then run the drill: naming this trap on purpose is how you start spotting it.
               </Alert>
             ) : <p className="text-sm text-muted">A pattern shows once one trap has caught you {TRAP_MIN} times.</p>}
+          </>
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
+function BlindCard({ entries }: { entries: TrainingEntry[] }) {
+  const list = entries.map(readBlind).filter((d): d is BlindData => d !== null)
+  const s = summarizeBlind(list)
+  const tip = blindTakeaway(s)
+  const order: BlindOutcome[] = ['kept_right', 'fixed', 'broke', 'still_wrong']
+  return (
+    <Card>
+      <CardHeader title="🙈 Blind Review" icon={<EyeOff className="size-4" />} description="After a timed practice set, before the answer key, pick questions and answer them again with no clock. This shows which misses were time pressure and which were real gaps." />
+      <CardBody className="space-y-4 pt-0">
+        {!s.total ? (
+          <EmptyState title="No blind reviews yet" action={<Link to="/practice" className="text-primary hover:underline">Go to Practice Sets</Link>}>Take a practice set as a timed test; when it ends you can blind-review before seeing answers.</EmptyState>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Stat label="Questions reviewed" value={s.total} />
+              <Stat label="Right under time" value={s.timedRight === null ? null : `${s.timedRight}%`} sub={s.avgTimedSeconds === null ? undefined : `${s.avgTimedSeconds}s each`} />
+              <Stat label="Right without the clock" value={s.untimedRight === null ? null : `${s.untimedRight}%`} sub={s.avgReviewSeconds === null ? undefined : `${s.avgReviewSeconds}s more each`} />
+              <Stat label="Sure & right on review" value={s.confidentRevisedRight === null ? null : `${s.confidentRevisedRight}%`} emptyHint="No confident reviews" />
+            </div>
+            <div className="flex h-4 overflow-hidden rounded-full" aria-hidden>
+              {order.map((o) => s.counts[o] > 0 && <div key={o} className={BLIND_LABEL[o].bar} style={{ width: `${(100 * s.counts[o]) / s.total}%` }} />)}
+            </div>
+            <ul className="grid gap-1.5 sm:grid-cols-2">
+              {order.map((o) => (
+                <li key={o} className={cn('rounded-lg px-3 py-1.5 text-sm', BLIND_LABEL[o].tint)}>
+                  {BLIND_LABEL[o].emoji} <strong>{BLIND_LABEL[o].label}: {s.counts[o]}</strong> <span className="opacity-90">· {BLIND_LABEL[o].meaning}</span>
+                </li>
+              ))}
+            </ul>
+            {tip ? <Alert tone="info" title="What this suggests">{tip}</Alert> : <p className="text-sm text-muted">Patterns show after {BLIND_MIN} reviewed questions ({s.total} so far).</p>}
+            <details>
+              <summary className="cursor-pointer text-sm font-medium text-ink">Recent blind reviews</summary>
+              <ul className="mt-2 space-y-1.5 text-sm">
+                {list.slice(0, 15).map((d, i) => {
+                  const o = BLIND_LABEL[blindOutcome(d)]
+                  return (
+                    <li key={i} className="border-b border-line pb-1.5">
+                      <span className={cn('mr-2 rounded px-1.5', o.tint)}>{o.emoji} {o.label}</span>
+                      <span className="text-muted">{d.setTitle}</span>
+                      {d.reasoning && <p className="text-ink">“{d.reasoning}”</p>}
+                    </li>
+                  )
+                })}
+              </ul>
+            </details>
           </>
         )}
       </CardBody>
