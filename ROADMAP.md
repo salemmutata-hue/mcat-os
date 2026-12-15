@@ -146,3 +146,7 @@ stated textbook equations in plain app code (no AI). One PR per subject.
 - [x] Game Review / Passage Autopsy: replay a sitting with recorded time, changes, flags and labels
 - [x] Daily Puzzle from your own misses (+ Puzzle Rush)
 - [x] AAMC percentiles on the Score Log (AAMC's 2026–27 table)
+
+## Phase 15 — Less back and forth (Salem, 2026-12-15)
+- [x] Tagged chapters open your own PDF at the tagged page
+- [x] Side by side: notes next to a book or video, in the app or as two iPad windows

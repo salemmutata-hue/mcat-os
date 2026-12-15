@@ -3,6 +3,8 @@
 _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–13 work)_
 
 ## Working now
+- 📖 Tagged chapters open the PDF at their page (Where to read on topic and Content Map pages, "Read it" tiles, library contents); reader strip for the tagged pages (`?page=13&end=24`). No migration.
+- 🪟 Side by side (src/features/split): two copies of the app in frames on one screen, draggable divider, swap, per-side menu, open-in-window, full screen; stacked below 760px; remembered in localStorage `mcat-os:split`. Inside a side there is no music dock, scratch pad or local-mode banner. No migration.
 - 🎵 Study music (src/features/music): docked Spotify embed player on every page, pasted links + Spotify's study playlists, keeps playing across pages and when minimized (prefs `music`, no migration, no Spotify login in MCAT OS).
 - Score Log shows AAMC percentile ranks (2026–27 table in src/data/aamcPercentiles.ts; replace the values each May 1).
 - Experiment and Research Room (/research): 6 original studies over 3 levels, each worked in 10 reasoning steps (background → next evidence) with interactive tasks; results hidden until you predict; reasoning profile per step from real answers (prefs `researchRoom`, no migration, no AI).

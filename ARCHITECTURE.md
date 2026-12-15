@@ -94,6 +94,15 @@ scripts/test-db.sh        applies migrations to a temp DB and runs RLS tests
    library (files, books, notebooks, videos, decks) is read-only there.
    Profile settings are copied in once, minus `ACTIVITY_PREFERENCES` (add new record-type preference keys there). New
    repository methods must be routed in `SandboxRepository` too.
+9. **Side by side** (`src/features/split`). Each side is the whole app in a
+   same-site `<iframe>`, so every page lays out for its own width with the
+   usual breakpoints (no per-page split code). `isEmbedded()` (window ≠ top)
+   hides the music dock, scratch pad and local-mode banner inside a side.
+   Sides talk to the page around them with `postMessage` (same origin only,
+   app paths only): `split-where` (a side moved) and `split-open` (open a page
+   on the other side). Outside a split, `openBeside(url)` fires a window event
+   that starts one. Each side has its own data cache, so a change in one side
+   shows in the other after it reloads that page.
 
 ## Auth flow
 - Email + password via Supabase Auth; sign-up may require email confirmation.

@@ -2,23 +2,29 @@ import { Eye } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useRepoQuery } from '@/data/DataProvider'
 import { tint } from '@/features/notebooks/tints'
+import { canOpenInReader, readerUrl } from '@/features/reader/bookFile'
+import { pageRange } from '@/features/reading/sections'
+import { OpenBeside } from '@/features/split/OpenBeside'
 import { videosForCodes } from '@/features/videos/videos'
 import { cn } from '@/lib/cn'
 import { categoryOf, isEmpty, seeItFor } from './seeIt'
 
-interface Tile { key: string; to: string; emoji: string; kind: string; title: string; tint: number }
+interface Tile { key: string; to: string; emoji: string; kind: string; title: string; tint: number; beside?: boolean }
 
 /**
  * "See it, fix it": colourful tiles to the Science Lab simulation, look-alike
  * comparison, mnemonic, video and Content Map topic for these AAMC codes.
  * Shows nothing when MCAT OS has nothing for them.
  */
-export function SeeItPanel({ codes, title = '👀 See it, then fix it', videos = true, topics = true }: { codes: string[]; title?: string; videos?: boolean; topics?: boolean }) {
+export function SeeItPanel({ codes, title = '👀 See it, then fix it', videos = true, topics = true, books = true }: { codes: string[]; title?: string; videos?: boolean; topics?: boolean; books?: boolean }) {
   const s = seeItFor(codes)
   const q = useRepoQuery('videos', (r) => r.listVideos())
-  const vids = videos ? videosForCodes(q.data ?? [], [...new Set(codes.map(categoryOf))]).slice(0, 2) : []
-  if (isEmpty(s) && !vids.length) return null
+  const cats = [...new Set(codes.map(categoryOf))]
+  const vids = videos ? videosForCodes(q.data ?? [], cats).slice(0, 2) : []
+  const reads = useBookPages(books ? cats : [])
+  if (isEmpty(s) && !vids.length && !reads.length) return null
   const tiles: Tile[] = [
+    ...reads,
     ...s.labs.map((m) => ({ key: `l${m.id}`, to: `/lab/${m.id}`, emoji: m.emoji, kind: 'Simulate it', title: m.title, tint: 5 })),
     ...s.confusions.map((p) => ({ key: `c${p.id}`, to: `/confusions/${p.id}`, emoji: p.emoji, kind: 'Tell them apart', title: p.title, tint: 4 })),
     ...vids.map((v) => ({ key: `v${v.id}`, to: `/videos?play=${v.youtube_id}`, emoji: '▶️', kind: 'Watch it', title: v.title, tint: 1 })),
@@ -33,12 +39,13 @@ export function SeeItPanel({ codes, title = '👀 See it, then fix it', videos =
           const c = tint(t.tint - 1)
           return (
             <li key={t.key}>
-              <Link to={t.to} className={cn('flex h-full items-center gap-2.5 rounded-lg border-l-4 p-2.5 transition-transform hover:-translate-y-0.5', c.soft, c.border)}>
+              <Link to={t.to} className={cn('relative flex h-full items-center gap-2.5 rounded-lg border-l-4 p-2.5 transition-transform hover:-translate-y-0.5', c.soft, c.border, t.beside && 'pr-9')}>
                 <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface text-lg" aria-hidden>{t.emoji}</span>
                 <span className="min-w-0">
                   <span className={cn('block text-[11px] font-semibold uppercase tracking-wide', c.ink)}>{t.kind}</span>
                   <span className="line-clamp-2 text-sm font-medium text-ink">{t.title}</span>
                 </span>
+                {t.beside && <OpenBeside to={t.to} label={`Open ${t.title} side by side`} className="absolute right-1 top-1" />}
               </Link>
             </li>
           )
@@ -46,4 +53,28 @@ export function SeeItPanel({ codes, title = '👀 See it, then fix it', videos =
       </ul>
     </section>
   )
+}
+
+/** Up to two tagged chapters in your own readable books for these categories, opening at their first page. */
+function useBookPages(cats: string[]): Tile[] {
+  const key = cats.join(',')
+  const q = useRepoQuery(`seeit:books:${key}`, async (r) => {
+    if (!cats.length) return []
+    const [sections, resources] = await Promise.all([r.listSections({ codes: cats }), r.listResources()])
+    const byId = new Map(resources.filter(canOpenInReader).map((x) => [x.id, x]))
+    return sections.filter((x) => byId.has(x.resource_id)).map((x) => ({ section: x, book: byId.get(x.resource_id)! }))
+  })
+  // Prefer one chapter per book so two different books show up.
+  const picked: NonNullable<typeof q.data> = []
+  for (const x of q.data ?? []) if (!picked.some((p) => p.book.id === x.book.id) && picked.length < 2) picked.push(x)
+  for (const x of q.data ?? []) if (picked.length < 2 && !picked.includes(x)) picked.push(x)
+  return picked.map(({ section: x, book }) => ({
+    key: `b${x.id}`,
+    to: readerUrl(book.id, x.start_page, x.end_page),
+    emoji: '📖',
+    kind: `Read it · p. ${pageRange(x)}`,
+    title: `${x.heading ?? 'Tagged section'} · ${book.title}`,
+    tint: 6,
+    beside: true,
+  }))
 }

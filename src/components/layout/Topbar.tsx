@@ -1,4 +1,4 @@
-import { LogOut, Menu, Monitor, Moon, Sun } from 'lucide-react'
+import { Columns2, LogOut, Menu, Monitor, Moon, Sun } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
 import { LevelPill } from '@/features/fun/LevelPill'
@@ -6,7 +6,7 @@ import { FocusRunner } from '@/features/focus/FocusRunner'
 import { NudgePill } from '@/features/buddy/NudgePill'
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider'
 
-export function Topbar({ onOpenMobile }: { onOpenMobile(): void }) {
+export function Topbar({ onOpenMobile, onSplit }: { onOpenMobile(): void; onSplit?: () => void }) {
   const { user, mode, signOut } = useAuth()
   const { preference, setPreference } = useTheme()
   const [signOutError, setSignOutError] = useState<string | null>(null)
@@ -20,6 +20,16 @@ export function Topbar({ onOpenMobile }: { onOpenMobile(): void }) {
         <Menu className="size-5" />
       </button>
       <div className="flex min-w-0 flex-1 items-center gap-2"><LevelPill /><FocusRunner />{mode === 'supabase' && user && <NudgePill />}</div>
+      {onSplit && (
+        <button
+          onClick={onSplit}
+          className="flex items-center gap-1.5 rounded-md p-2 text-muted hover:bg-surface-2 hover:text-ink"
+          aria-label="Side by side: open a second page next to this one"
+          title="Side by side"
+        >
+          <Columns2 className="size-[18px]" /><span className="hidden text-sm md:inline">Side by side</span>
+        </button>
+      )}
       <button
         onClick={() => setPreference(next[preference])}
         className="rounded-md p-2 text-muted hover:bg-surface-2 hover:text-ink"

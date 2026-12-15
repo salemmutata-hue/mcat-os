@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, Eraser, ExternalLink, Highlighter, ListTree, LogIn, MessageCircleQuestion, Minus, NotebookPen, PenLine, Plus, StickyNote, TextCursor, Trash2, X } from 'lucide-react'
+import { AppWindow, ArrowLeft, BookOpen, Columns2, Eraser, ExternalLink, Highlighter, ListTree, LogIn, MessageCircleQuestion, Minus, NotebookPen, PenLine, Plus, StickyNote, TextCursor, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Alert, Button, EmptyState, Spinner, Textarea } from '@/components/ui'
@@ -8,9 +8,10 @@ import { cn } from '@/lib/cn'
 import { signInToDrive } from '@/lib/driveToken'
 import { useNoteIndex } from '@/features/notes/noteIndex'
 import { canOpenInReader, loadBook, NeedsDriveSignIn } from './bookFile'
-import { byPage, cardFromHighlight, cleanQuote, highlightAt, listedMarks, MARK_COLORS, PEN_COLORS, PEN_SIZES, safeColor, selectionRects, startPage, type Rect } from './marks'
+import { byPage, cardFromHighlight, cleanQuote, highlightAt, listedMarks, MARK_COLORS, PEN_COLORS, PEN_SIZES, safeColor, sectionOf, selectionRects, startPage, type Rect } from './marks'
 import { PageView, type ReaderTool } from './PageView'
 import { openBook, type PdfBook } from './pdfDoc'
+import { isEmbedded, openBeside, openInNewWindow } from '@/features/split/split'
 
 const ZOOMS = [0.6, 0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.5]
 const savedPageKey = (id: string) => `mcat-os:reader-page:${id}`
@@ -84,6 +85,8 @@ function Reader({ resource }: { resource: Resource }) {
   const scroller = useRef<HTMLDivElement>(null)
   const jumped = useRef(false)
   const notes = useNoteIndex().byResource.get(resource.id) ?? []
+  const embedded = isEmbedded()
+  const section = sectionOf(params)
 
   // Load the book (this device's copy, Drive or your uploads).
   useEffect(() => {
@@ -396,6 +399,14 @@ function Reader({ resource }: { resource: Resource }) {
           </label>
         )}
         <div className="ml-auto flex items-center">
+          <button type="button" onClick={() => openBeside('/beside')} className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink"
+            aria-label={embedded ? 'Choose what goes on the other side' : 'Side by side: put your notes or a video next to this book'} title={embedded ? 'Change the other side' : 'Side by side'}>
+            <Columns2 className="size-4" aria-hidden />
+          </button>
+          <button type="button" onClick={() => openInNewWindow(`${window.location.pathname}${window.location.search}`)} className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink"
+            aria-label="Open this book in a new window" title="New window (for iPad Split View)">
+            <AppWindow className="size-4" aria-hidden />
+          </button>
           <button type="button" onClick={() => void openOriginal()} className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink"
             aria-label={resource.source === 'google_drive' ? 'Open in Google Drive' : 'Open the original file'} title={resource.source === 'google_drive' ? 'Open in Google Drive' : 'Open the original file'}>
             <ExternalLink className="size-4" aria-hidden />
@@ -406,6 +417,13 @@ function Reader({ resource }: { resource: Resource }) {
           </button>
         </div>
       </div>
+      {section && book && (
+        <SectionBanner start={section.start} end={Math.min(section.end, book.numPages)} current={current} onGo={go} onClose={() => {
+          const next = new URLSearchParams(params)
+          next.delete('end')
+          setParams(next, { replace: true })
+        }} />
+      )}
       {(marksError || notice) && (
         <div className="px-3 pt-2">
           <Alert tone="error">{marksError ?? notice}</Alert>
@@ -573,6 +591,28 @@ function MarkCard({ mark, bookTitle, onClose, onAsk, onChange, onDelete }: {
       </div>
       {card === 'done' && <p className="text-xs text-muted">Added to the deck “Book highlights” in <Link to="/flashcards" className="text-primary hover:underline">Flashcards</Link>.</p>}
       {card !== 'idle' && card !== 'saving' && card !== 'done' && <Alert tone="error">{card}</Alert>}
+    </div>
+  )
+}
+
+/** A colourful strip: which tagged pages you came for, and how far through them you are. */
+function SectionBanner({ start, end, current, onGo, onClose }: { start: number; end: number; current: number; onGo(n: number): void; onClose(): void }) {
+  const total = end - start + 1
+  const inside = current >= start && current <= end
+  const done = current > end
+  const pct = done ? 100 : inside ? Math.round(((current - start + 1) / total) * 100) : 0
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-tint-2-soft px-3 py-1.5 text-xs text-ink" role="status">
+      <span className="font-semibold">📖 Tagged pages {start}–{end}</span>
+      <span className="text-muted">
+        {done ? '✓ You reached the end of this section' : inside ? `Page ${current - start + 1} of ${total}` : `You're on p. ${current}, outside this section`}
+      </span>
+      <span className="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-surface" aria-hidden>
+        <span className="block h-full rounded-full bg-tint-2 transition-all" style={{ width: `${pct}%` }} />
+      </span>
+      {!inside && !done && <button type="button" className="font-medium text-primary hover:underline" onClick={() => onGo(start)}>Back to p. {start}</button>}
+      {inside && current < end && <button type="button" className="font-medium text-primary hover:underline" onClick={() => onGo(current + 1)}>Next page →</button>}
+      <button type="button" aria-label="Hide the section strip" className="grid size-6 place-items-center rounded text-muted hover:text-ink" onClick={onClose}><X className="size-3.5" /></button>
     </div>
   )
 }

@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Badge } from '@/components/ui'
 import { useData, useRepoQuery } from '@/data/DataProvider'
-import { categoryTitle } from '@/data/curriculum'
 import { labelOf, RESOURCE_KINDS, SUBJECTS } from '@/data/catalog'
 import type { NewResource, Resource, ResourceUpdate, Topic } from '@/data/types'
 import { cn } from '@/lib/cn'
@@ -15,6 +14,7 @@ import { guessPublisher, publisherName } from './publisher'
 import { resourceProvider } from './provider'
 import { ResourceForm } from './ResourceForm'
 import { canOpenInReader, readerUrl } from '@/features/reader/bookFile'
+import { SectionLink } from '@/features/reading/WhereToRead'
 
 const PROVIDER_LABEL: Record<LinkProvider | 'upload', string> = { google_drive: 'Google Drive', youtube: 'YouTube', web: 'Web', upload: 'Uploaded file' }
 
@@ -196,25 +196,19 @@ function SectionList({ resource }: { resource: Resource }) {
       <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <ChevronDown className={cn('size-3.5 transition-transform', open && 'rotate-180')} /> {open ? 'Hide' : 'Show'} contents
       </button>
-      {open && <SectionRows resourceId={resource.id} />}
+      {open && <SectionRows resource={resource} />}
     </div>
   )
 }
 
-function SectionRows({ resourceId }: { resourceId: string }) {
-  const q = useRepoQuery(`sections:${resourceId}`, (r) => r.listSections({ resourceId }))
+function SectionRows({ resource }: { resource: Resource }) {
+  const q = useRepoQuery(`sections:${resource.id}`, (r) => r.listSections({ resourceId: resource.id }))
   if (q.error) return <Alert tone="error" className="mt-2">{q.error.message}</Alert>
   if (!q.data) return <p className="mt-1 text-xs text-muted">Loading…</p>
   if (!q.data.length) return <p className="mt-1 text-xs text-muted">No sections were found.</p>
   return (
     <ul className="mt-1 max-h-64 space-y-1 overflow-y-auto text-xs">
-      {q.data.map((s) => (
-        <li key={s.id} className="flex flex-wrap items-baseline gap-x-2">
-          <span className="shrink-0 tabular-nums text-muted">p. {s.start_page === s.end_page ? s.start_page : `${s.start_page}–${s.end_page}`}</span>
-          <span className="min-w-0 flex-1 text-ink">{s.heading ?? 'Untitled section'}</span>
-          <span className="flex gap-1">{s.category_codes.map((c) => <span key={c} title={categoryTitle(c)}><Badge tone="accent">{c}</Badge></span>)}</span>
-        </li>
-      ))}
+      {q.data.map((s) => <SectionLink key={s.id} resource={resource} section={s} />)}
     </ul>
   )
 }
