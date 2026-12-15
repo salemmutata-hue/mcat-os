@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🔋 Mental Endurance (/endurance): how accuracy, speed and guessing change
+  across a sitting or full-length. First vs last 20, quarters, hour into the
+  sitting, time of day, passage reading speed, before/after breaks, after hard
+  passages, guessing toward the end and the drop-off point. Timed tests are
+  laid out by question order and time spent. Every figure shows its count and
+  likely range; trends wait for 3 sittings of 10+ answers; differences are
+  only called when the ranges don't overlap (no migration).
 - 🧭 Socratic tutor on misses: in tutor mode a fresh miss keeps the right
   answer hidden and offers "Find my mistake". The AI starts from what you
   picked and your "Why did I pick that?" notes, asks one leading question at
