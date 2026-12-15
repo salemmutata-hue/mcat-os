@@ -6,7 +6,7 @@ import { cleanMnemonic, compareVideos, mergeVideo, compareBookMarks, cleanDebrie
 import { aiChoiceFor } from '@/lib/aiProvider'
 import { env } from '@/lib/env'
 import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, clearAnswerDrafts, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, flashcardMediaKey, inDeck, MAX_UPLOAD_BYTES, mediaType, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { NewTrainingEntry, TrainingEntry, TrainingKind, Mnemonic, BuddyLink, BuddyMessage, BuddyProgress, PhotoCardResult, Video, VideoNotes, PushDevice, BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, ExperimentResult, PaperAbstract, SocraticTurn, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
+import type { MutateRequest, MutateResult, NewTrainingEntry, TrainingEntry, TrainingKind, Mnemonic, BuddyLink, BuddyMessage, BuddyProgress, PhotoCardResult, Video, VideoNotes, PushDevice, BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, ExperimentResult, PaperAbstract, SocraticTurn, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
 import { validateTraining, validateMnemonic, validateBuddyLabel, validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
@@ -542,6 +542,10 @@ export class SupabaseRepository implements Repository {
   async findAbstracts(request: Parameters<Repository['findAbstracts']>[0]) {
     const r = (await this.invokeAi({ action: 'find_abstracts', ...request })) as { papers?: PaperAbstract[] }
     return r.papers ?? []
+  }
+
+  async mutateQuestion(request: MutateRequest) {
+    return (await this.invokeAi({ action: 'mutate_question', ...request })) as MutateResult
   }
 
   async generateExperiment(request: Parameters<Repository['generateExperiment']>[0]) {

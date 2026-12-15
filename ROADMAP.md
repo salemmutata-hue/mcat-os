@@ -131,4 +131,4 @@ stated textbook equations in plain app code (no AI). One PR per subject.
 - [x] Distractor Detective: classify why each wrong choice is wrong; track the traps that catch you
 - [x] Blind Review after timed sets: re-answer chosen questions before the key, compare timed vs untimed
 - [x] Reverse flashcards: see the answer, build the question and the mechanism
-- [ ] Question Mutation Engine: AI variations of a missed question, labelled as AI-generated, saved for practice
+- [x] Question Mutation Engine: AI variations of a missed question, labelled as AI-generated, saved for practice
