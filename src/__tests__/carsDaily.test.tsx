@@ -82,4 +82,30 @@ describe('daily CARS passage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show everything' }))
     await waitFor(() => expect(screen.getByText('Only in B?')).toBeInTheDocument())
   })
+
+  it('starts today’s passage over and resets CARS sets from files, keeping AI and other sets', async () => {
+    const repo = new LocalRepository()
+    const r = await repo.createResource({ title: 'UWorld CARS', kind: 'question_bank', url: 'https://example.com/c' })
+    const nq = (passage: string, stem: string): NewBankQuestion => ({ question_ref: null, passage, stem, options: ['w', 'x', 'y', 'z'], answer: 2, explanation: 'Because.', source_pages: [1], category_codes: [], parsed_by: 'parser', answer_resource_id: null })
+    await repo.saveBankQuestions(r.id, [nq('Museum.', 'Q1?'), nq('Jazz.', 'Q2?')])
+    const pq = { question_type: 'passage' as const, passage_title: null, passage: 'P', stem: 'S?', options: ['a', 'b', 'c', 'd'], answer: 1, explanation: 'e', skill: null, category_codes: [], resource_id: null, cited_pages: [] }
+    const daily = await repo.createPracticeSet({ title: dailyTitle(todayKey()), origin: 'files' }, [pq])
+    const [dq] = await repo.listPracticeQuestions(daily.id)
+    await repo.answerPracticeQuestion(dq.id, { selected: 0, confidence: 'mostly', is_correct: false, time_seconds: 60, attempt_id: null, answered_at: new Date().toISOString() })
+    await repo.createPracticeSet({ title: 'CARS · 2 passages from your files', origin: 'files' }, [pq])
+    await repo.createPracticeSet({ title: 'CARS · 1 AI-written passage', origin: 'ai' }, [pq])
+    await repo.createPracticeSet({ title: 'Mixed practice', origin: 'files' }, [pq])
+    wrap(repo, '/cars')
+
+    fireEvent.click(await screen.findByRole('button', { name: /Start over/ }))
+    expect(screen.getByText(/your 1 answer on it/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Delete and start over/ }))
+    expect(await screen.findByRole('button', { name: /Start today’s passage/ })).toBeInTheDocument()
+    expect((await repo.listPracticeSets()).map((s) => s.title).sort()).toEqual(['CARS · 1 AI-written passage', 'CARS · 2 passages from your files', 'Mixed practice'])
+
+    fireEvent.click(screen.getByRole('button', { name: /Reset CARS from my files/ }))
+    expect(screen.getByText(/deletes 1 set and 0 answers/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete and reset' }))
+    await waitFor(async () => expect((await repo.listPracticeSets()).map((s) => s.title).sort()).toEqual(['CARS · 1 AI-written passage', 'Mixed practice']))
+  })
 })

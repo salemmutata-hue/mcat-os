@@ -19,6 +19,11 @@ versions follow [SemVer](https://semver.org/).
   report card is the Explain it back check of everything you taught; a ladder
   tracks which of the three levels you taught per topic. Needs `ai` redeploy
   2026-12-15b; no migration.
+- CARS Trainer resets: "Start over" on today's CARS passage deletes today's
+  set (and its answers) so it can be started again, and "Reset CARS from my
+  files" deletes every CARS set made on that page from your files, after a
+  confirmation that says how many sets and answers go. AI-written passages,
+  exams, mixed sets and your question files stay. No migration.
 - 🧲 Science Lab, Physics batch: electrical circuits (series, parallel and
   R₁ + R₂∥R₃ with every voltage, current and power, plus RC charging), fluid
   dynamics (continuity, Bernoulli, Poiseuille r⁴), pressure and buoyancy
