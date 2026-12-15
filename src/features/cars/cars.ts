@@ -11,6 +11,9 @@ export const MINUTES_PER_PASSAGE = 10
 /** Sets that are CARS practice by name: made here ("CARS · …") or an exam's CARS section. */
 export const isCarsSet = (s: Pick<PracticeSet, 'title'>) => /\bCARS\b/.test(s.title)
 
+/** Sets this page made from your files ("CARS · …"): what "Reset" clears. Exams, mixed sets and AI-written passages stay. */
+export const carsFileSets = <T extends Pick<PracticeSet, 'title' | 'origin'>>(sets: T[]) => sets.filter((s) => s.title.startsWith('CARS · ') && s.origin === 'files')
+
 export type CarsAnswer = Pick<PracticeQuestion, 'id' | 'set_id' | 'passage' | 'category_codes' | 'is_correct' | 'time_seconds' | 'answered_at'>
 
 /** Answered CARS questions: tagged with a CARS skill, or in a CARS set. */
