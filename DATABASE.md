@@ -317,6 +317,13 @@ source ('mine'|'library'|'ai'), library_key (≤80; one copy per built-in mnemon
 status ('learning'|'known'), created_at, updated_at`. Per-user RLS; a linked topic or flashcard must be
 the user's. The built-in library lives in `src/features/mnemonics/library.ts`; only your copies are stored.
 
+### `question_training` (Question Training log)
+One row per training step on a question: `kind` = `predict` (Predict the Answer), `distractor`
+(Distractor Detective), `blind_review` (Blind Review) or `reverse` (reverse flashcards).
+`attempt_id` → `question_attempts` (set null on delete; must be yours), `question_ref` (e.g. a
+practice question id), `data` jsonb object (≤ 16 kB, shape per kind, validated in the app),
+`created_at`. Per-user RLS; cascades on user delete. Migration 20261215000100.
+
 ## Migration history
 | File | Summary |
 | --- | --- |
@@ -348,6 +355,7 @@ the user's. The built-in library lives in `src/features/mnemonics/library.ts`; o
 | `20261210003000_notify_service_grants.sql` | service_role: select on the tables the hourly reminders read; select/update/delete on push_subscriptions |
 | `20261210003100_video_notes.sql` | videos: notes, notes_model, notes_at, notes_from (AI video notes) |
 | `20261213000100_buddy_links.sql` | buddy_links + buddy_progress() (study buddy page: numbers + plan titles) |
+| `20261215000100_question_training.sql` | question_training (predict / distractor / blind review / reverse-card training steps) |
 | `20261214000100_mnemonics.sql` | mnemonics (your own and saved built-in memory aids, linked to AAMC areas, topics, flashcards) |
 | `20261210002900_videos.sql` | videos (YouTube video library sorted into AAMC areas) |
 | `20261214000400_mistake_mastery.sql` | mistakes: mastery_step (0 logged … 3 mastered), mastery_log (each try) |

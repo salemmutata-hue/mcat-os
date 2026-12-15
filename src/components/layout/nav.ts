@@ -4,12 +4,15 @@ import {
   BarChart3,
   BatteryMedium,
   ScanEye,
+  TestTubes,
   Crosshair,
   Microscope,
   Shuffle,
   BookMarked,
   BookOpen,
   BookOpenText,
+  Calculator,
+  Dumbbell,
   Brain,
   CalendarDays,
   ClipboardCheck,
@@ -205,6 +208,13 @@ export const NAV_GROUPS: NavGroup[] = [
         summary: 'Interleaved sets across topics and sections, weighted toward due redos and weak areas, from your own questions.',
       },
       {
+        path: '/training',
+        label: 'Question Training',
+        icon: Dumbbell,
+        status: 'ready',
+        summary: 'Train how you answer: predict before the choices show, and see whether the choices help or mislead you.',
+      },
+      {
         path: '/recall',
         label: 'Blank-page recall',
         icon: Brain,
@@ -245,6 +255,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Sigma,
         status: 'ready',
         summary: 'Pick the right formula for each equation, weakest first, plus the full equation sheet with units.',
+      },
+      {
+        path: '/mental-math',
+        label: 'Mental Math',
+        icon: Calculator,
+        status: 'ready',
+        summary: 'No-calculator drills: scientific notation, logs, estimation, units, graphs and more, with timed races, records and adaptive levels.',
       },
       {
         path: '/questions',
@@ -311,6 +328,13 @@ export const NAV_GROUPS: NavGroup[] = [
         summary: 'Where your study may look like mastery but isn\'t yet: reading without practice, cards vs passages, familiar questions, untested areas.',
       },
       {
+        path: '/methods',
+        label: 'Study Method Experiment',
+        icon: TestTubes,
+        status: 'ready',
+        summary: 'Which ways of studying work best for you: new-question accuracy 1, 7 and 14 days after each method, with sample sizes.',
+      },
+      {
         path: '/aamc',
         label: 'AAMC Materials',
         icon: Package,
@@ -351,6 +375,14 @@ export const SETTINGS_ITEM: NavItem = {
   summary: 'Profile, exam date, target score, appearance and integrations.',
 }
 
-export const ALL_NAV_ITEMS: NavItem[] = [...NAV_GROUPS.flatMap((g) => g.items), SETTINGS_ITEM]
+export const SANDBOX_ITEM: NavItem = {
+  path: '/sandbox',
+  label: 'Sandbox',
+  icon: TestTubes,
+  status: 'ready',
+  summary: 'Test features, questions and exams without touching your real study statistics.',
+}
+
+export const ALL_NAV_ITEMS: NavItem[] = [...NAV_GROUPS.flatMap((g) => g.items), SANDBOX_ITEM, SETTINGS_ITEM]
 
 export const BrandIcon = Brain

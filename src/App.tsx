@@ -29,6 +29,10 @@ import { ScoreLogPage } from '@/features/scores/ScoreLogPage'
 import { AamcPage } from '@/features/aamc/AamcPage'
 import { DataDrillsPage } from '@/features/data-drills/DataDrillsPage'
 import { EquationsPage } from '@/features/equations/EquationsPage'
+import { MentalMathPage } from '@/features/mental-math/MentalMathPage'
+import { TrainingPage } from '@/features/training/TrainingPage'
+import { DetectivePage } from '@/features/training/DetectivePage'
+import { ReversePage } from '@/features/training/ReversePage'
 import { DebriefPage } from '@/features/debrief/DebriefPage'
 import { CarsPage } from '@/features/cars/CarsPage'
 import { CalendarPage } from '@/features/planner/CalendarPage'
@@ -43,6 +47,7 @@ import { SettingsPage } from '@/features/settings/SettingsPage'
 import { CalibrationPage } from '@/features/calibration/CalibrationPage'
 import { EndurancePage } from '@/features/endurance/EndurancePage'
 import { BlindSpotsPage } from '@/features/blindspots/BlindSpotsPage'
+import { MethodsPage } from '@/features/methods/MethodsPage'
 import { MixedPage } from '@/features/mixed/MixedPage'
 import { ExperimentsPage } from '@/features/experiments/ExperimentsPage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
@@ -58,6 +63,7 @@ import { LabPage } from '@/features/lab/LabPage'
 import { LabModulePage } from '@/features/lab/LabModulePage'
 import { ConfusionsPage } from '@/features/confusions/ConfusionsPage'
 import { ConfusionPairPage } from '@/features/confusions/ConfusionPairPage'
+import { SandboxPage } from '@/features/sandbox/SandboxPage'
 
 const BUILT: Record<string, React.ReactNode> = {
   '/planner': <PlannerPage />,
@@ -89,14 +95,18 @@ const BUILT: Record<string, React.ReactNode> = {
   '/aamc': <AamcPage />,
   '/data-drills': <DataDrillsPage />,
   '/equations': <EquationsPage />,
+  '/mental-math': <MentalMathPage />,
+  '/training': <TrainingPage />,
   '/drills': <DrillsPage />,
   '/calibration': <CalibrationPage />,
   '/endurance': <EndurancePage />,
   '/blind-spots': <BlindSpotsPage />,
+  '/methods': <MethodsPage />,
   '/mixed': <MixedPage />,
   '/experiments': <ExperimentsPage />,
   '/lab': <LabPage />,
   '/confusions': <ConfusionsPage />,
+  '/sandbox': <SandboxPage />,
 }
 
 export function AppRoutes() {
@@ -111,6 +121,8 @@ export function AppRoutes() {
             <Route key={item.path} path={item.path.slice(1)} element={BUILT[item.path] ?? <ModulePlaceholder item={item} />} />
           ))}
           <Route path="planner/review-schedule" element={<ReviewSchedulePage />} />
+          <Route path="training/detective" element={<DetectivePage />} />
+          <Route path="training/reverse" element={<ReversePage />} />
           <Route path="scores/:logId/debrief" element={<DebriefPage />} />
           <Route path="library/:resourceId/read" element={<ReaderPage />} />
           <Route path="subjects/:topicId" element={<TopicWorkspacePage />} />

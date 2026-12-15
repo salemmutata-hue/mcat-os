@@ -69,6 +69,8 @@ describe('timed test', () => {
     expect(screen.getByText(/1 answered · 1 omitted/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: 'Guessed' }))
     fireEvent.click(screen.getByRole('button', { name: 'See results and explanations' }))
+    // Blind review is offered before the answer key.
+    fireEvent.click(await screen.findByRole('button', { name: 'Skip, show the answer key' }))
     expect(await screen.findByText('1 omitted')).toBeInTheDocument()
     expect(screen.getByText('50%')).toBeInTheDocument()
     const qs = await repo.listPracticeQuestions(set.id)

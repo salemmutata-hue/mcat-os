@@ -73,7 +73,7 @@ export (preserving progress), cards from mistakes.
 Already done: mistake notebook basics, strongest/weakest topics with minimum data,
 Performance Analytics (kinds of misses, by area/section/skill/format, per exam)
 with a study plan that adds tasks to the planner; "Why am I stuck?" rule-based
-diagnostics. [x] Mental Endurance (accuracy, speed and guessing across a sitting). [x] Blind Spot Detector.
+diagnostics. [x] Mental Endurance (accuracy, speed and guessing across a sitting). [x] Blind Spot Detector. [x] Study Method Experiment.
 Mistake notebook with categories and recurring patterns; performance
 analytics with filters and observation counts; strongest/weakest topics;
 "Why am I stuck?" rule-based diagnostics.
@@ -105,6 +105,7 @@ Done: CARS Trainer (passages from files or AI, pace per passage, skill and
 weekly tracking).
 Concept graph and prerequisite gaps, CARS-specific tracking and practice,
 adaptive learning engine refinements, account deletion flow, scheduled backups.
+- [x] Sandbox mode for testing features, questions and exams without touching real stats (Salem, 2026-12-15).
 
 ## Phase 10 — Getting ahead (Salem, 2026-12-14)
 - [x] Confidence calibration: sure / unsure / guessed vs results, lucky guesses, under/over-rated areas
@@ -118,9 +119,17 @@ Science Lab (/lab): simulations with Explore, Predict and Challenge modes, built
 stated textbook equations in plain app code (no AI). One PR per subject.
 - [x] Lab framework, record in profile preferences (no migration)
 - [x] Biochemistry: Michaelis–Menten, inhibition, Lineweaver–Burk, protein structure, amino acid charge, metabolic regulation, hemoglobin
-- [ ] General Chemistry: acid-base, titration, buffers, equilibrium, Le Chatelier, gas laws, thermodynamics, electrochemistry
+- [x] General Chemistry: acid-base, titration, buffers, equilibrium, Le Chatelier, gas laws, thermodynamics, electrochemistry
 - [ ] Physics: circuits, fluids, optics, lenses and mirrors, waves and sound, forces, work and energy, pressure and buoyancy
 - [ ] Organic Chemistry: geometry, stereochemistry, functional groups, reactions, spectroscopy, acidity trends
 - [ ] Biology: membrane transport, osmosis, cardiovascular, endocrine feedback, respiratory, kidney
 - [ ] Psychology & Sociology: classical and operant conditioning, memory, cognitive biases, research methods, social scenarios
 - [x] Confusion Library (/confusions): 10 starting pairs, sorting challenge, suggestions from your mistakes, your own comparisons
+
+## Phase 12 — Question training and math drills (Salem, 2026-12-14)
+- [x] Mental math drills: 14 calculation skills, timed races, personal records, adaptive levels
+- [x] Predict the Answer: hide the choices, predict first, track whether choices help or hurt
+- [x] Distractor Detective: classify why each wrong choice is wrong; track the traps that catch you
+- [x] Blind Review after timed sets: re-answer chosen questions before the key, compare timed vs untimed
+- [x] Reverse flashcards: see the answer, build the question and the mechanism
+- [x] Question Mutation Engine: AI variations of a missed question, labelled as AI-generated, saved for practice

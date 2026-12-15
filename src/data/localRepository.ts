@@ -2,8 +2,8 @@ import { uniqueVideos } from '@/lib/youtube'
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import { flashcardDefaults, inDeck, renamedDeck, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, clearAnswerDrafts } from './repository'
-import type { Mnemonic, NewMnemonic, MnemonicUpdate, BuddyLink, BuddyMessage, Video, NewVideo, VideoUpdate, PushDevice, NewPushDevice, PushDeviceUpdate, BookMark, BookMarkUpdate, NewBookMark, DebriefItem, DebriefItemUpdate, NewDebriefItem, NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
-import { validateMnemonic, validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
+import type { NewTrainingEntry, TrainingEntry, TrainingKind, Mnemonic, NewMnemonic, MnemonicUpdate, BuddyLink, BuddyMessage, Video, NewVideo, VideoUpdate, PushDevice, NewPushDevice, PushDeviceUpdate, BookMark, BookMarkUpdate, NewBookMark, DebriefItem, DebriefItemUpdate, NewDebriefItem, NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import { validateTraining, validateMnemonic, validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
  * Browser-only storage used when Supabase is not configured. Data lives in
@@ -14,7 +14,7 @@ const KEY = 'mcat-os:local-db:v1'
 const NEEDS_SYNC = 'Reading files with AI needs the synced version of MCAT OS (signed in with Supabase).'
 export const LOCAL_USER_ID = 'local-user'
 
-interface LocalDb {
+export interface LocalDb {
   profile: Profile
   tasks: StudyTask[]
   sessions: StudySession[]
@@ -43,7 +43,10 @@ interface LocalDb {
   bookMarks: BookMark[]
   videos: Video[]
   mnemonics: Mnemonic[]
+  training: TrainingEntry[]
 }
+
+export type LocalRowTable = 'topics' | 'notes' | 'flashcards' | 'mnemonics'
 
 function now() {
   return new Date().toISOString()
@@ -89,18 +92,40 @@ function emptyDb(): LocalDb {
     bookMarks: [],
     videos: [],
     mnemonics: [],
+    training: [],
   }
 }
 
 export class LocalRepository implements Repository {
   readonly kind = 'local' as const
   private storage: Storage
-  constructor(storage: Storage = window.localStorage) {
+  private key: string
+  /** `key` lets sandbox mode keep its own separate browser database. */
+  constructor(storage: Storage = window.localStorage, key: string = KEY) {
     this.storage = storage
+    this.key = key
+  }
+
+  /** Array tables that can hold copies of rows from another store (sandbox mode's copy-on-write). */
+  hasRow<K extends LocalRowTable>(table: K, id: string): boolean {
+    return (this.read()[table] as { id: string }[]).some((r) => r.id === id)
+  }
+
+  /** Stores a copy of a row from another store as-is (sandbox mode edits the copy, never the original). */
+  adoptRow<K extends LocalRowTable>(table: K, row: LocalDb[K][number]) {
+    const db = this.read()
+    const rows = db[table] as { id: string }[]
+    if (!rows.some((r) => r.id === (row as { id: string }).id)) rows.push(row as { id: string })
+    this.write(db)
+  }
+
+  /** Erases this store completely (sandbox mode's "Start over"). */
+  wipe() {
+    this.storage.removeItem(this.key)
   }
 
   private read(): LocalDb {
-    const raw = this.storage.getItem(KEY)
+    const raw = this.storage.getItem(this.key)
     if (!raw) return emptyDb()
     try {
       const parsed = JSON.parse(raw) as LocalDb
@@ -123,6 +148,7 @@ export class LocalRepository implements Repository {
       db.bookMarks = db.bookMarks ?? []
       db.videos = db.videos ?? []
       db.mnemonics = db.mnemonics ?? []
+      db.training = db.training ?? []
       db.practiceSets = db.practiceSets.map((x) => ({ ...x, origin: x.origin ?? 'ai' }))
       return db
     } catch (cause) {
@@ -132,7 +158,7 @@ export class LocalRepository implements Repository {
 
   private write(db: LocalDb) {
     try {
-      this.storage.setItem(KEY, JSON.stringify(db))
+      this.storage.setItem(this.key, JSON.stringify(db))
     } catch (cause) {
       throw new RepositoryError('Could not save to browser storage (it may be full or disabled).', { cause })
     }
@@ -353,6 +379,7 @@ export class LocalRepository implements Repository {
     const db = this.read()
     db.attempts = db.attempts.filter((a) => a.id !== id)
     db.mistakes = db.mistakes.map((m) => (m.attempt_id === id ? { ...m, attempt_id: null } : m))
+    db.training = db.training.map((x) => (x.attempt_id === id ? { ...x, attempt_id: null } : x))
     this.write(db)
   }
 
@@ -574,6 +601,10 @@ export class LocalRepository implements Repository {
 
   async findAbstracts(_request: Parameters<Repository['findAbstracts']>[0]): Promise<Awaited<ReturnType<Repository['findAbstracts']>>> {
     throw new RepositoryError('Finding papers needs the synced version of MCAT OS (signed in with Supabase).')
+  }
+
+  async mutateQuestion(_request: Parameters<Repository['mutateQuestion']>[0]): Promise<Awaited<ReturnType<Repository['mutateQuestion']>>> {
+    throw new RepositoryError('Making question variations needs the synced version of MCAT OS (signed in with Supabase), because it uses the AI.')
   }
 
   async generateExperiment(_request: Parameters<Repository['generateExperiment']>[0]): Promise<Awaited<ReturnType<Repository['generateExperiment']>>> {
@@ -1311,13 +1342,33 @@ export class LocalRepository implements Repository {
     this.write(db)
   }
 
+  async listTraining(kind?: TrainingKind) {
+    return this.read().training.filter((x) => !kind || x.kind === kind).sort((a, b) => b.created_at.localeCompare(a.created_at))
+  }
+
+  async createTraining(e: NewTrainingEntry) {
+    const err = validateTraining(e)
+    if (err) throw new RepositoryError(err)
+    const db = this.read()
+    const row: TrainingEntry = { id: newId(), user_id: LOCAL_USER_ID, kind: e.kind, data: e.data, attempt_id: e.attempt_id ?? null, question_ref: e.question_ref ?? null, created_at: new Date().toISOString() }
+    db.training.push(row)
+    this.write(db)
+    return row
+  }
+
+  async deleteTraining(id: string) {
+    const db = this.read()
+    db.training = db.training.filter((x) => x.id !== id)
+    this.write(db)
+  }
+
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones, reflections: db.reflections, score_logs: db.scoreLogs, debrief_items: db.debriefItems, book_marks: db.bookMarks, videos: db.videos, mnemonics: db.mnemonics }
+    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones, reflections: db.reflections, score_logs: db.scoreLogs, debrief_items: db.debriefItems, book_marks: db.bookMarks, videos: db.videos, mnemonics: db.mnemonics, question_training: db.training }
   }
 
   async deleteAccount() {
-    this.storage.removeItem(KEY)
+    this.storage.removeItem(this.key)
   }
 
   async resetData(parts: Parameters<Repository['resetData']>[0]) {
@@ -1329,7 +1380,8 @@ export class LocalRepository implements Repository {
       db.practiceQuestions = db.practiceQuestions.map((q) => ({ ...q, selected: null, confidence: null, is_correct: null, time_seconds: null, attempt_id: null, answered_at: null }))
       db.practiceSets = db.practiceSets.map((s) => ({ ...s, status: 'in_progress', completed_at: null, updated_at: t }))
       db.exams = []
-      clearAnswerDrafts(this.storage)
+      // The sandbox's own store must not clear the real sets' drafts in this browser.
+      if (this.key === KEY) clearAnswerDrafts(this.storage)
     }
     if (parts.includes('attempts')) {
       db.attempts = []

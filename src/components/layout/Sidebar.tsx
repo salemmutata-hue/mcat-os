@@ -2,7 +2,7 @@ import { ChevronsLeft, ChevronsRight, X } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { cn } from '@/lib/cn'
 import { useVisibility } from '@/lib/visibility'
-import { NAV_GROUPS, SETTINGS_ITEM, type NavItem } from './nav'
+import { NAV_GROUPS, SANDBOX_ITEM, SETTINGS_ITEM, type NavItem } from './nav'
 
 interface SidebarProps {
   collapsed: boolean
@@ -56,6 +56,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
         </nav>
 
         <div className="border-t border-line px-2 py-2">
+          <SidebarLink item={SANDBOX_ITEM} collapsed={collapsed} onNavigate={onCloseMobile} />
           <SidebarLink item={SETTINGS_ITEM} collapsed={collapsed} onNavigate={onCloseMobile} />
           <button
             onClick={onToggleCollapsed}
