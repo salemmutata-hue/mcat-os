@@ -1,10 +1,11 @@
-import { EyeOff, Search, Sparkles } from 'lucide-react'
+import { EyeOff, RotateCcw, Search, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Alert, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner, Stat } from '@/components/ui'
 import { useRepoQuery } from '@/data/DataProvider'
 import type { TrainingEntry } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { BLIND_LABEL, BLIND_MIN, blindOutcome, blindTakeaway, readBlind, summarizeBlind, type BlindData, type BlindOutcome } from './blindReview'
+import { GRADE_LABEL, lastGrades, REVERSE_CARDS, type ReverseGrade } from './reverseCards'
 import { detectiveStats, TRAP_MIN, trapCounts, trapInfo } from './distractors'
 import { OUTCOME_LABEL, PREDICT_MIN, readPredict, summarize, takeaway, outcome, type PredictOutcome } from './predict'
 
@@ -22,6 +23,7 @@ export function TrainingPage() {
           <PredictCard entries={q.data!.filter((e) => e.kind === 'predict')} />
           <TrapsCard entries={q.data!.filter((e) => e.kind === 'distractor')} />
           <BlindCard entries={q.data!.filter((e) => e.kind === 'blind_review')} />
+          <ReverseCardSummary entries={q.data!.filter((e) => e.kind === 'reverse')} />
         </div>
       )}
     </>
@@ -173,6 +175,29 @@ function BlindCard({ entries }: { entries: TrainingEntry[] }) {
               </ul>
             </details>
           </>
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
+function ReverseCardSummary({ entries }: { entries: TrainingEntry[] }) {
+  const grades = lastGrades(entries)
+  const counts: Record<ReverseGrade, number> = { nailed: 0, partly: 0, missed: 0 }
+  for (const g of grades.values()) counts[g.grade]++
+  const builtinSeen = REVERSE_CARDS.filter((c) => grades.has(c.id)).length
+  return (
+    <Card>
+      <CardHeader title="🔁 Reverse Flashcards" icon={<RotateCcw className="size-4" />} description="You get the answer (e.g. “Km up, Vmax unchanged”) and build the question: the mechanism and why. Built-in MCAT mechanisms, or your own flashcards back to front." />
+      <CardBody className="space-y-3 pt-0">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/training/reverse" className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-ink hover:opacity-90">Play reverse cards</Link>
+          <span className="text-sm text-muted">{grades.size ? `${builtinSeen} of ${REVERSE_CARDS.length} built-in cards tried · ${grades.size} cards in all` : 'No cards played yet.'}</span>
+        </div>
+        {grades.size > 0 && (
+          <ul className="flex flex-wrap gap-1.5 text-sm">
+            {(Object.keys(counts) as ReverseGrade[]).map((g) => <li key={g} className={cn('rounded-full px-3 py-1', GRADE_LABEL[g].tint)}>{GRADE_LABEL[g].label} last time: {counts[g]}</li>)}
+          </ul>
         )}
       </CardBody>
     </Card>

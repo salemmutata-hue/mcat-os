@@ -3,6 +3,7 @@
 _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–9 work)_
 
 ## Working now
+- Reverse Flashcards (/training/reverse): 30 built-in answer → mechanism cards + your own cards back to front, self-graded (uses the question_training migration).
 - Blind Review after timed practice sets (before the answer key): re-answer chosen questions untimed, timed vs untimed on /training (uses the question_training migration).
 - Distractor Detective: one-tap trap after a miss (tutor mode), drill at /training/detective, trap chart on /training (uses the question_training migration).
 - Predict the Answer (tutor mode switch) + Question Training page (/training): hide choices, predict, match, outcomes and takeaway (needs migration 20261215000100 → supabase-question-training.sql).

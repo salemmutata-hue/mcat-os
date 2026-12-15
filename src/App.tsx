@@ -32,6 +32,7 @@ import { EquationsPage } from '@/features/equations/EquationsPage'
 import { MentalMathPage } from '@/features/mental-math/MentalMathPage'
 import { TrainingPage } from '@/features/training/TrainingPage'
 import { DetectivePage } from '@/features/training/DetectivePage'
+import { ReversePage } from '@/features/training/ReversePage'
 import { DebriefPage } from '@/features/debrief/DebriefPage'
 import { CarsPage } from '@/features/cars/CarsPage'
 import { CalendarPage } from '@/features/planner/CalendarPage'
@@ -119,6 +120,7 @@ export function AppRoutes() {
           ))}
           <Route path="planner/review-schedule" element={<ReviewSchedulePage />} />
           <Route path="training/detective" element={<DetectivePage />} />
+          <Route path="training/reverse" element={<ReversePage />} />
           <Route path="scores/:logId/debrief" element={<DebriefPage />} />
           <Route path="library/:resourceId/read" element={<ReaderPage />} />
           <Route path="subjects/:topicId" element={<TopicWorkspacePage />} />
