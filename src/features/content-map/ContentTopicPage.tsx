@@ -28,6 +28,7 @@ import {
 } from './contentMap'
 import { useMapData } from './mapData'
 import { SeeItPanel } from '@/features/seeit/SeeItPanel'
+import { WhereToRead } from '@/features/reading/WhereToRead'
 
 const KIND_META: Record<TopicAttachment['kind'], { label: string; icon: typeof BookOpen; tint: string }> = {
   video: { label: 'Video', icon: MonitorPlay, tint: 'bg-tint-7-soft text-tint-7' },
@@ -386,7 +387,7 @@ export function ContentTopicPage() {
             </CardBody>
           </Card>
 
-          <SeeItPanel codes={[entry.code]} title="👀 See it: simulations, comparisons and mnemonics" videos={false} topics={false} />
+          <SeeItPanel codes={[entry.code]} title="👀 See it: simulations, comparisons and mnemonics" videos={false} topics={false} books={false} />
 
           <Card>
             <CardHeader title="✍️ Log practice" description="Questions you did on this topic anywhere (UWorld, AAMC, books). Each one goes to your Question Bank." />
@@ -434,6 +435,7 @@ export function ContentTopicPage() {
             </CardBody>
           </Card>
 
+          <WhereToRead codes={[entry.category]} />
           <Attachments entry={entry} topic={topic} save={(u) => save(u)} />
 
           <Card>

@@ -29,7 +29,12 @@ async function lib() {
 export async function openBook(bytes: ArrayBuffer): Promise<PdfBook> {
   const pdfjs = await lib()
   // pdf.js takes ownership of the buffer it is given, so pass a copy and keep ours.
-  return (await pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) }).promise) as unknown as PdfBook
+  const task = pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) })
+  const doc = (await task.promise) as unknown as PdfBook
+  // pdf.js 6 dropped destroy() from the document (it lives on the loading task now).
+  // Without it, leaving the reader threw and blanked the whole app.
+  if (typeof (doc as Partial<PdfBook>).destroy !== 'function') (doc as { destroy: () => Promise<void> }).destroy = () => task.destroy()
+  return doc
 }
 
 /** Draws a page to fit `width` CSS pixels and lays the text layer on top. Returns a function that stops it. */

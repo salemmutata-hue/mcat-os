@@ -5,6 +5,23 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 📖 Tagged book pages open the book: on a topic page ("Where to read"),
+  an AAMC Content Map topic page, the "See it" tiles ("Read it · p. 13–24")
+  and a book's contents list in the Resource Library, tapping a chapter opens
+  your PDF in the app's reader at its first page. A coloured strip in the
+  reader shows the tagged pages ("Page 3 of 12", next page, back to start).
+  Long lists show the first 6 chapters with "Show all". Files the reader
+  can't open (web links) open where they live.
+- 🪟 Side by side: two pages of MCAT OS on one screen (button at the top of
+  every page, and next to each tagged chapter). For example notes on one side
+  and the textbook or a video on the other. Drag the divider to resize,
+  swap sides, pick what each side shows, open a side in its own window, or
+  keep one side full screen. Stacks top/bottom on narrow screens, is
+  remembered on this device, and works in the home-screen app. The reader
+  also has a "New window" button for Safari's own iPad Split View.
+### Fixed
+- Leaving the book reader could blank the whole app (pdf.js 6 moved
+  `destroy()` to the loading task).
 - 🎵 Study music: a Spotify player on every page (🎵 tab on the right edge).
   Paste a Spotify playlist, album, song, artist or podcast link, or pick one of
   Spotify's study playlists; it keeps playing while you change pages and when

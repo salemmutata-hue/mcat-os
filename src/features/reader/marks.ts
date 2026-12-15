@@ -107,3 +107,11 @@ export function highlightAt(marks: BookMark[], x: number, y: number): BookMark |
   }
   return null
 }
+
+/** The tagged section the reader was opened at (`?page=13&end=24`), if any. */
+export function sectionOf(params: URLSearchParams): { start: number; end: number } | null {
+  const start = Math.round(Number(params.get('page')))
+  const end = Math.round(Number(params.get('end')))
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 1 || end <= start) return null
+  return { start, end }
+}

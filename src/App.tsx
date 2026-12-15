@@ -22,6 +22,7 @@ import { PracticeSetPage } from '@/features/practice-sets/PracticeSetPage'
 import { PracticeSetsPage } from '@/features/practice-sets/PracticeSetsPage'
 import { ResourcesPage } from '@/features/resources/ResourcesPage'
 import { ReaderPage } from '@/features/reader/ReaderPage'
+import { BesidePage } from '@/features/split/BesidePage'
 import { PlannerPage } from '@/features/planner/PlannerPage'
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage'
 import { DrillsPage } from '@/features/drills/DrillsPage'
@@ -141,6 +142,7 @@ export function AppRoutes() {
           <Route path="training/reverse" element={<ReversePage />} />
           <Route path="scores/:logId/debrief" element={<DebriefPage />} />
           <Route path="library/:resourceId/read" element={<ReaderPage />} />
+          <Route path="beside" element={<BesidePage />} />
           <Route path="subjects/:topicId" element={<TopicWorkspacePage />} />
           <Route path="content-map/:code" element={<ContentTopicPage />} />
           <Route path="recall/:code" element={<RecallPage />} />

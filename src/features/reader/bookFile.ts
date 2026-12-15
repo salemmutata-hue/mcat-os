@@ -18,9 +18,10 @@ export function canOpenInReader(r: Pick<Resource, 'mime_type' | 'title' | 'url' 
   return isPdf && ((r.source === 'google_drive' && Boolean(r.external_id)) || (r.source === 'upload' && Boolean(r.storage_path)))
 }
 
-/** Where a book opens in the app (optionally at a page). */
-export function readerUrl(resourceId: string, page?: number | null): string {
-  return `/library/${resourceId}/read${page ? `?page=${page}` : ''}`
+/** Where a book opens in the app: optionally at a page, or at a tagged section (pages `page`–`end`). */
+export function readerUrl(resourceId: string, page?: number | null, end?: number | null): string {
+  if (!page) return `/library/${resourceId}/read`
+  return `/library/${resourceId}/read?page=${page}${end && end > page ? `&end=${end}` : ''}`
 }
 
 async function openCache(): Promise<Cache | null> {

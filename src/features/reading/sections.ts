@@ -62,3 +62,6 @@ export function batches<T>(items: T[], size = 25): T[][] {
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size))
   return out
 }
+
+/** "13–24", or "7" for a one-page section. */
+export const pageRange = (s: { start_page: number; end_page: number }) => (s.start_page === s.end_page ? `${s.start_page}` : `${s.start_page}–${s.end_page}`)
