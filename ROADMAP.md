@@ -118,7 +118,7 @@ Science Lab (/lab): simulations with Explore, Predict and Challenge modes, built
 stated textbook equations in plain app code (no AI). One PR per subject.
 - [x] Lab framework, record in profile preferences (no migration)
 - [x] Biochemistry: Michaelis–Menten, inhibition, Lineweaver–Burk, protein structure, amino acid charge, metabolic regulation, hemoglobin
-- [ ] General Chemistry: acid-base, titration, buffers, equilibrium, Le Chatelier, gas laws, thermodynamics, electrochemistry
+- [x] General Chemistry: acid-base, titration, buffers, equilibrium, Le Chatelier, gas laws, thermodynamics, electrochemistry
 - [ ] Physics: circuits, fluids, optics, lenses and mirrors, waves and sound, forces, work and energy, pressure and buoyancy
 - [ ] Organic Chemistry: geometry, stereochemistry, functional groups, reactions, spectroscopy, acidity trends
 - [ ] Biology: membrane transport, osmosis, cardiovascular, endocrine feedback, respiratory, kidney
