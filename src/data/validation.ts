@@ -325,3 +325,15 @@ export function validateMnemonic(r: Partial<NewMnemonic> & MnemonicUpdate): stri
   if ((r.library_key?.length ?? 0) > 80) return 'Unknown library mnemonic.'
   return null
 }
+
+/** Your own comparison in the Confusion Library (kept in profile preferences). */
+export function validateComparison(c: { a: string; b: string; tell?: string; rows?: { aspect: string; a: string; b: string }[]; traps?: string }): string | null {
+  if (!c.a.trim() || !c.b.trim()) return 'Name both things you mix up.'
+  if (c.a.trim().toLowerCase() === c.b.trim().toLowerCase()) return 'The two names must be different.'
+  if (c.a.length > 60 || c.b.length > 60) return 'Keep each name under 60 characters.'
+  if ((c.tell ?? '').length > 240) return 'Keep “how to tell them apart” under 240 characters.'
+  if ((c.rows ?? []).length > 8) return 'Up to 8 differences.'
+  if ((c.rows ?? []).some((r) => r.aspect.length > 60 || r.a.length > 200 || r.b.length > 200)) return 'One of the differences is too long (200 characters per side).'
+  if ((c.traps ?? '').length > 600) return 'Keep the traps note under 600 characters.'
+  return null
+}

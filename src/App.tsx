@@ -52,6 +52,10 @@ import { ContentMapPage } from '@/features/content-map/ContentMapPage'
 import { ContentTopicPage } from '@/features/content-map/ContentTopicPage'
 import { RecallPage } from '@/features/recall/RecallPage'
 import { MnemonicsPage } from '@/features/mnemonics/MnemonicsPage'
+import { LabPage } from '@/features/lab/LabPage'
+import { LabModulePage } from '@/features/lab/LabModulePage'
+import { ConfusionsPage } from '@/features/confusions/ConfusionsPage'
+import { ConfusionPairPage } from '@/features/confusions/ConfusionPairPage'
 
 const BUILT: Record<string, React.ReactNode> = {
   '/planner': <PlannerPage />,
@@ -87,6 +91,8 @@ const BUILT: Record<string, React.ReactNode> = {
   '/calibration': <CalibrationPage />,
   '/mixed': <MixedPage />,
   '/experiments': <ExperimentsPage />,
+  '/lab': <LabPage />,
+  '/confusions': <ConfusionsPage />,
 }
 
 export function AppRoutes() {
@@ -106,6 +112,8 @@ export function AppRoutes() {
           <Route path="subjects/:topicId" element={<TopicWorkspacePage />} />
           <Route path="content-map/:code" element={<ContentTopicPage />} />
           <Route path="recall/:code" element={<RecallPage />} />
+          <Route path="lab/:moduleId" element={<LabModulePage />} />
+          <Route path="confusions/:pairId" element={<ConfusionPairPage />} />
           <Route path="practice/:setId" element={<PracticeSetPage />} />
           <Route path="exam-simulator/:examId" element={<ExamPage />} />
           <Route path="notebooks/:notebookId" element={<NotebookPage />} />
