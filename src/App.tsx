@@ -51,6 +51,7 @@ import { BlindSpotsPage } from '@/features/blindspots/BlindSpotsPage'
 import { MethodsPage } from '@/features/methods/MethodsPage'
 import { MixedPage } from '@/features/mixed/MixedPage'
 import { ExperimentsPage } from '@/features/experiments/ExperimentsPage'
+import { ResearchRoomPage } from '@/features/research/ResearchRoomPage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 import { TopicsPage } from '@/features/topics/TopicsPage'
 import { TopicWorkspacePage } from '@/features/topics/TopicWorkspacePage'
@@ -107,6 +108,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/methods': <MethodsPage />,
   '/mixed': <MixedPage />,
   '/experiments': <ExperimentsPage />,
+  '/research': <ResearchRoomPage />,
   '/lab': <LabPage />,
   '/confusions': <ConfusionsPage />,
   '/sandbox': <SandboxPage />,

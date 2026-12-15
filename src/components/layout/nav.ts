@@ -8,6 +8,7 @@ import {
   TestTubes,
   Crosshair,
   Microscope,
+  Telescope,
   Shuffle,
   BookMarked,
   BookOpen,
@@ -235,6 +236,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Gauge,
         status: 'ready',
         summary: 'Short timed sets with a clock for every question, and your pace by section from every timed answer.',
+      },
+      {
+        path: '/research',
+        label: 'Research Room',
+        icon: Telescope,
+        status: 'ready',
+        summary: 'Work through studies in 10 steps: question, hypothesis, variables, controls, predictions, figures, conclusions, limitations and next evidence.',
       },
       {
         path: '/experiments',

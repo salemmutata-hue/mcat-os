@@ -73,7 +73,7 @@ export (preserving progress), cards from mistakes.
 Already done: mistake notebook basics, strongest/weakest topics with minimum data,
 Performance Analytics (kinds of misses, by area/section/skill/format, per exam)
 with a study plan that adds tasks to the planner; "Why am I stuck?" rule-based
-diagnostics. [x] Mental Endurance (accuracy, speed and guessing across a sitting). [x] Blind Spot Detector. [x] Study Method Experiment.
+diagnostics. [x] Mental Endurance (accuracy, speed and guessing across a sitting). [x] Blind Spot Detector. [x] Study Method Experiment. [x] Experiment and Research Room (10-step scientific reasoning studies).
 Mistake notebook with categories and recurring patterns; performance
 analytics with filters and observation counts; strongest/weakest topics;
 "Why am I stuck?" rule-based diagnostics.
