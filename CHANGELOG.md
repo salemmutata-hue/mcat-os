@@ -5,6 +5,9 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🧠 The Brain Model now chooses your work: Study Next, Today's Loop, Mixed
+  Practice and Catch up pick from the gaps it found and show the finding and
+  numbers behind each pick. With too little evidence they keep their usual rules.
 - 💾 One-tap backup and restore (Settings → Back up your data). "Back up
   everything" saves every list in your account (every table, read page by
   page so nothing is cut off at 1,000 rows), your profile and preferences, and

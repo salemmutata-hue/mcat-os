@@ -38,14 +38,21 @@ export interface CatchUpOptions {
   makeRoom?: boolean
   /** Tasks to leave exactly where they are (unticked in the preview). */
   keep?: string[]
+  /**
+   * Priority mode: tasks that work on a gap your brain model found (task id →
+   * the gap, e.g. "1A · Application"). They go ahead of other work of the same
+   * priority, but never ahead of due reviews or practice exams.
+   */
+  brain?: Record<string, string>
 }
 
 /** Why a task got its place (priority mode). */
-export type Reason = 'review' | 'exam' | 'high' | 'made-room' | 'no-room' | 'after-exam'
+export type Reason = 'review' | 'exam' | 'brain' | 'high' | 'made-room' | 'no-room' | 'after-exam'
 
 export const REASONS: Record<Reason, string> = {
   review: 'Due review',
   exam: 'Time-sensitive',
+  brain: 'Brain model gap',
   high: 'High priority',
   'made-room': 'Moved later to make room',
   'no-room': 'No room in time',
@@ -107,11 +114,15 @@ export const isDueReview = (t: Pick<StudyTask, 'task_type' | 'title' | 'notes'>)
 /** Practice exams are booked around other things (a full day, test-day hours), so they lose the most by drifting. */
 export const isTimeSensitive = (t: Pick<StudyTask, 'task_type'>) => t.task_type === 'practice_exam'
 
-/** Importance of a missed task: due reviews, then time-sensitive, then by priority. */
-export function importance(t: StudyTask): { score: number; reason?: Reason } {
+/** Extra importance for work on a brain-model gap: ahead of the same priority, below the next one up, never enough on its own to be kept past the horizon. */
+export const BRAIN_BOOST = 1.5
+
+/** Importance of a missed task: due reviews, then time-sensitive, then by priority (brain-model gaps first within a priority). */
+export function importance(t: StudyTask, brain?: Record<string, string>): { score: number; reason?: Reason } {
   const base = t.priority === 'high' ? 3 : t.priority === 'medium' ? 1 : 0
   if (isDueReview(t)) return { score: base + 4, reason: 'review' }
   if (isTimeSensitive(t)) return { score: base + 3, reason: 'exam' }
+  if (brain?.[t.id]) return { score: base + BRAIN_BOOST, reason: 'brain' }
   return { score: base, reason: t.priority === 'high' ? 'high' : undefined }
 }
 /** Important enough to keep even past the horizon. */
@@ -249,7 +260,7 @@ function planPriority(toMove: StudyTask[], upcoming: StudyTask[], opts: CatchUpO
   const start = onOrAfterStudyDay(opts.today, days)
   const roomFor = (d: string, need: number) => (load.get(d) ?? 0) + need <= cap(d) && ((extra.get(d) ?? 0) === 0 || (extra.get(d) ?? 0) + need <= maxExtra)
 
-  const ranked = toMove.map((t, i) => ({ t, i, ...importance(t) })).sort((a, b) => b.score - a.score || a.i - b.i)
+  const ranked = toMove.map((t, i) => ({ t, i, ...importance(t, opts.brain) })).sort((a, b) => b.score - a.score || a.i - b.i)
   // A missed exam review dated on or after a missed practice exam reviews that exam: place the exam first so the review can follow it.
   const firstExam = toMove.filter((t) => t.task_type === 'practice_exam').map((t) => t.scheduled_date!).sort()[0]
   const follows = (t: StudyTask) => Boolean(firstExam) && t.task_type === 'exam_review' && t.scheduled_date! >= firstExam
@@ -258,7 +269,7 @@ function planPriority(toMove: StudyTask[], upcoming: StudyTask[], opts: CatchUpO
     : ranked
   let lastExam: string | null = null
   // Upcoming tasks that may move later to make room: ordinary work only, never reviews, exams, high priority or daily blocks.
-  const movable = upcoming.filter((u) => importance(u).score < MUST && !isRepeating(u) && remainingMinutes(u) > 0)
+  const movable = upcoming.filter((u) => importance(u, opts.brain).score < MUST && !isRepeating(u) && remainingMinutes(u) > 0)
   const bumped = new Set<string>()
 
   /** Frees `need` minutes on day `d` by moving movable tasks to later days. Returns the moves, or null if it cannot. */
@@ -266,7 +277,7 @@ function planPriority(toMove: StudyTask[], upcoming: StudyTask[], opts: CatchUpO
     const short = (load.get(d) ?? 0) + need - cap(d)
     if (short <= 0) return []
     const here = movable.filter((u) => u.scheduled_date === d && !bumped.has(u.id))
-      .sort((a, b) => importance(a).score - importance(b).score || b.created_at.localeCompare(a.created_at))
+      .sort((a, b) => importance(a, opts.brain).score - importance(b, opts.brain).score || b.created_at.localeCompare(a.created_at))
     const plan: Move[] = []
     const trial = new Map(load)
     let freed = 0

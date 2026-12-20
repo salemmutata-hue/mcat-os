@@ -43,6 +43,10 @@ export interface LoopInput {
   learnGoal?: number
   /** The Content Map code picked by Study Next, if any. */
   nextCode?: string | null
+  /** Why Study Next picked it, when the brain model chose it. */
+  nextReason?: string | null
+  /** The brain model's top gaps ("1A · Application"); empty when the evidence shows none. */
+  focus?: string[]
 }
 
 export const DEFAULT_QUESTION_GOAL = 20
@@ -84,7 +88,11 @@ export function loopFor(input: LoopInput, day = input.today): LoopStep[] {
     progress: learnDone ? 1 : Math.min(1, learnMin / lGoal),
     done: learnDone,
     status: learnedTopic ? 'Topic updated' : `${learnMin}/${lGoal} min`,
-    why: input.nextCode ? `Study Next picked ${input.nextCode}. Read it, try its Lab simulation or video, then mark your progress on the topic.` : 'Pick a Content Map topic, study it, then mark your progress on it.',
+    why: input.nextCode
+      ? input.nextReason
+        ? `🧠 Picked from your brain model: ${input.nextCode}. ${input.nextReason.replace(/^Your brain model: /, '')} Study it, then mark your progress on the topic.`
+        : `Study Next picked ${input.nextCode}. Read it, try its Lab simulation or video, then mark your progress on the topic.`
+      : 'Pick a Content Map topic, study it, then mark your progress on it.',
   }
 
   // 3. Practise: questions answered today.
@@ -94,7 +102,9 @@ export function loopFor(input: LoopInput, day = input.today): LoopStep[] {
     progress: Math.min(1, todays.length / qGoal),
     done: todays.length >= qGoal,
     status: `${Math.min(todays.length, qGoal)}/${qGoal} questions`,
-    why: 'A mixed set leans toward your due redos and weak areas, so practice goes where points are.',
+    why: input.focus?.length
+      ? `A mixed set leans toward your brain model's gaps (${input.focus.join(', ')}) and your due redos, so practice goes where points are.`
+      : 'A mixed set leans toward your due redos and weak areas, so practice goes where points are.',
   }
 
   // 4. Fix: every miss today gets a cause (a Mistake Notebook entry or a "what I learned").

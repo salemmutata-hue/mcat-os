@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Card, CardBody, CardHeader } from '@/components/ui'
 import { useRepoQuery } from '@/data/DataProvider'
+import { useBrainFocus } from '@/features/brain/useBrainFocus'
 import { studyNext } from '@/features/content-map/contentMap'
 import { dueReviews } from '@/features/flashcards/decks'
 import { confetti } from '@/features/fun/confetti'
@@ -29,12 +30,14 @@ export function useLoopInput(): { input: LoopInput | null; error: Error | null }
     ])
     return { cards, reviews, attempts, mistakes, sessions, topics, reflections }
   })
-  if (!q.data) return { input: null, error: q.error }
+  const brain = useBrainFocus()
+  if (!q.data || brain.focus == null) return { input: null, error: q.error }
   const d = q.data
-  const next = studyNext({ topics: d.topics, attempts: d.attempts, mistakes: d.mistakes, today, free: null })[0]
+  const focus = brain.focus
+  const next = studyNext({ topics: d.topics, attempts: d.attempts, mistakes: d.mistakes, today, free: null, focus })[0]
   return {
     error: q.error,
-    input: { today, dueCards: dueReviews(d.cards).length, reviews: d.reviews, attempts: d.attempts, mistakes: d.mistakes, sessions: d.sessions, topics: d.topics, reflections: d.reflections, nextCode: next?.code ?? null },
+    input: { today, dueCards: dueReviews(d.cards).length, reviews: d.reviews, attempts: d.attempts, mistakes: d.mistakes, sessions: d.sessions, topics: d.topics, reflections: d.reflections, nextCode: next?.code ?? null, nextReason: next?.kind === 'brain' ? next.reason : null, focus: focus.slice(0, 3).map((f) => f.short) },
   }
 }
 

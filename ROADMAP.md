@@ -150,7 +150,7 @@ stated textbook equations in plain app code (no AI). One PR per subject.
 ## Phase 16 — Digital brain model (Salem, 2026-12-20)
 - [x] Brain Model page: per-concept profile over ten dimensions from real activity, with evidence counts
 - [x] Next assignment from the biggest gap, one tap into today's plan
-- [ ] Feed the model into Today's Loop, Mixed Practice weighting and Study Next
+- [x] Feed the model into Today's Loop, Mixed Practice weighting, Study Next and Catch up (each pick says why)
 - [x] Question Pipeline: steady batches of checked AI questions aimed at the model's gaps (blind re-solve + review, tagged to subtopic and skill)
 
 ## Phase 15 — Less back and forth (Salem, 2026-12-15)

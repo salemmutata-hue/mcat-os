@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Compass, Shuffle } from 'lucide-react'
 import { Button, Card, CardBody, CardHeader } from '@/components/ui'
+import { useBrainFocus } from '@/features/brain/useBrainFocus'
 import { loadAvailability } from '@/lib/availability'
 import { cn } from '@/lib/cn'
 import { todayKey } from '@/lib/dates'
@@ -12,10 +13,11 @@ import { KIND, useMapData } from './mapData'
 /** "Study Next": one AAMC topic, why it was picked, and a way to put it into the plan. */
 export function StudyNextCard({ compact = false }: { compact?: boolean }) {
   const q = useMapData()
+  const brain = useBrainFocus()
   const [skip, setSkip] = useState(0)
   const today = todayKey()
   const header = <CardHeader title="Study next" icon={<Compass className="size-4" />} action={<Link to="/content-map" className="text-xs font-medium text-primary hover:underline">Content map</Link>} />
-  if (!q.data) {
+  if (!q.data || brain.focus == null) {
     return (
       <Card className="h-full">
         {header}
@@ -27,7 +29,7 @@ export function StudyNextCard({ compact = false }: { compact?: boolean }) {
   }
   const { topics, attempts, mistakes, tasks } = q.data
   const free = freeMinutesToday(loadAvailability()?.week, tasks, today)
-  const picks = studyNext({ topics, attempts, mistakes, today, free })
+  const picks = studyNext({ topics, attempts, mistakes, today, free, focus: brain.focus })
   if (picks.length === 0) {
     return (
       <Card className="h-full">
@@ -63,6 +65,7 @@ export function StudyNextCard({ compact = false }: { compact?: boolean }) {
             {pick.reason}
           </p>
         </div>
+        {brain.error && <p className="text-xs text-muted">Your brain model couldn't load ({brain.error.message}), so this uses the usual rules.</p>}
         {!compact && <AddToPlan key={entry.code} entry={entry} topics={topics} tasks={tasks} today={today} minutes={pick.minutes} />}
         <div className="flex flex-wrap gap-2">
           {picks.length > 1 && (
