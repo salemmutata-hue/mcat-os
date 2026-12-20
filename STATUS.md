@@ -1,8 +1,11 @@
 # Status
 
-_Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–13 work)_
+_Last updated: 2026-12-20 (v0.1.0 + unreleased Phase 2–13 work)_
 
 ## Working now
+- 📈 CARS reading performance (CARS Trainer): timed CARS tests log reading time, revisits, highlights, answer times per passage (question_training kind `reading`; TestDraft `visits`/`firstPickAt`/`carsLevel`); recommendations from 3 passages; daily passage on a 5-level difficulty ladder (src/features/cars/reading.ts). Needs supabase-cars-training.sql.
+- 🪑 Author's chair (/cars/author) and 🪤 CARS trap training (/cars/traps): 4 built-in original passages + AI rounds from your file passages (action `cars_drill`, needs `ai` redeploy 2026-12-20a; rounds in localStorage `mcat-os:cars-workshop`); results in question_training (`author_chair`, `cars_trap`; needs supabase-cars-training.sql).
+- 📌 CARS Evidence mode (switch on CARS sets / CARS Trainer): mark the lines that prove your answer before submitting (tutor mode); review compares them with the explanation's lines (shared words + quotes, no AI); accuracy by verdict on the CARS Trainer. Needs migration 20261220000100 → supabase-cars-training.sql.
 - 🎯 Practice this topic (src/features/practice-sets/TopicPractice.tsx) on topic and Content Map pages: questions from your files tagged with the topic (tutor/timed), AI-written questions from the tagged book chapters, AI tutor link; replaces the "Not built yet" card. No migration, no `ai` redeploy.
 - 📖 Tagged chapters open the PDF at their page (Where to read on topic and Content Map pages, "Read it" tiles, library contents); reader strip for the tagged pages (`?page=13&end=24`). No migration.
 - 🪟 Side by side (src/features/split): two copies of the app in frames on one screen, draggable divider, swap, per-side menu, open-in-window, full screen; stacked below 760px; remembered in localStorage `mcat-os:split`. Inside a side there is no music dock, scratch pad or local-mode banner. No migration.

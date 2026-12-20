@@ -1158,6 +1158,9 @@ do $$ declare a uuid; begin
   insert into public.question_training (kind, attempt_id, question_ref, data) values ('answer_change', a, 'q1', '{"first":0,"final":1,"answer":0}');
   assert (select count(*) from public.question_training where kind = 'answer_change') = 1, 'A saves an answer change';
   delete from public.question_training where kind = 'answer_change';
+  insert into public.question_training (kind, question_ref, data) values ('evidence', 'q1', '{"evidence":["line"]}'), ('author_chair', 'ac1', '{}'), ('cars_trap', 't1', '{}'), ('reading', 'set1', '{}');
+  assert (select count(*) from public.question_training where kind in ('evidence', 'author_chair', 'cars_trap', 'reading')) = 4, 'A saves the CARS training kinds';
+  delete from public.question_training where kind in ('evidence', 'author_chair', 'cars_trap', 'reading');
   begin
     insert into public.question_training (kind, data) values ('nope', '{}');
     raise exception 'expected check violation for kind';

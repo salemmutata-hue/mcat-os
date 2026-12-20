@@ -1,6 +1,7 @@
 import type {
   MutateRequest,
   MutateResult,
+  CarsDrillResult,
   NewTrainingEntry,
   TrainingEntry,
   TrainingKind,
@@ -182,6 +183,8 @@ export interface Repository {
   makeVideoNotes(video: Video, transcript?: string): Promise<Video>
   /** Asks the AI (server side) for one original CARS passage with questions on a theme. */
   generateCars(request: { theme: string }): Promise<GenerateResult>
+  /** Asks the AI for Author's chair scenarios and trap-labelled questions on a passage (yours, or a new one on a theme). */
+  makeCarsDrill(request: { passage?: string; theme?: string }): Promise<CarsDrillResult>
   /** The next turn of the Socratic tutor on a missed question. */
   socratic(request: SocraticRequest): Promise<{ model: string; turn: SocraticTurn }>
   /** Teach Me, Professor Salem: the AI student's next reply to the student's teaching. */

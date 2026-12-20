@@ -1204,8 +1204,8 @@ export interface FoundEquation {
   topic: string
 }
 
-/** Training modes logged per question (`question_training`, migration 20261215000100; `answer_change` from 20261215000200). */
-export type TrainingKind = 'predict' | 'distractor' | 'blind_review' | 'reverse' | 'answer_change'
+/** Training modes logged per question (`question_training`, migration 20261215000100; `answer_change` from 20261215000200; the CARS kinds from 20261220000100). */
+export type TrainingKind = 'predict' | 'distractor' | 'blind_review' | 'reverse' | 'answer_change' | 'evidence' | 'author_chair' | 'cars_trap' | 'reading'
 
 /** Mirrors `question_training`: one training step on one question; the details of each kind are in `data`. */
 export interface TrainingEntry {
@@ -1217,6 +1217,15 @@ export interface TrainingEntry {
   question_ref: string | null
   data: Record<string, unknown>
   created_at: string
+}
+
+/** What the `ai` function returns for a CARS drill (Author's chair + trap training). Trap ids as in src/features/cars/workshop.ts. */
+export interface CarsDrillResult {
+  model: string
+  passage_title: string | null
+  passage: string
+  chair: { scenario: string; options: string[]; answer: number; why: string; line: string }[]
+  traps: { stem: string; choices: { text: string; trap: string | null; why: string }[] }[]
 }
 
 export type NewTrainingEntry = Pick<TrainingEntry, 'kind' | 'data'> & Partial<Pick<TrainingEntry, 'attempt_id' | 'question_ref'>>
