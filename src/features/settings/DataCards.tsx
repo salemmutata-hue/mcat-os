@@ -1,40 +1,124 @@
-import { Download, RotateCcw, Trash2 } from 'lucide-react'
+import { Download, RotateCcw, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Alert, Button, Card, CardBody, CardHeader, Field, Input, Select } from '@/components/ui'
 import { useData } from '@/data/DataProvider'
 import type { ResetPart } from '@/data/repository'
-import { BACKUP_CHOICES, backupEvery, downloadJson, lastExport, markExported, setBackupEvery } from '@/lib/backup'
+import { BACKUP_CHOICES, BACKUP_VERSION, backupEvery, downloadJson, lastExport, markExported, parseBackup, restoreLocalStorage, setBackupEvery, snapshotLocalStorage, type BackupFile } from '@/lib/backup'
+import { backupSummary, type RestoreResult } from '@/data/backup'
+import type { ExportData } from '@/data/repository'
 
-/** Exports everything as JSON, with a reminder to do it regularly. */
+/** One-tap backup of everything (database rows + this browser's settings), restore from a backup, and a reminder. */
 export function DataCard({ local }: { local: boolean }) {
   const { repo } = useData()
   const [busy, setBusy] = useState(false)
+  const [step, setStep] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [saved, setSaved] = useState<string | null>(null)
+  const [bookText, setBookText] = useState(true)
   const [last, setLast] = useState(() => lastExport())
   const [every, setEvery] = useState(() => backupEvery())
+  const [file, setFile] = useState<{ name: string; data: BackupFile & ExportData } | null>(null)
+  const [restored, setRestored] = useState<(RestoreResult & { settings: number }) | null>(null)
 
-  async function exportData() {
+  async function backUp() {
     setBusy(true)
     setError(null)
+    setSaved(null)
     try {
-      const data = await repo.exportAll()
-      downloadJson({ exported_at: new Date().toISOString(), app: 'mcat-os', version: 1, ...data }, `mcat-os-export-${new Date().toISOString().slice(0, 10)}.json`)
+      const data = await repo.exportAll({ bookText, onStep: setStep })
+      const file = { app: 'mcat-os', version: BACKUP_VERSION, exported_at: new Date().toISOString(), ...data, local_storage: snapshotLocalStorage() }
+      downloadJson(file, `mcat-os-backup-${new Date().toISOString().slice(0, 10)}.json`)
       markExported()
       setLast(lastExport())
+      const items = backupSummary(data).reduce((n, x) => n + x.count, 0)
+      setSaved(`Saved ${items.toLocaleString()} items and ${Object.keys(file.local_storage).length} browser settings. Keep the file somewhere safe (for example Google Drive).`)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not export your data.')
+      setError(e instanceof Error ? e.message : 'Could not back up your data.')
     } finally {
       setBusy(false)
+      setStep(null)
     }
   }
 
+  async function pick(f: File | undefined) {
+    setError(null)
+    setRestored(null)
+    setFile(null)
+    if (!f) return
+    try {
+      setFile({ name: f.name, data: parseBackup(await f.text()) })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not read that file.')
+    }
+  }
+
+  async function restore() {
+    if (!file) return
+    setBusy(true)
+    setError(null)
+    try {
+      const { app: _app, version: _version, exported_at: _at, local_storage, ...data } = file.data
+      const result = await repo.restoreAll(data as ExportData, setStep)
+      const settings = restoreLocalStorage(local_storage)
+      setRestored({ ...result, settings })
+      setFile(null)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not restore the backup.')
+    } finally {
+      setBusy(false)
+      setStep(null)
+    }
+  }
+
+  const summary = file ? backupSummary(file.data) : []
+
   return (
     <Card id="data">
-      <CardHeader title="Your data" description="Download everything you have entered, as JSON. Uploaded files (PDFs, pictures) are not inside; they stay in your library." />
-      <CardBody className="space-y-3">
-        <Button variant="secondary" onClick={() => void exportData()} loading={busy}><Download className="size-4" /> Export data</Button>
-        <p className="text-xs text-muted">Last export from this browser: {last ? new Date(last).toLocaleString() : 'never'}</p>
+      <CardHeader title="Back up your data" description="One tap saves everything you have entered (plans, answers, flashcards, notes, notebooks, scores, settings) to a file you keep. Uploaded files themselves (PDFs, pictures) are not inside; keep your originals." />
+      <CardBody className="space-y-4">
+        <div className="space-y-2">
+          <Button onClick={() => void backUp()} loading={busy && !file} disabled={busy}><Download className="size-4" /> Back up everything</Button>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-primary" checked={bookText} onChange={(e) => setBookText(e.target.checked)} disabled={busy} />
+            Include the text read from my books (bigger file; lets search and the AI tutor work again without re-reading)
+          </label>
+          <p className="text-xs text-muted">Last backup from this browser: {last ? new Date(last).toLocaleString() : 'never'}</p>
+          {saved && <Alert tone="success">{saved}</Alert>}
+        </div>
+
+        <div className="space-y-2 border-t border-line pt-4">
+          <p className="text-sm font-medium">Restore from a backup</p>
+          <p className="text-xs text-muted">Brings back everything in a backup file. Items already in this account are skipped, so restoring twice is safe. A backup from another account (or from local mode) is copied in as new items.</p>
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm hover:bg-surface-2">
+            <Upload className="size-4" /> Choose backup file
+            <input type="file" accept=".json,application/json" className="sr-only" disabled={busy} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = '' }} />
+          </label>
+          {file && (
+            <div className="space-y-2 rounded-lg border border-line p-3">
+              <p className="text-sm"><strong>{file.name}</strong>{file.data.exported_at ? ` · made ${new Date(file.data.exported_at).toLocaleString()}` : ''}</p>
+              {summary.length ? (
+                <ul className="grid grid-cols-1 gap-x-4 text-xs text-muted sm:grid-cols-2">
+                  {summary.map((x) => <li key={x.label}>{x.label}: {x.count.toLocaleString()}</li>)}
+                </ul>
+              ) : <p className="text-xs text-muted">This backup has a profile but no study items.</p>}
+              {file.data.local_storage && <p className="text-xs text-muted">Browser settings: {Object.keys(file.data.local_storage).length}</p>}
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => void restore()} loading={busy}><RotateCcw className="size-4" /> Restore this backup</Button>
+                <Button variant="ghost" onClick={() => setFile(null)} disabled={busy}>Cancel</Button>
+              </div>
+            </div>
+          )}
+          {restored && (
+            <Alert tone={restored.problems.length ? 'warning' : 'success'}>
+              <p>Restored {restored.added.toLocaleString()} items{restored.skipped ? ` (${restored.skipped.toLocaleString()} were already here and skipped)` : ''} and {restored.settings} browser settings.</p>
+              {restored.problems.map((p) => <p key={p} className="mt-1 text-xs">{p}</p>)}
+              <Button className="mt-2" variant="secondary" size="sm" onClick={() => window.location.reload()}>Reload the app to see it</Button>
+            </Alert>
+          )}
+        </div>
+
+        {busy && step && <p className="text-xs text-muted" role="status">Working on: {step}…</p>}
         {error && <Alert tone="error">{error}</Alert>}
         <Field label="Remind me to back up" hint="A reminder appears on the Dashboard.">
           {(id) => (
@@ -43,7 +127,7 @@ export function DataCard({ local }: { local: boolean }) {
             </Select>
           )}
         </Field>
-        {local && <p className="text-xs text-muted">In local mode, clearing this browser's site data deletes everything. Export regularly.</p>}
+        {local && <p className="text-xs text-muted">In local mode, clearing this browser's site data deletes everything. Back up regularly.</p>}
       </CardBody>
     </Card>
   )

@@ -3,6 +3,7 @@
 _Last updated: 2026-12-20 (v0.1.0 + unreleased Phase 2–13 work)_
 
 ## Working now
+- 💾 One-tap backup + restore (Settings → Back up your data; src/data/backup.ts, `exportAll`/`restoreAll` in both repositories, browser settings via src/lib/backup.ts). Full export of every table with paging, optional book text; restore skips rows already there, remaps ids for another account. Uploaded files not included. No migration.
 - 🏠 Home "Do this next" (src/features/dashboard/DoThisNext.tsx, from Today's Loop) + Pinned pages tiles; menu = Search, Home, Pinned, 4 collapsible groups with sections (src/components/layout/nav.ts NAV_GROUPS); page search Ctrl K (PageSearch.tsx, search.ts); pins in src/lib/pins.ts (prefs `pins`, starter set until changed). Every page and URL kept. No migration.
 - 🏭 Question Pipeline (/pipeline, src/features/pipeline): batches of 6/9/12 original AI questions (passage + discrete) aimed at Brain Model gaps, then low-accuracy areas, then areas with too little evidence (least-covered Content Map subtopic first); tagged category + subtopic + skill, so answers feed the Brain Model. Each batch is written then independently checked in a fresh request (blind re-solve must match the key + review for flaws); invented sources, repeats and malformed questions are dropped. Optional auto batch once a day. Sets titled "🏭 Question Pipeline · …", labelled AI-written. Log in prefs `questionPipeline`. Needs `ai` redeploy 2026-12-20b; no migration.
 - 🧍 Spot the Concept (/spot) + everyday stories for all 170 Psych/Soc starter terms (src/features/flashcards/psychSocStories.ts, giveaway marked in {braces}); stories on term cards, the term list, and Psych/Soc Content Map/topic pages. Prefs `spotConcept`, no migration, no AI.
@@ -55,7 +56,7 @@ _Last updated: 2026-12-20 (v0.1.0 + unreleased Phase 2–13 work)_
 - App shell, navigation, light/dark/system theme, mobile layout.
 - Local mode (no Supabase keys): fully usable, data saved in this browser only.
 - Supabase mode: sign up, sign in, password reset, sign out, change password.
-- Settings: profile, exam date, target score, weekly goal, time zone; JSON export
+- Settings: profile, exam date, target score, weekly goal, time zone; one-tap backup + restore
   with a backup reminder; delete account (needs migration 001900).
 - Dashboard: countdown, target score, today's plan, weekly time + streak,
   question totals/accuracy (from logged sessions), upcoming tasks, recent

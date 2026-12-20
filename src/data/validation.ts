@@ -349,3 +349,17 @@ export function validateComparison(c: { a: string; b: string; tell?: string; row
   if ((c.traps ?? '').length > 600) return 'Keep the traps note under 600 characters.'
   return null
 }
+
+/** Checks that a parsed file is an MCAT OS export or backup before restoring it. */
+export function validateBackup(data: unknown): string | null {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return 'This file is not an MCAT OS backup.'
+  const d = data as Record<string, unknown>
+  if (d.app !== 'mcat-os') return 'This file is not an MCAT OS backup (it was made by another app).'
+  if (typeof d.version === 'number' && d.version > 2) return 'This backup was made by a newer version of MCAT OS. Reload the app and try again.'
+  if (!d.profile || typeof d.profile !== 'object') return 'This backup is missing its profile, so it may be damaged.'
+  for (const [k, v] of Object.entries(d)) {
+    if (['app', 'version', 'exported_at', 'user_id', 'profile', 'local_storage'].includes(k)) continue
+    if (!Array.isArray(v)) return `This backup looks damaged ("${k}" is not a list).`
+  }
+  return null
+}
