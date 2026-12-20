@@ -50,12 +50,19 @@ export interface TestDraft {
   revisited?: string[]
   /** The first choice you picked on each question, so answer changes can be counted. */
   first?: Record<string, number>
+  /** Times each question was opened (reading performance: revisits). */
+  visits?: Record<string, number>
+  /** Seconds on a question when you first picked an answer there (reading time on a passage's first question). */
+  firstPickAt?: Record<string, number>
+  /** Daily CARS passage: its difficulty level on the ladder. */
+  carsLevel?: number
 }
 
 /** Picks a choice, remembering the first one you ever picked on that question. */
 export function choose(d: TestDraft, id: string, choice: number): TestDraft {
   const first = d.first ?? {}
-  return { ...d, answers: { ...d.answers, [id]: choice }, first: id in first ? first : { ...first, [id]: choice } }
+  const at = d.firstPickAt ?? {}
+  return { ...d, answers: { ...d.answers, [id]: choice }, first: id in first ? first : { ...first, [id]: choice }, firstPickAt: id in at ? at : { ...at, [id]: d.timeOn[id] ?? 0 } }
 }
 
 /** The first choice on a question when your final answer differs from it, else null. */

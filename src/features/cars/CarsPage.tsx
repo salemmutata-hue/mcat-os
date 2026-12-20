@@ -11,6 +11,8 @@ import { cn } from '@/lib/cn'
 import { parseDateKey, todayKey } from '@/lib/dates'
 import { newDraft, saveDraft } from '@/features/practice-sets/testMode'
 import { EvidenceCard } from './EvidenceCard'
+import { ReadingCard } from './ReadingCard'
+import { dailyResults, ladderLevel, LEVEL_MINUTES, LEVEL_NAMES, LEVELS, levelBands, passagesAtLevel, readingEntries } from './reading'
 import { PASSAGE_TYPES, statsByType, type CarsAnswer, bankToPractice, dailyStreak, dailyTitle, dayRand, carsAnswers, carsBankIds, carsFileSets, carsStats, groupBankPassages, MINUTES_PER_PASSAGE, passageResults, pickPassages, type CarsPassage } from './cars'
 
 interface Data {
@@ -183,6 +185,7 @@ function Trainer({ data, passagesLoading, rand }: { data: Data; passagesLoading:
         </Card>
       </div>
 
+      <ReadingCard />
       <EvidenceCard />
 
       {answers.length > 0 && <ByType answers={answers} />}
@@ -312,16 +315,20 @@ function DailyPassage({ data }: { data: Data }) {
   const secs = done.reduce((n, x) => n + (x.time_seconds ?? 0), 0)
   const finished = set?.status === 'done' && done.length > 0
   const streak = dailyStreak(data.sets, data.answered, today)
+  const readingQ = useRepoQuery('training:reading', (r) => r.listTraining('reading'))
+  const reading = readingEntries(readingQ.data ?? [])
+  const nextLevel = ladderLevel(dailyResults(data.sets, data.answered, reading, today))
+  const level = (set && reading.find((r) => r.setId === set.id)?.level) || (set ? null : nextLevel)
   if (!data.passages.length) return null
 
   async function start() {
     setBusy(true)
     setError(null)
     try {
-      const [p] = pickPassages(data.passages, data.used, 1, dayRand(today))
+      const [p] = pickPassages(passagesAtLevel(data.passages, nextLevel), data.used, 1, dayRand(today))
       const created = await repo.createPracticeSet({ title: dailyTitle(today), category_codes: [...new Set(bankToPractice(p).flatMap((x) => x.category_codes))], origin: 'files' }, bankToPractice(p))
-      const limit = MINUTES_PER_PASSAGE * 60
-      saveDraft(newDraft(created.id, limit, { perQuestion: Math.round(limit / p.questions.length) }))
+      const limit = Math.round(LEVEL_MINUTES[nextLevel - 1] * 60)
+      saveDraft({ ...newDraft(created.id, limit, { perQuestion: Math.round(limit / p.questions.length) }), carsLevel: levelBands(data.passages).get(p.key) ?? nextLevel })
       invalidate()
       navigate(`/practice/${created.id}`)
     } catch (e) {
@@ -356,9 +363,15 @@ function DailyPassage({ data }: { data: Data }) {
               ? `Done: ${right} of ${done.length} right in ${(secs / 60).toFixed(1)} min (10-min pace).`
               : set
                 ? 'Started. Finish it to keep your streak.'
-                : 'One passage from your files, 10 minutes, a clock on every question.'}
+                : `One passage from your files at level ${nextLevel}, ${LEVEL_MINUTES[nextLevel - 1]} minutes, a clock on every question.`}
             {streak > 0 && ` 🔥 ${streak}-day streak.`}
           </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted" aria-label={`Difficulty level ${level ?? nextLevel} of ${LEVELS}`}>
+            <span className="flex gap-0.5" aria-hidden>
+              {Array.from({ length: LEVELS }, (_, i) => <span key={i} className={cn('h-2 w-5 rounded-full', i < (level ?? nextLevel) ? 'bg-tint-4' : 'bg-surface')} />)}
+            </span>
+            <span>Level {level ?? nextLevel}: {LEVEL_NAMES[(level ?? nextLevel) - 1]}. 75%+ in time moves you up; 40% or less moves you down. Difficulty is estimated from sentence length and long words among your own passages.</span>
+          </div>
           {confirm && set && (
             <Alert tone="warning" className="mt-2" title="Start today’s passage over?">
               <p>This deletes today’s set{done.length ? ` and your ${done.length} answer${done.length === 1 ? '' : 's'} on it` : ''}, then you can start it again with the passage as your files read now.</p>

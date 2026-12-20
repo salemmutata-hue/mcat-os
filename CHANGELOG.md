@@ -5,6 +5,16 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 📈 CARS reading performance: every timed CARS test (daily passage, CARS
+  sets, exam CARS sections) now logs per passage your reading time before
+  the first answer (also per 100 words), revisits, highlights and time per
+  question. The CARS Trainer shows the numbers, recent passages and "What to
+  work on" recommendations (from 3 passages, each with its own numbers:
+  read faster/slower, map the passage, highlight more/less, cap long
+  questions, pace). The daily passage now climbs a 5-level ladder: 75%+ in
+  time moves up, 40% or less (or over time) moves down; levels come from
+  your own passages sorted by sentence length and long words (an estimate),
+  with 11 down to 9 minutes. Needs supabase-cars-training.sql.
 - 🪑 Author's chair (/cars/author): a new situation the passage never
   mentions, and you pick how the author would most likely respond; the reveal
   explains why and marks the deciding line in the passage. 🪤 CARS trap
