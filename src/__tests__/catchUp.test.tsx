@@ -97,6 +97,43 @@ describe('Planner catch up', () => {
   })
 })
 
+describe('Planner catch up preview', () => {
+  it('names the missed day, lets you leave a task out, and undoes the changes', async () => {
+    const repo = new LocalRepository()
+    const twoAgo = toDateKey(addDays(new Date(), -2))
+    await repo.createTask({ title: 'Missed reading', scheduled_date: twoAgo, estimated_minutes: 30 })
+    await repo.createTask({ title: 'Review: enzymes', task_type: 'practice_questions', scheduled_date: twoAgo, estimated_minutes: 30 })
+    render(
+      <ThemeProvider>
+        <AuthProvider>
+          <DataProvider repository={repo}>
+            <MemoryRouter>
+              <PlannerPage />
+            </MemoryRouter>
+          </DataProvider>
+        </AuthProvider>
+      </ThemeProvider>,
+    )
+    expect(await screen.findByText(/You missed .*: 2 unfinished tasks, 1h of work/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Catch up' }))
+    expect(await screen.findByRole('list', { name: 'Missed days' })).toHaveTextContent('2 tasks, 1h left')
+    expect(screen.getByText('Due review')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Include Missed reading' }))
+    expect(await screen.findByText('Left as is (1)')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Reschedule 1 task' }))
+    expect(await screen.findByText(/Done: 1 task rescheduled/)).toBeInTheDocument()
+    await waitFor(async () => {
+      const tasks = await repo.listTasks()
+      expect(tasks.find((t) => t.title === 'Missed reading')!.scheduled_date).toBe(twoAgo)
+      expect(tasks.find((t) => t.title === 'Review: enzymes')!.scheduled_date! > twoAgo).toBe(true)
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Undo these changes' }))
+    expect(await screen.findByText(/Undone/)).toBeInTheDocument()
+    const tasks = await repo.listTasks()
+    expect(tasks.every((t) => t.scheduled_date === twoAgo)).toBe(true)
+  })
+})
+
 describe('month view', () => {
   it('lays out whole weeks, Monday first, and moves by month', async () => {
     const { monthGrid, shiftMonth } = await import('@/features/planner/month')
