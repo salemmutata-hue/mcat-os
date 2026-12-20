@@ -79,8 +79,8 @@ describe('emergency catch up', () => {
     ]
     const p = planCatchUp(tasks, opts)
     const by = Object.fromEntries(p.moves.map((m) => [m.task.id, m]))
-    expect(by.rev).toMatchObject({ to: '2026-12-23', reason: 'review' })
-    expect(by.fl).toMatchObject({ to: '2026-12-24', reason: 'exam' }) // kept past the horizon
+    expect(by.fl).toMatchObject({ to: '2026-12-23', reason: 'exam', late: true }) // kept past the horizon
+    expect(by.rev).toMatchObject({ to: '2026-12-24', reason: 'review', late: true }) // the review follows its exam
     expect(by.read).toMatchObject({ to: null, reason: 'no-room' })
     expect(p.days.map((d) => d.date)).toEqual(['2026-12-23', '2026-12-24'])
   })

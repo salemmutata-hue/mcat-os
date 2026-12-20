@@ -8,11 +8,14 @@ import { addDays, formatLongDate, formatMinutes, parseDateKey, startOfWeek, toDa
 import { cn } from '@/lib/cn'
 import { CalendarExport } from './CalendarExport'
 import { CatchUp } from './CatchUp'
+import { missedDays } from './catchup'
 import { shiftMonth } from './month'
 import { Milestones } from './Milestones'
 import { MonthView } from './MonthView'
 import { TaskForm } from './TaskForm'
 import { TaskRow } from './TaskRow'
+
+const fmtMissed = (key: string) => parseDateKey(key).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
 
 type View = 'day' | 'week' | 'month'
 
@@ -44,6 +47,8 @@ export function PlannerPage() {
     return m
   }, [sessionsQ.data])
 
+  const missed = missedDays(all, today)
+  const missedMinutes = missed.reduce((a, d) => a + d.minutes, 0)
   const overdue = all.filter((t) => t.scheduled_date && t.scheduled_date < today && (t.status === 'todo' || t.status === 'in_progress'))
   const unscheduled = all.filter((t) => !t.scheduled_date && t.status !== 'done' && t.status !== 'skipped')
   const weekStart = startOfWeek(parseDateKey(day))
@@ -124,7 +129,10 @@ export function PlannerPage() {
       {overdue.length > 0 && !catchingUp && (
         <Alert tone="warning" className="mb-4">
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>{overdue.length} unfinished task{overdue.length === 1 ? '' : 's'} from earlier days.</span>
+            <span>
+              {missed.length === 1 ? `You missed ${fmtMissed(missed[0].date)}` : `You missed ${missed.length} study days`}: {overdue.length} unfinished task{overdue.length === 1 ? '' : 's'}
+              {missedMinutes > 0 && `, ${formatMinutes(missedMinutes)} of work`}. Catch up shows a realistic new plan before anything changes.
+            </span>
             <button className="font-medium text-primary hover:underline" onClick={() => setCatchingUp(true)}>Catch up</button>
           </span>
         </Alert>
