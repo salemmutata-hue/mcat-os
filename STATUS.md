@@ -1,9 +1,12 @@
 # Status
 
-_Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–13 work)_
+_Last updated: 2026-12-20 (v0.1.0 + unreleased Phase 2–13 work)_
 
 ## Working now
 - 🧍 Spot the Concept (/spot) + everyday stories for all 170 Psych/Soc starter terms (src/features/flashcards/psychSocStories.ts, giveaway marked in {braces}); stories on term cards, the term list, and Psych/Soc Content Map/topic pages. Prefs `spotConcept`, no migration, no AI.
+- 📈 CARS reading performance (CARS Trainer): timed CARS tests log reading time, revisits, highlights, answer times per passage (question_training kind `reading`; TestDraft `visits`/`firstPickAt`/`carsLevel`); recommendations from 3 passages; daily passage on a 5-level difficulty ladder (src/features/cars/reading.ts). Needs supabase-cars-training.sql.
+- 🪑 Author's chair (/cars/author) and 🪤 CARS trap training (/cars/traps): 4 built-in original passages + AI rounds from your file passages (action `cars_drill`, needs `ai` redeploy 2026-12-20a; rounds in localStorage `mcat-os:cars-workshop`); results in question_training (`author_chair`, `cars_trap`; needs supabase-cars-training.sql).
+- 📌 CARS Evidence mode (switch on CARS sets / CARS Trainer): mark the lines that prove your answer before submitting (tutor mode); review compares them with the explanation's lines (shared words + quotes, no AI); accuracy by verdict on the CARS Trainer. Needs migration 20261220000100 → supabase-cars-training.sql.
 - 🎯 Practice this topic (src/features/practice-sets/TopicPractice.tsx) on topic and Content Map pages: questions from your files tagged with the topic (tutor/timed), AI-written questions from the tagged book chapters, AI tutor link; replaces the "Not built yet" card. No migration, no `ai` redeploy.
 - 📖 Tagged chapters open the PDF at their page (Where to read on topic and Content Map pages, "Read it" tiles, library contents); reader strip for the tagged pages (`?page=13&end=24`). No migration.
 - 🪟 Side by side (src/features/split): two copies of the app in frames on one screen, draggable divider, swap, per-side menu, open-in-window, full screen; stacked below 760px; remembered in localStorage `mcat-os:split`. Inside a side there is no music dock, scratch pad or local-mode banner. No migration.
@@ -18,7 +21,7 @@ _Last updated: 2026-12-15 (v0.1.0 + unreleased Phase 2–13 work)_
 - 🏅 Rewards (/rewards): optional badges, subject awards, weekly challenges, mystery boxes, own reward list, themes, avatar, protected streak with rest days and freezes, celebration style; master switch + per-part switches (prefs `rewards`, no migration).
 - 🎁 MCAT Wrapped (/wrapped): weekly/monthly story recaps from real activity (improved section, nemesis, comebacks, power hours, confusions, mastered, records, consistency, retention, badges, methods); story mode, picture/report/share export (no migration).
 - Study phases (/planner/phases): six adjustable phases fitted to the exam date, availability, workload capacity and a daily cap; 7-day block preview → planner; current phase on Coach (prefs `phases`, no migration).
-- Emergency catch-up: "Most important first" mode in Catch up (due reviews, exams, high priority first; weekly hours; exam-day limit; low-priority overflow skipped; reasons and day loads in the preview).
+- Emergency catch-up: "Most important first" mode in Catch up (due reviews, exams, high priority first; weekly hours; exam-day limit; low-priority overflow skipped; reasons and day loads in the preview). Now also: missed-day summary on the Planner, per-day catch-up limit, make-room for due reviews/exams, remaining minutes of started tasks, untick changes, before/after day bars, undo.
 - AI Tutor personalities (8, same AI and grounding; Accountability Coach uses your real study log) and Teach Me, Professor Salem (you teach an AI student at 10-year-old / undergrad / MCAT examiner level; report card = Explain it back check). Needs `ai` redeploy 2026-12-15b; no migration.
 - Point Recovery Center (/recovery): misses by confirmed cause, potentially avoidable, recurring errors, distractor types, timing losses, answer changes (exact in timed tests from now on), right-by-guessing, corrective exercises and a one-tap training session (redo set + today's exercises). Answer changes need migration 20261215000200 → supabase-answer-changes.sql.
 - CARS Trainer: "Start over" on today's passage and "Reset CARS from my files" (deletes those sets and answers after a confirmation; no migration).

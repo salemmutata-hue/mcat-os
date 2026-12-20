@@ -2,7 +2,7 @@ import { uniqueVideos } from '@/lib/youtube'
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
 import { flashcardDefaults, inDeck, renamedDeck, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, clearAnswerDrafts } from './repository'
-import type { NewTrainingEntry, TrainingEntry, TrainingKind, Mnemonic, NewMnemonic, MnemonicUpdate, BuddyLink, BuddyMessage, Video, NewVideo, VideoUpdate, PushDevice, NewPushDevice, PushDeviceUpdate, BookMark, BookMarkUpdate, NewBookMark, DebriefItem, DebriefItemUpdate, NewDebriefItem, NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
+import type { CarsDrillResult, NewTrainingEntry, TrainingEntry, TrainingKind, Mnemonic, NewMnemonic, MnemonicUpdate, BuddyLink, BuddyMessage, Video, NewVideo, VideoUpdate, PushDevice, NewPushDevice, PushDeviceUpdate, BookMark, BookMarkUpdate, NewBookMark, DebriefItem, DebriefItemUpdate, NewDebriefItem, NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
 import { validateTraining, validateMnemonic, validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
@@ -613,6 +613,10 @@ export class LocalRepository implements Repository {
 
   async generateExperiment(_request: Parameters<Repository['generateExperiment']>[0]): Promise<Awaited<ReturnType<Repository['generateExperiment']>>> {
     throw new RepositoryError('Writing experiment passages needs the synced version of MCAT OS (signed in with Supabase).')
+  }
+
+  async makeCarsDrill(_request: Parameters<Repository['makeCarsDrill']>[0]): Promise<CarsDrillResult> {
+    throw new RepositoryError('AI-made CARS drills need the synced version of MCAT OS (signed in with Supabase). The built-in passages work here.')
   }
 
   async generateCars(_request: Parameters<Repository['generateCars']>[0]): Promise<Awaited<ReturnType<Repository['generateCars']>>> {
