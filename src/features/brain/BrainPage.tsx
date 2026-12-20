@@ -5,9 +5,8 @@ import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeade
 import type { Discipline } from '@/data/aamcOutline'
 import { categoryTitle } from '@/data/curriculum'
 import { useData, useRepoQuery } from '@/data/DataProvider'
-import type { Repository } from '@/data/repository'
-import { findTutorNotebook } from '@/features/tutor/tutor'
 import { cn } from '@/lib/cn'
+import { loadBrainInput } from './load'
 import { todayKey } from '@/lib/dates'
 import { pctOf, rangeText, type Proportion } from '@/lib/stats'
 import {
@@ -16,7 +15,6 @@ import {
   DIMENSION_INFO,
   DIMENSIONS,
   DISCIPLINES,
-  explainChecks,
   findings,
   MAIN_DIMENSIONS,
   MIN_EVIDENCE,
@@ -30,23 +28,9 @@ import {
   type Dimension,
 } from './brain'
 
-async function load(r: Repository): Promise<BrainInput> {
-  const [answered, attempts, topics, cards, reviews, notebooks] = await Promise.all([
-    r.listAnsweredPracticeQuestions(),
-    r.listAttempts(),
-    r.listTopics(),
-    r.listFlashcards(),
-    r.listFlashcardReviews(),
-    r.listNotebooks(),
-  ])
-  const tutor = findTutorNotebook(notebooks)
-  const explains = tutor ? explainChecks(await r.listNotebookItems(tutor.id)) : []
-  return { answered, attempts, topics, cards, reviews, explains }
-}
-
 /** The digital brain model: a learning profile per concept, from real activity only. */
 export function BrainPage() {
-  const q = useRepoQuery('brain-model', load)
+  const q = useRepoQuery('brain-model', loadBrainInput)
   if (q.loading && !q.data) return <Spinner label="Building your brain model" />
   if (q.error) return <Alert tone="error">{q.error.message}</Alert>
   return (
@@ -90,6 +74,11 @@ export function BrainModel({ input, today = todayKey() }: { input: BrainInput; t
       </div>
 
       <NextAssignments list={assignments} />
+
+      <Link to="/pipeline" className="flex items-center gap-3 rounded-xl border-2 border-dashed border-tint-3 bg-tint-3-soft p-3 text-sm text-ink hover:bg-surface-2">
+        <span className="text-2xl" aria-hidden>🏭</span>
+        <span><strong>Question Pipeline</strong> writes new, checked practice questions for these gaps. Your answers come back here. <span className="font-medium text-primary">Open →</span></span>
+      </Link>
 
       <Card>
         <CardHeader title="📊 Subject dashboard" description={`Rows are AAMC areas; tap one for all ten dimensions and its subtopics. A dimension needs ${MIN_EVIDENCE}+ observations before it gets a percentage.`} />
