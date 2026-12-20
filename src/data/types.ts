@@ -1219,6 +1219,15 @@ export interface TrainingEntry {
   created_at: string
 }
 
+/** What the `ai` function returns for a CARS drill (Author's chair + trap training). Trap ids as in src/features/cars/workshop.ts. */
+export interface CarsDrillResult {
+  model: string
+  passage_title: string | null
+  passage: string
+  chair: { scenario: string; options: string[]; answer: number; why: string; line: string }[]
+  traps: { stem: string; choices: { text: string; trap: string | null; why: string }[] }[]
+}
+
 export type NewTrainingEntry = Pick<TrainingEntry, 'kind' | 'data'> & Partial<Pick<TrainingEntry, 'attempt_id' | 'question_ref'>>
 
 /** Question Mutation Engine: the kinds of variation it can write. */

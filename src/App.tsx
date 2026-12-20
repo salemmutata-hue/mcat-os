@@ -36,6 +36,8 @@ import { DetectivePage } from '@/features/training/DetectivePage'
 import { ReversePage } from '@/features/training/ReversePage'
 import { DebriefPage } from '@/features/debrief/DebriefPage'
 import { CarsPage } from '@/features/cars/CarsPage'
+import { AuthorChairPage } from '@/features/cars/AuthorChairPage'
+import { TrapTrainingPage } from '@/features/cars/TrapTrainingPage'
 import { CalendarPage } from '@/features/planner/CalendarPage'
 import { GoalsPage } from '@/features/planner/GoalsPage'
 import { TutorPage } from '@/features/tutor/TutorPage'
@@ -98,6 +100,8 @@ const BUILT: Record<string, React.ReactNode> = {
   '/exam-simulator': <ExamSimulatorPage />,
   '/analytics': <AnalyticsPage />,
   '/cars': <CarsPage />,
+  '/cars/author': <AuthorChairPage />,
+  '/cars/traps': <TrapTrainingPage />,
   '/goals': <GoalsPage />,
   '/calendar': <CalendarPage />,
   '/scores': <ScoreLogPage />,

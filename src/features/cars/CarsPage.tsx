@@ -112,6 +112,16 @@ function Trainer({ data, passagesLoading, rand }: { data: Data; passagesLoading:
   return (
     <div className="space-y-4">
       <DailyPassage data={data} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Link to="/cars/author" className="flex items-center gap-3 rounded-xl border border-tint-6 bg-tint-6-soft p-3 hover:shadow-sm">
+          <span className="text-2xl" aria-hidden>🪑</span>
+          <span><span className="block font-semibold text-ink">Author's chair</span><span className="block text-xs text-muted">New situations: how would the author respond?</span></span>
+        </Link>
+        <Link to="/cars/traps" className="flex items-center gap-3 rounded-xl border border-tint-1 bg-tint-1-soft p-3 hover:shadow-sm">
+          <span className="text-2xl" aria-hidden>🪤</span>
+          <span><span className="block font-semibold text-ink">CARS trap training</span><span className="block text-xs text-muted">Extreme, unsupported, outside knowledge, half-right and more.</span></span>
+        </Link>
+      </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Passages done" value={stats.passages || null} sub={stats.questions ? `${stats.questions} questions` : undefined} emptyHint="None yet" />
         <Stat label="Raw score" value={stats.questions ? pct(stats.correct / stats.questions) : null} sub={stats.questions ? `${stats.correct} of ${stats.questions} · raw %, not scaled` : undefined} emptyHint="No answers yet" />

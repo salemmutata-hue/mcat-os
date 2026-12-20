@@ -5,6 +5,19 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🪑 Author's chair (/cars/author): a new situation the passage never
+  mentions, and you pick how the author would most likely respond; the reveal
+  explains why and marks the deciding line in the passage. 🪤 CARS trap
+  training (/cars/traps): the seven CARS traps (extreme, unsupported, outside
+  knowledge, partly correct, misrepresented author, scope shift, contradicts
+  the passage) with a tap-to-learn legend; full questions where you pick the
+  supported answer and name the trap in every other choice; a quick trap
+  sorter that starts with your weakest trap; spotted/fell-for counts per
+  trap. Both come with 4 original built-in passages (labelled, not AAMC) and
+  "New round from my files" / "New AI-written passage" (AI action
+  `cars_drill`; lines the AI quotes are checked against the passage; rounds
+  kept on this device). Needs the `ai` redeploy (2026-12-20a) for AI rounds
+  and supabase-cars-training.sql for the log.
 - 📌 CARS Evidence mode (switch on CARS practice sets and on the CARS
   Trainer): in tutor mode you select the passage line(s) that prove your
   answer and press "Mark as evidence" before you can submit. After the answer,

@@ -1,4 +1,6 @@
 import {
+  Armchair,
+  ShieldAlert,
   Atom,
   GitCompareArrows,
   BarChart3,
@@ -239,6 +241,20 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: BookOpenText,
         status: 'ready',
         summary: 'CARS passages from your files or AI-written, at AAMC pace, with accuracy by skill and pace over time.',
+      },
+      {
+        path: '/cars/author',
+        label: "Author's chair",
+        icon: Armchair,
+        status: 'ready',
+        summary: 'New situations the passage never mentions: decide how the author would most likely respond.',
+      },
+      {
+        path: '/cars/traps',
+        label: 'CARS trap training',
+        icon: ShieldAlert,
+        status: 'ready',
+        summary: 'The seven CARS wrong-answer traps: name the trap in every wrong choice, or sort single choices fast.',
       },
       {
         path: '/drills',

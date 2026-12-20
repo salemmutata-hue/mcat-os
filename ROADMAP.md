@@ -153,6 +153,6 @@ stated textbook equations in plain app code (no AI). One PR per subject.
 
 ## Phase 16 — CARS reasoning (Salem, 2026-12-20)
 - [x] Evidence mode: mark the passage lines that prove your answer before submitting; compare them with the explanation's lines in review
-- [ ] Author's chair: how would the author respond to a new scenario?
-- [ ] CARS trap training: extreme, unsupported, outside knowledge, half-right, misrepresented author, scope shift, contradicts the passage
+- [x] Author's chair: how would the author respond to a new scenario?
+- [x] CARS trap training: extreme, unsupported, outside knowledge, half-right, misrepresented author, scope shift, contradicts the passage
 - [ ] Reading performance: passage time, revisits, highlights, answer times, recommendations, daily passage with progressive difficulty
