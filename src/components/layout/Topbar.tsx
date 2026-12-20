@@ -1,5 +1,11 @@
-import { Columns2, LogOut, Menu, Monitor, Moon, Sun } from 'lucide-react'
+import { Columns2, LogOut, Menu, Monitor, Moon, Search, Star, Sun } from 'lucide-react'
 import { useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { useData } from '@/data/DataProvider'
+import { cn } from '@/lib/cn'
+import { setPinned, usePins } from '@/lib/pins'
+import { navItemFor } from './nav'
+import { openPageSearch } from './PageSearch'
 import { useAuth } from '@/auth/AuthProvider'
 import { LevelPill } from '@/features/fun/LevelPill'
 import { FocusRunner } from '@/features/focus/FocusRunner'
@@ -20,6 +26,15 @@ export function Topbar({ onOpenMobile, onSplit }: { onOpenMobile(): void; onSpli
         <Menu className="size-5" />
       </button>
       <div className="flex min-w-0 flex-1 items-center gap-2"><LevelPill /><FocusRunner />{mode === 'supabase' && user && <NudgePill />}</div>
+      <PinThisPage />
+      <button
+        onClick={openPageSearch}
+        className="rounded-md p-2 text-muted hover:bg-surface-2 hover:text-ink"
+        aria-label="Search pages"
+        title="Search pages (Ctrl K)"
+      >
+        <Search className="size-[18px]" />
+      </button>
       {onSplit && (
         <button
           onClick={onSplit}
@@ -52,5 +67,26 @@ export function Topbar({ onOpenMobile, onSplit }: { onOpenMobile(): void; onSpli
         </>
       )}
     </header>
+  )
+}
+
+/** ☆ in the top bar: pin or unpin the page you're on. */
+function PinThisPage() {
+  const { pathname } = useLocation()
+  const { repo } = useData()
+  const pins = usePins()
+  const item = navItemFor(pathname)
+  if (!item || item.path === '/' || item.path !== pathname) return null
+  const pinned = pins.includes(item.path)
+  return (
+    <button
+      onClick={() => setPinned(repo, item.path, !pinned)}
+      className={cn('rounded-md p-2 hover:bg-surface-2', pinned ? 'text-accent' : 'text-muted hover:text-ink')}
+      aria-label={pinned ? `Unpin ${item.label}` : `Pin ${item.label} to the menu and Home`}
+      aria-pressed={pinned}
+      title={pinned ? 'Pinned (tap to unpin)' : 'Pin this page'}
+    >
+      <Star className={cn('size-[18px]', pinned && 'fill-current')} />
+    </button>
   )
 }

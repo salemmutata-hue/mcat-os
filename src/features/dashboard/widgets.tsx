@@ -21,6 +21,8 @@ import { cn } from '@/lib/cn'
 import { WinsCard } from '@/features/fun/WinsCard'
 import { YesterdayQuiz } from '@/features/review/YesterdayQuiz'
 import { TodaysLoop } from '@/features/loop/TodaysLoop'
+import { DoThisNext } from './DoThisNext'
+import { PinnedPages } from './PinnedPages'
 import { StudyNextCard } from '@/features/content-map/StudyNextCard'
 import { CoachCard, ExamReviewsCard, QuickLinksCard, TodayList, WeekStripCard } from './DashboardCards'
 import { countdown, kindOf, upcoming } from '@/features/planner/milestones'
@@ -93,6 +95,8 @@ function NextGoalStat({ today }: { today: string }) {
 }
 
 export const WIDGETS: WidgetDef[] = [
+  { id: 'next', title: 'Do this next (your one next step)', span: 3, render: ({ tasks, today }) => <DoThisNext tasks={tasks} today={today} /> },
+  { id: 'pinned', title: 'Pinned pages', span: 3, render: () => <PinnedPages /> },
   { id: 'loop', title: 'Today’s loop (warm up → learn → practise → fix → reflect)', span: 3, render: () => <TodaysLoop /> },
   { id: 'coach', title: 'Your coach today', span: 3, render: () => <CoachCard /> },
   { id: 'wins', title: "Today's wins (points, goals, quotes)", span: 3, render: () => <WinsCard /> },

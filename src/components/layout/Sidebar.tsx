@@ -1,8 +1,12 @@
-import { ChevronsLeft, ChevronsRight, X } from 'lucide-react'
-import { NavLink } from 'react-router-dom'
+import { ChevronDown, ChevronsLeft, ChevronsRight, Search, Star, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
 import { cn } from '@/lib/cn'
+import { usePins } from '@/lib/pins'
 import { useVisibility } from '@/lib/visibility'
-import { NAV_GROUPS, SANDBOX_ITEM, SETTINGS_ITEM, type NavItem } from './nav'
+import { ALL_NAV_ITEMS, EXTRA_PAGES, groupOf, HOME_ITEM, NAV_GROUPS, SANDBOX_ITEM, SETTINGS_ITEM, type NavGroup, type NavItem } from './nav'
+import { openPageSearch } from './PageSearch'
+import { pageTint } from './pageTint'
 
 interface SidebarProps {
   collapsed: boolean
@@ -11,8 +15,49 @@ interface SidebarProps {
   onCloseMobile(): void
 }
 
+const OPEN_KEY = 'mcat-os:menu-open'
+const byPath = new Map([...ALL_NAV_ITEMS, ...EXTRA_PAGES].map((i) => [i.path, i]))
+
+/** Groups you opened (true) or closed (false) by hand; the rest follow the page you're on. */
+function readOpen(): Record<string, boolean> {
+  try {
+    const p = JSON.parse(localStorage.getItem(OPEN_KEY) ?? '{}')
+    return p && typeof p === 'object' && !Array.isArray(p) ? Object.fromEntries(Object.entries(p).filter(([, v]) => typeof v === 'boolean')) as Record<string, boolean> : {}
+  } catch {
+    return {}
+  }
+}
+
+/**
+ * The menu: Search, Home, your pinned pages, then four groups that open on
+ * tap. The group of the page you're on is always open. Pages switched off in
+ * Settings → Show or hide stay out of the groups (search still finds them).
+ */
 export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobile }: SidebarProps) {
   const { hidden } = useVisibility()
+  const pins = usePins()
+  const { pathname } = useLocation()
+  const [choice, setChoice] = useState<Record<string, boolean>>(readOpen)
+  const here = groupOf(pathname)?.id
+  const pinned = pins.map((p) => byPath.get(p)).filter((i): i is NavItem => !!i)
+  const isOpen = (id: string) => choice[id] ?? id === here
+
+  const setOpen = (id: string, open: boolean) => {
+    const next = { ...choice, [id]: open }
+    localStorage.setItem(OPEN_KEY, JSON.stringify(next))
+    setChoice(next)
+  }
+  // Moving into a group opens it, even if you closed it earlier.
+  useEffect(() => {
+    if (!here) return
+    setChoice((c) => {
+      if (c[here] !== false) return c
+      const next = { ...c, [here]: true }
+      localStorage.setItem(OPEN_KEY, JSON.stringify(next))
+      return next
+    })
+  }, [here])
+
   return (
     <>
       {/* Mobile backdrop */}
@@ -25,7 +70,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
         aria-label="Main navigation"
         className={cn(
           'fixed inset-y-0 left-0 z-40 flex flex-col border-r border-line bg-surface transition-[width,transform] duration-200',
-          'w-64 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0',
+          'w-72 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:translate-x-0',
           collapsed && 'lg:w-[4.25rem]',
           mobileOpen ? 'translate-x-0' : '-translate-x-full',
         )}
@@ -39,20 +84,53 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
         </div>
 
         <nav className="flex-1 overflow-y-auto px-2 py-3">
-          {NAV_GROUPS.map((group) => ({ ...group, items: group.items.filter((i) => i.path === '/' || !hidden.includes(i.path)) })).filter((g) => g.items.length).map((group) => (
-            <div key={group.label} className="mb-4">
-              <p className={cn('mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted/80', collapsed && 'lg:sr-only')}>
-                {group.label}
-              </p>
+          <button
+            onClick={() => { onCloseMobile(); openPageSearch() }}
+            className={cn('mb-2 flex w-full items-center gap-3 rounded-lg border border-line bg-surface-2/60 px-3 py-2 text-sm text-muted hover:border-primary/40 hover:text-ink', collapsed && 'lg:justify-center lg:border-transparent lg:bg-transparent lg:px-0')}
+            aria-label="Search pages"
+            title="Search pages (Ctrl K)"
+          >
+            <Search className="size-[18px] shrink-0" aria-hidden />
+            <span className={cn('flex-1 text-left', collapsed && 'lg:sr-only')}>Search pages</span>
+            <kbd className={cn('hidden rounded border border-line px-1.5 text-[10px] font-medium lg:inline', collapsed && 'lg:hidden')}>Ctrl K</kbd>
+          </button>
+
+          <SidebarLink item={HOME_ITEM} collapsed={collapsed} onNavigate={onCloseMobile} />
+
+          <div className="mb-3 mt-3">
+            <p className={cn('mb-1 flex items-center gap-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted/80', collapsed && 'lg:sr-only')}>
+              <Star className="size-3 fill-current text-accent" aria-hidden /> Pinned
+            </p>
+            {pinned.length ? (
               <ul className="space-y-0.5">
-                {group.items.map((item) => (
-                  <li key={item.path}>
-                    <SidebarLink item={item} collapsed={collapsed} onNavigate={onCloseMobile} />
-                  </li>
+                {pinned.map((item) => (
+                  <li key={item.path}><SidebarLink item={item} collapsed={collapsed} onNavigate={onCloseMobile} colored /></li>
                 ))}
               </ul>
-            </div>
-          ))}
+            ) : (
+              <p className={cn('px-3 text-xs text-muted', collapsed && 'lg:hidden')}>Tap ☆ on any page or in search to pin it here.</p>
+            )}
+          </div>
+
+          <ul className="space-y-1">
+            {NAV_GROUPS.map((group) => (
+              <li key={group.id}>
+                <Group
+                  group={group}
+                  hidden={hidden}
+                  open={isOpen(group.id)}
+                  current={here === group.id}
+                  collapsed={collapsed}
+                  onToggle={() => {
+                    if (!collapsed) return setOpen(group.id, !isOpen(group.id))
+                    setOpen(group.id, true)
+                    onToggleCollapsed()
+                  }}
+                  onNavigate={onCloseMobile}
+                />
+              </li>
+            ))}
+          </ul>
         </nav>
 
         <div className="border-t border-line px-2 py-2">
@@ -72,8 +150,60 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
   )
 }
 
-function SidebarLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: boolean; onNavigate(): void }) {
+function Group({ group, hidden, open, current, collapsed, onToggle, onNavigate }: {
+  group: NavGroup
+  hidden: string[]
+  open: boolean
+  current: boolean
+  collapsed: boolean
+  onToggle(): void
+  onNavigate(): void
+}) {
+  const t = pageTint(group.items[0].path)
+  const sections = group.sections.map((s) => ({ ...s, items: s.items.filter((i) => !hidden.includes(i.path)) })).filter((s) => s.items.length)
+  const count = sections.reduce((a, s) => a + s.items.length, 0)
+  const Icon = group.icon
+  const showItems = open && !collapsed
+  return (
+    <div className={cn('rounded-xl', showItems && 'bg-surface-2/50 pb-1')}>
+      <button
+        onClick={onToggle}
+        aria-expanded={showItems}
+        title={collapsed ? group.label : undefined}
+        className={cn('flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-surface-2', collapsed && 'lg:justify-center lg:px-0', current && !showItems && 'bg-surface-2')}
+      >
+        <span className={cn('grid size-8 shrink-0 place-items-center rounded-lg', t.soft, t.ink)}><Icon className="size-[18px]" aria-hidden /></span>
+        <span className={cn('min-w-0 flex-1', collapsed && 'lg:sr-only')}>
+          <span className="block text-sm font-semibold text-ink">{group.label}</span>
+          <span className="block truncate text-[11px] text-muted">{group.blurb}</span>
+        </span>
+        <span className={cn('flex items-center gap-1 text-muted', collapsed && 'lg:hidden')}>
+          <span className="text-[11px]">{count}</span>
+          <ChevronDown className={cn('size-4 transition-transform', showItems && 'rotate-180')} aria-hidden />
+        </span>
+      </button>
+      {showItems && (
+        <div className="mt-0.5 px-1">
+          {sections.map((s) => (
+            <div key={s.label} className="mt-1.5">
+              <p className={cn('mb-0.5 px-3 text-[10px] font-semibold uppercase tracking-wider', t.ink)}>{s.label}</p>
+              <ul className="space-y-0.5">
+                {s.items.map((item) => (
+                  <li key={item.path}><SidebarLink item={item} collapsed={false} onNavigate={onNavigate} /></li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          {count === 0 && <p className="px-3 py-1 text-xs text-muted">All pages here are hidden (Settings → Show or hide). Search still finds them.</p>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function SidebarLink({ item, collapsed, onNavigate, colored }: { item: NavItem; collapsed: boolean; onNavigate(): void; colored?: boolean }) {
   const Icon = item.icon
+  const t = pageTint(item.path)
   return (
     <NavLink
       to={item.path}
@@ -82,13 +212,13 @@ function SidebarLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed
       title={collapsed ? item.label : undefined}
       className={({ isActive }) =>
         cn(
-          'group flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
-          isActive ? 'bg-primary-soft font-medium text-primary' : 'text-muted hover:bg-surface-2 hover:text-ink',
+          'group flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors',
+          isActive ? 'bg-primary-soft font-medium text-primary' : 'text-muted hover:bg-surface hover:text-ink',
           collapsed && 'lg:justify-center lg:px-0',
         )
       }
     >
-      <Icon className="size-[18px] shrink-0" aria-hidden />
+      <Icon className={cn('size-[18px] shrink-0', colored && t.ink)} aria-hidden />
       <span className={cn('truncate', collapsed && 'lg:sr-only')}>{item.label}</span>
       {item.status === 'planned' && (
         <span className={cn('ml-auto size-1.5 rounded-full bg-line group-hover:bg-muted/40', collapsed && 'lg:hidden')} title="Planned" aria-hidden />
