@@ -1,24 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useData } from '@/data/DataProvider'
 import type { Repository } from '@/data/repository'
-import { findTutorNotebook } from '@/features/tutor/tutor'
-import { explainChecks, type BrainInput } from './brain'
+import type { BrainInput } from './brain'
 import { brainFocus, type BrainFocus } from './focus'
-
-/** Loads everything the brain model counts. */
-export async function loadBrainInput(r: Repository): Promise<BrainInput> {
-  const [answered, attempts, topics, cards, reviews, notebooks] = await Promise.all([
-    r.listAnsweredPracticeQuestions(),
-    r.listAttempts(),
-    r.listTopics(),
-    r.listFlashcards(),
-    r.listFlashcardReviews(),
-    r.listNotebooks(),
-  ])
-  const tutor = findTutorNotebook(notebooks)
-  const explains = tutor ? explainChecks(await r.listNotebookItems(tutor.id)) : []
-  return { answered, attempts, topics, cards, reviews, explains }
-}
+import { loadBrainInput } from './load'
 
 // Several cards on one screen (Today's Loop, Study Next) ask at once: share one load per repository and data version.
 const cache = new WeakMap<Repository, { version: number; promise: Promise<BrainInput> }>()

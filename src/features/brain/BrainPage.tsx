@@ -6,6 +6,7 @@ import type { Discipline } from '@/data/aamcOutline'
 import { categoryTitle } from '@/data/curriculum'
 import { useData, useRepoQuery } from '@/data/DataProvider'
 import { cn } from '@/lib/cn'
+import { loadBrainInput } from './load'
 import { todayKey } from '@/lib/dates'
 import { pctOf, rangeText, type Proportion } from '@/lib/stats'
 import {
@@ -26,7 +27,6 @@ import {
   type ConceptProfile,
   type Dimension,
 } from './brain'
-import { loadBrainInput } from './useBrainFocus'
 
 /** The digital brain model: a learning profile per concept, from real activity only. */
 export function BrainPage() {
@@ -74,6 +74,11 @@ export function BrainModel({ input, today = todayKey() }: { input: BrainInput; t
       </div>
 
       <NextAssignments list={assignments} />
+
+      <Link to="/pipeline" className="flex items-center gap-3 rounded-xl border-2 border-dashed border-tint-3 bg-tint-3-soft p-3 text-sm text-ink hover:bg-surface-2">
+        <span className="text-2xl" aria-hidden>🏭</span>
+        <span><strong>Question Pipeline</strong> writes new, checked practice questions for these gaps. Your answers come back here. <span className="font-medium text-primary">Open →</span></span>
+      </Link>
 
       <Card>
         <CardHeader title="📊 Subject dashboard" description={`Rows are AAMC areas; tap one for all ten dimensions and its subtopics. A dimension needs ${MIN_EVIDENCE}+ observations before it gets a percentage.`} />
