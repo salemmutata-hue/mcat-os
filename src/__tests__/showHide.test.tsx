@@ -31,6 +31,7 @@ describe('show or hide', () => {
       </MemoryRouter></DataProvider></AuthProvider></ThemeProvider>,
     )
     const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: /Practice & review/ }))
     expect(screen.getByRole('link', { name: /CARS Trainer/ })).toBeInTheDocument()
     await user.click(screen.getByRole('switch', { name: /CARS Trainer/ }))
     expect(screen.queryByRole('link', { name: /CARS Trainer/ })).toBeNull()
