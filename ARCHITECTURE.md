@@ -43,7 +43,7 @@ src/
     validation.ts         shared validation rules
   components/
     ui/                   Button, Card, Field/Input/Select, Badge, Alert, Stat, EmptyState…
-    layout/               AppShell, Sidebar, Topbar, nav.ts (module list + roadmap phase)
+    layout/               AppShell, Sidebar, Topbar, PageSearch, nav.ts (pages + 4 menu groups)
   features/
     dashboard/            DashboardPage, widgets, stats (pure functions)
     planner/              Study tasks
