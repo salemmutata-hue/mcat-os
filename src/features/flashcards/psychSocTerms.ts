@@ -1,5 +1,6 @@
 import type { Flashcard, NewFlashcard } from '@/data/types'
 import { categoryTitle } from '@/data/curriculum'
+import { plainStory, STORIES } from './psychSocStories'
 
 /**
  * A starter deck of Psych/Soc terms, grouped by AAMC content category
@@ -12,6 +13,8 @@ export interface PsychSocTerm {
   term: string
   definition: string
   example?: string
+  /** A short everyday story that shows the term without naming it ({giveaway} marked). */
+  story?: string
 }
 
 export const TERM_DECK = 'Psych/Soc terms'
@@ -220,7 +223,7 @@ const RAW: Record<string, Row[]> = {
 export const PSYCH_SOC_CODES = Object.keys(RAW)
 
 export const PSYCH_SOC_TERMS: Record<string, PsychSocTerm[]> = Object.fromEntries(
-  Object.entries(RAW).map(([code, rows]) => [code, rows.map(([id, term, definition, example]) => ({ id, term, definition, example }))]),
+  Object.entries(RAW).map(([code, rows]) => [code, rows.map(([id, term, definition, example]) => ({ id, term, definition, example, story: STORIES[id] }))]),
 )
 
 export function termRef(code: string, id: string): string {
@@ -234,7 +237,7 @@ export function termDeck(code: string): string {
 export function cardFromTerm(code: string, t: PsychSocTerm): NewFlashcard {
   return {
     front: t.term,
-    back: t.example ? `${t.definition}\n\nExample: ${t.example}` : t.definition,
+    back: [t.definition, t.example ? `Example: ${t.example}` : '', t.story ? `Everyday story: ${plainStory(t.story)}` : ''].filter(Boolean).join('\n\n'),
     deck: termDeck(code),
     subject: 'psych_soc',
     category_code: code,

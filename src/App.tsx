@@ -69,6 +69,7 @@ import { LabPage } from '@/features/lab/LabPage'
 import { LabModulePage } from '@/features/lab/LabModulePage'
 import { ConfusionsPage } from '@/features/confusions/ConfusionsPage'
 import { ConfusionPairPage } from '@/features/confusions/ConfusionPairPage'
+import { SpotPage } from '@/features/spot/SpotPage'
 import { SandboxPage } from '@/features/sandbox/SandboxPage'
 import { RecoveryPage } from '@/features/recovery/RecoveryPage'
 import { WrappedPage } from '@/features/wrapped/WrappedPage'
@@ -122,6 +123,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/research': <ResearchRoomPage />,
   '/lab': <LabPage />,
   '/confusions': <ConfusionsPage />,
+  '/spot': <SpotPage />,
   '/sandbox': <SandboxPage />,
 }
 

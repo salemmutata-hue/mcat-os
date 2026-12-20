@@ -1,10 +1,12 @@
 import { Brain, Check, ChevronDown, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Alert, Button, Card, CardBody, CardHeader } from '@/components/ui'
 import { categoryTitle } from '@/data/curriculum'
 import { useData } from '@/data/DataProvider'
 import type { Flashcard } from '@/data/types'
 import { cn } from '@/lib/cn'
+import { plainStory } from './psychSocStories'
 import { missingTermCards, PSYCH_SOC_TERMS, TERM_DECK, termCoverage, termRef } from './psychSocTerms'
 
 /**
@@ -52,7 +54,7 @@ export function PsychSocTerms({ cards }: { cards: Flashcard[] }) {
       <CardHeader title="Psych/Soc term cards" icon={<Brain className="size-4" />} description={`${have}/${total} key terms in your cards, by AAMC area.`} />
       <CardBody className="space-y-3 pt-0">
         <p className="text-sm text-muted">
-          Short definitions of the terms the AAMC outline lists for Psych/Soc, one deck per area. They're general knowledge written for MCAT OS, not from your books, and each card says so. Check them against your Psych/Soc book.
+          Short definitions of the terms the AAMC outline lists for Psych/Soc, one deck per area, each with an everyday story (practice spotting them in <Link to="/spot" className="font-medium text-primary hover:underline">Spot the Concept</Link>). They're general knowledge written for MCAT OS, not from your books, and each card says so. Check them against your Psych/Soc book.
         </p>
         <ul className="space-y-1.5">
           {coverage.map((a) => {
@@ -84,7 +86,10 @@ export function PsychSocTerms({ cards }: { cards: Flashcard[] }) {
                     {PSYCH_SOC_TERMS[a.code].map((t) => (
                       <li key={t.id} className="flex gap-1.5">
                         <span className={cn('mt-0.5 shrink-0 text-xs', refs.has(termRef(a.code, t.id)) ? 'text-primary' : 'text-muted')}>{refs.has(termRef(a.code, t.id)) ? '✓' : '•'}</span>
-                        <span className="min-w-0"><span className="font-medium text-ink">{t.term}</span> <span className="text-muted">· {t.definition}</span></span>
+                        <span className="min-w-0">
+                          <span className="font-medium text-ink">{t.term}</span> <span className="text-muted">· {t.definition}</span>
+                          {t.story && <span className="mt-0.5 block text-xs italic text-muted">🧍 {plainStory(t.story)}</span>}
+                        </span>
                       </li>
                     ))}
                   </ul>
