@@ -4,3 +4,6 @@
  * bump both whenever that file changes.
  */
 export const AI_FUNCTION_VERSION = '2026-12-20b'
+
+/** The version of the `notify` Edge Function this app expects (NOTIFY_VERSION in supabase/functions/notify/index.ts). */
+export const NOTIFY_FUNCTION_VERSION = '2026-12-14a'

@@ -359,6 +359,7 @@ practice question id), `data` jsonb object (≤ 16 kB, shape per kind, validated
 | `20261210003000_notify_service_grants.sql` | service_role: select on the tables the hourly reminders read; select/update/delete on push_subscriptions |
 | `20261210003100_video_notes.sql` | videos: notes, notes_model, notes_at, notes_from (AI video notes) |
 | `20261213000100_buddy_links.sql` | buddy_links + buddy_progress() (study buddy page: numbers + plan titles) |
+| `20261220000200_setup_check.sql` | setup_check(): security-definer function returning the database's shape only (public tables + grant status, columns, CHECK rules, function names, storage buckets, faster-search marker, notify grants; no rows) for Settings → Setup health check |
 | `20261220000100_cars_training.sql` | question_training: kinds `evidence`, `author_chair`, `cars_trap`, `reading` (CARS training) |
 | `20261215000200_answer_changes.sql` | question_training: kind `answer_change` (first vs final choice in timed tests, for the Point Recovery Center) |
 | `20261215000100_question_training.sql` | question_training (predict / distractor / blind review / reverse-card training steps) |

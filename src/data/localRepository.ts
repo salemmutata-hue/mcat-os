@@ -894,6 +894,14 @@ export class LocalRepository implements Repository {
     return new Map(refs.map((r) => [r, r]))
   }
 
+  async setupCheck(_probe: Record<string, string[]>): Promise<Awaited<ReturnType<Repository['setupCheck']>>> {
+    return null
+  }
+
+  async notifyStatus(): Promise<Awaited<ReturnType<Repository['notifyStatus']>>> {
+    return null
+  }
+
   async aiStatus(): Promise<Awaited<ReturnType<Repository['aiStatus']>>> {
     return { providers: { gemini: false, openai: false }, models: { gemini: null, openai: null } }
   }

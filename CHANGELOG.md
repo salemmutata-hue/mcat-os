@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🩺 Setup health check (Settings, top): checks every database update the app
+  needs (tables, columns, "kind" rules, functions, file storage) and whether the
+  `ai` and `notify` functions are the expected versions, then lists exactly
+  which SQL files to run, in order, and which function to redeploy. Needs
+  migration 20261220000200 → supabase-setup-check.sql to see rules and
+  functions; without it, tables and columns are still checked.
 - 🧠 The Brain Model now chooses your work: Study Next, Today's Loop, Mixed
   Practice and Catch up pick from the gaps it found and show the finding and
   numbers behind each pick. With too little evidence they keep their usual rules.
