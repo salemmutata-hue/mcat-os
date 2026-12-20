@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🧍 Everyday examples for Psych/Soc: every one of the 170 starter terms now
+  has a short made-up story about someone that shows the concept without naming
+  it (the way MCAT Psych/Soc questions work). Shown in the term list, on new
+  term cards ("Everyday story"), and on Psych/Soc Content Map and topic pages
+  (tap to reveal the concept). Spot the Concept (/spot): rounds of 10 stories
+  with 4 choices from the same area, the giveaway words highlighted after you
+  answer, your pick's definition next to the right one, per-area tries and
+  misses, "Redo my misses", and missed terms to flashcards in one tap (prefs
+  `spotConcept`, no migration, no AI).
 - 🧠 Brain Model (/brain): a learning profile for every AAMC science
   category and Content Map subtopic, built only from your practice answers,
   logged questions, flashcard reviews and Explain it back checks. Ten

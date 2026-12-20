@@ -24,6 +24,7 @@ import { KIND_LABEL, TopicForm } from './TopicForm'
 import { TopicFlashcards } from '@/features/flashcards/TopicFlashcards'
 import { TopicMnemonics } from '@/features/mnemonics/TopicMnemonics'
 import { TopicPractice } from '@/features/practice-sets/TopicPractice'
+import { SpotStoriesCard } from '@/features/spot/SpotStoriesCard'
 
 export function TopicWorkspacePage() {
   const { topicId = '' } = useParams()
@@ -189,6 +190,7 @@ export function TopicWorkspacePage() {
 
           <WhereToRead codes={topic.category_codes} />
           <TopicPractice codes={topic.category_codes} name={topic.name} />
+          <SpotStoriesCard codes={topic.category_codes} />
           <VideosForTopic codes={topic.category_codes} />
 
           <Card>

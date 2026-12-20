@@ -6,6 +6,7 @@ import {
   BarChart3,
   BatteryMedium,
   ScanEye,
+  ScanSearch,
   LifeBuoy,
   TestTubes,
   Crosshair,
@@ -171,6 +172,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: GitCompareArrows,
         status: 'ready',
         summary: 'Look-alike concepts side by side, with examples, traps, a sorting challenge and suggestions from your mistakes.',
+      },
+      {
+        path: '/spot',
+        label: 'Spot the Concept',
+        icon: ScanSearch,
+        status: 'ready',
+        summary: 'Psych/Soc as everyday stories: read about someone, spot the concept, see the giveaway line. One story for every starter term.',
       },
       {
         path: '/tutor',
