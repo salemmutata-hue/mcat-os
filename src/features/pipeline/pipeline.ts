@@ -158,9 +158,14 @@ export function chooseTargets(profiles: CategoryProfile[], found: Finding[], cov
     .sort((a, b) => a.r.k / a.r.n - b.r.k / b.r.n)
   for (const { p, r } of low) push(p.code, 'low', `You got ${pct(r.k / r.n)} right here (${r.k} of ${r.n} answers).`, { format: 'discrete', skill: 2 })
   const known = new Map(profiles.map((p) => [p.code, p]))
+  // Spread untested areas over the three science sections (Bio/Biochem, Chem/Phys, Psych/Soc).
+  const section = (c: string) => (Number.parseInt(c, 10) <= 3 ? 0 : Number.parseInt(c, 10) <= 5 ? 1 : 2)
+  const rank = new Map<string, number>()
+  const seen = [0, 0, 0]
+  for (const c of CONTENT_CATEGORIES.map((x) => x.code)) rank.set(c, seen[section(c)]++ * 3 + section(c))
   const thin = CONTENT_CATEGORIES.map((c) => c.code)
     .filter((c) => (known.get(c)?.total ?? 0) < MIN_EVIDENCE)
-    .sort((a, b) => (cov.get(a) ?? 0) - (cov.get(b) ?? 0))
+    .sort((a, b) => (cov.get(a) ?? 0) - (cov.get(b) ?? 0) || rank.get(a)! - rank.get(b)!)
   for (const c of thin) {
     const n = known.get(c)?.total ?? 0
     push(c, 'thin', n ? `Only ${n} thing${n === 1 ? '' : 's'} counted here so far, so new questions will show where you stand.` : 'No evidence here yet, so new questions will show where you stand.', { format: out.length % 2 ? 'passage' : 'discrete', skill: 2 })

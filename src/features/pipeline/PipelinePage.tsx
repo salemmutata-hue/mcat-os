@@ -143,7 +143,7 @@ export function Pipeline({ brain, state }: { brain: BrainInput; state: PipelineS
               </div>
             </div>
             <label className="flex items-start gap-3">
-              <input type="checkbox" className="mt-1 size-4 accent-[var(--color-primary)]" checked={state.auto} onChange={(e) => save({ ...state, auto: e.target.checked })} />
+              <input type="checkbox" className="mt-1" checked={state.auto} onChange={(e) => save({ ...state, auto: e.target.checked })} />
               <span>
                 <span className="font-medium text-ink">Write a batch automatically each day</span>
                 <span className="block text-muted">The first time you open MCAT OS each day, one batch is written in the background. It uses your AI provider (Gemini by default), about two requests per batch.</span>
