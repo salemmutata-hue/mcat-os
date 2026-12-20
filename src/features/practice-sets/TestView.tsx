@@ -12,6 +12,8 @@ import { LETTERS } from './generate'
 import { saveReplay } from '@/features/game-review/gameReview'
 import { changedFrom, choose, clearDraft, drillPace, formatClock, saveDraft, splitHighlights, testScore, unrated, type TestDraft } from './testMode'
 import { MathText } from '@/features/notebooks/MathText'
+import { isCarsSet } from '@/features/cars/cars'
+import { readingFromTest } from '@/features/cars/reading'
 import { nextAfterSkip, returnTarget, saveSkipLog, SKIP_AT } from '@/features/drills/drills'
 
 type Screen = 'question' | 'review' | 'rate' | 'blind'
@@ -83,7 +85,8 @@ export function TestView({
       const id = questions[current]?.id
       // Coming back to a skipped question counts as the return pass.
       const back = id && x.skipped?.includes(id) && !x.revisited?.includes(id) && current !== x.current
-      return { ...x, current, ...(back ? { revisited: [...(x.revisited ?? []), id] } : {}) }
+      const visits = id && current !== x.current ? { ...x.visits, [id]: (x.visits?.[id] ?? (x.timeOn[id] ? 1 : 0)) + 1 } : x.visits
+      return { ...x, current, visits, ...(back ? { revisited: [...(x.revisited ?? []), id] } : {}) }
     })
     setScreen('question')
   }
@@ -148,7 +151,7 @@ export function TestView({
       if (d.drill?.skipReturn) saveSkipLog(set.id, d.skipped ?? [])
       saveReplay(d)
       clearDraft(set.id)
-      const changeFail = await saveChanges(changes)
+      const changeFail = (await saveChanges(changes)) ?? (await saveReading())
       invalidate()
       confetti()
       if (changeFail) setChangeError(changeFail)
@@ -162,6 +165,17 @@ export function TestView({
   }
 
   const finish = () => (blindReview ? setScreen('blind') : onDone())
+
+  /** CARS sets: logs reading behaviour per passage (reading time, revisits, highlights, answer times). */
+  async function saveReading(): Promise<string | null> {
+    if (!isCarsSet(set)) return null
+    try {
+      for (const r of readingFromTest(set, questions, d, d.carsLevel ?? null)) await repo.createTraining({ kind: 'reading', question_ref: set.id, data: { ...r } })
+      return null
+    } catch (e) {
+      return `Your reading performance was not saved: ${e instanceof Error ? e.message : String(e)}`
+    }
+  }
 
   /** Logs each changed answer for the Point Recovery Center. The answers themselves are already saved. */
   async function saveChanges(list: ChangeRow[]): Promise<string | null> {
@@ -251,8 +265,8 @@ export function TestView({
             )}
             {error && <Alert tone="error">{error}</Alert>}
             {changeError && (
-              <Alert tone="error" title="Your answers are saved, but your answer changes were not">
-                The Point Recovery Center counts right→wrong and wrong→right changes from them. If this says the kind is not allowed, run supabase-answer-changes.sql in the Supabase SQL editor. ({changeError})
+              <Alert tone="error" title="Your answers are saved, but some training details were not">
+                The Point Recovery Center uses your answer changes, and the CARS Trainer your reading performance. If this says the kind is not set up or not allowed, run supabase-answer-changes.sql and supabase-cars-training.sql in the Supabase SQL editor. ({changeError})
                 <div className="mt-2"><Button size="sm" onClick={finish}>Continue to results</Button></div>
               </Alert>
             )}

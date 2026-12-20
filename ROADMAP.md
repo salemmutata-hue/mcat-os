@@ -155,3 +155,9 @@ stated textbook equations in plain app code (no AI). One PR per subject.
 ## Phase 15 — Less back and forth (Salem, 2026-12-15)
 - [x] Tagged chapters open your own PDF at the tagged page
 - [x] Side by side: notes next to a book or video, in the app or as two iPad windows
+
+## Phase 16 — CARS reasoning (Salem, 2026-12-20)
+- [x] Evidence mode: mark the passage lines that prove your answer before submitting; compare them with the explanation's lines in review
+- [x] Author's chair: how would the author respond to a new scenario?
+- [x] CARS trap training: extreme, unsupported, outside knowledge, half-right, misrepresented author, scope shift, contradicts the passage
+- [x] Reading performance: passage time, revisits, highlights, answer times, recommendations, daily passage with progressive difficulty

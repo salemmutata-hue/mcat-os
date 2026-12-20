@@ -326,7 +326,7 @@ export function validateMnemonic(r: Partial<NewMnemonic> & MnemonicUpdate): stri
   return null
 }
 
-export const TRAINING_KINDS = ['predict', 'distractor', 'blind_review', 'reverse', 'answer_change'] as const
+export const TRAINING_KINDS = ['predict', 'distractor', 'blind_review', 'reverse', 'answer_change', 'evidence', 'author_chair', 'cars_trap', 'reading'] as const
 /** Mirrors the 16 kB jsonb cap on question_training.data (with room for encoding). */
 export const TRAINING_MAX_DATA = 12000
 

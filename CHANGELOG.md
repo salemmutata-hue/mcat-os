@@ -15,6 +15,45 @@ versions follow [SemVer](https://semver.org/).
   Physics, Psychology, Sociology) with Recall / Apply / Retain / Reasoning
   columns, and a "Your next assignment" card that turns the biggest gap
   (e.g. recall ahead of application) into a task for today. No migration, no AI.
+- 📈 CARS reading performance: every timed CARS test (daily passage, CARS
+  sets, exam CARS sections) now logs per passage your reading time before
+  the first answer (also per 100 words), revisits, highlights and time per
+  question. The CARS Trainer shows the numbers, recent passages and "What to
+  work on" recommendations (from 3 passages, each with its own numbers:
+  read faster/slower, map the passage, highlight more/less, cap long
+  questions, pace). The daily passage now climbs a 5-level ladder: 75%+ in
+  time moves up, 40% or less (or over time) moves down; levels come from
+  your own passages sorted by sentence length and long words (an estimate),
+  with 11 down to 9 minutes. Needs supabase-cars-training.sql.
+- 🪑 Author's chair (/cars/author): a new situation the passage never
+  mentions, and you pick how the author would most likely respond; the reveal
+  explains why and marks the deciding line in the passage. 🪤 CARS trap
+  training (/cars/traps): the seven CARS traps (extreme, unsupported, outside
+  knowledge, partly correct, misrepresented author, scope shift, contradicts
+  the passage) with a tap-to-learn legend; full questions where you pick the
+  supported answer and name the trap in every other choice; a quick trap
+  sorter that starts with your weakest trap; spotted/fell-for counts per
+  trap. Both come with 4 original built-in passages (labelled, not AAMC) and
+  "New round from my files" / "New AI-written passage" (AI action
+  `cars_drill`; lines the AI quotes are checked against the passage; rounds
+  kept on this device). Needs the `ai` redeploy (2026-12-20a) for AI rounds
+  and supabase-cars-training.sql for the log.
+- 📌 CARS Evidence mode (switch on CARS practice sets and on the CARS
+  Trainer): in tutor mode you select the passage line(s) that prove your
+  answer and press "Mark as evidence" before you can submit. After the answer,
+  the passage shows your evidence next to the lines the explanation leans on
+  (quotes and shared words, no AI, labelled as a best guess), with a verdict
+  (matches / partly / different lines) and whether your evidence echoes the
+  trap you picked. The CARS Trainer shows your accuracy by verdict. Needs
+  migration 20261220000100 → supabase-cars-training.sql (adds the CARS kinds
+  to question_training).
+- 🧹 Realistic emergency catch-up: the Planner names the days you missed and
+  how much work is left; Catch up spreads missed work (new "Most catch-up a
+  day" limit, 1h 30m by default), counts only what is left of started tasks,
+  makes room for due reviews (within 3 days) and practice exams (within 7) by
+  moving low/medium-priority upcoming tasks later, keeps a missed exam review
+  after its missed exam, flags "Later than ideal", lets you untick any change,
+  shows before/after bars per day, and can undo the whole catch-up.
 - 🎯 Practice this topic, on Subjects & Topics pages and AAMC Content Map
   topic pages: first the questions in your own question files tagged with the
   topic (new vs done, which files, your % right here, 5/10/20, tutor or

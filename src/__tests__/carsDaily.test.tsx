@@ -43,7 +43,7 @@ describe('daily CARS passage', () => {
     expect(dailyStreak(sets, [ans('2026-12-08')], '2026-12-10')).toBe(0)
   })
 
-  it('starts today’s passage as a 10-minute timed set and links to the review', async () => {
+  it('starts today’s passage as a timed set at its ladder level and links to the review', async () => {
     const repo = new LocalRepository()
     const r = await repo.createResource({ title: 'UWorld CARS', kind: 'question_bank', url: 'https://example.com/c' })
     const nq = (passage: string, stem: string): NewBankQuestion => ({ question_ref: null, passage, stem, options: ['w', 'x', 'y', 'z'], answer: 2, explanation: 'Because.', source_pages: [1], category_codes: [], parsed_by: 'parser', answer_resource_id: null })
@@ -55,8 +55,9 @@ describe('daily CARS passage', () => {
     expect(set.title).toBe(dailyTitle(todayKey()))
     const qs = await repo.listPracticeQuestions(set.id)
     const draft = loadDraft(set.id)!
-    expect(draft.limitSeconds).toBe(600)
-    expect(draft.drill?.perQuestion).toBe(Math.round(600 / qs.length))
+    expect(draft.limitSeconds).toBe(660) // level 1 of the ladder: 11 minutes
+    expect(draft.carsLevel).toBeGreaterThanOrEqual(1)
+    expect(draft.drill?.perQuestion).toBe(Math.round(660 / qs.length))
     await repo.answerPracticeQuestion(qs[0].id, { selected: 0, confidence: 'mostly', is_correct: false, time_seconds: 200, attempt_id: null, answered_at: new Date().toISOString() })
     await repo.updatePracticeSet(set.id, { status: 'done', completed_at: new Date().toISOString() })
     view.unmount()
