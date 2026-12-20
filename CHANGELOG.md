@@ -5,6 +5,17 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🏠 Simpler home and menu. Home opens with **Do this next**: one big next
+  step from Today's Loop, the loop's other steps as chips, and today's open
+  planner tasks; then **Pinned pages** as colourful tiles. The menu is now
+  Search, Home, Pinned, and four groups that open on tap (Plan, Learn,
+  Practice & review, Progress), each split into short sections; the group of
+  the page you're on opens by itself. **Search pages** (Ctrl K / ⌘ K, or the
+  🔍 in the top bar) finds every page by name, keyword or what it does,
+  including pages hidden in Settings and a few sub-pages (Study phases,
+  Distractor Detective, Reverse Flashcards, Review schedule). Pin any page
+  with ☆ in the top bar or in search; pins sync to your account (prefs
+  `pins`). No page or link was removed. No migration.
 - 🧍 Everyday examples for Psych/Soc: every one of the 170 starter terms now
   has a short made-up story about someone that shows the concept without naming
   it (the way MCAT Psych/Soc questions work). Shown in the term list, on new

@@ -1,11 +1,11 @@
 import { ChevronDown, ChevronsLeft, ChevronsRight, Search, Star, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { cn } from '@/lib/cn'
 import { usePins } from '@/lib/pins'
 import { useVisibility } from '@/lib/visibility'
 import { ALL_NAV_ITEMS, EXTRA_PAGES, groupOf, HOME_ITEM, NAV_GROUPS, SANDBOX_ITEM, SETTINGS_ITEM, type NavGroup, type NavItem } from './nav'
-import { openPageSearch } from './PageSearch'
+import { openPageSearch } from './search'
 import { pageTint } from './pageTint'
 
 interface SidebarProps {
@@ -16,6 +16,8 @@ interface SidebarProps {
 }
 
 const OPEN_KEY = 'mcat-os:menu-open'
+/** Menu pages with other menu pages under them (/cars → /cars/traps): only exact matches light up. */
+const PARENTS = new Set(ALL_NAV_ITEMS.filter((p) => p.path !== '/' && ALL_NAV_ITEMS.some((q) => q.path.startsWith(`${p.path}/`))).map((p) => p.path))
 const byPath = new Map([...ALL_NAV_ITEMS, ...EXTRA_PAGES].map((i) => [i.path, i]))
 
 /** Groups you opened (true) or closed (false) by hand; the rest follow the page you're on. */
@@ -48,15 +50,11 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
     setChoice(next)
   }
   // Moving into a group opens it, even if you closed it earlier.
-  useEffect(() => {
-    if (!here) return
-    setChoice((c) => {
-      if (c[here] !== false) return c
-      const next = { ...c, [here]: true }
-      localStorage.setItem(OPEN_KEY, JSON.stringify(next))
-      return next
-    })
-  }, [here])
+  const [lastHere, setLastHere] = useState(here)
+  if (here !== lastHere) {
+    setLastHere(here)
+    if (here && choice[here] === false) setChoice({ ...choice, [here]: true })
+  }
 
   return (
     <>
@@ -207,7 +205,7 @@ function SidebarLink({ item, collapsed, onNavigate, colored }: { item: NavItem; 
   return (
     <NavLink
       to={item.path}
-      end={item.path === '/'}
+      end={item.path === '/' || PARENTS.has(item.path)}
       onClick={onNavigate}
       title={collapsed ? item.label : undefined}
       className={({ isActive }) =>

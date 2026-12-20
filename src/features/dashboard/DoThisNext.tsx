@@ -38,10 +38,10 @@ export function DoThisNext({ tasks, today }: { tasks: StudyTask[]; today: string
       <div className={cn('flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5', t.soft)}>
         <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-surface text-4xl shadow-sm sm:size-20 sm:text-5xl" aria-hidden>{next ? next.emoji : '🎉'}</span>
         <div className="min-w-0 flex-1">
-          <p className={cn('text-xs font-bold uppercase tracking-wider', t.ink)}>Do this next{next ? ` · step ${next.n} of 5` : ''}</p>
+          <p className={cn('text-xs font-bold uppercase tracking-wider', t.ink)}>Do this next{next ? ` · step ${next.n} of 5 · ${next.label}` : ''}</p>
           {next ? (
             <>
-              <h2 className="mt-0.5 font-serif text-xl font-semibold text-ink sm:text-2xl">{next.label}: {next.action.toLowerCase()} <span className="text-base font-normal text-muted">({next.status})</span></h2>
+              <h2 className="mt-0.5 font-serif text-xl font-semibold text-ink sm:text-2xl">{next.action} <span className="text-base font-normal text-muted">({next.status})</span></h2>
               <p className="mt-1 text-sm text-muted">{next.why}</p>
             </>
           ) : (
@@ -58,12 +58,7 @@ export function DoThisNext({ tasks, today }: { tasks: StudyTask[]; today: string
         )}
       </div>
       <CardBody className="flex flex-wrap items-center gap-2 py-3">
-        <span className="mr-1 text-xs font-semibold text-muted">{later.length ? 'Then' : next ? 'Last step today' : 'Done today'}</span>
-        {steps.filter((s) => s.done).map((s) => (
-          <Link key={s.id} to={s.to} className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted line-through decoration-muted/50 hover:text-ink" aria-label={`${s.label}: done`}>
-            <Check className="size-3" aria-hidden /> {s.label}
-          </Link>
-        ))}
+        <span className="mr-1 text-xs font-semibold text-muted">Today’s loop</span>
         {later.map((s) => {
           const c = tint(s.tint - 1)
           return (
@@ -72,6 +67,11 @@ export function DoThisNext({ tasks, today }: { tasks: StudyTask[]; today: string
             </Link>
           )
         })}
+        {steps.filter((s) => s.done).map((s) => (
+          <Link key={s.id} to={s.to} className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted line-through decoration-muted/50 hover:text-ink" aria-label={`${s.label}: done`}>
+            <Check className="size-3" aria-hidden /> {s.label}
+          </Link>
+        ))}
         <Link to="/planner" className="ml-auto inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs text-muted hover:text-ink">
           <ListChecks className="size-3.5" aria-hidden />
           {plan.forToday.length ? `${open} of ${plan.forToday.length} planner task${plan.forToday.length === 1 ? '' : 's'} left` : 'No planner tasks today'}

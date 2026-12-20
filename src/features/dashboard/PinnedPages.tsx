@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Card, CardBody, CardHeader } from '@/components/ui'
 import { EXTRA_PAGES, ALL_NAV_ITEMS, NAV_GROUPS, type NavItem } from '@/components/layout/nav'
-import { openPageSearch } from '@/components/layout/PageSearch'
+import { openPageSearch } from '@/components/layout/search'
 import { pageTint } from '@/components/layout/pageTint'
 import { useData } from '@/data/DataProvider'
 import { cn } from '@/lib/cn'
@@ -30,7 +30,7 @@ export function PinnedPages() {
         )}
       />
       <CardBody className="space-y-4 pt-0">
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           {items.map((item, i) => {
             const t = pageTint(item.path)
             const Icon = item.icon

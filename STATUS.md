@@ -3,6 +3,7 @@
 _Last updated: 2026-12-20 (v0.1.0 + unreleased Phase 2–13 work)_
 
 ## Working now
+- 🏠 Home "Do this next" (src/features/dashboard/DoThisNext.tsx, from Today's Loop) + Pinned pages tiles; menu = Search, Home, Pinned, 4 collapsible groups with sections (src/components/layout/nav.ts NAV_GROUPS); page search Ctrl K (PageSearch.tsx, search.ts); pins in src/lib/pins.ts (prefs `pins`, starter set until changed). Every page and URL kept. No migration.
 - 🧍 Spot the Concept (/spot) + everyday stories for all 170 Psych/Soc starter terms (src/features/flashcards/psychSocStories.ts, giveaway marked in {braces}); stories on term cards, the term list, and Psych/Soc Content Map/topic pages. Prefs `spotConcept`, no migration, no AI.
 - 🧠 Brain Model (src/features/brain, /brain): per-concept learning profile (AAMC category + Content Map subtopic) over ten dimensions from practice answers, logged questions, card reviews and Explain it back checks; counts on every figure, "too little" under 5; subject tabs; next assignment from the biggest gap → today's plan. No migration, no AI.
 - 📈 CARS reading performance (CARS Trainer): timed CARS tests log reading time, revisits, highlights, answer times per passage (question_training kind `reading`; TestDraft `visits`/`firstPickAt`/`carsLevel`); recommendations from 3 passages; daily passage on a 5-level difficulty ladder (src/features/cars/reading.ts). Needs supabase-cars-training.sql.

@@ -30,3 +30,10 @@ export function searchPages(query: string, pages: NavItem[]): NavItem[] {
     .sort((a, b) => b.score - a.score || a.order - b.order)
     .map((x) => x.item)
 }
+
+export const OPEN_SEARCH_EVENT = 'mcat-os:open-search'
+
+/** Opens the page search from anywhere (menu button, Home, top bar). */
+export function openPageSearch() {
+  window.dispatchEvent(new Event(OPEN_SEARCH_EVENT))
+}

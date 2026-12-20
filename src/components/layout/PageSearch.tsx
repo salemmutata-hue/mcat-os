@@ -7,14 +7,8 @@ import { setPinned, usePins, useRecentPages } from '@/lib/pins'
 import { useVisibility } from '@/lib/visibility'
 import { groupOf, SEARCHABLE_PAGES, type NavItem } from './nav'
 import { pageTint } from './pageTint'
-import { searchPages } from './search'
+import { OPEN_SEARCH_EVENT as OPEN_EVENT, searchPages } from './search'
 
-const OPEN_EVENT = 'mcat-os:open-search'
-
-/** Opens the page search from anywhere (menu button, Home, top bar). */
-export function openPageSearch() {
-  window.dispatchEvent(new Event(OPEN_EVENT))
-}
 
 const byPath = new Map(SEARCHABLE_PAGES.map((p) => [p.path, p]))
 const known = (paths: string[]) => paths.map((p) => byPath.get(p)).filter((p): p is NavItem => !!p)
@@ -92,7 +86,8 @@ export function PageSearch() {
             aria-expanded="true"
             aria-controls="page-search-results"
             aria-activedescendant={flat[active] ? `page-search-${active}` : undefined}
-            className="h-14 min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-muted focus:outline-none"
+            className="h-14 min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-muted"
+            style={{ outline: 'none' }}
           />
           <button onClick={close} className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-ink" aria-label="Close search"><X className="size-5" /></button>
         </div>
