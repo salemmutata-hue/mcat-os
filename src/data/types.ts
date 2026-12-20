@@ -1242,6 +1242,46 @@ export interface MutateRequest {
   sources: { page: number; title: string; text: string }[]
 }
 
+/** One topic the Question Pipeline writes for (see src/features/pipeline). */
+export interface PipelineTarget {
+  /** AAMC category (1A) or Content Map subtopic (1A.4). */
+  code: string
+  name: string
+  items: string[]
+  format: 'passage' | 'discrete'
+  skill: number | null
+  why: string
+}
+
+export interface PipelineRequest {
+  targets: PipelineTarget[]
+  per_target: number
+  /** Trusted pages from the user's own read books, to check facts against. */
+  sources: { page: number; title: string; text: string }[]
+  /** Stems already in the bank, so new questions don't repeat them. */
+  avoid: string[]
+}
+
+export interface PipelineDropped {
+  invalid: number
+  duplicate: number
+  /** Claimed a real source (author, journal, DOI), which AI questions must never do. */
+  cited: number
+  /** The blind re-solve picked a different answer than the key. */
+  disagreed: number
+  /** The reviewer agreed with the key but found a flaw (ambiguous, inaccurate, gives it away). */
+  flawed: number
+}
+
+export interface PipelineResult {
+  model: string
+  checker: string
+  questions: (GeneratedQuestion & { target: number })[]
+  dropped: PipelineDropped
+  /** The reviewer's reasons for some flawed questions. */
+  issues: string[]
+}
+
 export interface MutateResult {
   model: string
   /** The principle all variations test, as the AI named it. */

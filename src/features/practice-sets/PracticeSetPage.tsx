@@ -21,6 +21,7 @@ import { PredictBox, PredictMatch } from '@/features/training/PredictFirst'
 import { TrapPicker } from '@/features/training/TrapPicker'
 import { SeeItPanel } from '@/features/seeit/SeeItPanel'
 import { MutatePanel } from '@/features/training/MutatePanel'
+import { isPipelineSet } from '@/features/pipeline/pipeline'
 import { isMutationSet } from '@/features/training/mutate'
 import { OUTCOME_LABEL, outcome, predictFirstOn, setPredictFirst } from '@/features/training/predict'
 import { PassageText } from '@/features/experiments/PassageText'
@@ -79,7 +80,7 @@ function PracticeSetView({ setId }: { setId: string }) {
   const header = (
     <PageHeader
       title={set.title}
-      description={<>{isMutationSet(set) ? '🧬 AI-generated variations of a question you struggled with: original wording, answers checked by a second AI solve. Not official AAMC or publisher material' : mixed ? 'Questions from your files, plus AI-written ones (each question says which)' : fromFiles ? 'Questions from your own question files' : set.title.startsWith(EXPERIMENT_PREFIX) ? 'AI-written from a published paper abstract (source under the passage)' : 'AI-written practice from your books'} · <Link to="/practice" className="text-primary hover:underline">All practice sets</Link>{done && <> · <Link to={`/game-review/${set.id}`} className="text-primary hover:underline">🎬 Game Review</Link></>}</>}
+      description={<>{isMutationSet(set) ? '🧬 AI-generated variations of a question you struggled with: original wording, answers checked by a second AI solve. Not official AAMC or publisher material' : isPipelineSet(set) ? '🏭 AI-written by the Question Pipeline for your weak spots: original wording, each question passed an independent blind re-solve and review. Not official AAMC or publisher material' : mixed ? 'Questions from your files, plus AI-written ones (each question says which)' : fromFiles ? 'Questions from your own question files' : set.title.startsWith(EXPERIMENT_PREFIX) ? 'AI-written from a published paper abstract (source under the passage)' : 'AI-written practice from your books'} · <Link to="/practice" className="text-primary hover:underline">All practice sets</Link>{done && <> · <Link to={`/game-review/${set.id}`} className="text-primary hover:underline">🎬 Game Review</Link></>}</>}
     />
   )
 
@@ -322,6 +323,7 @@ function QuestionView({
             <span className="text-sm font-semibold text-ink">Question {question.position}</span>
             <Badge>{question.question_type === 'passage' ? 'Passage-based' : 'Discrete'}</Badge>
             {isMutationSet(set) && <Badge tone="primary">🧬 AI-generated variation</Badge>}
+            {isPipelineSet(set) && <Badge tone="primary">🏭 AI-written · checked</Badge>}
             {question.skill && <Badge>{SKILL_NAMES[question.skill]}</Badge>}
           </div>
           <p className="whitespace-pre-wrap text-ink"><MathText text={question.stem} /></p>
