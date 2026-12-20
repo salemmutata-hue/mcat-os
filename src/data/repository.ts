@@ -1,5 +1,5 @@
 import type {
-  MutateRequest,
+  MutateRequest, PipelineRequest, PipelineResult,
   MutateResult,
   CarsDrillResult,
   NewTrainingEntry,
@@ -195,6 +195,8 @@ export interface Repository {
   /** An original MCAT experiment passage from one paper's abstract; the server fetches the abstract itself. */
   /** AI: original variations of one question that test the same principle, each checked by a blind re-solve. */
   mutateQuestion(request: MutateRequest): Promise<MutateResult>
+  /** Question Pipeline: writes questions for weak topics and keeps the ones an independent check passes. */
+  pipelineQuestions(request: PipelineRequest): Promise<PipelineResult>
   generateExperiment(request: { id: string; source: string; codes: string[] }): Promise<ExperimentResult>
 
   /** Replaces the Question Bank questions read from one question file. */

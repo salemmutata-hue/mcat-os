@@ -14,6 +14,15 @@ versions follow [SemVer](https://semver.org/).
   twice is safe), a backup from another account or from local mode gets fresh
   ids, and anything that cannot be written is listed in plain words. Uploaded
   files themselves are not inside. No migration.
+- 🏭 Question Pipeline (/pipeline): writes batches of original practice
+  questions (passage-based and stand-alone) for the topics your Brain Model
+  says you need most, then areas where you get few right, then areas with too
+  little evidence. Every question is checked by a second, independent AI pass
+  that solves it without the key and looks for flaws; only questions that pass
+  are saved, and the page shows what was thrown away and why. Questions are
+  tagged with the AAMC area, Content Map subtopic and skill, so your answers
+  feed back into the Brain Model. Optional: one batch written automatically
+  each day. Needs the `ai` redeploy (2026-12-20b).
 - 🧍 Everyday examples for Psych/Soc: every one of the 170 starter terms now
   has a short made-up story about someone that shows the concept without naming
   it (the way MCAT Psych/Soc questions work). Shown in the term list, on new

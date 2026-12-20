@@ -1,5 +1,6 @@
 import {
   Armchair,
+  Factory,
   ShieldAlert,
   Atom,
   GitCompareArrows,
@@ -214,6 +215,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: PenLine,
         status: 'ready',
         summary: 'Original AAMC-style questions written by AI from your own textbooks, citing the pages they come from.',
+      },
+      {
+        path: '/pipeline',
+        label: 'Question Pipeline',
+        icon: Factory,
+        status: 'ready',
+        summary: 'Steady batches of original AI questions aimed at your Brain Model gaps, each checked by an independent blind re-solve before it is saved.',
       },
       {
         path: '/mixed',
