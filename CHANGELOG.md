@@ -5,6 +5,16 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🧠 Brain Model (/brain): a learning profile for every AAMC science
+  category and Content Map subtopic, built only from your practice answers,
+  logged questions, flashcard reviews and Explain it back checks. Ten
+  dimensions (recall, application, experimental evidence, explaining, speed,
+  confidence, retention, under pressure, unfamiliar material, connections),
+  each with its count and likely range; under 5 observations it says "too
+  little". Per-subject dashboard (Biochemistry, Biology, Gen Chem, Orgo,
+  Physics, Psychology, Sociology) with Recall / Apply / Retain / Reasoning
+  columns, and a "Your next assignment" card that turns the biggest gap
+  (e.g. recall ahead of application) into a task for today. No migration, no AI.
 - 🎯 Practice this topic, on Subjects & Topics pages and AAMC Content Map
   topic pages: first the questions in your own question files tagged with the
   topic (new vs done, which files, your % right here, 5/10/20, tutor or
