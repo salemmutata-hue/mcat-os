@@ -1,6 +1,8 @@
 import { categoryTitle, type SectionId } from '@/data/curriculum'
 import type { Repository } from '@/data/repository'
 import type { BankQuestionSummary, NewPracticeQuestion, PracticeQuestion, PracticeSet, Resource } from '@/data/types'
+import { categoryOf } from '@/features/brain/brain'
+import { focusReason, type BrainFocus } from '@/features/brain/focus'
 import { sectionOfQuestion } from '@/features/exam/exam'
 import { bankToPractice, isPlayable } from '@/features/question-bank/importFiles'
 import { questionKey, redoQueue, redoQuestions, sectionOf, weakTopicQueue, type ReviewItem } from '@/features/review/review'
@@ -18,7 +20,7 @@ export const MIX_SIZES = [10, 20, 30] as const
 export const REDO_SHARE = 0.4
 export const WEAK_SHARE = 0.4
 
-export type MixReason = 'redo' | 'weak' | 'fresh'
+export type MixReason = 'redo' | 'brain' | 'weak' | 'fresh'
 
 export interface MixItem {
   reason: MixReason
@@ -30,6 +32,8 @@ export interface MixItem {
   redo?: ReviewItem
   /** A question from your files. */
   bank?: BankQuestionSummary
+  /** Brain-model picks: the gap it works on, in one line with the numbers. */
+  why?: string
 }
 
 export interface MixInput {
@@ -40,6 +44,8 @@ export interface MixInput {
   size: number
   today: string
   rand?: () => number
+  /** Gaps from the brain model, most solid first. They get the weak-area share first; empty = the usual weak topics. */
+  focus?: BrainFocus[]
 }
 
 /** Small seeded generator so the same day gives the same mix until you start it. */
@@ -73,7 +79,7 @@ const labelFor = (code: string | undefined, section: SectionId | null) =>
 export const SECTION_LABEL: Record<SectionId, string> = { cp: 'Chem/Phys', cars: 'CARS', bb: 'Bio/Biochem', ps: 'Psych/Soc' }
 
 /** Picks up to `size` questions for today's mix, then interleaves them. */
-export function buildMix({ answered, summaries, resources, used, size, today, rand = Math.random }: MixInput): MixItem[] {
+export function buildMix({ answered, summaries, resources, used, size, today, rand = Math.random, focus = [] }: MixInput): MixItem[] {
   const byRes = new Map(resources.map((r) => [r.id, r]))
   const taken = new Set<string>()
   const out: MixItem[] = []
@@ -98,18 +104,22 @@ export function buildMix({ answered, summaries, resources, used, size, today, ra
     return { reason, key: q.category_codes[0] ?? section ?? 'none', section, label: labelFor(q.category_codes[0], section), bank: q }
   }
 
-  // 2. Weak topics that are due, spread across them (most-missed first).
-  const weak = weakTopicQueue(answered, today, categoryTitle).due.map((t) => t.code)
+  // 2. Weak areas: brain-model gaps first (with why), then topics you keep missing that are due. Spread across them.
   const weakCap = Math.round(size * WEAK_SHARE)
+  const targets: { code: string; reason: MixReason; focus?: BrainFocus }[] = focus.map((f) => ({ code: f.code, reason: 'brain' as const, focus: f }))
+  for (const t of weakTopicQueue(answered, today, categoryTitle).due) {
+    if (!targets.some((x) => categoryOf(x.code) === categoryOf(t.code))) targets.push({ code: t.code, reason: 'weak' })
+  }
   const weakPicks: MixItem[] = []
   for (let round = 0; weakPicks.length < weakCap && round < weakCap; round++) {
     let added = false
-    for (const code of weak) {
+    for (const t of targets) {
       if (weakPicks.length >= weakCap || out.length + weakPicks.length >= size) break
-      const q = pool.find((x) => !taken.has(x.id) && x.category_codes.includes(code))
+      const q = pickFor(pool, taken, t.code, t.focus)
       if (!q) continue
       taken.add(q.id)
-      weakPicks.push({ ...bankItem(q, 'weak'), key: code, label: labelFor(code, sectionOfBank(q)) })
+      const key = categoryOf(t.code)
+      weakPicks.push({ ...bankItem(q, t.reason), key, label: labelFor(key, sectionOfBank(q)), ...(t.focus ? { why: focusReason(t.focus) } : {}) })
       added = true
     }
     if (!added) break
@@ -140,6 +150,25 @@ export function buildMix({ answered, summaries, resources, used, size, today, ra
   }
 
   return interleave(out, rand)
+}
+
+/**
+ * A question for a weak area. A subtopic focus prefers questions tagged with
+ * that subtopic; a "connections" gap prefers questions that mix in another
+ * category; otherwise any question in the category.
+ */
+function pickFor(pool: BankQuestionSummary[], taken: Set<string>, code: string, focus?: BrainFocus): BankQuestionSummary | undefined {
+  const cat = categoryOf(code)
+  const open = pool.filter((x) => !taken.has(x.id) && x.category_codes.some((c) => categoryOf(c) === cat))
+  if (code.includes('.')) {
+    const exact = open.find((x) => x.category_codes.includes(code))
+    if (exact) return exact
+  }
+  if (focus?.weak === 'connections') {
+    const mixed = open.find((x) => new Set(x.category_codes.map(categoryOf)).size > 1)
+    if (mixed) return mixed
+  }
+  return open[0]
 }
 
 /**
