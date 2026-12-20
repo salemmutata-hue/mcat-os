@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🩺 Setup health check (Settings, top): checks every database update the app
+  needs (tables, columns, "kind" rules, functions, file storage) and whether the
+  `ai` and `notify` functions are the expected versions, then lists exactly
+  which SQL files to run, in order, and which function to redeploy. Needs
+  migration 20261220000200 → supabase-setup-check.sql to see rules and
+  functions; without it, tables and columns are still checked.
 - 🧍 Everyday examples for Psych/Soc: every one of the 170 starter terms now
   has a short made-up story about someone that shows the concept without naming
   it (the way MCAT Psych/Soc questions work). Shown in the term list, on new

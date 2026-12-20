@@ -47,7 +47,9 @@ other coding agent working in this repository. Follow it exactly.
   `YYYYMMDDHHMMSS_description.sql`. Never edit a migration that has already
   been applied; write a new one. Every new table needs RLS enabled,
   explicit `grant`s to `authenticated` (Supabase does not add them), per-user policies, plus tests in `supabase/tests/rls_test.sql`. Update
-  `DATABASE.md` and `src/data/types.ts` in the same change.
+  `DATABASE.md` and `src/data/types.ts` in the same change, and add the
+  migration to `SETUP_STEPS` in `src/lib/setupChecks.ts` (Settings → Setup
+  health check; a test fails without it).
 - **Migrations must be safe to re-run**, because Salem pastes them into the
   Supabase SQL editor by hand: `create table/index if not exists`,
   `drop policy if exists` before `create policy`, `drop trigger if exists`

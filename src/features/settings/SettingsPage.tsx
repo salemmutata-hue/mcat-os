@@ -19,6 +19,7 @@ import { BuddyLinksCard } from './BuddyLinksCard'
 import { DataCard, DeleteAccountCard, ResetDataCard } from './DataCards'
 import { ClearPlanCard } from './ClearPlanCard'
 import { RecallResetCard } from './RecallResetCard'
+import { SetupHealthCard } from './SetupHealthCard'
 
 export function SettingsPage() {
   const profileQ = useRepoQuery('profile', (r) => r.getProfile())
@@ -63,6 +64,7 @@ export function SettingsPage() {
       <PageHeader title="Settings & Integrations" description="Your profile, exam goals, appearance, account and connected services." />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          <SetupHealthCard local={mode !== 'supabase'} />
           <Card>
             <CardHeader title="Profile and exam goals" />
             <CardBody>

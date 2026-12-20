@@ -1,4 +1,5 @@
 import type {
+  SetupSnapshot,
   MutateRequest,
   MutateResult,
   CarsDrillResult,
@@ -240,6 +241,14 @@ export interface Repository {
   /** Viewable links for picture references (private links last an hour). */
   canvasImageUrls(refs: string[]): Promise<Map<string, string>>
 
+  /**
+   * What the database has set up (tables, columns, rules, functions), for the
+   * setup health check. Null in local mode. `probe` lists table → columns to ask
+   * for directly when the database's setup_check() function is not installed yet.
+   */
+  setupCheck(probe: Record<string, string[]>): Promise<SetupSnapshot | null>
+  /** The deployed `notify` function's version (null in local mode). */
+  notifyStatus(): Promise<{ version: string | null } | null>
   /** Which AI providers have a key on the server, and their models. */
   aiStatus(): Promise<AiStatus>
   /** Records lines of an audio lesson with expressive Gemini voices (paid; only when the student asks). */

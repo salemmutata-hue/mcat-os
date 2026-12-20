@@ -25,6 +25,18 @@ do $$ begin
   assert (select user_id from public.study_tasks limit 1) = '11111111-1111-1111-1111-111111111111', 'user_id defaults to auth.uid()';
 end $$;
 
+-- setup_check() shows the database's shape (no rows) to a signed-in user.
+do $$ declare s jsonb := public.setup_check(); begin
+  assert s->'tables' @> '[{"name": "profiles", "granted": true}]', 'setup_check lists granted tables';
+  assert s->'columns' ? 'question_training.kind', 'setup_check lists columns';
+  assert exists (select 1 from jsonb_array_elements(s->'constraints') c where c->>'name' = 'question_training_kind_check' and c->>'def' like '%reading%'), 'setup_check lists kind rules';
+  assert s->'functions' ? 'setup_check', 'setup_check lists functions';
+  assert s->'buckets' ? 'resources', 'setup_check lists buckets';
+  assert (s->'markers'->>'faster_search')::boolean, 'setup_check sees the faster search';
+  assert (s->>'notify_grants')::boolean, 'setup_check sees the notify grants';
+  assert position('a@example.com' in s::text) = 0, 'setup_check returns no user data';
+end $$;
+
 -- A cannot insert rows for B
 do $$ begin
   begin

@@ -6,7 +6,7 @@ import { cleanMnemonic, compareVideos, mergeVideo, compareBookMarks, cleanDebrie
 import { aiChoiceFor } from '@/lib/aiProvider'
 import { env } from '@/lib/env'
 import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, clearAnswerDrafts, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, flashcardMediaKey, inDeck, MAX_UPLOAD_BYTES, mediaType, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { CarsDrillResult, MutateRequest, MutateResult, NewTrainingEntry, TrainingEntry, TrainingKind, Mnemonic, BuddyLink, BuddyMessage, BuddyProgress, PhotoCardResult, Video, VideoNotes, PushDevice, BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, ExperimentResult, PaperAbstract, SocraticTurn, StudentTurn, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
+import type { SetupSnapshot, CarsDrillResult, MutateRequest, MutateResult, NewTrainingEntry, TrainingEntry, TrainingKind, Mnemonic, BuddyLink, BuddyMessage, BuddyProgress, PhotoCardResult, Video, VideoNotes, PushDevice, BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, ExperimentResult, PaperAbstract, SocraticTurn, StudentTurn, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
 import { validateTraining, validateMnemonic, validateBuddyLabel, validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
@@ -894,6 +894,55 @@ export class SupabaseRepository implements Repository {
     const { error } = await this.sb.storage.from(BUCKET).upload(path, wav, { contentType: 'audio/wav', upsert: true })
     if (error) throw new RepositoryError(`Could not save the recording: ${error.message}.`, { cause: error })
     return `storage:${path}`
+  }
+
+  async setupCheck(probe: Record<string, string[]>): Promise<SetupSnapshot> {
+    const { data, error } = await this.sb.rpc('setup_check')
+    if (!error && data && typeof data === 'object') {
+      const d = data as { tables?: SetupSnapshot['tables']; columns?: string[]; constraints?: SetupSnapshot['constraints']; functions?: string[]; buckets?: string[]; markers?: Record<string, boolean>; notify_grants?: boolean }
+      return { source: 'setup_check', tables: d.tables ?? [], columns: d.columns ?? [], constraints: d.constraints ?? [], functions: d.functions ?? [], buckets: d.buckets ?? [], markers: d.markers ?? {}, notifyGrants: d.notify_grants ?? false }
+    }
+    // Only a missing setup_check() falls back to asking each table directly.
+    if (error && !/PGRST202|42883/.test(`${error.code}`)) throw wrap(error, 'run the setup health check')
+    const tables: SetupSnapshot['tables'] = []
+    const columns: string[] = []
+    const missingTable = (e: PostgrestError) => /PGRST205|42P01/.test(`${e.code}`)
+    const missingColumn = (e: PostgrestError) => /PGRST204|42703/.test(`${e.code}`)
+    const denied = (e: PostgrestError) => e.code === '42501'
+    await Promise.all(Object.entries(probe).map(async ([table, cols]) => {
+      const ask = (sel: string) => this.sb.from(table).select(sel).limit(0)
+      const { error: e } = await ask(cols.length ? cols.join(',') : '*')
+      if (!e) {
+        tables.push({ name: table, granted: true })
+        columns.push(...cols.map((col) => `${table}.${col}`))
+        return
+      }
+      if (missingTable(e)) return
+      if (denied(e)) return void tables.push({ name: table, granted: false })
+      if (!missingColumn(e)) throw wrap(e, `check the table "${table}"`)
+      tables.push({ name: table, granted: true })
+      for (const col of cols) {
+        const { error: ce } = await ask(col)
+        if (!ce) columns.push(`${table}.${col}`)
+        else if (!missingColumn(ce)) throw wrap(ce, `check "${table}.${col}"`)
+      }
+    }))
+    return { source: 'probe', tables, columns, constraints: null, functions: null, buckets: null, markers: null, notifyGrants: null }
+  }
+
+  async notifyStatus() {
+    const { data, error } = await this.sb.functions.invoke('notify', { body: { action: 'ping' } })
+    if (error) {
+      let message = error.message
+      try {
+        const payload = await (error as { context?: Response }).context?.json()
+        if (payload?.error) message = payload.error
+      } catch {
+        /* keep the generic message */
+      }
+      throw new RepositoryError(notifyErrorMessage(message, (error as { context?: Response }).context?.status))
+    }
+    return { version: typeof data?.version === 'string' ? data.version : null }
   }
 
   async aiStatus() {

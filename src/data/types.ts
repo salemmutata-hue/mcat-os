@@ -1250,3 +1250,16 @@ export interface MutateResult {
   /** Variations thrown away: too close to the original, malformed, or a blind re-solve disagreed with the key. */
   dropped: { copied: number; invalid: number; disagreed: number }
 }
+
+/** What the database reported to the setup health check (setup_check()); a part is null when it could not be read. */
+export interface SetupSnapshot {
+  /** 'setup_check' = full report from the database; 'probe' = tables and columns only (setup_check not installed yet). */
+  source: 'setup_check' | 'probe'
+  tables: { name: string; granted: boolean }[]
+  columns: string[]
+  constraints: { name: string; def: string }[] | null
+  functions: string[] | null
+  buckets: string[] | null
+  markers: Record<string, boolean> | null
+  notifyGrants: boolean | null
+}
