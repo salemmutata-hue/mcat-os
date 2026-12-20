@@ -37,6 +37,9 @@ describe('app shell', () => {
     const user = userEvent.setup()
     renderApp('/')
     const nav = await screen.findByRole('complementary', { name: 'Main navigation' })
+    // Groups start closed on Home; open Learn first.
+    expect(within(nav).queryByRole('link', { name: /Knowledge Map/ })).not.toBeInTheDocument()
+    await user.click(within(nav).getByRole('button', { name: /Learn/ }))
     await user.click(within(nav).getByRole('link', { name: /Knowledge Map/ }))
     expect(await screen.findByRole('heading', { name: 'Knowledge Map' })).toBeInTheDocument()
     expect(screen.queryByText('Not built yet')).not.toBeInTheDocument()
