@@ -12,6 +12,9 @@ import { useSyncRewards } from '@/features/rewards/store'
 import { usePipelineAutoRun } from '@/features/pipeline/autoRun'
 import { SplitScreen } from '@/features/split/SplitScreen'
 import { herePath, isEmbedded, MSG_WHERE, OPEN_EVENT, readSplit, safePath, writeSplit, type SplitSide, type SplitState } from '@/features/split/split'
+import { noteVisit, useSyncPins } from '@/lib/pins'
+import { navItemFor } from './nav'
+import { PageSearch } from './PageSearch'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 
@@ -24,6 +27,7 @@ export function AppShell() {
   const { repo } = useData()
   useSyncPersonal(repo)
   useSyncVisibility(repo)
+  useSyncPins(repo)
   useSyncRewards(repo)
   useSyncMusic(repo)
   const embedded = isEmbedded()
@@ -32,6 +36,11 @@ export function AppShell() {
   const scratch = useShown('scratch') && !embedded
   const music = useShown('music') && !embedded
   const split = useSplit(embedded)
+  const { pathname } = useLocation()
+  useEffect(() => {
+    const item = navItemFor(pathname)
+    if (item && item.path !== '/') noteVisit(item.path)
+  }, [pathname])
 
   const toggle = () => {
     setCollapsed((c) => {
@@ -72,6 +81,7 @@ export function AppShell() {
       </div>
       {scratch && <ScratchPad />}
       {music && <MusicDock />}
+      <PageSearch />
     </div>
   )
 }

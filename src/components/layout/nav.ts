@@ -62,19 +62,30 @@ export interface NavItem {
   phase?: number
   summary: string
   upcoming?: string[]
+  /** Extra words search should match (synonyms, old names). */
+  keywords?: string[]
 }
 
 export interface NavGroup {
+  id: string
   label: string
+  /** One line under the group name. */
+  blurb: string
+  emoji: string
+  icon: LucideIcon
+  /** 1–6, the study tints (see src/features/notebooks/tints.ts). */
+  tint: number
+  sections: { label: string; items: NavItem[] }[]
+  /** Every page in the group, in order. */
   items: NavItem[]
 }
 
-export const NAV_GROUPS: NavGroup[] = [
+/** Every page, as they were first listed. Grouped for the menu in NAV_GROUPS below. */
+const PAGE_LIST: { label: string; items: NavItem[] }[] = [
   {
     label: 'Today',
     items: [
-      { path: '/', label: 'Dashboard', icon: LayoutDashboard, status: 'ready', summary: 'Your daily command center.' },
-      {
+            {
         path: '/planner',
         label: 'Study Planner',
         icon: ListChecks,
@@ -460,6 +471,93 @@ export const NAV_GROUPS: NavGroup[] = [
   },
 ]
 
+export const HOME_ITEM: NavItem = {
+  path: '/',
+  label: 'Home',
+  icon: LayoutDashboard,
+  status: 'ready',
+  summary: 'Do this next: your one next step, your pinned pages and your dashboard.',
+  keywords: ['dashboard', 'today', 'start'],
+}
+
+const PAGES = new Map(PAGE_LIST.flatMap((g) => g.items).map((i) => [i.path, i]))
+const page = (path: string): NavItem => {
+  const item = PAGES.get(path)
+  if (!item) throw new Error(`nav: no page ${path}`)
+  return item
+}
+
+type GroupSpec = Omit<NavGroup, 'sections' | 'items'> & { sections: [label: string, paths: string[]][] }
+
+const GROUP_SPECS: GroupSpec[] = [
+  {
+    id: 'plan',
+    label: 'Plan',
+    blurb: 'Your day, your calendar and your goals',
+    emoji: '🗓️',
+    icon: CalendarDays,
+    tint: 1,
+    sections: [
+      ['Today', ['/planner', '/coach', '/study-log', '/focus', '/calendar']],
+      ['Goals and scores', ['/goals', '/scores', '/aamc']],
+    ],
+  },
+  {
+    id: 'learn',
+    label: 'Learn',
+    blurb: 'Content, books, cards and the Lab',
+    emoji: '📚',
+    icon: GraduationCap,
+    tint: 2,
+    sections: [
+      ['Study path', ['/content-map', '/subjects', '/knowledge-map']],
+      ['Read, watch, ask', ['/notebooks', '/library', '/videos', '/tutor', '/notes']],
+      ['Remember', ['/flashcards', '/mnemonics', '/recall']],
+      ['See it', ['/lab', '/confusions', '/spot']],
+    ],
+  },
+  {
+    id: 'practice',
+    label: 'Practice & review',
+    blurb: 'Questions, CARS, drills and your misses',
+    emoji: '✍️',
+    icon: PenLine,
+    tint: 3,
+    sections: [
+      ['Questions and exams', ['/practice', '/pipeline', '/mixed', '/questions', '/exam-simulator', '/puzzles']],
+      ['CARS', ['/cars', '/cars/author', '/cars/traps']],
+      ['Skill drills', ['/training', '/drills', '/data-drills', '/research', '/experiments', '/equations', '/mental-math']],
+      ['Review your misses', ['/exam-review', '/mistakes', '/recovery', '/game-review']],
+    ],
+  },
+  {
+    id: 'progress',
+    label: 'Progress',
+    blurb: 'Your brain model, stats and rewards',
+    emoji: '📈',
+    icon: BarChart3,
+    tint: 4,
+    sections: [
+      ['How you learn', ['/brain', '/analytics', '/calibration', '/endurance', '/training-load', '/blind-spots', '/methods']],
+      ['Celebrate', ['/wrapped', '/rewards']],
+    ],
+  },
+]
+
+/** The menu: four groups, each split into short sections. Every page is in exactly one. */
+export const NAV_GROUPS: NavGroup[] = GROUP_SPECS.map((g) => {
+  const sections = g.sections.map(([label, paths]) => ({ label, items: paths.map(page) }))
+  return { ...g, sections, items: sections.flatMap((s) => s.items) }
+})
+
+/** Pages that are in the app but not in the menu (one level deeper); search finds them. */
+export const EXTRA_PAGES: NavItem[] = [
+  { path: '/planner/phases', label: 'Study phases', icon: Flag, status: 'ready', summary: 'Six adjustable phases fitted to your exam date and weekly hours.', keywords: ['phase', 'schedule', 'catch up'] },
+  { path: '/planner/review-schedule', label: 'Review schedule', icon: CalendarDays, status: 'ready', summary: 'Spaced reviews of the topics you studied.', keywords: ['spaced', 'review'] },
+  { path: '/training/detective', label: 'Distractor Detective', icon: Dumbbell, status: 'ready', summary: 'Name the trap in wrong answer choices.', keywords: ['trap', 'distractor'] },
+  { path: '/training/reverse', label: 'Reverse Flashcards', icon: Layers, status: 'ready', summary: 'Answer to mechanism: work backwards from the result.', keywords: ['reverse', 'cards'] },
+]
+
 export const SETTINGS_ITEM: NavItem = {
   path: '/settings',
   label: 'Settings & Integrations',
@@ -476,6 +574,28 @@ export const SANDBOX_ITEM: NavItem = {
   summary: 'Test features, questions and exams without touching your real study statistics.',
 }
 
-export const ALL_NAV_ITEMS: NavItem[] = [...NAV_GROUPS.flatMap((g) => g.items), SANDBOX_ITEM, SETTINGS_ITEM]
+export const ALL_NAV_ITEMS: NavItem[] = [HOME_ITEM, ...NAV_GROUPS.flatMap((g) => g.items), SANDBOX_ITEM, SETTINGS_ITEM]
+
+/** Everything search can open. */
+export const SEARCHABLE_PAGES: NavItem[] = [...ALL_NAV_ITEMS, ...EXTRA_PAGES]
+
+/** The group a path belongs to (sub-pages count: /practice/abc → Practice). */
+export function groupOf(pathname: string): NavGroup | undefined {
+  const best = NAV_GROUPS.flatMap((g) => g.items.map((i) => ({ g, p: i.path }))).filter(({ p }) => pathname === p || pathname.startsWith(`${p}/`)).sort((a, b) => b.p.length - a.p.length)[0]
+  return best?.g
+}
+
+/** The menu page for a path, if it is one (exact match or a page under it). */
+export function navItemFor(pathname: string): NavItem | undefined {
+  return ALL_NAV_ITEMS.filter((i) => (i.path === '/' ? pathname === '/' : pathname === i.path || pathname.startsWith(`${i.path}/`))).sort((a, b) => b.path.length - a.path.length)[0]
+}
 
 export const BrandIcon = Brain
+
+/** Menu pages missing from NAV_GROUPS, or listed twice (should be none; tested). */
+export function misplacedPages(): string[] {
+  const placed = NAV_GROUPS.flatMap((g) => g.items.map((i) => i.path))
+  const twice = placed.filter((p, i) => placed.indexOf(p) !== i)
+  const missing = [...PAGES.keys()].filter((p) => !placed.includes(p))
+  return [...missing, ...twice]
+}
