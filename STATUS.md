@@ -3,6 +3,7 @@
 _Last updated: 2026-12-20 (v0.1.0 + unreleased Phase 2–13 work)_
 
 ## Working now
+- 🧠 Brain Model (src/features/brain, /brain): per-concept learning profile (AAMC category + Content Map subtopic) over ten dimensions from practice answers, logged questions, card reviews and Explain it back checks; counts on every figure, "too little" under 5; subject tabs; next assignment from the biggest gap → today's plan. No migration, no AI.
 - 📈 CARS reading performance (CARS Trainer): timed CARS tests log reading time, revisits, highlights, answer times per passage (question_training kind `reading`; TestDraft `visits`/`firstPickAt`/`carsLevel`); recommendations from 3 passages; daily passage on a 5-level difficulty ladder (src/features/cars/reading.ts). Needs supabase-cars-training.sql.
 - 🪑 Author's chair (/cars/author) and 🪤 CARS trap training (/cars/traps): 4 built-in original passages + AI rounds from your file passages (action `cars_drill`, needs `ai` redeploy 2026-12-20a; rounds in localStorage `mcat-os:cars-workshop`); results in question_training (`author_chair`, `cars_trap`; needs supabase-cars-training.sql).
 - 📌 CARS Evidence mode (switch on CARS sets / CARS Trainer): mark the lines that prove your answer before submitting (tutor mode); review compares them with the explanation's lines (shared words + quotes, no AI); accuracy by verdict on the CARS Trainer. Needs migration 20261220000100 → supabase-cars-training.sql.

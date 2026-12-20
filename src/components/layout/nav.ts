@@ -391,6 +391,13 @@ export const NAV_GROUPS: NavGroup[] = [
         summary: 'Where you lose questions, from the causes you confirmed: misses by cause, recurring errors, traps, timing, answer changes, lucky guesses, and a training session built from it.',
       },
       {
+        path: '/brain',
+        label: 'Brain Model',
+        icon: Brain,
+        status: 'ready',
+        summary: 'Your learning profile per AAMC concept: recall, application, experimental evidence, explaining, speed, confidence, retention, pressure, new material and connections, with evidence counts and your next assignment.',
+      },
+      {
         path: '/blind-spots',
         label: 'Blind Spot Detector',
         icon: ScanEye,

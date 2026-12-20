@@ -54,6 +54,7 @@ import { GameReviewListPage, GameReviewPage } from '@/features/game-review/GameR
 import { PuzzlesPage } from '@/features/puzzles/PuzzlesPage'
 import { TrainingLoadPage } from '@/features/load/TrainingLoadPage'
 import { BlindSpotsPage } from '@/features/blindspots/BlindSpotsPage'
+import { BrainPage } from '@/features/brain/BrainPage'
 import { MethodsPage } from '@/features/methods/MethodsPage'
 import { MixedPage } from '@/features/mixed/MixedPage'
 import { ExperimentsPage } from '@/features/experiments/ExperimentsPage'
@@ -117,6 +118,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/game-review': <GameReviewListPage />,
   '/puzzles': <PuzzlesPage />,
   '/blind-spots': <BlindSpotsPage />,
+  '/brain': <BrainPage />,
   '/recovery': <RecoveryPage />,
   '/wrapped': <WrappedPage />,
   '/rewards': <RewardsPage />,
