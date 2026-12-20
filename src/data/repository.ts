@@ -77,6 +77,7 @@ import type {
   StudySessionUpdate,
   StudyTask,
   StudyTaskUpdate, GenerateRequest, GenerateResult, ExperimentResult, PaperAbstract, SocraticRequest, SocraticTurn, StudentRequest, StudentTurn, NewPracticeQuestion, NewPracticeSet, PracticeAnswer, PracticeQuestion, PracticeSet, PracticeSetUpdate, BankQuestion, BankQuestionSummary, ExtractRequest, ExtractResult, NewBankQuestion, NewNotebook, NewNotebookItem, NewNotebookSource, Notebook, NotebookItem, NotebookSource, NotebookUpdate, TeachRequest, TeachResult, PageRange, PageHit, CanvasNote, CanvasNoteSummary, CanvasNoteUpdate, NewCanvasNote, NoteResource, NewNoteResource, AudioLine, SpokenAudio } from './types'
+import type { RestoreResult } from './backup'
 
 /**
  * The single interface the UI uses for persistence. There are two
@@ -358,8 +359,18 @@ export interface Repository {
   createTraining(e: NewTrainingEntry): Promise<TrainingEntry>
   deleteTraining(id: string): Promise<void>
 
-  /** Every row the user owns, for data export. */
-  exportAll(): Promise<ExportData>
+  /**
+   * Every row the user owns, for data export and backups. `bookText: false`
+   * leaves out the text read from book pages (the biggest part).
+   */
+  exportAll(options?: { bookText?: boolean; onStep?: (label: string) => void }): Promise<ExportData>
+
+  /**
+   * Writes a backup (from exportAll) back. Rows already there are skipped,
+   * so restoring twice adds nothing new. A backup from another account gets
+   * fresh ids. Profile settings are taken from the backup.
+   */
+  restoreAll(data: ExportData, onStep?: (label: string) => void): Promise<RestoreResult>
 
   /**
    * Deletes the account and everything in it: uploaded files first, then
@@ -388,6 +399,8 @@ export function clearAnswerDrafts(storage: Storage = localStorage) {
 }
 
 export interface ExportData {
+  /** The account the backup came from (older exports: use profile.id). */
+  user_id?: string
   profile: Profile
   tasks: StudyTask[]
   sessions: StudySession[]
@@ -416,6 +429,10 @@ export interface ExportData {
   videos?: Video[]
   mnemonics?: Mnemonic[]
   question_training?: TrainingEntry[]
+  topic_categories?: { topic_id: string; category_code: string; user_id: string }[]
+  resource_sections?: ResourceSection[]
+  resource_pages?: { resource_id: string; page: number; user_id: string; text: string }[]
+  ai_usage?: AiUsage[]
 }
 
 export interface PushTestResult {

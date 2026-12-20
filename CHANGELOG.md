@@ -11,6 +11,15 @@ versions follow [SemVer](https://semver.org/).
   which SQL files to run, in order, and which function to redeploy. Needs
   migration 20261220000200 → supabase-setup-check.sql to see rules and
   functions; without it, tables and columns are still checked.
+- 💾 One-tap backup and restore (Settings → Back up your data). "Back up
+  everything" saves every list in your account (every table, read page by
+  page so nothing is cut off at 1,000 rows), your profile and preferences, and
+  this browser's settings (theme, layout, tutor style, music…) to one file;
+  the text read from your books is optional. "Restore from a backup" shows what
+  is inside, then writes it back: items already there are skipped (restoring
+  twice is safe), a backup from another account or from local mode gets fresh
+  ids, and anything that cannot be written is listed in plain words. Uploaded
+  files themselves are not inside. No migration.
 - 🏠 Simpler home and menu. Home opens with **Do this next**: one big next
   step from Today's Loop, the loop's other steps as chips, and today's open
   planner tasks; then **Pinned pages** as colourful tiles. The menu is now

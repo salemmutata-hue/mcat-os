@@ -44,15 +44,18 @@ describe('backup reminder', () => {
 })
 
 describe('your data and deleting it', () => {
-  it('exports and remembers when', async () => {
+  it('backs up in one tap and remembers when', async () => {
     URL.createObjectURL = vi.fn(() => 'blob:x')
     URL.revokeObjectURL = vi.fn()
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-    wrap(new LocalRepository(), <DataCard local />)
-    expect(screen.getByText('Last export from this browser: never')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Export data/ }))
+    const repo = new LocalRepository()
+    await repo.createTask({ title: 'Glycolysis' })
+    wrap(repo, <DataCard local />)
+    expect(screen.getByText('Last backup from this browser: never')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Back up everything/ }))
     await waitFor(() => expect(lastExport()).not.toBeNull())
     expect(click).toHaveBeenCalled()
+    expect(await screen.findByText(/Saved 1 items/)).toBeInTheDocument()
     expect(screen.queryByText(/never/)).not.toBeInTheDocument()
   })
 
