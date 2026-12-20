@@ -297,6 +297,7 @@ export class SandboxRepository implements Repository {
   mutateQuestion(...a: P<'mutateQuestion'>) { return this.real.mutateQuestion(...a) }
   setupCheck(probe: Record<string, string[]>) { return this.real.setupCheck(probe) }
   notifyStatus() { return this.real.notifyStatus() }
+  pipelineQuestions(...a: P<'pipelineQuestions'>) { return this.real.pipelineQuestions(...a) }
   aiStatus() { return this.real.aiStatus() }
   speakLines(...a: P<'speakLines'>) { return this.real.speakLines(...a) }
   teach(...a: P<'teach'>) { return this.real.teach(...a) }

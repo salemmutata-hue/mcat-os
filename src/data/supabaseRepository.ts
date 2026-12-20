@@ -6,7 +6,7 @@ import { cleanMnemonic, compareVideos, mergeVideo, compareBookMarks, cleanDebrie
 import { aiChoiceFor } from '@/lib/aiProvider'
 import { env } from '@/lib/env'
 import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, clearAnswerDrafts, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, flashcardMediaKey, inDeck, MAX_UPLOAD_BYTES, mediaType, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
-import type { SetupSnapshot, CarsDrillResult, MutateRequest, MutateResult, NewTrainingEntry, TrainingEntry, TrainingKind, Mnemonic, BuddyLink, BuddyMessage, BuddyProgress, PhotoCardResult, Video, VideoNotes, PushDevice, BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, ExperimentResult, PaperAbstract, SocraticTurn, StudentTurn, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
+import type { SetupSnapshot, CarsDrillResult, MutateRequest, MutateResult, PipelineRequest, PipelineResult, NewTrainingEntry, TrainingEntry, TrainingKind, Mnemonic, BuddyLink, BuddyMessage, BuddyProgress, PhotoCardResult, Video, VideoNotes, PushDevice, BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, ExperimentResult, PaperAbstract, SocraticTurn, StudentTurn, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
 import { validateTraining, validateMnemonic, validateBuddyLabel, validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
 /**
@@ -552,6 +552,12 @@ export class SupabaseRepository implements Repository {
 
   async mutateQuestion(request: MutateRequest) {
     return (await this.invokeAi({ action: 'mutate_question', ...request })) as MutateResult
+  }
+
+  async pipelineQuestions(request: PipelineRequest) {
+    const r = (await this.invokeAi({ action: 'pipeline_questions', ...request })) as Partial<PipelineResult>
+    if (!Array.isArray(r.questions) || !r.dropped) throw new RepositoryError('The AI function is out of date: redeploy `ai` (Settings shows this) to use the Question Pipeline.')
+    return r as PipelineResult
   }
 
   async generateExperiment(request: Parameters<Repository['generateExperiment']>[0]) {

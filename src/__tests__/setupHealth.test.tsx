@@ -120,7 +120,7 @@ describe('Setup health check card', () => {
     expect(await screen.findByText(/2 of \d+ database updates are missing/)).toBeInTheDocument()
     const list = screen.getByRole('heading', { name: 'Run these, in this order' }).parentElement!
     expect(list.textContent).toMatch(/Mark a topic as learned.*supabase-topic-learned\.sql.*Question Training.*supabase-question-training\.sql/s)
-    expect(await screen.findByText(/this app expects 2026-12-20a/)).toBeInTheDocument()
+    expect(await screen.findByText(new RegExp(`this app expects ${AI_FUNCTION_VERSION}`))).toBeInTheDocument()
     expect(screen.getByText('Needs redeploy')).toBeInTheDocument()
     expect(await screen.findByText('The notify function is not deployed yet.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Show all \d+ checks/ }))

@@ -31,6 +31,7 @@ import { AamcPage } from '@/features/aamc/AamcPage'
 import { DataDrillsPage } from '@/features/data-drills/DataDrillsPage'
 import { EquationsPage } from '@/features/equations/EquationsPage'
 import { MentalMathPage } from '@/features/mental-math/MentalMathPage'
+import { PipelinePage } from '@/features/pipeline/PipelinePage'
 import { TrainingPage } from '@/features/training/TrainingPage'
 import { DetectivePage } from '@/features/training/DetectivePage'
 import { ReversePage } from '@/features/training/ReversePage'
@@ -94,6 +95,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/recall': <RecallPage />,
   '/questions': <QuestionBankPage />,
   '/practice': <PracticeSetsPage />,
+  '/pipeline': <PipelinePage />,
   '/mistakes': <MistakeNotebookPage />,
   '/library': <ResourcesPage />,
   '/exam-review': <ReviewPage />,

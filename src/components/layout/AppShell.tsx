@@ -9,6 +9,7 @@ import { useData } from '@/data/DataProvider'
 import { useSyncPersonal } from '@/lib/personalize'
 import { useShown, useSyncVisibility } from '@/lib/visibility'
 import { useSyncRewards } from '@/features/rewards/store'
+import { usePipelineAutoRun } from '@/features/pipeline/autoRun'
 import { SplitScreen } from '@/features/split/SplitScreen'
 import { herePath, isEmbedded, MSG_WHERE, OPEN_EVENT, readSplit, safePath, writeSplit, type SplitSide, type SplitState } from '@/features/split/split'
 import { Sidebar } from './Sidebar'
@@ -26,6 +27,7 @@ export function AppShell() {
   useSyncRewards(repo)
   useSyncMusic(repo)
   const embedded = isEmbedded()
+  usePipelineAutoRun(repo, mode === 'supabase' && !embedded)
   // Inside one side of the split: no music or scratch pad (the page around it has them).
   const scratch = useShown('scratch') && !embedded
   const music = useShown('music') && !embedded
