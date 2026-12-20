@@ -346,6 +346,7 @@ export class SandboxRepository implements Repository {
   async markBuddyMessagesRead() {}
 
   exportAll() { return this.blocked('exports (leave the sandbox to export your real data)') }
+  restoreAll() { return this.blocked('restoring a backup (leave the sandbox to restore your real data)') }
   deleteAccount() { return this.blocked('your account') }
 
   /** "Reset my test data" inside the sandbox clears only sandbox records. */

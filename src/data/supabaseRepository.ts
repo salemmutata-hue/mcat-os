@@ -4,6 +4,8 @@ import { newId } from '@/lib/id'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { cleanMnemonic, compareVideos, mergeVideo, compareBookMarks, cleanDebriefItem, cleanReflection, cleanScoreLog, compareMilestones, compareTasks } from './localRepository'
 import { aiChoiceFor } from '@/lib/aiProvider'
+import { BACKUP_TABLES, backupOwner, backupRows, parentsFirst, remapBackup, topicCategoryRows, type BackupTable, type RestoreResult, type Row } from './backup'
+import type { ExportData } from './repository'
 import { env } from '@/lib/env'
 import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, compareTopics, mistakeDefaults, AiLimitError, RepositoryError, clearAnswerDrafts, sessionDefaults, taskDefaults, topicDefaults, type AiStatus, type Repository, cleanSections, driveBackfill, flashcardMediaKey, inDeck, MAX_UPLOAD_BYTES, mediaType, resourceDefaults, trimResourceUpdate, uploadPath } from './repository'
 import type { CarsDrillResult, MutateRequest, MutateResult, NewTrainingEntry, TrainingEntry, TrainingKind, Mnemonic, BuddyLink, BuddyMessage, BuddyProgress, PhotoCardResult, Video, VideoNotes, PushDevice, BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, ExperimentResult, PaperAbstract, SocraticTurn, StudentTurn, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
@@ -1467,46 +1469,111 @@ export class SupabaseRepository implements Repository {
   }
 
 
-  async exportAll() {
-    const { data: practiceQuestions, error: pqError } = await this.sb.from('practice_questions').select('*').order('created_at')
-    if (pqError) throw wrap(pqError, 'export practice questions')
-    const bankQuestions: BankQuestion[] = []
-    for (let from = 0; ; from += 1000) {
-      const { data, error } = await this.sb.from('bank_questions').select('*').order('created_at').order('id').range(from, from + 999)
-      // Before migration 001000 the table does not exist yet: export without it.
-      if (error && /bank_questions|PGRST205|42P01/.test(`${error.code} ${error.message}`)) break
-      if (error) throw wrap(error, 'export question bank')
-      bankQuestions.push(...(data as BankQuestion[]))
-      if (data.length < 1000) break
+  async exportAll(options: { bookText?: boolean; onStep?: (label: string) => void } = {}) {
+    const step = options.onStep ?? (() => {})
+    step('Your profile')
+    const profile = await this.getProfile()
+    const out: Record<string, unknown> = { user_id: this.userId, profile }
+    for (const t of BACKUP_TABLES) {
+      if (t.key === 'resource_pages' && options.bookText === false) continue
+      step(t.label)
+      const rows = await this.allRows(t)
+      // A table whose migration has not been run yet is left out.
+      if (rows) out[t.key] = rows
     }
-    const [profile, tasks, sessions, topics, notes, attempts, mistakes, resources, practiceSets] = await Promise.all([
-      this.getProfile(),
-      this.listTasks(),
-      this.listSessions(),
-      this.listTopics(),
-      this.listNotes(),
-      this.listAttempts(),
-      this.listMistakes(),
-      this.listResources(),
-      this.listPracticeSets(),
-    ])
-    // Before migration 001100 the notebook tables do not exist yet: export without them.
-    const notebookRows = async (table: string) => {
-      const { data, error } = await this.sb.from(table).select('*').order('created_at').limit(100000)
-      if (error && /PGRST205|42P01/.test(`${error.code}`)) return []
-      if (error) throw wrap(error, `export ${table.replace('_', ' ')}`)
-      return data
+    // Topics carry their tags too, like listTopics (older backups and local mode expect it).
+    const tags = new Map<string, string[]>()
+    for (const r of (out.topic_categories as Row[] | undefined) ?? []) tags.set(r.topic_id as string, [...(tags.get(r.topic_id as string) ?? []), r.category_code as string])
+    out.topics = ((out.topics as Row[] | undefined) ?? []).map((t) => ({ ...t, category_codes: tags.get(t.id as string) ?? [] }))
+    return out as unknown as ExportData
+  }
+
+  /** Every row of a table this user can see, page by page (the API returns at most 1000 at a time). Null when the table does not exist yet. */
+  private async allRows(t: BackupTable): Promise<Row[] | null> {
+    const size = t.pageSize ?? 1000
+    const rows: Row[] = []
+    for (let from = 0; ; from += size) {
+      let q = this.sb.from(t.table).select(t.select ?? '*')
+      for (const c of t.pk) q = q.order(c)
+      const { data, error } = await q.range(from, from + size - 1)
+      if (error && /PGRST205|42P01/.test(`${error.code}`)) return null
+      if (error) throw wrap(error, `export ${t.label.toLowerCase()}`)
+      rows.push(...(data as unknown as Row[]))
+      if (data.length < size) break
     }
-    const [notebooks, notebookSources, notebookItems, canvasNotes, noteResources] = await Promise.all([notebookRows('notebooks'), notebookRows('notebook_sources'), notebookRows('notebook_items'), notebookRows('canvas_notes'), notebookRows('note_resources')])
-    const [flashcards, flashcardReviews, flashcardDecks, exams, milestones, reflections, scoreLogs] = await Promise.all([notebookRows('flashcards'), notebookRows('flashcard_reviews'), notebookRows('flashcard_decks'), notebookRows('exams'), notebookRows('milestones'), notebookRows('reflections'), notebookRows('score_logs')])
-    const [debriefItems, bookMarks, videos, mnemonics] = await Promise.all([notebookRows('debrief_items'), notebookRows('book_marks'), notebookRows('videos'), notebookRows('mnemonics')])
-    const questionTraining = await notebookRows('question_training')
-    return {
-      profile, tasks, sessions, topics, notes, attempts, mistakes, resources,
-      practice_sets: practiceSets, practice_questions: practiceQuestions as PracticeQuestion[], bank_questions: bankQuestions,
-      notebooks: notebooks as Notebook[], notebook_sources: notebookSources as NotebookSource[], notebook_items: notebookItems as NotebookItem[], canvas_notes: canvasNotes as CanvasNote[], note_resources: noteResources as NoteResource[],
-      flashcards: flashcards as Flashcard[], flashcard_reviews: flashcardReviews as FlashcardReview[], flashcard_decks: flashcardDecks as FlashcardDeck[], exams: exams as Exam[], milestones: milestones as Milestone[], reflections: reflections as Reflection[], score_logs: scoreLogs as ScoreLog[], debrief_items: debriefItems as DebriefItem[], book_marks: bookMarks as BookMark[], videos: videos as Video[], mnemonics: mnemonics as Mnemonic[], question_training: questionTraining as TrainingEntry[],
+    return rows
+  }
+
+  async restoreAll(backup: ExportData, onStep: (label: string) => void = () => {}): Promise<RestoreResult> {
+    const owner = backupOwner(backup)
+    const data = owner === this.userId ? backup : remapBackup(backup, newId, owner, this.userId)
+    const result: RestoreResult = { added: 0, skipped: 0, problems: [] }
+    if (data.profile) {
+      onStep('Your profile')
+      try {
+        const current = await this.getProfile()
+        const p = data.profile
+        await this.updateProfile({
+          display_name: p.display_name ?? null, exam_date: p.exam_date ?? null, target_score: p.target_score ?? null,
+          timezone: p.timezone ?? current.timezone, weekly_hours_goal: p.weekly_hours_goal ?? null,
+          ...(p.preferences ? { preferences: { ...(current.preferences ?? {}), ...p.preferences } } : {}),
+        })
+      } catch (e) {
+        result.problems.push(e instanceof Error ? e.message : 'Could not restore your profile.')
+      }
     }
+    for (const t of BACKUP_TABLES) {
+      if (t.restore === false) continue
+      const source = t.key === 'topic_categories' ? topicCategoryRows(data) : backupRows(data, t)
+      if (!source.length) continue
+      onStep(t.label)
+      let rows: Row[] = parentsFirst(source).map((r) => {
+        const { category_codes: _tags, tsv: _tsv, ...rest } = r
+        return { ...rest, user_id: this.userId }
+      })
+      const failures: string[] = []
+      const write = async (chunk: Row[]): Promise<void> => {
+        for (let tries = 0; tries < 30; tries++) {
+          const { data: added, error } = await this.sb.from(t.table).upsert(chunk, { onConflict: t.pk.join(','), ignoreDuplicates: true }).select(t.pk.join(','))
+          if (!error) {
+            result.added += added.length
+            result.skipped += chunk.length - added.length
+            return
+          }
+          // A column this database does not have (an older or newer app version): drop it and try again.
+          const missing = error.code === 'PGRST204' ? /'([^']+)' column/.exec(error.message)?.[1] : undefined
+          if (missing) {
+            rows = rows.map(({ [missing]: _gone, ...r }) => r)
+            chunk = chunk.map(({ [missing]: _gone, ...r }) => r)
+            continue
+          }
+          // One bad row (a duplicate name, a missing parent): split until it is found, keep the rest.
+          if (/^(23505|23503|23514|22P02|23502)$/.test(`${error.code}`)) {
+            if (chunk.length === 1) {
+              result.skipped += 1
+              if (failures.length < 3) failures.push(error.message)
+              return
+            }
+            const half = Math.ceil(chunk.length / 2)
+            await write(chunk.slice(0, half))
+            await write(chunk.slice(half))
+            return
+          }
+          throw error
+        }
+      }
+      const size = t.pageSize ?? 500
+      try {
+        for (let i = 0; i < rows.length; i += size) await write(rows.slice(i, i + size))
+        if (failures.length) result.problems.push(`${t.label}: some items could not be restored (${failures.join('; ')}).`)
+      } catch (e) {
+        const err = e as PostgrestError
+        result.problems.push(/PGRST205|42P01/.test(`${err.code}`)
+          ? `${t.label}: not set up in your database yet. Run its SQL file in Supabase, then restore again.`
+          : wrap(err, `restore ${t.label.toLowerCase()}`).message)
+      }
+    }
+    return result
   }
 
   /** Every file path under a folder of the bucket (Storage lists one level at a time). */

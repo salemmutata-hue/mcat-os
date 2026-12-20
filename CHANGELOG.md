@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 💾 One-tap backup and restore (Settings → Back up your data). "Back up
+  everything" saves every list in your account (every table, read page by
+  page so nothing is cut off at 1,000 rows), your profile and preferences, and
+  this browser's settings (theme, layout, tutor style, music…) to one file;
+  the text read from your books is optional. "Restore from a backup" shows what
+  is inside, then writes it back: items already there are skipped (restoring
+  twice is safe), a backup from another account or from local mode gets fresh
+  ids, and anything that cannot be written is listed in plain words. Uploaded
+  files themselves are not inside. No migration.
 - 🧍 Everyday examples for Psych/Soc: every one of the 170 starter terms now
   has a short made-up story about someone that shows the concept without naming
   it (the way MCAT Psych/Soc questions work). Shown in the term list, on new

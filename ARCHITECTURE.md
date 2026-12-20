@@ -48,7 +48,7 @@ src/
     dashboard/            DashboardPage, widgets, stats (pure functions)
     planner/              Study tasks
     sessions/             Study log + timer
-    settings/             Profile, exam goals, appearance, account, integrations, export
+    settings/             Profile, exam goals, appearance, account, integrations, backup + restore (src/data/backup.ts)
     topics/               Subjects & Topics outline, topic workspace, category picker
     notes/                Personal notes
     auth/                 Login / sign up / reset
