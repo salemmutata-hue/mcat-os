@@ -423,12 +423,20 @@ const ASSIGN: Record<Dimension, { what: string; type: NewStudyTask['task_type'];
 
 const pct = (x: number | null) => (x == null ? '—' : `${Math.round(x * 100)}%`)
 
+/** The numbers behind a finding, e.g. "Recall 90% (20) vs application 50% (12)." */
+export function findingWhy(f: Finding): string {
+  return f.strong
+    ? `${DIMENSION_INFO[f.strong].label} ${pct(f.strongP!.rate)} (${f.strongP!.n}) vs ${DIMENSION_INFO[f.weak].label.toLowerCase()} ${pct(f.weakP.rate)} (${f.weakP.n}).`
+    : `${DIMENSION_INFO[f.weak].label} ${pct(f.weakP.rate)} from ${f.weakP.n} observations.`
+}
+
+/** Suggested minutes for the assignment that fixes a weak dimension. */
+export const assignmentMinutes = (d: Dimension) => ASSIGN[d].minutes
+
 export function assignmentFor(f: Finding, today: string): Assignment {
   const a = ASSIGN[f.weak]
   const label = `${f.code} ${f.name}`
-  const why = f.strong
-    ? `${DIMENSION_INFO[f.strong].label} ${pct(f.strongP!.rate)} (${f.strongP!.n}) vs ${DIMENSION_INFO[f.weak].label.toLowerCase()} ${pct(f.weakP.rate)} (${f.weakP.n}).`
-    : `${DIMENSION_INFO[f.weak].label} ${pct(f.weakP.rate)} from ${f.weakP.n} observations.`
+  const why = findingWhy(f)
   return {
     finding: f,
     title: `${a.what} on ${label}`,

@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Field, Select } from '@/components/ui'
 import { useData, useRepoQuery } from '@/data/DataProvider'
 import type { StudyTask } from '@/data/types'
+import { focusForCodes, taskCodes, type BrainFocus } from '@/features/brain/focus'
+import { useBrainFocus } from '@/features/brain/useBrainFocus'
 import { loadAvailability, restDaysOf } from '@/lib/availability'
 import { cn } from '@/lib/cn'
 import { formatMinutes, parseDateKey } from '@/lib/dates'
@@ -15,7 +17,7 @@ const fmt = (key: string) => parseDateKey(key).toLocaleDateString(undefined, { w
 const SHOWN = 40
 const HORIZONS = [7, 14, 21, 28]
 const EXTRAS = [30, 60, 90, 120, 180, 0]
-const REASON_TONE: Record<Reason, 'primary' | 'accent' | 'danger' | 'neutral'> = { review: 'primary', exam: 'accent', high: 'accent', 'made-room': 'neutral', 'no-room': 'neutral', 'after-exam': 'danger' }
+const REASON_TONE: Record<Reason, 'primary' | 'accent' | 'danger' | 'neutral'> = { review: 'primary', exam: 'accent', brain: 'primary', high: 'accent', 'made-room': 'neutral', 'no-room': 'neutral', 'after-exam': 'danger' }
 
 interface Snapshot { id: string; scheduled_date: string | null; status: StudyTask['status'] }
 
@@ -51,7 +53,10 @@ export function CatchUp({ tasks, today, onClose }: { tasks: StudyTask[]; today: 
   const missed = missedDays(tasks, today)
   const kept = (opts.keep ?? []).map((id) => tasks.find((t) => t.id === id)).filter((t): t is StudyTask => Boolean(t))
   const toggleKeep = (id: string, keepIt: boolean) => set({ keep: keepIt ? [...(opts.keep ?? []), id] : (opts.keep ?? []).filter((x) => x !== id) })
-  const plan = useMemo(() => planCatchUp(tasks, { ...opts, examDate }), [tasks, opts, examDate])
+  const brainQ = useBrainFocus()
+  const brainHits = useMemo(() => brainTasks(tasks, brainQ.focus ?? [], brainQ.input?.topics ?? []), [tasks, brainQ.focus, brainQ.input])
+  const brain = useMemo(() => Object.fromEntries([...brainHits].map(([id, f]) => [id, f.short])), [brainHits])
+  const plan = useMemo(() => planCatchUp(tasks, { ...opts, examDate, brain }), [tasks, opts, examDate, brain])
   const repeating = overdue.filter(isRepeating).length
   const limits = LIMITS.includes(opts.minutesPerDay) ? LIMITS : [...LIMITS, opts.minutesPerDay].sort((a, b) => a - b)
 
@@ -139,7 +144,7 @@ export function CatchUp({ tasks, today, onClose }: { tasks: StudyTask[]; today: 
             <div className="grid gap-3 sm:grid-cols-2">
               <div role="radiogroup" aria-label="How to catch up" className="space-y-2 sm:col-span-2">
                 {([
-                  ['priority', 'Most important first (recommended)', 'Due reviews, practice exams and high-priority tasks get the first free room. Low-priority work that cannot fit in time is skipped, so you are not buried.'],
+                  ['priority', 'Most important first (recommended)', 'Due reviews, practice exams and high-priority tasks get the first free room, and work on a gap your brain model found goes ahead of other work of the same priority. Low-priority work that cannot fit in time is skipped, so you are not buried.'],
                   ['fit', 'Fit them into free time', 'Missed tasks go, in order, to the first days from today that still have room.'],
                   ['shift', 'Push my plan back', 'Everything from the first missed day moves back by the study days you missed, so the order and spacing stay the same. Your plan ends later.'],
                 ] as const).map(([id, label, hint]) => (
@@ -223,6 +228,7 @@ export function CatchUp({ tasks, today, onClose }: { tasks: StudyTask[]; today: 
                       {m.task.title}
                       {m.reason && <Badge tone={REASON_TONE[m.reason]} className="ml-1.5 align-middle">{REASONS[m.reason]}</Badge>}
                       {m.late && <Badge tone="danger" className="ml-1.5 align-middle">Later than ideal</Badge>}
+                      {m.reason === 'brain' && brainHits.get(m.task.id) && <span className="block text-xs text-muted">🧠 {brainHits.get(m.task.id)!.short}: {brainHits.get(m.task.id)!.text} {brainHits.get(m.task.id)!.why}</span>}
                     </span>
                     <span className="shrink-0 text-right text-xs text-muted">
                       {fmt(m.task.scheduled_date!)} → {m.to ? <span className="font-medium text-ink">{fmt(m.to)}</span> : <Badge tone="neutral">Skip</Badge>}
@@ -265,6 +271,18 @@ export function CatchUp({ tasks, today, onClose }: { tasks: StudyTask[]; today: 
 }
 
 /** Before and after bars for each day whose load changes, with that day's limit marked. */
+/** Open tasks that work on a brain-model gap, by task id. */
+function brainTasks(tasks: StudyTask[], focus: BrainFocus[], topics: Parameters<typeof taskCodes>[1]): Map<string, BrainFocus> {
+  const out = new Map<string, BrainFocus>()
+  if (!focus.length) return out
+  for (const t of tasks) {
+    if (t.status !== 'todo' && t.status !== 'in_progress') continue
+    const f = focusForCodes(taskCodes(t, topics), focus)
+    if (f) out.set(t.id, f)
+  }
+  return out
+}
+
 function DayBars({ days }: { days: DayLoad[] }) {
   const top = Math.max(1, ...days.map((d) => Math.max(d.before, d.after, d.cap)))
   const pct = (m: number) => `${Math.min(100, (m / top) * 100)}%`

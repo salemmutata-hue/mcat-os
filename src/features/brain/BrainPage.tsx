@@ -5,8 +5,6 @@ import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeade
 import type { Discipline } from '@/data/aamcOutline'
 import { categoryTitle } from '@/data/curriculum'
 import { useData, useRepoQuery } from '@/data/DataProvider'
-import type { Repository } from '@/data/repository'
-import { findTutorNotebook } from '@/features/tutor/tutor'
 import { cn } from '@/lib/cn'
 import { todayKey } from '@/lib/dates'
 import { pctOf, rangeText, type Proportion } from '@/lib/stats'
@@ -16,7 +14,6 @@ import {
   DIMENSION_INFO,
   DIMENSIONS,
   DISCIPLINES,
-  explainChecks,
   findings,
   MAIN_DIMENSIONS,
   MIN_EVIDENCE,
@@ -29,24 +26,11 @@ import {
   type ConceptProfile,
   type Dimension,
 } from './brain'
-
-async function load(r: Repository): Promise<BrainInput> {
-  const [answered, attempts, topics, cards, reviews, notebooks] = await Promise.all([
-    r.listAnsweredPracticeQuestions(),
-    r.listAttempts(),
-    r.listTopics(),
-    r.listFlashcards(),
-    r.listFlashcardReviews(),
-    r.listNotebooks(),
-  ])
-  const tutor = findTutorNotebook(notebooks)
-  const explains = tutor ? explainChecks(await r.listNotebookItems(tutor.id)) : []
-  return { answered, attempts, topics, cards, reviews, explains }
-}
+import { loadBrainInput } from './useBrainFocus'
 
 /** The digital brain model: a learning profile per concept, from real activity only. */
 export function BrainPage() {
-  const q = useRepoQuery('brain-model', load)
+  const q = useRepoQuery('brain-model', loadBrainInput)
   if (q.loading && !q.data) return <Spinner label="Building your brain model" />
   if (q.error) return <Alert tone="error">{q.error.message}</Alert>
   return (

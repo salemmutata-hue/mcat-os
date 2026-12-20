@@ -3,6 +3,7 @@ import { CONCEPT_SHARE } from '@/data/aamcSkills'
 import type { SubjectId } from '@/data/catalog'
 import { CONTENT_CATEGORIES, sectionOfCategory, type SectionId } from '@/data/curriculum'
 import type { Mistake, QuestionAttempt, StudyStatus, StudyTask, Topic, TopicUpdate } from '@/data/types'
+import { focusReason, type BrainFocus } from '@/features/brain/focus'
 import { addDays, daysUntil, parseDateKey, toDateKey } from '@/lib/dates'
 
 /** One subtopic of the AAMC outline, with where it sits. */
@@ -164,7 +165,7 @@ export function freeMinutesToday(week: number[] | null | undefined, tasks: Study
   return Math.max(0, week[parseDateKey(today).getDay()] - planned)
 }
 
-export type PickKind = 'review' | 'missed' | 'continue' | 'new'
+export type PickKind = 'review' | 'brain' | 'missed' | 'continue' | 'new'
 export interface NextPick {
   code: string
   kind: PickKind
@@ -180,16 +181,48 @@ export interface NextInput {
   today: string
   /** Free minutes today, or null when the usual week isn't set. */
   free: number | null
+  /** Gaps from the brain model, most solid first. Empty or missing = the usual rules only. */
+  focus?: BrainFocus[]
 }
+
+/** At most this many Study Next picks come from the brain model, so reviews and new topics still get a turn. */
+export const BRAIN_PICKS = 3
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 /**
- * What to study next, best first: overdue reviews, then topics you keep
- * missing, then topics already started, then the next uncovered topic in
- * outline order from your least-covered section that fits today's free time.
+ * The Content Map topic to work on for a brain-model gap. A subtopic gap is
+ * that topic; a category gap picks, inside the category, the topic you missed
+ * most in the last 30 days, else one you have started (least recently
+ * touched), else the first not-started one in outline order.
  */
-export function studyNext({ topics, attempts, mistakes, today, free }: NextInput): NextPick[] {
+export function topicForFocus(f: Pick<BrainFocus, 'code' | 'category'>, topics: Topic[], attempts: QuestionAttempt[], today: string): { entry: MapEntry; where: string } | null {
+  const exact = entryByCode(f.code)
+  if (exact) return { entry: exact, where: '' }
+  const linked = linkedTopics(topics)
+  const inCat = MAP_ENTRIES.filter((e) => e.category === f.category)
+  if (!inCat.length) return null
+  const missed = inCat
+    .map((e) => ({ e, p: practiceOf(linked.get(e.code)?.id, attempts, today) }))
+    .filter((x) => x.p && x.p.recentMissed > 0)
+    .sort((a, b) => b.p!.recentMissed - a.p!.recentMissed)[0]
+  if (missed) return { entry: missed.e, where: `In ${f.category}, this is where you missed most lately (${missed.p!.recentMissed} of ${missed.p!.recentAnswered} in 30 days).` }
+  const started = inCat
+    .filter((e) => ['learning', 'practicing'].includes(statusOf(linked.get(e.code))))
+    .sort((a, b) => linked.get(a.code)!.updated_at.localeCompare(linked.get(b.code)!.updated_at))[0]
+  if (started) return { entry: started, where: `In ${f.category}, you have started this topic but not finished it.` }
+  const fresh = inCat.find((e) => statusOf(linked.get(e.code)) === 'not_started')
+  if (fresh) return { entry: fresh, where: `In ${f.category}, this is the first topic you haven't started.` }
+  return { entry: inCat[0], where: `${f.category} starts with this topic.` }
+}
+
+/**
+ * What to study next, best first: overdue reviews, then gaps from your brain
+ * model, then topics you keep missing, then topics already started, then the
+ * next uncovered topic in outline order from your least-covered section that
+ * fits today's free time.
+ */
+export function studyNext({ topics, attempts, mistakes, today, free, focus = [] }: NextInput): NextPick[] {
   const linked = linkedTopics(topics)
   const picks: NextPick[] = []
   const used = new Set<string>()
@@ -206,7 +239,17 @@ export function studyNext({ topics, attempts, mistakes, today, free }: NextInput
     add({ code: e.code, kind: 'review', minutes: 15, reason: late > 0 ? `Your review was due ${plural(late, 'day')} ago. Reviews come first so you don't forget it.` : 'Your spaced review is due today.' })
   }
 
-  // 2. Topics you keep missing (2+ misses in 30 days and under 70% right, or 2+ open mistakes).
+  // 2. Gaps the brain model found (only ones the evidence supports).
+  let brain = 0
+  for (const f of focus) {
+    if (brain >= BRAIN_PICKS) break
+    const hit = topicForFocus(f, topics, attempts, today)
+    if (!hit || used.has(hit.entry.code)) continue
+    add({ code: hit.entry.code, kind: 'brain', minutes: f.minutes, reason: [focusReason(f), hit.where].filter(Boolean).join(' ') })
+    brain++
+  }
+
+  // 3. Topics you keep missing (2+ misses in 30 days and under 70% right, or 2+ open mistakes).
   const missed = MAP_ENTRIES.map((e) => {
     const t = linked.get(e.code)
     const p = practiceOf(t?.id, attempts, today)
@@ -224,7 +267,7 @@ export function studyNext({ topics, attempts, mistakes, today, free }: NextInput
     add({ code: e.code, kind: 'missed', minutes: 20, reason: `${text.charAt(0).toUpperCase()}${text.slice(1)}.` })
   }
 
-  // 3. Topics already in progress, least recently touched first.
+  // 4. Topics already in progress, least recently touched first.
   const started = MAP_ENTRIES.filter((e) => ['learning', 'practicing'].includes(statusOf(linked.get(e.code)))).sort((a, b) =>
     linked.get(a.code)!.updated_at.localeCompare(linked.get(b.code)!.updated_at),
   )
@@ -241,7 +284,7 @@ export function studyNext({ topics, attempts, mistakes, today, free }: NextInput
     add({ code: e.code, kind: 'continue', minutes: statusOf(t) === 'learning' ? Math.max(15, Math.round((estimateMinutes(e) * (1 - cov.share)) / 5) * 5) : 20, reason })
   }
 
-  // 4. Next uncovered topic: least-covered section first (weighted by how much of the exam each concept is), outline order within it.
+  // 5. Next uncovered topic: least-covered section first (weighted by how much of the exam each concept is), outline order within it.
   const sectionShare = (id: string) => {
     const list = MAP_ENTRIES.filter((e) => e.section === id)
     const weight = (e: MapEntry) => (CONCEPT_SHARE[e.concept] ?? 10) / Math.max(1, list.filter((x) => x.concept === e.concept).length)

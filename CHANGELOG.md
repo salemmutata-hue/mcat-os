@@ -5,6 +5,9 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🧠 The Brain Model now chooses your work: Study Next, Today's Loop, Mixed
+  Practice and Catch up pick from the gaps it found and show the finding and
+  numbers behind each pick. With too little evidence they keep their usual rules.
 - 🧍 Everyday examples for Psych/Soc: every one of the 170 starter terms now
   has a short made-up story about someone that shows the concept without naming
   it (the way MCAT Psych/Soc questions work). Shown in the term list, on new

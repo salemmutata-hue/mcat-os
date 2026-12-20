@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner } from '@/components/ui'
 import type { SectionId } from '@/data/curriculum'
 import { useData, useRepoQuery } from '@/data/DataProvider'
+import { useBrainFocus } from '@/features/brain/useBrainFocus'
 import { newDraft, saveDraft, SCIENCE_SECONDS_PER_QUESTION } from '@/features/practice-sets/testMode'
 import { cn } from '@/lib/cn'
 import { todayKey } from '@/lib/dates'
@@ -11,6 +12,7 @@ import { buildMix, createMixSet, MIX_PREFIX, MIX_SIZES, repeats, SECTION_LABEL, 
 
 const REASON: Record<MixReason, { label: string; emoji: string; bar: string; soft: string; hint: string }> = {
   redo: { label: 'Due redo', emoji: '🔁', bar: 'bg-tint-3', soft: 'bg-tint-3-soft', hint: 'A question you missed, due for its spaced redo' },
+  brain: { label: 'Brain model', emoji: '🧠', bar: 'bg-tint-8', soft: 'bg-tint-8-soft', hint: 'Works on a gap your brain model found (the numbers are in the list below)' },
   weak: { label: 'Weak area', emoji: '🎯', bar: 'bg-tint-4', soft: 'bg-tint-4-soft', hint: 'From a topic you keep missing that is due for review' },
   fresh: { label: 'Fresh', emoji: '✨', bar: 'bg-tint-1', soft: 'bg-tint-1-soft', hint: 'New to you, from your question files' },
 }
@@ -26,6 +28,7 @@ export function MixedPage() {
     ])
     return { answered, sets, summaries, used: new Set(used), resources }
   })
+  const brain = useBrainFocus()
   const [size, setSize] = useState<number>(20)
   const [timed, setTimed] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -34,15 +37,15 @@ export function MixedPage() {
   const today = todayKey()
 
   const mix = useMemo(() => {
-    if (!q.data) return []
+    if (!q.data || brain.focus == null) return []
     const { answered, summaries, resources, used } = q.data
-    return buildMix({ answered, summaries, resources, used, size, today, rand: seeded(`${today}:${size}`) })
-  }, [q.data, size, today])
+    return buildMix({ answered, summaries, resources, used, size, today, rand: seeded(`${today}:${size}`), focus: brain.focus })
+  }, [q.data, size, today, brain.focus])
 
-  if (q.loading && !q.data) return <Spinner label="Building today's mix" />
+  if ((q.loading && !q.data) || brain.focus == null) return <Spinner label="Building today's mix" />
   if (q.error) return <Alert tone="error">{q.error.message}</Alert>
   const recent = q.data!.sets.filter((s) => s.title.startsWith(MIX_PREFIX)).slice(0, 6)
-  const counts = { redo: 0, weak: 0, fresh: 0 } as Record<MixReason, number>
+  const counts = { redo: 0, brain: 0, weak: 0, fresh: 0 } as Record<MixReason, number>
   for (const it of mix) counts[it.reason]++
   const topics = new Set(mix.map((i) => i.key)).size
 
@@ -98,7 +101,7 @@ export function MixedPage() {
               </div>
 
               <div>
-                <div className="flex h-4 overflow-hidden rounded-full" role="img" aria-label={`${counts.redo} due redos, ${counts.weak} weak-area, ${counts.fresh} fresh`}>
+                <div className="flex h-4 overflow-hidden rounded-full" role="img" aria-label={`${counts.redo} due redos, ${counts.brain} from your brain model, ${counts.weak} weak-area, ${counts.fresh} fresh`}>
                   {(Object.keys(REASON) as MixReason[]).map((r) => counts[r] > 0 && <div key={r} className={REASON[r].bar} style={{ width: `${(counts[r] / mix.length) * 100}%` }} />)}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -110,6 +113,8 @@ export function MixedPage() {
                   <span className="rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted">{topics} topics · {repeats(mix) === 0 ? 'no topic twice in a row' : `${repeats(mix)} back-to-back repeats (not enough topics)`}</span>
                 </div>
               </div>
+
+              <BrainWhy mix={mix} focusCount={brain.focus.length} error={brain.error} />
 
               <div>
                 <p className="mb-1.5 text-xs text-muted">The order you'll get (dot = section, colour = why it's here). Tap for details.</p>
@@ -169,9 +174,40 @@ function Sequence({ mix }: { mix: MixItem[] }) {
           <span className="w-6 text-right text-xs text-muted tabular-nums">{i + 1}</span>
           <span aria-hidden>{REASON[it.reason].emoji}</span>
           <span className="min-w-0 flex-1 truncate text-ink">{it.label}</span>
-          <span className="shrink-0 text-xs text-muted">{REASON[it.reason].label}</span>
+          <span className="shrink-0 text-xs text-muted" title={it.why}>{REASON[it.reason].label}</span>
         </li>
       ))}
     </ol>
+  )
+}
+
+/** Which brain-model gaps this mix works on, and the numbers behind each. */
+function BrainWhy({ mix, focusCount, error }: { mix: MixItem[]; focusCount: number; error: Error | null }) {
+  if (error) return <p className="text-xs text-muted">Your brain model couldn't load ({error.message}), so weak areas come from the topics you keep missing.</p>
+  const groups = new Map<string, { label: string; why: string; n: number }>()
+  for (const it of mix) {
+    if (it.reason !== 'brain' || !it.why) continue
+    const g = groups.get(it.key) ?? { label: it.label, why: it.why, n: 0 }
+    g.n++
+    groups.set(it.key, g)
+  }
+  if (!groups.size) {
+    return (
+      <p className="rounded-lg bg-surface-2 px-3 py-2 text-xs text-muted">
+        🧠 {focusCount ? 'Your brain model found gaps, but none of your question files cover those areas yet' : 'Your brain model has not found a clear gap yet (it needs enough answers in an area)'}, so weak areas come from the topics you keep missing.{' '}
+        <Link to="/brain" className="text-primary hover:underline">Brain Model</Link>
+      </p>
+    )
+  }
+  return (
+    <div className="rounded-lg border border-line bg-tint-8-soft/50 px-3 py-2">
+      <p className="text-xs font-semibold text-ink">🧠 Picked from your brain model</p>
+      <ul className="mt-1 space-y-1 text-xs text-muted">
+        {[...groups.values()].map((g) => (
+          <li key={g.label}><span className="font-medium text-ink">{g.label}</span> · {g.n} question{g.n === 1 ? '' : 's'}. {g.why.replace(/^Your brain model: /, '')}</li>
+        ))}
+      </ul>
+      <Link to="/brain" className="mt-1 inline-block text-xs text-primary hover:underline">See your Brain Model</Link>
+    </div>
   )
 }
