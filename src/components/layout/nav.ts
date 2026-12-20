@@ -1,5 +1,6 @@
 import {
   Armchair,
+  Factory,
   ShieldAlert,
   Atom,
   GitCompareArrows,
@@ -225,6 +226,13 @@ const PAGE_LIST: { label: string; items: NavItem[] }[] = [
         icon: PenLine,
         status: 'ready',
         summary: 'Original AAMC-style questions written by AI from your own textbooks, citing the pages they come from.',
+      },
+      {
+        path: '/pipeline',
+        label: 'Question Pipeline',
+        icon: Factory,
+        status: 'ready',
+        summary: 'Steady batches of original AI questions aimed at your Brain Model gaps, each checked by an independent blind re-solve before it is saved.',
       },
       {
         path: '/mixed',
@@ -516,7 +524,7 @@ const GROUP_SPECS: GroupSpec[] = [
     icon: PenLine,
     tint: 3,
     sections: [
-      ['Questions and exams', ['/practice', '/mixed', '/questions', '/exam-simulator', '/puzzles']],
+      ['Questions and exams', ['/practice', '/pipeline', '/mixed', '/questions', '/exam-simulator', '/puzzles']],
       ['CARS', ['/cars', '/cars/author', '/cars/traps']],
       ['Skill drills', ['/training', '/drills', '/data-drills', '/research', '/experiments', '/equations', '/mental-math']],
       ['Review your misses', ['/exam-review', '/mistakes', '/recovery', '/game-review']],
