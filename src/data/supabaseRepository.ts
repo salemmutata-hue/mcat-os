@@ -1293,6 +1293,7 @@ export class SupabaseRepository implements Repository {
 
   private trainingError(error: PostgrestError, action: string) {
     if (/PGRST205|42P01/.test(`${error.code}`)) return new RepositoryError('Question training is not set up yet: run the newest migration (question training) in the Supabase SQL editor.', { cause: error })
+    if (`${error.code}` === '23514' && /kind_check/.test(error.message)) return new RepositoryError('This kind of training is not set up in your database yet: run supabase-cars-training.sql in the Supabase SQL editor.', { cause: error })
     return wrap(error, action)
   }
 

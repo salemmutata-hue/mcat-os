@@ -25,6 +25,8 @@ import { isMutationSet } from '@/features/training/mutate'
 import { OUTCOME_LABEL, outcome, predictFirstOn, setPredictFirst } from '@/features/training/predict'
 import { PassageText } from '@/features/experiments/PassageText'
 import { EXPERIMENT_PREFIX } from '@/features/experiments/passageBlocks'
+import { EvidencePassage, EvidenceReviewCard } from '@/features/cars/EvidenceMode'
+import { evidenceModeOn, reviewEvidence, setEvidenceMode, type EvidenceData } from '@/features/cars/evidence'
 
 const SKILL_NAMES: Record<number, string> = {
   1: 'Skill 1 · Knowledge of concepts',
@@ -58,6 +60,7 @@ function PracticeSetView({ setId }: { setId: string }) {
   const [draft, setDraft] = useState<TestDraft | null>(() => loadDraft(setId))
   const [mode, setMode] = useState<'choose' | 'tutor'>('choose')
   const [predictFirst, setPredictFirstState] = useState(predictFirstOn)
+  const [evidenceMode, setEvidenceModeState] = useState(evidenceModeOn)
 
   if (q.loading && !q.data) return <Spinner />
   if (q.error) return <Alert tone="error">{q.error.message}</Alert>
@@ -136,6 +139,12 @@ function PracticeSetView({ setId }: { setId: string }) {
           🔮 Predict before choices: {predictFirst ? 'on' : 'off'}
         </button>
         {predictFirst && <Link to="/training" className="text-primary hover:underline">See how predicting goes</Link>}
+        {isCarsSet(set) && questions.some((x) => x.passage) && (
+          <button type="button" aria-pressed={evidenceMode} onClick={() => { setEvidenceMode(!evidenceMode); setEvidenceModeState(!evidenceMode) }}
+            className={cn('rounded-full border px-3 py-1', evidenceMode ? 'border-transparent bg-tint-4-soft font-medium text-tint-4' : 'border-line text-muted hover:bg-surface-2')}>
+            📌 Evidence mode: {evidenceMode ? 'on' : 'off'}
+          </button>
+        )}
       </div>
       <nav aria-label="Questions" className="mb-4 flex flex-wrap gap-1.5">
         {questions.map((x, i) => (
@@ -163,6 +172,7 @@ function PracticeSetView({ setId }: { setId: string }) {
           fileRef={question.bank_question_id ? refs.get(question.bank_question_id) ?? null : null}
           onAnswering={() => setIndex(current)}
           predictFirst={predictFirst}
+          evidenceMode={evidenceMode}
           isLast={current === questions.length - 1}
           allAnswered={score.answered === score.total}
           onPrev={current > 0 ? () => setIndex(current - 1) : undefined}
@@ -180,6 +190,7 @@ function QuestionView({
   fileRef,
   onAnswering,
   predictFirst,
+  evidenceMode = false,
   isLast,
   allAnswered,
   onPrev,
@@ -194,6 +205,8 @@ function QuestionView({
   onAnswering(): void
   /** Hide the choices until you write your own answer (Predict the Answer). */
   predictFirst: boolean
+  /** CARS: mark the passage lines that prove your answer before you can submit. */
+  evidenceMode?: boolean
   isLast: boolean
   allAnswered: boolean
   onPrev?: () => void
@@ -223,6 +236,19 @@ function QuestionView({
   const gated = gate && question.is_correct === false
   const fromFiles = Boolean(question.bank_question_id)
   const code = question.category_codes[0] ?? null
+  const carsPassage = isCarsSet(set) && Boolean(question.passage)
+  const [evidence, setEvidence] = useState<string[]>([])
+  const [evidenceError, setEvidenceError] = useState<string | null>(null)
+  // Evidence marked on an earlier visit, so the comparison shows again in review.
+  const savedQ = useRepoQuery(`training:evidence:${carsPassage && answered ? 'on' : 'off'}`, (r) => (carsPassage && answered ? r.listTraining('evidence') : Promise.resolve([])))
+  const saved = (savedQ.data ?? []).find((e) => e.question_ref === question.id)?.data as Partial<EvidenceData> | undefined
+  const shownEvidence = answered && !evidence.length && Array.isArray(saved?.evidence) ? saved.evidence.filter((x): x is string => typeof x === 'string') : evidence
+  const collecting = evidenceMode && carsPassage && !answered
+  const showEvidence = carsPassage && (collecting || (answered && shownEvidence.length > 0))
+  const needEvidence = collecting && !predicting && evidence.length === 0
+  const evReview = answered && !gated && question.selected !== null && shownEvidence.length && question.passage
+    ? reviewEvidence({ passage: question.passage, explanation: question.explanation, correct: question.options[question.answer] ?? '', picked: question.options[question.selected] ?? null, evidence: shownEvidence })
+    : null
 
   const submit = useMutation(async (r, selected: number, conf: Confidence, why: string) => {
     const isCorrect = selected === question.answer
@@ -278,7 +304,10 @@ function QuestionView({
 
   return (
     <div className={cn('grid gap-4', question.passage && 'lg:grid-cols-2')}>
-      {question.passage && (
+      {question.passage && showEvidence && (
+        <EvidencePassage passage={question.passage} title={question.passage_title} evidence={shownEvidence} onChange={collecting ? setEvidence : undefined} review={evReview} />
+      )}
+      {question.passage && !showEvidence && (
         <Card className="lg:max-h-[75vh] lg:overflow-y-auto">
           <CardBody className="pt-5">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Passage</p>
@@ -330,10 +359,16 @@ function QuestionView({
                 <ConfidenceChips label="How sure are you?" value={confidence || undefined} onChange={setConfidence} />
               </div>
               <Button onClick={() => {
-                  if (choice === null || !confidence) return
+                  if (choice === null || !confidence || needEvidence) return
                   onAnswering()
                   void submit.run(choice, confidence, formatPickWhy(pick)).then((r) => {
                     if (r && r.is_correct === false) setGate(true)
+                    if (r && evidence.length && question.passage) {
+                      const rv = reviewEvidence({ passage: question.passage, explanation: question.explanation, correct: question.options[question.answer] ?? '', picked: question.options[choice] ?? null, evidence })
+                      const data: EvidenceData = { evidence, selected: choice, answer: question.answer, verdict: rv.verdict, code }
+                      repo.createTraining({ kind: 'evidence', attempt_id: r.attempt_id, question_ref: question.id, data: { ...data } })
+                        .catch((e: unknown) => setEvidenceError(`Your answer is saved, but your evidence was not: ${e instanceof Error ? e.message : String(e)}`))
+                    }
                     if (r && predicted) {
                       const t = Date.now()
                       repo.createTraining({
@@ -344,9 +379,10 @@ function QuestionView({
                       }).catch((e: unknown) => setPredictError(`Your answer is saved, but the prediction was not: ${e instanceof Error ? e.message : String(e)}`))
                     }
                   })
-                }} disabled={choice === null || !confidence} loading={submit.pending}>
+                }} disabled={choice === null || !confidence || needEvidence} loading={submit.pending}>
                 Submit answer
               </Button>
+              {needEvidence && <p className="w-full text-xs text-muted">📌 Mark at least one line of evidence in the passage to submit.</p>}
             </div>
           ) : gated ? (
             <SocraticTutor question={question} why={formatPickWhy(pick)} attemptId={question.attempt_id} onReveal={() => setGate(false)} />
@@ -359,6 +395,7 @@ function QuestionView({
                 const o = OUTCOME_LABEL[outcome({ matched: matched ?? null, selected: question.selected, answer: question.answer })]
                 return <p className={cn('rounded-lg px-3 py-1.5 text-sm', o.tint)}>{o.emoji} <strong>{o.label}.</strong> {o.meaning}</p>
               })()}
+              {evReview && <EvidenceReviewCard review={evReview} correct={question.is_correct === true} />}
               <PickWhyReview attemptId={question.attempt_id} selected={question.selected} answer={question.answer} />
               {question.is_correct === false && question.selected !== null && <TrapPicker questionId={question.id} attemptId={question.attempt_id} choice={question.selected} answer={question.answer} code={code} />}
               <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
@@ -406,6 +443,7 @@ function QuestionView({
           )}
           {submit.error && <Alert tone="error">{submit.error}</Alert>}
           {predictError && <Alert tone="error">{predictError}</Alert>}
+          {evidenceError && <Alert tone="error">{evidenceError}</Alert>}
           {finish.error && <Alert tone="error">{finish.error}</Alert>}
 
           <div className="flex justify-between gap-2 border-t border-line pt-3">

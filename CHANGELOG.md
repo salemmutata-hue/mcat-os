@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 📌 CARS Evidence mode (switch on CARS practice sets and on the CARS
+  Trainer): in tutor mode you select the passage line(s) that prove your
+  answer and press "Mark as evidence" before you can submit. After the answer,
+  the passage shows your evidence next to the lines the explanation leans on
+  (quotes and shared words, no AI, labelled as a best guess), with a verdict
+  (matches / partly / different lines) and whether your evidence echoes the
+  trap you picked. The CARS Trainer shows your accuracy by verdict. Needs
+  migration 20261220000100 → supabase-cars-training.sql (adds the CARS kinds
+  to question_training).
 - 🎯 Practice this topic, on Subjects & Topics pages and AAMC Content Map
   topic pages: first the questions in your own question files tagged with the
   topic (new vs done, which files, your % right here, 5/10/20, tutor or

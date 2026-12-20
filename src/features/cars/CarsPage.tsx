@@ -10,6 +10,7 @@ import { CARS_THEMES } from '@/features/exam/exam'
 import { cn } from '@/lib/cn'
 import { parseDateKey, todayKey } from '@/lib/dates'
 import { newDraft, saveDraft } from '@/features/practice-sets/testMode'
+import { EvidenceCard } from './EvidenceCard'
 import { PASSAGE_TYPES, statsByType, type CarsAnswer, bankToPractice, dailyStreak, dailyTitle, dayRand, carsAnswers, carsBankIds, carsFileSets, carsStats, groupBankPassages, MINUTES_PER_PASSAGE, passageResults, pickPassages, type CarsPassage } from './cars'
 
 interface Data {
@@ -171,6 +172,8 @@ function Trainer({ data, passagesLoading, rand }: { data: Data; passagesLoading:
           </CardBody>
         </Card>
       </div>
+
+      <EvidenceCard />
 
       {answers.length > 0 && <ByType answers={answers} />}
 
