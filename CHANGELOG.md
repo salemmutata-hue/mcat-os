@@ -8,6 +8,15 @@ versions follow [SemVer](https://semver.org/).
 - 🧠 The Brain Model now chooses your work: Study Next, Today's Loop, Mixed
   Practice and Catch up pick from the gaps it found and show the finding and
   numbers behind each pick. With too little evidence they keep their usual rules.
+- 💾 One-tap backup and restore (Settings → Back up your data). "Back up
+  everything" saves every list in your account (every table, read page by
+  page so nothing is cut off at 1,000 rows), your profile and preferences, and
+  this browser's settings (theme, layout, tutor style, music…) to one file;
+  the text read from your books is optional. "Restore from a backup" shows what
+  is inside, then writes it back: items already there are skipped (restoring
+  twice is safe), a backup from another account or from local mode gets fresh
+  ids, and anything that cannot be written is listed in plain words. Uploaded
+  files themselves are not inside. No migration.
 - 🏠 Simpler home and menu. Home opens with **Do this next**: one big next
   step from Today's Loop, the loop's other steps as chips, and today's open
   planner tasks; then **Pinned pages** as colourful tiles. The menu is now

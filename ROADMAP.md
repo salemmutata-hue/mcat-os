@@ -13,7 +13,7 @@ then improvements based on real daily use.
 - [x] Dashboard with real widgets + honest placeholders, show/hide/reorder
 - [x] Study tasks (planner, day view, overdue handling) and study sessions (log + timer)
 - [x] Database migration with RLS, tested on PostgreSQL
-- [x] Data export (JSON)
+- [x] Data export (JSON); one-tap full backup + restore into any account
 - [x] Documentation set
 
 ## First release (target ~2026-12-15)

@@ -1,3 +1,6 @@
+import type { ExportData } from '@/data/repository'
+import { validateBackup } from '@/data/validation'
+
 /** Backup reminder settings, kept in this browser. */
 const LAST = 'mcat-os:last-export'
 const EVERY = 'mcat-os:backup-every-days'
@@ -44,4 +47,62 @@ export function downloadJson(data: unknown, name: string) {
   a.download = name
   a.click()
   URL.revokeObjectURL(url)
+}
+
+/**
+ * Settings this browser keeps outside the database (theme, layout, tutor
+ * style, music…). The local database, the sandbox store and the backup
+ * reminder itself are left out.
+ */
+export function isBackedUpKey(key: string): boolean {
+  return key.startsWith('mcat-os:') && !/^mcat-os:(local-db|sandbox|last-export$|backup-snoozed$)/.test(key)
+}
+
+export function snapshotLocalStorage(storage: Storage = localStorage): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (let i = 0; i < storage.length; i++) {
+    const k = storage.key(i)
+    if (k && isBackedUpKey(k)) out[k] = storage.getItem(k) ?? ''
+  }
+  return out
+}
+
+/** Puts browser settings from a backup back. Returns how many were set. */
+export function restoreLocalStorage(values: unknown, storage: Storage = localStorage): number {
+  if (!values || typeof values !== 'object') return 0
+  let n = 0
+  for (const [k, v] of Object.entries(values)) {
+    if (!isBackedUpKey(k) || typeof v !== 'string') continue
+    try {
+      storage.setItem(k, v)
+      n++
+    } catch {
+      // Storage full: the rest of the restore still counts.
+      break
+    }
+  }
+  return n
+}
+
+export const BACKUP_VERSION = 2
+
+/** What a backup file holds besides the data lists. */
+export interface BackupFile {
+  app: 'mcat-os'
+  version: number
+  exported_at: string
+  local_storage?: Record<string, string>
+}
+
+/** Reads a backup file's text. Throws a plain-language error when it is not an MCAT OS backup. */
+export function parseBackup(text: string): BackupFile & ExportData {
+  let data: unknown
+  try {
+    data = JSON.parse(text)
+  } catch {
+    throw new Error('This file is not a backup: it could not be read as JSON.')
+  }
+  const err = validateBackup(data)
+  if (err) throw new Error(err)
+  return data as BackupFile & ExportData
 }

@@ -1,7 +1,8 @@
 import { uniqueVideos } from '@/lib/youtube'
 import { ALL_CATEGORY_CODES } from './curriculum'
 import { newId } from '@/lib/id'
-import { flashcardDefaults, inDeck, renamedDeck, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, clearAnswerDrafts } from './repository'
+import { BACKUP_TABLES, backupRows, topicCategoryRows, type RestoreResult, type Row } from './backup'
+import { flashcardDefaults, inDeck, renamedDeck, compareNotebooks, notebookDefaults, validateBankQuestions, validatePracticeSet, attemptDefaults, cleanSections, compareResources, driveBackfill, compareTopics, resourceDefaults, trimResourceUpdate, mistakeDefaults, RepositoryError, sessionDefaults, taskDefaults, topicDefaults, type Repository, clearAnswerDrafts, type ExportData } from './repository'
 import type { CarsDrillResult, NewTrainingEntry, TrainingEntry, TrainingKind, Mnemonic, NewMnemonic, MnemonicUpdate, BuddyLink, BuddyMessage, Video, NewVideo, VideoUpdate, PushDevice, NewPushDevice, PushDeviceUpdate, BookMark, BookMarkUpdate, NewBookMark, DebriefItem, DebriefItemUpdate, NewDebriefItem, NewScoreLog, ScoreLog, NewReflection, Reflection, Milestone, Exam, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, CanvasNote, NoteResource, Notebook, NotebookItem, NotebookSource, BankQuestion, Mistake, Note, PracticeQuestion, PracticeSet, Resource, ResourceSection, Profile, QuestionAttempt, StudySession, StudyTask, Topic } from './types'
 import { validateTraining, validateMnemonic, validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
@@ -44,6 +45,16 @@ export interface LocalDb {
   videos: Video[]
   mnemonics: Mnemonic[]
   training: TrainingEntry[]
+}
+
+/** Where each backup list lives in the local store (lists without one are synced-only). */
+const LOCAL_FIELDS: Partial<Record<string, keyof LocalDb>> = {
+  resources: 'resources', resource_sections: 'sections', topics: 'topics', tasks: 'tasks', sessions: 'sessions', notes: 'notes',
+  attempts: 'attempts', mistakes: 'mistakes', bank_questions: 'bankQuestions', practice_sets: 'practiceSets', practice_questions: 'practiceQuestions',
+  notebooks: 'notebooks', notebook_sources: 'notebookSources', notebook_items: 'notebookItems', canvas_notes: 'canvasNotes', note_resources: 'noteResources',
+  flashcard_decks: 'flashcardDecks', flashcards: 'flashcards', flashcard_reviews: 'flashcardReviews', exams: 'exams', milestones: 'milestones',
+  reflections: 'reflections', score_logs: 'scoreLogs', debrief_items: 'debriefItems', book_marks: 'bookMarks', videos: 'videos', mnemonics: 'mnemonics',
+  question_training: 'training',
 }
 
 export type LocalRowTable = 'topics' | 'notes' | 'flashcards' | 'mnemonics'
@@ -1376,7 +1387,39 @@ export class LocalRepository implements Repository {
 
   async exportAll() {
     const db = this.read()
-    return { profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones, reflections: db.reflections, score_logs: db.scoreLogs, debrief_items: db.debriefItems, book_marks: db.bookMarks, videos: db.videos, mnemonics: db.mnemonics, question_training: db.training }
+    return { user_id: LOCAL_USER_ID, profile: db.profile, tasks: db.tasks, sessions: db.sessions, topics: db.topics, notes: db.notes, attempts: db.attempts, mistakes: db.mistakes, resources: db.resources, resource_sections: db.sections, practice_sets: db.practiceSets, practice_questions: db.practiceQuestions, bank_questions: db.bankQuestions, notebooks: db.notebooks, notebook_sources: db.notebookSources, notebook_items: db.notebookItems, canvas_notes: db.canvasNotes, note_resources: db.noteResources, flashcards: db.flashcards, flashcard_reviews: db.flashcardReviews, flashcard_decks: db.flashcardDecks, exams: db.exams, milestones: db.milestones, reflections: db.reflections, score_logs: db.scoreLogs, debrief_items: db.debriefItems, book_marks: db.bookMarks, videos: db.videos, mnemonics: db.mnemonics, question_training: db.training }
+  }
+
+  async restoreAll(data: ExportData, onStep: (label: string) => void = () => {}): Promise<RestoreResult> {
+    const db = this.read()
+    const result: RestoreResult = { added: 0, skipped: 0, problems: [] }
+    if (data.profile) {
+      onStep('Your profile')
+      const p = data.profile
+      db.profile = { ...db.profile, display_name: p.display_name ?? null, exam_date: p.exam_date ?? null, target_score: p.target_score ?? null, timezone: p.timezone ?? db.profile.timezone, weekly_hours_goal: p.weekly_hours_goal ?? null, ...(p.preferences ? { preferences: { ...(db.profile.preferences ?? {}), ...p.preferences } } : {}), updated_at: now() }
+    }
+    // Topics keep their tags inline here; a synced backup has them in topic_categories.
+    const tags = new Map<string, string[]>()
+    for (const r of topicCategoryRows(data)) tags.set(r.topic_id as string, [...(tags.get(r.topic_id as string) ?? []), r.category_code as string])
+    for (const t of BACKUP_TABLES) {
+      const field = LOCAL_FIELDS[t.key]
+      if (!field || t.restore === false) continue
+      const rows = backupRows(data, t)
+      if (!rows.length) continue
+      onStep(t.label)
+      const list = db[field] as unknown as Row[]
+      const have = new Set(list.map((r) => r.id))
+      for (const r of rows) {
+        if (have.has(r.id)) { result.skipped++; continue }
+        const { tsv: _tsv, ...row } = r
+        list.push(t.key === 'topics' ? { ...row, user_id: LOCAL_USER_ID, category_codes: tags.get(row.id as string) ?? (row.category_codes as string[] | undefined) ?? [] } : { ...row, user_id: LOCAL_USER_ID })
+        have.add(r.id)
+        result.added++
+      }
+    }
+    if (backupRows(data, BACKUP_TABLES.find((t) => t.key === 'resource_pages')!).length) result.problems.push('Text read from your books is only kept in the synced version, so it was not restored here.')
+    this.write(db)
+    return result
   }
 
   async deleteAccount() {

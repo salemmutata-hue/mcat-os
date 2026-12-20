@@ -103,7 +103,8 @@ describe('Spot the Concept page', () => {
     const term = termForStoryOnScreen('9B')
     await user.click(screen.getByRole('button', { name: term.term }))
     expect(screen.getByText('✅ Spotted it!')).toBeInTheDocument()
-    expect(screen.getByTitle('The giveaway')).toBeInTheDocument()
+    // Some stories mark more than one giveaway phrase.
+    expect(screen.getAllByTitle('The giveaway').length).toBeGreaterThan(0)
     await waitFor(async () => {
       const prefs = (await repo.getProfile())?.preferences as Record<string, unknown>
       expect(cleanSpot(prefs?.spotConcept).terms[`psychsoc:9B:${term.id}`]).toMatchObject({ right: 1, wrong: 0, last: 'right' })
