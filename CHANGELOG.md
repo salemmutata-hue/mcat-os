@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🧹 Realistic emergency catch-up: the Planner names the days you missed and
+  how much work is left; Catch up spreads missed work (new "Most catch-up a
+  day" limit, 1h 30m by default), counts only what is left of started tasks,
+  makes room for due reviews (within 3 days) and practice exams (within 7) by
+  moving low/medium-priority upcoming tasks later, keeps a missed exam review
+  after its missed exam, flags "Later than ideal", lets you untick any change,
+  shows before/after bars per day, and can undo the whole catch-up.
 - 🎯 Practice this topic, on Subjects & Topics pages and AAMC Content Map
   topic pages: first the questions in your own question files tagged with the
   topic (new vs done, which files, your % right here, 5/10/20, tutor or
