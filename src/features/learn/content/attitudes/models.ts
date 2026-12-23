@@ -26,6 +26,7 @@ export const WAYS = [
   { id: 'belief', name: 'Change the belief', say: '“The studies aren’t so clear.”', left: 25 },
   { id: 'add', name: 'Add a reason', say: '“But it calms me, and stress is unhealthy too.”', left: 40 },
   { id: 'shrink', name: 'Shrink its importance', say: '“You have to die of something.”', left: 40 },
+  { id: 'deny', name: 'Deny it', say: '“I don’t really smoke. Only at parties.”', left: 30 },
   { id: 'both', name: 'Leave both as they are', say: '“I smoke, it’s bad for me, and that matters to me.”', left: 100 },
 ]
 

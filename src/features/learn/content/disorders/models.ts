@@ -19,7 +19,7 @@ export const WORRY = [
   { id: 'phobia', name: 'Specific phobia', group: 'anxiety disorder', tint: 6, story: 'Only spiders. But a picture of one is enough, and the cellar has been off limits for years.', clue: 'ONE trigger' },
   { id: 'social', name: 'Social anxiety', group: 'anxiety disorder', tint: 3, story: 'Eating in front of others, giving a talk: always the thought that everyone sees the hands shaking.', clue: 'fear of being JUDGED' },
   { id: 'ocd', name: 'Obsessive-compulsive', group: 'its own group', tint: 2, story: 'The thought “the stove is on” keeps coming back. Only checking helps, twenty times, for a short while.', clue: 'THOUGHT plus ACT' },
-  { id: 'ptsd', name: 'Posttraumatic stress', group: 'trauma and stressor group', tint: 1, story: 'Months after the crash: nightmares, detours around the crossing, jumping at every horn.', clue: 'a TRAUMA, more than a month ago' },
+  { id: 'ptsd', name: 'Posttraumatic stress', group: 'trauma and stressor group', tint: 1, story: 'Months after the crash: nightmares, detours around the crossing, jumping at every horn.', clue: 'a TRAUMA, and signs for more than a month' },
 ]
 
 /** Somatic group: which name fits? */

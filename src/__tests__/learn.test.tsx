@@ -57,6 +57,9 @@ import * as pers from '@/features/learn/content/personality/models'
 import * as dis from '@/features/learn/content/disorders/models'
 import * as mot from '@/features/learn/content/motivation/models'
 import * as att from '@/features/learn/content/attitudes/models'
+import * as dna from '@/features/learn/content/dna/models'
+import * as repl from '@/features/learn/content/replication/models'
+import * as rep from '@/features/learn/content/repair/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -893,6 +896,34 @@ describe('learn: 7A disorders, motivation and attitudes models', () => {
   it('without control there is no planned act, and one dollar beats twenty', () => {
     expect(att.intention(10, 10, 0)).toBe(0)
     expect(att.FESTINGER[1].rating).toBeGreaterThan(att.FESTINGER[2].rating)
+  })
+})
+
+describe('learn: 1B DNA models', () => {
+  it('writes the partner strand 5 to 3 and follows Chargaff', () => {
+    expect(dna.complement('ATCGTACCGTTA')).toBe('TAACGGTACGAT')
+    expect(dna.complement('GAATTC')).toBe('GAATTC')
+    expect(dna.chargaff(30)).toEqual({ A: 30, T: 30, G: 20, C: 20 })
+  })
+  it('GC, salt and length raise the melting temperature', () => {
+    expect(dna.tm(60)).toBeGreaterThan(dna.tm(40))
+    expect(dna.tm(50, 0.5)).toBeGreaterThan(dna.tm(50, 0.01))
+    expect(dna.tm(50, 0.1, 50)).toBeLessThan(dna.tm(50, 0.1, 1000))
+    expect(dna.a260(200, 80)).toBeCloseTo(1.37)
+  })
+  it('semiconservative copying keeps two hybrids out of 2^n', () => {
+    expect(repl.bands('semi', 1)).toEqual([{ heavy: 0.5, share: 1 }])
+    expect(repl.bands('semi', 3)[0]).toEqual({ heavy: 0.5, share: 0.25 })
+    expect(repl.bands('cons', 2)[0]).toEqual({ heavy: 1, share: 0.25 })
+    expect(repl.bands('disp', 2)).toEqual([{ heavy: 0.25, share: 1 }])
+  })
+  it('origins, telomeres and typos', () => {
+    expect(repl.hours(4.6e6, 1, 850) * 60).toBeCloseTo(45, 0)
+    expect(repl.hours(150e6, 1, 50) / 24).toBeGreaterThan(14)
+    expect(repl.telomere(60, false)).toBeLessThan(repl.LIMIT)
+    expect(repl.telomere(60, true)).toBe(10)
+    expect(rep.typos(true, true)).toBeCloseTo(0.6)
+    expect(rep.typos(true, false)).toBeCloseTo(600)
   })
 })
 
