@@ -10,11 +10,13 @@ export interface RecallRecord {
   v: 1
   /** Subtopic code → fact hash → your last answers, oldest first: 1 right, 0 wrong. */
   facts: Record<string, Record<string, string>>
+  /** Subtopic code → when you last answered one of its facts (ISO). */
+  at: Record<string, string>
   /** The subtopics of your last round, to start the next one with. */
   last: string[]
 }
 
-export const EMPTY_RECALL: RecallRecord = { v: 1, facts: {}, last: [] }
+export const EMPTY_RECALL: RecallRecord = { v: 1, facts: {}, at: {}, last: [] }
 const KEEP = 5
 
 export type Strength = 'new' | 'shaky' | 'known'
@@ -30,10 +32,10 @@ export function strengthOf(r: RecallRecord, fact: Fact): Strength {
   return !h ? 'new' : h.endsWith('11') ? 'known' : 'shaky'
 }
 
-export function recordAnswer(r: RecallRecord, fact: Fact, right: boolean): RecallRecord {
+export function recordAnswer(r: RecallRecord, fact: Fact, right: boolean, now = new Date()): RecallRecord {
   const [code, h] = fact.id.split(':')
   const next = (historyOf(r, fact.id) + (right ? '1' : '0')).slice(-KEEP)
-  return { ...r, facts: { ...r.facts, [code]: { ...r.facts[code], [h]: next } } }
+  return { ...r, facts: { ...r.facts, [code]: { ...r.facts[code], [h]: next } }, at: { ...r.at, [code]: now.toISOString() } }
 }
 
 /** Reads whatever is saved, dropping malformed parts and facts that no longer exist. */
@@ -52,7 +54,19 @@ export function cleanRecall(raw: unknown): RecallRecord {
       if (kept.length) facts[code] = Object.fromEntries(kept)
     }
   }
-  return { v: 1, facts, last: Array.isArray(r.last) ? r.last.filter((c): c is string => typeof c === 'string' && Boolean(FACTS[c])) : [] }
+  const dates = r.at && typeof r.at === 'object' ? Object.entries(r.at) : []
+  const at = Object.fromEntries(dates.filter((e): e is [string, string] => Boolean(facts[e[0]]) && typeof e[1] === 'string' && !Number.isNaN(Date.parse(e[1]))))
+  return { v: 1, facts, at, last: Array.isArray(r.last) ? r.last.filter((c): c is string => typeof c === 'string' && Boolean(FACTS[c])) : [] }
+}
+
+/**
+ * What the Brain Model gets: one result per fact you have played, right or
+ * wrong the latest time. Replaying a fact updates it and never adds weight.
+ */
+export function recallResults(r: RecallRecord): { id: string; code: string; right: boolean; at: string }[] {
+  return Object.entries(r.facts).flatMap(([code, facts]) =>
+    r.at[code] ? Object.entries(facts).map(([h, answers]) => ({ id: `${code}:${h}`, code, right: answers.endsWith('1'), at: r.at[code] })) : [],
+  )
 }
 
 export interface Tally {

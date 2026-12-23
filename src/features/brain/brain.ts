@@ -42,7 +42,7 @@ export interface DimensionInfo {
 }
 
 export const DIMENSIONS: DimensionInfo[] = [
-  { id: 'recall', label: 'Recall', short: 'Recall', emoji: '🧠', tint: 'bg-tint-1', how: 'Flashcard reviews you remembered (Hard, Good or Easy), plus right answers on knowledge questions (AAMC skill 1, and Level 1 in the learning dashboard).' },
+  { id: 'recall', label: 'Recall', short: 'Recall', emoji: '🧠', tint: 'bg-tint-1', how: 'Flashcard reviews you remembered (Hard, Good or Easy), plus right answers on knowledge questions (AAMC skill 1, and Level 1 in the learning dashboard), plus each Quick Recall fact by your latest answer.' },
   { id: 'application', label: 'Application', short: 'Apply', emoji: '🛠️', tint: 'bg-tint-2', how: 'Right answers on questions that make you use the idea: reasoning and problem-solving (skill 2) and questions from your files with no skill tag.' },
   { id: 'evidence', label: 'Experimental evidence', short: 'Evidence', emoji: '🔬', tint: 'bg-tint-3', how: 'Right answers on research-design and data/graph questions (skills 3 and 4), and logged questions you marked experimental or data.' },
   { id: 'explain', label: 'Explaining it', short: 'Explain', emoji: '🗣️', tint: 'bg-tint-4', how: 'Explain it back checks the AI rated "Mostly there" or "Complete". Matched to a concept by the topic name you typed, so it is the AI\'s judgment, not a test score.' },
@@ -68,7 +68,7 @@ export const POSSIBLE_GAP = 0.2
 /** Days between two meetings for a hit to count as retention. */
 export const RETENTION_DAYS = 7
 
-export type Source = 'practice' | 'logged' | 'card' | 'explain'
+export type Source = 'practice' | 'logged' | 'card' | 'explain' | 'game'
 
 /** One thing you did that says something about one dimension of one or more concepts. */
 export interface Observation {
@@ -94,6 +94,8 @@ export interface BrainInput {
   cards: Flashcard[]
   reviews: FlashcardReview[]
   explains: ExplainCheck[]
+  /** Quick Recall: the latest answer to each fact. */
+  facts?: { id: string; code: string; right: boolean; at: string }[]
 }
 
 export const categoryOf = (code: string) => code.split('.')[0]
@@ -236,6 +238,12 @@ export function observations(input: BrainInput): Observation[] {
     push('explain', e.rating >= 3, matchConcepts(e.topic), e.at, 'explain')
   }
 
+  // Quick Recall: one observation per fact, so replaying can't pile up evidence.
+  for (const f of input.facts ?? []) {
+    ref = `f:${f.id}`
+    push('recall', f.right, cleanCodes([f.code]), f.at, 'game')
+  }
+
   return out
 }
 
@@ -262,7 +270,7 @@ function emptyDims(): Record<Dimension, { k: number; n: number }> {
 
 function profileOf(code: string, name: string, list: Observation[]): ConceptProfile {
   const counts = emptyDims()
-  const sources: Record<Source, number> = { practice: 0, logged: 0, card: 0, explain: 0 }
+  const sources: Record<Source, number> = { practice: 0, logged: 0, card: 0, explain: 0, game: 0 }
   const linked = new Set<string>()
   const refs = new Set<string>()
   let lastAt: string | null = null
@@ -411,7 +419,7 @@ export interface Assignment {
 }
 
 const ASSIGN: Record<Dimension, { what: string; type: NewStudyTask['task_type']; minutes: number; link: (code: string) => { to: string; label: string } }> = {
-  recall: { what: 'Blank-page recall, then flashcards', type: 'flashcards', minutes: 20, link: () => ({ to: '/recall', label: 'Blank-page recall' }) },
+  recall: { what: 'Quick Recall rounds, then blank-page recall', type: 'flashcards', minutes: 20, link: (c) => ({ to: `/quick-recall?pick=${c.includes('.') ? c : (OUTLINE_TOPICS[c] ?? []).map((t) => t.code).join(',')}`, label: 'Quick Recall' }) },
   application: { what: '10 practice questions', type: 'practice_questions', minutes: 25, link: (c) => (c.includes('.') ? { to: `/content-map/${c}`, label: 'Practice this topic' } : { to: '/mixed', label: 'Mixed Practice' }) },
   evidence: { what: 'An experiment passage and a data drill', type: 'practice_questions', minutes: 30, link: () => ({ to: '/experiments', label: 'Experiment Passages' }) },
   explain: { what: 'Explain it back from memory', type: 'content_review', minutes: 15, link: () => ({ to: '/tutor?mode=recall', label: 'Explain it back' }) },

@@ -1,6 +1,6 @@
 import { Check, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Alert, Button, Card, CardBody, CardHeader, PageHeader, Spinner } from '@/components/ui'
 import { categoryTitle } from '@/data/curriculum'
 import { entryByCode } from '@/features/content-map/contentMap'
@@ -31,7 +31,7 @@ export function QuickRecallPage() {
   const [params] = useSearchParams()
   const asked = (params.get('pick') ?? '').split(',').filter((c) => FACTS[c])
   const learn = useLearnRecord()
-  const off = params.get('from') === 'learn' && learn.rec.look === true
+  const off = learn.rec.look === true
   const { rec, loading, error, update, flush } = useRecallRecord(off)
   const [choice, setChoice] = useState<string[] | null>(asked.length ? asked : null)
   const [world, setWorld] = useState<number | null>(null)
@@ -63,7 +63,7 @@ export function QuickRecallPage() {
           key={round.n}
           questions={round.questions}
           onAnswer={(f, right) => update((r) => recordAnswer(r, f, right))}
-          onDone={flush}
+          onDone={() => flush()}
           onQuit={() => {
             flush()
             setRound(null)
@@ -78,7 +78,7 @@ export function QuickRecallPage() {
     <div className="space-y-5">
       <PageHeader title="Quick Recall" description={`Tap the right answer, fast. ${FACT_COUNT.toLocaleString('en-US')} basic facts over all ${COURSE.length} AAMC subtopics: what Z is, which hormone, which unit. Pick your subtopics and go.`} />
       {error && <Alert tone="error">{error}</Alert>}
-      {off && <Alert tone="info">Look-around mode is on in Learn, so this visit isn’t saved.</Alert>}
+      {off && <Alert tone="info">“Just looking around” is on, so this visit isn’t saved. <Link to="/learn" className="font-medium underline">Turn it off in Learn</Link></Alert>}
 
       {(studied.length > 0 || shaky.length > 0) && (
         <div className="flex flex-wrap gap-2">
@@ -130,7 +130,7 @@ export function QuickRecallPage() {
           </section>
         )
       })}
-      <p className="text-xs text-muted">Red, yellow and green show how many facts you know. A fact counts as known when you got it right the last two times. The facts were written for MCAT OS, not copied from your books.</p>
+      <p className="text-xs text-muted">Red, yellow and green show how many facts you know. A fact counts as known when you got it right the last two times. Your latest answer to each fact counts as Recall in your Brain Model. The facts were written for MCAT OS, not copied from your books.</p>
 
       <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface p-3 shadow-lg">
         <p className="min-w-0 flex-1 basis-40 text-sm text-ink">
