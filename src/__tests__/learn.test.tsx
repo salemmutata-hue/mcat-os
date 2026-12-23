@@ -142,6 +142,10 @@ import * as hab from '@/features/learn/content/habituation/models'
 import * as con from '@/features/learn/content/conditioning/models'
 import * as mdl from '@/features/learn/content/modeling/models'
 import * as prs from '@/features/learn/content/persuasion/models'
+import * as soc from '@/features/learn/content/society/models'
+import * as stg from '@/features/learn/content/stage/models'
+import * as beh from '@/features/learn/content/social/models'
+import * as dsc from '@/features/learn/content/discrimination/models'
 import { SortLab } from '@/features/learn/SortLab'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
@@ -1838,6 +1842,34 @@ describe('learn: 7C learning and change', () => {
     const c = prs.persuade(true, true, true), p = prs.persuade(false, true, true)
     expect(c.later - 5).toBeGreaterThan(p.later - 5)
     expect(prs.dissonance(1)).toBeGreaterThan(3 * prs.dissonance(20))
+  })
+})
+
+describe('learn: 8C social interaction', () => {
+  it('counts ties, spreads responsibility and follows Hamilton', () => {
+    expect([2, 3, 4, 10].map(soc.ties)).toEqual([1, 3, 6, 45])
+    expect(soc.JOBS.reduce((s, j) => s + j.n, 0)).toBe(200)
+    expect(stg.READ[2].short).toBeGreaterThan(stg.READ[1].short)
+    expect(beh.one(1)).toBe(80)
+    expect(beh.one(8)).toBeLessThan(beh.one(2))
+    for (let n = 1; n <= 12; n++) { expect(beh.anyone(n)).toBeGreaterThanOrEqual(beh.one(n) - 1e-9); expect(beh.anyone(n)).toBeLessThanOrEqual(100) }
+    expect(beh.helps(0.5, 3, 1)).toBe(true)
+    expect(beh.helps(0.125, 3, 1)).toBe(false)
+  })
+  it('lets the bird choose the better rate and balances hawks and doves', () => {
+    const at = (w: number) => { const f = beh.far(w); return beh.rate(f.gain, f.cost, f.min) }, near = beh.rate(beh.NEAR.gain, beh.NEAR.cost, beh.NEAR.min)
+    expect(at(0)).toBeGreaterThan(near)
+    expect(at(12)).toBeLessThan(near)
+    expect(beh.hawk(0.1)).toBeGreaterThan(beh.dove(0.1))
+    expect(beh.hawk(0.9)).toBeLessThan(beh.dove(0.9))
+    expect(beh.hawk(beh.PRIZE / beh.HURT)).toBeCloseTo(beh.dove(beh.PRIZE / beh.HURT))
+  })
+  it('keeps feeling and act apart, and lets power decide on the harm', () => {
+    expect(new Set([true, false].flatMap((f) => [true, false].map((d) => dsc.merton(f, d).t))).size).toBe(4)
+    expect(dsc.closed(50, 60)).toEqual({ red: 6, blue: 6 })
+    const c = dsc.closed(90, 50)
+    expect(c.red).toBeGreaterThan(5 * c.blue)
+    expect(dsc.closed(90, 0)).toEqual({ red: 0, blue: 0 })
   })
 })
 
