@@ -86,7 +86,7 @@ Prosthetic group | Tightly bound helper, like heme
 Conjugated protein | Protein with a non-protein part
 ## 1A.3
 @ Immune words
-Antigen | What the antibody binds
+Antigen | Whole molecule the immune system reacts to
 Epitope | The exact spot that is bound
 Paratope | Binding site on the antibody
 Affinity | Strength of a single site
@@ -151,13 +151,13 @@ Sigmoid curve | Cooperative enzyme
 Competitive inhibitor | Active site
 Noncompetitive inhibitor | Another site, enzyme with or without substrate equally
 Uncompetitive inhibitor | Only the enzyme-substrate complex
-Irreversible inhibitor | Covalently, for good
 @ Switches
 Allosteric activator | Shifts to the R state
 Allosteric inhibitor | Shifts to the T state
 Feedback inhibition | End product slows an early step
 Zymogen | Inactive until cut
 Phosphorylation | Reversible covalent switch
+Irreversible inhibitor | Bound covalently, for good
 Isozyme | Other form, same reaction
 @ Inactive form of
 Trypsin | Trypsinogen
@@ -179,10 +179,9 @@ A-DNA | Right-handed, short and wide, dry
 Z-DNA | Left-handed, zigzag
 @ Melt and rejoin
 Denaturation | Strands separate
-Annealing | Strands find each other
+Annealing | Strands pair up again as it cools
 Tm | Half of the DNA is single-stranded
 260 nm | Absorbance rises as DNA melts
-Hybridization | Strands from different sources pair
 @> Melting temperature
 More G–C | Higher
 More salt | Higher
@@ -238,12 +237,12 @@ Silent | Same amino acid
 Missense | Another amino acid
 Nonsense | New stop codon
 Frameshift | One or two bases added or lost
-Conservative | New amino acid is chemically similar
 Transition | Purine for purine, or pyrimidine for pyrimidine
 Transversion | Purine for pyrimidine, or the reverse
 @ Code words
 Degenerate | Several codons for one amino acid
 Unambiguous | Each codon means only one thing
+Conservative mutation | New amino acid is chemically similar
 Wobble | Loose pairing at the third base
 Anticodon | Three bases on the tRNA
 Central dogma | DNA to RNA to protein
@@ -354,9 +353,9 @@ DNA methyltransferase | Adds CH₃ to cytosine
 RISC with siRNA | Cuts a matching mRNA
 Dicer | Chops double-stranded RNA
 @> Oncogene or tumor suppressor?
-RAS | Oncogene (when mutated)
-MYC | Oncogene (when mutated)
-HER2 | Oncogene (when mutated)
+RAS | Oncogene (when overactive)
+MYC | Oncogene (when overactive)
+HER2 | Oncogene (when overactive)
 p53 | Tumor suppressor
 Rb | Tumor suppressor
 BRCA1 | Tumor suppressor
@@ -471,6 +470,7 @@ Random mating | No, it is required
 Mutation | Yes
 Migration | Yes
 Natural selection | Yes
+Genetic drift in a small group | Yes
 ## 1C.5
 @ Shapes of selection
 Stabilizing | Middle wins
@@ -478,7 +478,6 @@ Directional | One extreme wins
 Disruptive | Both extremes win
 @ Evolution words
 Fitness | Fertile offspring you leave behind
-Genetic drift | Chance changes in a small group
 Founder effect | A few start a new population
 Bottleneck | Disaster leaves only a few
 Gene flow | Alleles move between populations
@@ -502,18 +501,17 @@ Parasitism | One gains, the other is harmed
 Exergonic | Releases free energy
 Endergonic | Needs free energy
 Coupling | A downhill reaction pays for an uphill one
-Catabolism | Breaks down, releases energy
-Anabolism | Builds up, costs energy
 @ Carriers
 NADH | Electrons for the transport chain, 2.5 ATP
 FADH₂ | Electrons for the transport chain, 1.5 ATP
 NADPH | Electrons for building and for glutathione
 ATP | Phosphate groups
 Coenzyme A | Acyl groups
-@ ATP facts
+@ ATP and metabolism
 ATP to ADP | About −30 kJ/mol
 ATP is unstable because | Negative phosphates repel
-Transfer of phosphate to a protein | Phosphorylation
+Catabolism | Breaks big molecules down
+Anabolism | Builds big molecules up
 Phosphate moved directly from substrate to ADP | Substrate-level phosphorylation
 ATP made with the proton gradient | Oxidative phosphorylation
 ## 1D.2
@@ -554,7 +552,7 @@ Pyruvate carboxylase | Pyruvate to oxaloacetate
 PEPCK | Oxaloacetate to PEP
 Fructose 1,6-bisphosphatase | Undoes PFK-1
 Glucose 6-phosphatase | Undoes hexokinase
-@ Where does it happen?
+@ Paths, places, products
 Glycolysis | Cytosol of all cells
 Gluconeogenesis | Mostly liver
 Pentose phosphate pathway makes | NADPH and ribose 5-phosphate
@@ -583,7 +581,7 @@ Moves GLUT4 to the surface | Insulin
 Breaks liver glycogen | Glucagon
 Starts gluconeogenesis | Glucagon
 ## 1D.5
-@ Cycle order: what comes next?
+@> Cycle order: what comes next?
 Acetyl-CoA + oxaloacetate | Citrate
 Citrate | Isocitrate
 Isocitrate | α-Ketoglutarate

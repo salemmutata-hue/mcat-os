@@ -13,7 +13,7 @@ pH | −log [H⁺]
 pKa | −log Ka
 pH + pOH at 25 °C | 14
 Kw at 25 °C | 10⁻¹⁴
-Ka × Kb of a conjugate pair | Kw
+Kb of the conjugate base | Kw ÷ Ka
 Henderson-Hasselbalch | pH = pKa + log([A⁻]/[HA])
 @> Strong or weak?
 HCl | Strong acid
@@ -24,7 +24,7 @@ CH₃COOH | Weak acid
 NaOH | Strong base
 KOH | Strong base
 NH₃ | Weak base
-@ Take away one proton
+@> Take away one proton
 H₂CO₃ | HCO₃⁻
 HCO₃⁻ | CO₃²⁻
 H₂PO₄⁻ | HPO₄²⁻
@@ -41,6 +41,7 @@ NaF | Basic
 ## 5A.2
 @ Name the ion
 NH₄⁺ | Ammonium
+H₃O⁺ | Hydronium
 SO₄²⁻ | Sulfate
 SO₃²⁻ | Sulfite
 NO₃⁻ | Nitrate
@@ -65,7 +66,6 @@ Hydration shell | Water arranged around an ion
 Strong electrolyte | Breaks up fully into ions
 Weak electrolyte | Breaks up partly
 Nonelectrolyte | Dissolves but makes no ions
-Hydronium | H₃O⁺
 ## 5A.3
 @ Ways to say how much
 Molarity | Moles per liter of solution
@@ -100,7 +100,8 @@ Analyte | Unknown in the flask
 Equivalence point | Acid and base moles match
 End point | Indicator changes color
 Half-equivalence point | pH = pKa
-Buffer region | Flat part of the curve
+Buffer region | Whole flat stretch, pKa ± 1
+Neutralization | Acid + base → salt + water
 @> pH at the equivalence point
 Strong acid + strong base | 7
 Weak acid + strong base | Above 7
@@ -394,7 +395,7 @@ Inverts the stereocenter | SN2
 Racemic mixture | SN1
 Likes polar aprotic solvent | SN2
 @ Dress up the OH
-Mesylate or tosylate | Good leaving group
+Mesylate or tosylate | Sulfonate ester that leaves easily
 Silyl ether (TMS, TBS) | Protecting group, off with fluoride
 Free OH in base | Poor leaving group
 Acetal from a diol | Protects a carbonyl
@@ -440,12 +441,11 @@ Ester + other alcohol | New ester (transesterification)
 @ Cyclic versions
 Cyclic ester | Lactone
 Cyclic amide | Lactam
-Four-membered ring in penicillin | β-Lactam
 Ring made when a diacid loses water | Cyclic anhydride
 @ Derivative words
 Steric hindrance | Bulk slows the attack
 Induction | Electron pull through σ bonds
-Ring strain | Makes β-lactams reactive
+Ring strain | Makes β-lactams (penicillin) reactive
 Tetrahedral intermediate | sp³ carbon after the attack
 ## 5D.11
 @ Name the ring

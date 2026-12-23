@@ -14,7 +14,8 @@ import { CONCEPT_6_TO_10 } from './facts/mind'
  *   Z | Number of protons
  *
  * Wrong choices come only from the same set, so within a set no line's right
- * side may also be true for another line's left side.
+ * side may also be true for another line's left side (and, for two-way sets,
+ * the same backwards).
  */
 export interface Fact {
   /** Subtopic code plus a short hash of the fact, so it survives reordering. */
