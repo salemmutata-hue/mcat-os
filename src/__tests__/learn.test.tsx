@@ -138,6 +138,10 @@ import * as prj from '@/features/learn/content/prejudice/models'
 import * as ste from '@/features/learn/content/stereotypes/models'
 import * as emo from '@/features/learn/content/emotion/models'
 import * as str from '@/features/learn/content/stress/models'
+import * as hab from '@/features/learn/content/habituation/models'
+import * as con from '@/features/learn/content/conditioning/models'
+import * as mdl from '@/features/learn/content/modeling/models'
+import * as prs from '@/features/learn/content/persuasion/models'
 import { SortLab } from '@/features/learn/SortLab'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
@@ -1803,6 +1807,37 @@ describe('learn: 6C emotion and stress', () => {
     expect([str.gas(0.5), str.gas(4), str.gas(10)]).toEqual(['alarm', 'resistance', 'exhaustion'])
     expect(str.appraise(2, true).t).toBe('Challenge')
     for (let m = -10; m <= 120; m += 5) expect(Math.max(str.adrenaline(m), str.cortisol(m))).toBeLessThanOrEqual(100)
+  })
+})
+
+describe('learn: 7C learning and change', () => {
+  it('habituates, conditions, extinguishes and recovers', () => {
+    expect(hab.respond(8, 'mild', true)).toBeLessThan(20)
+    expect(hab.respond(9, 'mild', true)).toBeGreaterThan(60)
+    expect(hab.respond(9, 'mild', false)).toBeLessThan(20)
+    expect(hab.respond(6, 'strong', false)).toBeGreaterThan(hab.respond(1, 'strong', false))
+    const run = (acts: con.Act[]) => acts.reduce(con.step, con.START)
+    const six = Array<con.Act>(6).fill('pair'), out = Array<con.Act>(6).fill('alone')
+    const learned = con.answer(run(six)), gone = con.answer(run([...six, ...out])), back = con.answer(run([...six, ...out, 'rest']))
+    expect(learned).toBeGreaterThan(80)
+    expect(gone).toBeLessThan(10)
+    expect(back).toBeGreaterThan(gone + 15)
+    expect(back).toBeLessThan(learned)
+    expect(con.presses(1, 30)).toBeGreaterThan(con.presses(0, 30))
+    expect(con.presses(0, 30)).toBeGreaterThan(con.presses(2, 30))
+    expect(con.presses(2, 30)).toBeGreaterThan(con.presses(3, 30))
+    expect(con.maze(10, 2)).toBeGreaterThan(6)
+    expect(con.maze(13, 2)).toBeLessThan(3.5)
+  })
+  it('needs all four steps, persuades by two routes, and pays badly for a lie', () => {
+    expect(mdl.missing([true, true, false, false])).toBe(2)
+    expect(mdl.missing([true, true, true, true])).toBe(-1)
+    expect(mdl.fire('see', true)).toBeGreaterThan(mdl.fire('see', false))
+    const d = (inv: boolean) => prs.persuade(inv, true, false).now - prs.persuade(inv, false, false).now
+    expect(d(true)).toBeGreaterThan(4 * d(false))
+    const c = prs.persuade(true, true, true), p = prs.persuade(false, true, true)
+    expect(c.later - 5).toBeGreaterThan(p.later - 5)
+    expect(prs.dissonance(1)).toBeGreaterThan(3 * prs.dissonance(20))
   })
 })
 
