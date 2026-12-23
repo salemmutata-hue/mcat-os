@@ -68,5 +68,5 @@ export const dnaProof: LearnSubtopic = {
     { code: '2B.5', label: 'Virus structure', why: 'More about phages.' },
     { code: '1B.10', label: 'Biotechnology', why: 'Transformation as a tool today.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 1C.', 'Your review sheets (Biology, p. 36) name the three experiments in one line each. Their details, the other clues and the stories are general reference knowledge. The finished lessons have not been compared with the point list line by line yet.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 1C.', 'Your review sheets (Biology, p. 36) name the three experiments in one line each. Their details, the other clues and the stories are general reference knowledge. The finished lessons were compared with a point list, and every answer key was worked by hand.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
 }
