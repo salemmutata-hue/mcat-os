@@ -142,7 +142,7 @@ import * as hab from '@/features/learn/content/habituation/models'
 import * as con from '@/features/learn/content/conditioning/models'
 import * as mdl from '@/features/learn/content/modeling/models'
 import * as prs from '@/features/learn/content/persuasion/models'
-import * as soc from '@/features/learn/content/society/models'
+import * as sty from '@/features/learn/content/society/models'
 import * as stg from '@/features/learn/content/stage/models'
 import * as beh from '@/features/learn/content/social/models'
 import * as dsc from '@/features/learn/content/discrimination/models'
@@ -1847,8 +1847,8 @@ describe('learn: 7C learning and change', () => {
 
 describe('learn: 8C social interaction', () => {
   it('counts ties, spreads responsibility and follows Hamilton', () => {
-    expect([2, 3, 4, 10].map(soc.ties)).toEqual([1, 3, 6, 45])
-    expect(soc.JOBS.reduce((s, j) => s + j.n, 0)).toBe(200)
+    expect([2, 3, 4, 10].map(sty.ties)).toEqual([1, 3, 6, 45])
+    expect(sty.JOBS.reduce((s, j) => s + j.n, 0)).toBe(200)
     expect(stg.READ[2].short).toBeGreaterThan(stg.READ[1].short)
     expect(beh.one(1)).toBe(80)
     expect(beh.one(8)).toBeLessThan(beh.one(2))
