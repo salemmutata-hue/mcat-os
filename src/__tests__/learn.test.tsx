@@ -128,6 +128,9 @@ import * as lym from '@/features/learn/content/lymph/models'
 import * as imm from '@/features/learn/content/immune/models'
 import * as dig from '@/features/learn/content/digestion/models'
 import * as kid from '@/features/learn/content/kidney/models'
+import * as rpr from '@/features/learn/content/repro/models'
+import * as mus from '@/features/learn/content/muscle/models'
+import * as sar from '@/features/learn/content/sarcomere/models'
 import { SortLab } from '@/features/learn/SortLab'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
@@ -1727,6 +1730,22 @@ describe('learn: 3B organ systems', () => {
     expect([kid.liters(0), kid.liters(100)]).toEqual([10, 0.5])
     expect(kid.excreted(80, 50, 15)).toBe(45)
     expect(kid.CLEAR.map((c) => Math.round(kid.clearance(c.p, c.u)))).toEqual([120, 0, 60, 600])
+  })
+  it('runs a cycle, a twitch and a sarcomere', () => {
+    const days = Array.from({ length: 28 }, (_, i) => i + 1)
+    const peak = (f: (d: number) => number) => days.reduce((a, b) => (f(b) > f(a) ? b : a))
+    expect([peak(rpr.lh), peak(rpr.estrogen), peak(rpr.progesterone)]).toEqual([13, 12, 21])
+    expect(rpr.progesterone(28)).toBeLessThan(10)
+    expect(rpr.progesterone(28, true)).toBeGreaterThan(80)
+    const top = (hz: number) => Math.max(...Array.from({ length: 200 }, (_, i) => mus.force(i / 200, hz)))
+    expect(top(50)).toBeGreaterThan(4 * top(4))
+    expect(top(50)).toBeLessThan(160)
+    for (const t of [0, 5, 30, 90, 180]) { const f = mus.fuel(t); expect(Math.round(f.cp + f.g + f.ox)).toBe(100) }
+    const b = sar.bands(2.6)
+    expect([b.A, +b.I.toFixed(1), +b.H.toFixed(1)]).toEqual([1.6, 1, 0.6])
+    expect([sar.tension(2.1), sar.tension(3.6)]).toEqual([100, 0])
+    expect(sar.open(0.1)).toBeLessThan(1)
+    expect(sar.open(3)).toBeGreaterThan(95)
   })
 })
 
