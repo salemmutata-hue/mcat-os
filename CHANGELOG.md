@@ -10,7 +10,8 @@ versions follow [SemVer](https://semver.org/).
   tiles, answer from up to six look-alike choices, asked in both directions.
   Misses come back a few cards later and first in the next round. Also: play
   only shaky facts, pick what you started in Learn, read a deck before playing.
-  Linked from Learn. No AI, no migration.
+  Linked from Learn. Your latest answer to each fact counts as Recall in the
+  Brain Model, which sends weak recall back to the game. No AI, no migration.
 - 📄 Summary Sheets (/sheets): a review sheet for every topic (4E) and every
   subtopic that has lessons (4E.1), put together from the lessons: big picture,
   lines to remember, key points, finished drawings, match pairs, mnemonics and

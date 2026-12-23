@@ -13,7 +13,7 @@ const SAVE_EVERY = 5
  * would otherwise save once a second. With `off` nothing is saved.
  */
 export function useRecallRecord(off: boolean) {
-  const { repo } = useData()
+  const { repo, invalidate } = useData()
   const q = useRepoQuery('quick-recall', async (r) => {
     await pending
     return cleanRecall((await r.getProfile())?.preferences?.quickRecall)
@@ -23,12 +23,16 @@ export function useRecallRecord(off: boolean) {
   const latest = useRef<RecallRecord | null>(null)
   const unsaved = useRef(0)
 
-  function flush() {
+  /** With `share`, pages that read your answers (the Brain Model) load them again. */
+  function flush(share = true) {
     if (!unsaved.current) return
     unsaved.current = 0
     pending = pending
       .then(() => savePreference(repo, 'quickRecall', latest.current))
-      .then(() => setError(null))
+      .then(() => {
+        setError(null)
+        if (share) invalidate()
+      })
       .catch((e: unknown) => {
         unsaved.current++
         setError(`Your answers show here, but they could not be saved: ${e instanceof Error ? e.message : String(e)}`)
@@ -40,7 +44,7 @@ export function useRecallRecord(off: boolean) {
     setRec(latest.current)
     if (off) return
     unsaved.current++
-    if (unsaved.current >= SAVE_EVERY) flush()
+    if (unsaved.current >= SAVE_EVERY) flush(false)
   }
 
   const leave = useRef(flush)

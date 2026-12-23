@@ -119,7 +119,7 @@ export function SubtopicPage() {
             </ol>
           </section>
 
-          <Link to={`/quick-recall?pick=${sub.code}&from=learn`} className="flex items-center gap-4 rounded-3xl border-2 border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+          <Link to={`/quick-recall?pick=${sub.code}`} className="flex items-center gap-4 rounded-3xl border-2 border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:shadow-md">
             <span className="text-3xl" aria-hidden>⚡</span>
             <span className="min-w-0 flex-1">
               <span className="block font-semibold text-ink">Quick Recall: {sub.code}</span>

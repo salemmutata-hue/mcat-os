@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { DataProvider } from '@/data/DataProvider'
 import { LocalRepository } from '@/data/localRepository'
+import { brainProfiles, observations } from '@/features/brain/brain'
+import { loadBrainInput } from '@/features/brain/load'
 import { COURSE } from '@/features/learn/content'
 import { EMPTY_LEARN } from '@/features/learn/progress'
 import { FACTS, factsOf, parseFacts } from '@/features/quick-recall/facts'
@@ -79,9 +81,23 @@ describe('Quick Recall rounds', () => {
     expect(requeue(q, 9)[10].fact.id).toBe(q[9].fact.id)
   })
 
+  it('counts as recall in the Brain Model, once per fact', async () => {
+    const repo = new LocalRepository()
+    let r = EMPTY_RECALL
+    for (const f of pool.slice(0, 6)) r = recordAnswer(recordAnswer(r, f, false), f, true)
+    r = recordAnswer(r, pool[6], false)
+    await savePreference(repo, 'quickRecall', r)
+    const obs = observations(await loadBrainInput(repo))
+    expect(obs).toHaveLength(7)
+    expect(obs.every((o) => o.dim === 'recall' && o.source === 'game')).toBe(true)
+    const cat = brainProfiles(obs).find((c) => c.code === '4E')!
+    expect(cat.subtopics.find((s) => s.code === '4E.1')!.dims.recall).toMatchObject({ k: 6, n: 7 })
+    expect(cat.sources.game).toBe(7)
+  })
+
   it('drops malformed saved data', () => {
     expect(cleanRecall('x')).toEqual(EMPTY_RECALL)
-    expect(cleanRecall({ facts: { '4E.1': { nope: '1', x: 3 }, ZZ: {} }, last: ['4E.1', 'ZZ', 4] })).toEqual({ v: 1, facts: {}, last: ['4E.1'] })
+    expect(cleanRecall({ facts: { '4E.1': { nope: '1', x: 3 }, ZZ: {} }, last: ['4E.1', 'ZZ', 4] })).toEqual({ v: 1, facts: {}, at: {}, last: ['4E.1'] })
   })
 })
 
@@ -139,11 +155,11 @@ describe('Quick Recall page', () => {
     expect(screen.getByText('4 subtopics')).toBeInTheDocument()
   })
 
-  it('saves nothing when opened from Learn in look-around mode', async () => {
+  it('saves nothing while Just looking around is on', async () => {
     const repo = new LocalRepository()
     await savePreference(repo, 'learn', { ...EMPTY_LEARN, look: true })
     const user = userEvent.setup()
-    const { unmount } = open(repo, '/quick-recall?pick=4E.1&from=learn')
+    const { unmount } = open(repo, '/quick-recall?pick=4E.1')
     expect(await screen.findByText(/this visit isn’t saved/, {}, { timeout: 5000 })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Start/ }))
     await user.keyboard('1')
