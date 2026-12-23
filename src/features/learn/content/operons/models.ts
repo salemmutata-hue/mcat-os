@@ -2,8 +2,8 @@
 export type Mutant = 'none' | 'operator' | 'noRepressor' | 'deaf' | 'cap'
 export const MUTANTS: { id: Mutant; name: string; say: string }[] = [
   { id: 'none', name: 'Healthy', say: 'Lactose removes the brake, missing glucose steps on the gas. Only both together give a lot.' },
-  { id: 'operator', name: 'Broken operator', say: 'The repressor finds no place to sit. The brake is gone, even without lactose.' },
-  { id: 'noRepressor', name: 'No repressor', say: 'lacI is broken: no brake at all. Looks just like a broken operator.' },
+  { id: 'operator', name: 'Broken operator', say: 'The repressor finds no place to sit. The brake is gone, even without lactose. With glucose it still stays low, because CAP is missing.' },
+  { id: 'noRepressor', name: 'No repressor', say: 'lacI is broken: no brake at all. Looks just like a broken operator, and here too glucose keeps it low.' },
   { id: 'deaf', name: 'Deaf repressor', say: 'It can’t bind allolactose, so it never lets go. Never on.' },
   { id: 'cap', name: 'Broken CAP', say: 'No gas pedal. The brake works, but it never gets better than low.' },
 ]

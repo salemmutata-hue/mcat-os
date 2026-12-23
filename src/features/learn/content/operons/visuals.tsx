@@ -9,7 +9,7 @@ const label = 'fill-ink text-[15px] font-semibold'
 const small = 'fill-muted text-[13px]'
 const q = 'text-sm font-semibold text-ink'
 const YESNO = [{ id: 'no', label: 'No', color: 12 }, { id: 'yes', label: 'Yes', color: 5 }]
-const Box = ({ x, w, t, c, broken }: { x: number; w: number; t: string; c: string; broken?: boolean }) => <g><rect x={x} y="156" width={w} height="30" rx="4" className={c} /><text x={x + w / 2} y="176" textAnchor="middle" className="fill-surface text-[12px] font-bold">{t}</text>{broken && <path d={`M${x + 6} 160 L${x + w - 6} 182 M${x + w - 6} 160 L${x + 6} 182`} strokeWidth="5" className="stroke-tint-7" />}</g>
+const Box = ({ x, w, t, c, broken }: { x: number; w: number; t: string; c: string; broken?: boolean }) => <g><rect x={x} y="156" width={w} height="30" rx="4" className={c} /><text x={x + w / 2} y="176" textAnchor="middle" className="fill-surface text-[12px] font-bold">{t}</text>{broken && <path d={`M${x + 6} 152 L${x + w - 6} 190 M${x + w - 6} 152 L${x + 6} 190`} strokeWidth="5" className="stroke-ink" />}</g>
 const Blob = ({ x, y, t, c, rx = 32 }: { x: number; y: number; t: string; c: string; rx?: number }) => <g className="learn-move" style={{ transform: `translate(${x}px, ${y}px)` }}><ellipse rx={rx} ry="21" className={c} /><text y="5" textAnchor="middle" className="fill-surface text-[12px] font-bold">{t}</text></g>
 const Rna = ({ n, x = 300 }: { n: number; x?: number }) => <g key={n} className="learn-in">{Array.from({ length: n }, (_, i) => <path key={i} d={`M${x} ${134 - i * 13} q24 -9 48 0 t48 0 t48 0 t48 0`} fill="none" strokeWidth="5" strokeLinecap="round" className="stroke-tint-4" />)}</g>
 

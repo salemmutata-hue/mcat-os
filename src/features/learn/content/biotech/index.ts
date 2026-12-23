@@ -1,0 +1,126 @@
+import { createElement as h } from 'react'
+import type { LearnSubtopic } from '../../types'
+import { CdnaSteps, CrisprSteps, CutSteps, DigestLab, ForensicLab, GelLab, KnockTable, PcrLab, PcrSteps, PlasmidTable, PlateLab, PotencyLab, QpcrLab, SangerLab, SouthernSteps } from './visuals'
+import { questions } from './questions'
+
+const HOOK_NOTE = 'Original memory hook, written for MCAT OS.'
+
+/** 1B.10 Recombinant DNA and biotechnology: five lessons, in teaching order. */
+export const biotech: LearnSubtopic = {
+  code: '1B.10',
+  hook: 'Scissors, glue, a copier and a magnifying glass for something no one can see.',
+  passages: [
+    { id: 'plasmid', title: 'Map of a ring', text: ['A lab isolates a circular plasmid and cuts it with one or both of two restriction enzymes. The pieces are separated on a gel (Table 1). The brightness of the bands was not noted.'], figure: () => h(PlasmidTable) },
+    { id: 'knock', title: 'Turning down gene G', text: ['Researchers suspect that gene G drives cell division. They give cells an siRNA against its mRNA and measure mRNA by reverse transcription and qPCR, and protein by western blot (Table 2). Assume that PCR doubles perfectly.'], figure: () => h(KnockTable) },
+  ],
+  lessons: [
+    {
+      id: '1B.10-1',
+      title: 'Scissors and glue',
+      emoji: '✂️',
+      blurb: 'Restriction enzymes, plasmids, cloning and expressing genes.',
+      covers: [0, 1, 5],
+      slides: [
+        { kind: 'story', title: 'Insulin from a tank', emoji: '💉', text: ['For decades insulin came from the **pancreas of pigs and cattle**, tons of it. Some patients didn’t tolerate it.', 'Then people put the **human** gene into **bacteria**. Since 1982 they have been brewing human insulin in steel tanks. For that one needs: **scissors**, **glue**, a **vehicle**, and a trick to find the right bacterium.'] },
+        { kind: 'animate', title: 'Cut and paste', visual: CutSteps, steps: ['**Restriction enzymes** recognize short **palindromes**: both strands read the same 5′ → 3′. EcoRI: **GAATTC**.', 'Many cut staggered. Single-stranded **sticky ends** remain.', 'Everything cut with the **same** enzyme has the same ends, no matter where it comes from.', '**Ligase** joins the backbone. Done: **recombinant DNA**.'] },
+        { kind: 'teach', title: 'The vehicle', text: ['A **vector** carries the gene into the cell. Often a **plasmid**: a small extra ring in bacteria. It has:', '• an **origin**, so it is copied', '• a **resistance gene**, so carriers can be selected', '• a **cloning site** with many cutting places', 'Taking it up is **transformation**. Then the bacteria divide and the gene is **cloned**.', 'Some enzymes cut straight: **blunt ends**. They fit with any other, but join poorly.'], remember: 'Origin, resistance, cutting site.' },
+        { kind: 'explore', title: 'Which colony is it?', text: 'Few bacteria take up a plasmid, and not every plasmid has your gene. Find it.', visual: () => h(PlateLab) },
+        { kind: 'check', question: { id: '1B.10-1a', prompt: 'Why is a colony with the inserted gene white?', options: ['The gene sits in lacZ, so no enzyme splits X-gal', 'It is dead', 'It has no plasmid', 'Ampicillin bleaches it'], answer: 0, why: ['Without β-galactosidase no blue.', 'It is growing.', 'Then ampicillin would have killed it.', 'It only kills cells without resistance.'] } },
+        { kind: 'explore', title: 'Cut the ring', text: 'Two enzymes, one plasmid. What pieces do you get?', visual: () => h(DigestLab) },
+        { kind: 'teach', title: 'From gene to product', text: ['For bacteria to **make** a human protein, the vector needs a **bacterial promoter** and a **ribosome binding site** (Shine-Dalgarno).', 'The gene goes in as **cDNA**, without introns.', 'Often with a **lac operator**: IPTG then switches production on at will (**1B.8**).', 'Limits: bacteria don’t attach our sugars and fold some proteins wrongly. Then one takes **yeast** or **mammalian cells**.'], remember: 'Foreign gene, local switch.' },
+        { kind: 'mnemonic', title: 'White or blue?', phrase: 'White is right, blue won’t do', parts: [{ cue: 'White', means: 'Insert in lacZ: the right colony' }, { cue: 'Blue', means: 'lacZ whole: empty plasmid' }], note: 'A classic lab saying, in our words.' },
+        { kind: 'check', question: { id: '1B.10-1b', prompt: 'Human DNA and a plasmid are cut with EcoRI and mixed. What’s still needed for a stable ring?', options: ['Ligase', 'Helicase', 'Reverse transcriptase', 'Ribosomes'], answer: 0, why: ['It closes the backbone.', 'It would open the strands.', 'No RNA is involved.', 'No protein is being made.'] } },
+      ],
+    },
+    {
+      id: '1B.10-2',
+      title: 'Copying and collecting',
+      emoji: '🖨️',
+      blurb: 'PCR, cDNA and DNA libraries.',
+      covers: [6, 3, 2],
+      slides: [
+        { kind: 'story', title: 'One hair is enough', emoji: '🔍', text: ['A single hair root holds only **billionths of a gram** of DNA. Far too little to see.', 'In 1983 Kary Mullis had an idea while driving at night: what if one copied DNA **in a tube**, again and again, doubling each time? The result is **PCR**. You’ve perhaps had one yourself, with a swab in your nose.'] },
+        { kind: 'animate', title: 'One cycle', visual: PcrSteps, steps: ['**Denature, 95 °C:** heat replaces helicase.', '**Anneal, about 60 °C:** two short **DNA primers** bind left and right of the target, pointing toward each other.', '**Extend, 72 °C:** **Taq polymerase** copies. It comes from a bacterium in hot springs and survives the heat.', 'Two double strands. Back to the start.'] },
+        { kind: 'explore', title: 'Two, four, eight…', text: 'How many copies after n cycles?', visual: () => h(PcrLab) },
+        { kind: 'check', question: { id: '1B.10-2a', prompt: 'Why does PCR need Taq instead of the polymerase from E. coli?', options: ['E. coli’s is destroyed at 95 °C', 'Taq needs no primer', 'Taq copies RNA', 'Taq is smaller'], answer: 0, why: ['One would have to add new enzyme every cycle.', 'It does.', 'That is reverse transcriptase.', 'That isn’t the reason.'] } },
+        { kind: 'teach', title: 'What PCR needs, and what it can’t do', text: ['**In the tube:** template, two primers, dNTPs, Taq, Mg²⁺.', '**You have to know the ends** of the target, or you can’t design primers.', 'Primer 1 = start of the shown strand. Primer 2 = **reverse complement** of its end.', '**No ligase, no helicase, no primase.**', 'Danger: a single foreign molecule gets copied too.'], remember: 'Primers point toward each other.' },
+        { kind: 'animate', title: 'From mRNA back to DNA', visual: CdnaSteps, steps: ['You take finished **mRNA** from a tissue.', 'A primer of **T’s** binds the poly-A tail.', '**Reverse transcriptase** (from retroviruses) writes DNA.', 'RNA out, second strand on: **cDNA**. It shows which genes are **being read** here.'] },
+        { kind: 'teach', title: 'Two libraries', text: ['A **library** is a crowd of bacteria, each with one piece of foreign DNA.', '**Genomic library:** all DNA. With introns, promoters, everything. The same from every tissue.', '**cDNA library:** only what is **read** in this tissue. No introns, no promoters. Frequent mRNA appears often.', 'One finds a book with a **probe** (next lesson).'], remember: 'Genomic: everything there is. cDNA: what’s being read.' },
+        { kind: 'mnemonic', title: 'The PCR cycle', phrase: 'DAE: Divide, Attach, Elongate', parts: [{ cue: 'Divide', means: 'Denature, 95 °C' }, { cue: 'Attach', means: 'Anneal, about 60 °C' }, { cue: 'Elongate', means: 'Extend, 72 °C' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '1B.10-2b', prompt: 'You’re looking for the enhancer of a gene. Which library?', options: ['Genomic', 'cDNA from the brain', 'cDNA from the liver', 'A protein library'], answer: 0, why: ['Enhancers are not in finished mRNA.', 'Only transcribed exons.', 'Only transcribed exons.', 'Enhancers are DNA.'] } },
+      ],
+    },
+    {
+      id: '1B.10-3',
+      title: 'Sorting and finding',
+      emoji: '🧲',
+      blurb: 'Gels, probes and the three blots.',
+      covers: [4, 7],
+      slides: [
+        { kind: 'story', title: 'Through the hedge', emoji: '🌿', text: ['A mouse and a dog run at a thick hedge. The mouse is through at once, the dog gets stuck.', 'A **gel** is such a hedge, made of long molecules. And an **electric field** makes everyone run.'] },
+        { kind: 'explore', title: 'Let them run', text: 'Move the time. Who is ahead?', visual: () => h(GelLab) },
+        { kind: 'teach', title: 'Reading a gel', text: ['DNA is **negative** and runs to the **plus** pole. Mnemonic: **run to red**.', '**Agarose** for DNA. **Polyacrylamide** for proteins and very short DNA.', 'A **ladder** with known sizes runs alongside.', 'Distance goes with the **logarithm** of size: small steps at the top are large differences.', 'Proteins first need **SDS**, which gives them all a similar charge per length (**5C**).'], remember: 'Small runs far.' },
+        { kind: 'check', question: { id: '1B.10-3a', prompt: 'Bands at 500 and 5,000 base pairs. Which is closer to the wells?', options: ['5,000', '500', 'Both the same', 'It depends on the sequence'], answer: 0, why: ['It gets stuck more.', 'It is far ahead.', 'The gel sorts by size.', 'Charge per letter is always the same.'] } },
+        { kind: 'teach', title: 'Hybridization', text: ['How do you find **one** gene among billions of letters? With a **probe**: a short single strand that **pairs** with it and carries a mark (glowing or radioactive).', 'First **separate** the strands, then let the probe search.', '**Strict** (warm, little salt): only perfect pairs stay. **Mild** (cooler, much salt): similar ones too, such as the same gene in another species.'], remember: 'Probe = fishing hook with a light.' },
+        { kind: 'animate', title: 'Southern blot', visual: SouthernSteps, steps: ['Genomic DNA is cut and sorted by size. So many pieces that you see only a smear.', 'A base separates the strands. They are transferred to a **membrane** in the same pattern.', 'The probe pairs only where it fits.', 'Now you see: **is** the gene there, and **how long** is the piece?'] },
+        { kind: 'mnemonic', title: 'Which blot is which?', phrase: 'SNoW DRoP', parts: [{ cue: 'S – D', means: 'Southern: DNA' }, { cue: 'N – R', means: 'Northern: RNA' }, { cue: 'W – P', means: 'Western: protein (with antibodies)' }], note: 'A classic student mnemonic.' },
+        { kind: 'match', title: 'Which method?', intro: 'Match question and method.', pairs: [['Is a gene deleted?', 'Southern'], ['How long is the mRNA?', 'Northern'], ['How much protein?', 'Western'], ['Copy a known stretch', 'PCR']] },
+        { kind: 'check', question: { id: '1B.10-3b', prompt: 'Northern shows normal mRNA, western shows no protein. Where is the problem?', options: ['At translation or in the stability of the protein', 'At the promoter', 'The gene is missing', 'At replication'], answer: 0, why: ['The mRNA is there.', 'Then there’d be no mRNA.', 'Then there’d be no mRNA.', 'The cell has the gene.'] } },
+      ],
+    },
+    {
+      id: '1B.10-4',
+      title: 'Reading and testing',
+      emoji: '🧪',
+      blurb: 'Sequencing, measuring genes, switching genes off.',
+      covers: [8, 9, 10],
+      slides: [
+        { kind: 'story', title: 'The song with stops', emoji: '🎵', text: ['A choir sings the same song again and again. Each singer stops at **some** note with “do”. If you write down **how long** each one sang, you know all places where a “do” is.', 'Repeat with “re”, “mi”, “fa”, and you have the whole tune. That’s how **Frederick Sanger** read DNA.'] },
+        { kind: 'teach', title: 'Sanger sequencing', text: ['In the tube: template, primer, polymerase, dNTPs, and **a few ddNTPs**.', 'A **ddNTP** lacks the **3′-OH**. Once built in, the chain **ends**.', 'So you get pieces of **every** length, each ending in a known letter.', 'Sort by size, read from **small to large**: the **new** strand from **5′ to 3′**.', 'Today: four colors in one tube. And **next-generation sequencing** reads millions of pieces at once.'], remember: 'dd = dead end.' },
+        { kind: 'explore', title: 'Read the gel', text: 'From the bottom up. Guess the next letter before you move the slider.', visual: () => h(SangerLab) },
+        { kind: 'check', question: { id: '1B.10-4a', prompt: 'The gel reads 5′-ATGC-3′ from bottom to top. What is the template (5′ to 3′)?', options: ['GCAT', 'ATGC', 'TACG', 'CGTA'], answer: 0, why: ['The partner strand, turned around.', 'That is the new strand.', 'That is the template written 3′ to 5′.', 'That is only turned around.'] } },
+        { kind: 'explore', title: 'How much mRNA was there?', text: 'qPCR watches the copying live. When is the threshold crossed?', visual: () => h(QpcrLab) },
+        { kind: 'teach', title: 'Analyzing expression', text: ['• **Northern:** one mRNA, amount and length.', '• **RT-qPCR:** mRNA → cDNA → PCR with glow. **Early Ct = a lot.** Always compared with a steady gene (actin, GAPDH).', '• **Microarray:** thousands of probes on a chip, glowing cDNA binds. Red or green: more in one or the other sample.', '• **RNA-seq:** read all cDNA and count.', '• **Western:** how much protein.', '• **Reporter gene** (GFP, luciferase, lacZ) behind a promoter: shows **when and where** it is on.'], remember: 'mRNA is not yet protein.' },
+        { kind: 'animate', title: 'CRISPR: scissors with an address', visual: CrisprSteps, steps: ['**Guide RNA** (about 20 letters) leads the protein **Cas9**. In bacteria it’s a defense against viruses.', 'If the guide pairs with DNA, with a short signal (PAM) beside it, Cas9 stops.', 'It cuts **both** strands.', 'The cell repairs: **in a hurry** (letters lost, gene off) or **from a supplied template** (text changed).'] },
+        { kind: 'teach', title: 'What does this gene do?', text: ['**Take away:** knockout (gene off for good) or **knockdown** (less mRNA, by siRNA). Trait gone? Then the gene is **needed**.', '**Put back:** rescue. Trait back? Then it really was this gene.', '**Add or always on:** is it **enough** for the trait?', '**Conditional knockout:** only in one tissue or from a certain time, if the animal would otherwise die as an embryo.'], remember: 'Take away: necessary? Add: sufficient?' },
+        { kind: 'check', question: { id: '1B.10-4b', prompt: 'Sample A has Ct 20, sample B Ct 24, same total RNA. How do they compare?', options: ['A has 16 times more', 'B has 16 times more', 'A has 4 times more', 'Both have the same'], answer: 0, why: ['4 cycles = 2⁴.', 'Late means little.', 'It doubles every cycle.', 'Ct differs.'] } },
+      ],
+    },
+    {
+      id: '1B.10-5',
+      title: 'What we do with it',
+      emoji: '🌍',
+      blurb: 'Stem cells, gene therapy, forensics, and hard questions.',
+      covers: [11, 12, 13],
+      slides: [
+        { kind: 'story', title: 'Back to the start', emoji: '🌱', text: ['A skin cell is finished. For a long time people thought there’s no way back.', 'In 2006 **Shinya Yamanaka** and Kazutoshi Takahashi switched on **four genes** in mouse skin cells, and they became almost like embryonic cells again: **iPS cells**. The book had never lost its pages. They had only been closed (**1B.9**).'] },
+        { kind: 'explore', title: 'Who can become what?', text: 'From everything to only one thing.', visual: () => h(PotencyLab) },
+        { kind: 'mnemonic', title: 'Toti, pluri, multi', phrase: 'TOTi: TOTal. PLURi: PLenty, but no PLacenta. MULTi: a few of a family', parts: [{ cue: 'TOTal', means: 'Embryo and placenta' }, { cue: 'PLenty', means: 'All body tissues, no placenta' }, { cue: 'family', means: 'Related cells, such as blood' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '1B.10-5a', prompt: 'What’s an advantage of iPS cells from the patient’s own skin?', options: ['No embryo is needed, and rejection is less likely', 'They are totipotent', 'They can’t cause tumors', 'They need no genes'], answer: 0, why: ['They carry the patient’s own markers.', 'Pluripotent.', 'Precisely that is a risk, because they divide so well.', 'Four are switched on.'] } },
+        { kind: 'explore', title: 'The trace', text: 'At certain places everyone has a different number of repeats (**1B.7**). PCR and a gel make them visible.', visual: () => h(ForensicLab) },
+        { kind: 'teach', title: 'Uses, sorted', text: ['• **Medicines:** insulin, growth hormone, clotting factor, vaccines, antibodies.', '• **Gene therapy:** a healthy gene into **body cells**, often with a disabled **virus**. Early successes were children without an immune defense (SCID).', '• **Diagnosis:** PCR for viruses, tests for inherited diseases.', '• **Forensics:** profiles of short repeats, kinship.', '• **Environment:** bacteria that break down oil or bind metals.', '• **Agriculture:** Bt maize makes its own insect poison; golden rice makes a precursor of vitamin A.'], remember: 'Medicine, court, field and oil spill.' },
+        { kind: 'teach', title: 'What may we do?', text: ['**Safety:** viral vectors can trigger the immune system or land in a bad spot. In an early SCID trial some children got **leukemia**. CRISPR can cut in the wrong place. Labs have safety levels and rules.', '**Body cells or germ line?** Changes in egg, sperm or embryo pass to all descendants, who can’t consent. In many countries this is forbidden.', '**Privacy:** who may know your genes? Insurers, employers, police?', '**Fairness:** who can pay for a therapy? Who owns a seed?', '**Consent:** patients must understand the risks and be free to say no.'], remember: 'Somatic: you. Germ line: everyone after you.' },
+        { kind: 'bubbles', title: 'Body or germ line?', rounds: [{ target: 'Tap what is INHERITED by children', hits: ['Edited egg cell', 'Edited fertilized egg', 'Edited sperm stem cell'], misses: ['Edited blood stem cell', 'Virus with a gene in the lung', 'Edited liver cell'], lesson: 'Only the germ line passes on. That’s why it is judged more strictly.' }] },
+        { kind: 'check', question: { id: '1B.10-5b', prompt: 'Why did inserting a gene lead to leukemia in some children?', options: ['The vector landed next to a growth gene and switched it on', 'The gene was RNA', 'The children had no DNA', 'Leukemia viruses were injected'], answer: 0, why: ['A proto-oncogene became an oncogene (1B.9).', 'It was built into DNA.', 'No.', 'The vectors couldn’t multiply.'] } },
+      ],
+    },
+  ],
+  questions,
+  mindMap: [
+    { id: 0, parent: -1, label: 'Biotechnology', sources: [], note: 'Cut, copy, sort, read, use.' },
+    { id: 1, parent: 0, label: 'Cut and paste', sources: [], note: 'Palindrome, sticky ends, ligase, plasmid.' },
+    { id: 2, parent: 0, label: 'Copy', sources: [], note: 'PCR: 95, 60, 72. cDNA from mRNA.' },
+    { id: 3, parent: 2, label: 'Libraries', sources: [], note: 'Genomic: all. cDNA: what is read.' },
+    { id: 4, parent: 0, label: 'Sort and find', sources: [], note: 'Gel, probe. SNoW DRoP.' },
+    { id: 5, parent: 0, label: 'Read and test', sources: [], note: 'ddNTP, qPCR, knockout, CRISPR.' },
+    { id: 6, parent: 0, label: 'Use', sources: [], note: 'Stem cells, therapy, forensics.' },
+    { id: 7, parent: 6, label: 'Ethics', sources: [], note: 'Body cells or germ line, consent, privacy.' },
+  ],
+  connections: [
+    { code: '1B.2', label: 'Replication', why: 'PCR is copying in a tube.' },
+    { code: '1B.8', label: 'Control in prokaryotes', why: 'lac switches in vectors.' },
+    { code: '5C.1', label: 'Separations and purifications', why: 'Gels in detail.' },
+    { code: '1B.1', label: 'Nucleic acids', why: 'Pairing and melting temperature.' },
+  ],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 1B.', 'Scope and key rules follow a point list made from your Examkrackers Biology pp. 32–36, McGraw-Hill Biology pp. 44–45 and 79, Kaplan Biology pp. 202–204 and your question sets. The finished lessons have not been compared with the books line by line yet.', 'Sanger sequencing, microarrays, RNA-seq, CRISPR, gene therapy and its early trials, applications, ethics, dates and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks (except where noted) and questions are original, written for MCAT OS. Passage and profile data are made up for practice.'],
+}

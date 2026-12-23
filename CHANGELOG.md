@@ -173,6 +173,9 @@ versions follow [SemVer](https://semver.org/).
 - Learning dashboard: 1B.7 Chromosome Organization (2 lessons, 16 questions), 1B.8 Prokaryotic Gene
   Control (2 lessons, 16 questions) and 1B.9 Eukaryotic Gene Control (3 lessons, 16 questions), with a
   lac switchboard and mutants. Corrections to 1B.4 to 1B.6 after the comparison with the books.
+- Learning dashboard: 1B.10 Biotechnology (5 lessons, 21 questions): cloning, PCR, gels and blots,
+  sequencing, CRISPR, stem cells and ethics, with a plate to screen and a DNA trace to match. This
+  completes 1B. Small corrections to 1B.7 to 1B.9 after the comparison with the books.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

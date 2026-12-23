@@ -66,6 +66,7 @@ import * as trl from '@/features/learn/content/translation/models'
 import * as chrom from '@/features/learn/content/chromosomes/models'
 import * as oper from '@/features/learn/content/operons/models'
 import * as euk from '@/features/learn/content/eukcontrol/models'
+import * as bt from '@/features/learn/content/biotech/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -992,6 +993,30 @@ describe('learn: 1B chromosomes and gene control models', () => {
     expect([euk.growth(1, 0).speed, euk.growth(0, 1).speed, euk.growth(0, 2).speed, euk.growth(2, 2).speed]).toEqual([2, 1, 2, 3])
     expect(euk.isOn(['A', 'B'], ['A'])).toBe(false)
     expect(euk.reading(true, false)).toBeGreaterThan(euk.reading(false, false))
+  })
+})
+
+describe('learn: 1B biotechnology models', () => {
+  it('finds palindromes and cuts rings and lines', () => {
+    expect(['GAATTC', 'GGATCC', 'GGTACA', 'GATTAC', 'CCATCC'].map(bt.isPalindrome)).toEqual([true, true, false, false, false])
+    expect(bt.reverseComplement('GGTTAC')).toBe('GTAACC')
+    expect(bt.digest(['E'])).toEqual([6000])
+    expect(bt.digest(['H'])).toEqual([4000, 2000])
+    expect(bt.digest(['E', 'H'])).toEqual([4000, 1000, 1000])
+    expect(bt.fragments(5000, [1000], false)).toEqual([4000, 1000])
+  })
+  it('doubles in PCR and reads qPCR', () => {
+    expect(bt.copies(1, 10)).toBe(1024)
+    expect(bt.ct(1e4) - bt.ct(8e4)).toBeCloseTo(3, 6)
+    expect(bt.relative(bt.KNOCK.gene, bt.KNOCK.steady)).toBeCloseTo(0.125, 6)
+  })
+  it('small pieces run farther, and every Sanger band is one letter', () => {
+    expect(bt.run(500)).toBeGreaterThan(bt.run(5000))
+    expect(['A', 'C', 'G', 'T'].flatMap((b) => bt.stops(b)).sort((x, y) => x - y)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  })
+  it('only one person fits the trace', () => {
+    const [trace, ...rest] = bt.PEOPLE
+    expect(rest.filter((p) => JSON.stringify(p.at) === JSON.stringify(trace.at)).map((p) => p.id)).toEqual(['Ben'])
   })
 })
 

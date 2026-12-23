@@ -80,7 +80,7 @@ export function PedalLab() {
   const [gas, setGas] = useState(0)
   const [brake, setBrake] = useState(0)
   const s = growth(gas, brake)
-  const a = [-62, 8, 62][s.speed - 1]
+  const a = [-62, 45, 72][s.speed - 1]
   const Pair = ({ x, bad, good, wrong, name }: { x: number; bad: number; good: string; wrong: string; name: string }) => <g>{[0, 1].map((i) => <g key={i}><rect x={x + i * 42} y="46" width="34" height="96" rx="14" className={`learn-move ${i < bad ? wrong : good}`} />{i < bad && <path d={`M${x + i * 42 + 8} 84 l18 20 m0 -20 l-18 20`} strokeWidth="5" strokeLinecap="round" className="learn-in stroke-surface" />}</g>)}<text x={x + 38} y="170" textAnchor="middle" className={small}>{name}</text></g>
   return (
     <div className="space-y-3">
