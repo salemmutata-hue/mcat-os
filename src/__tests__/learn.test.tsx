@@ -10,6 +10,7 @@ import { entryByCode, MAP_ENTRIES } from '@/features/content-map/contentMap'
 import { COURSE, SUBTOPICS } from '@/features/learn/content'
 import * as electrons from '@/features/learn/content/electrons/models'
 import * as groups from '@/features/learn/content/groups/models'
+import * as stoich from '@/features/learn/content/stoichiometry/models'
 import * as trends from '@/features/learn/content/trends/models'
 import { averageMass, decay, decayConstant, effectiveHalfLife, helium4, relativeRadius, remaining } from '@/features/learn/content/nucleus/models'
 import { answerQuestion, cleanLearn, countsForLog, EMPTY_LEARN, finishLesson, levelState, nextStep, skipSubtopic, skipTest, subtopicState, xpOf } from '@/features/learn/progress'
@@ -173,6 +174,37 @@ describe('learn: the trends in 4E.4', () => {
     for (let i = 1; i < TEN.length; i++) expect(TEN[i].pm).toBeLessThan(TEN[i - 1].pm)
     const pair = (a: string, b: string) => bondOf(find(a).en!, find(b).en!)
     expect([pair('C', 'H'), pair('O', 'H'), pair('C', 'O'), pair('Na', 'Cl'), pair('K', 'F')]).toEqual(['nonpolar covalent', 'polar covalent', 'polar covalent', 'ionic', 'ionic'])
+  })
+})
+
+describe('learn: the numbers in 4E.5', () => {
+  const { ammonia, atomsOf, empirical, isBalanced, isSimplest, MASS, molarMass, OXIDATION, percentMass, percentYield, REACTIONS } = stoich
+  it('formulas, masses and percentages', () => {
+    expect(atomsOf('Ca(OH)2')).toEqual({ Ca: 1, O: 2, H: 2 })
+    expect(['H2O', 'CO2', 'NaCl', 'O2', 'C6H12O6', 'C7H6O3', 'C4H6O3', 'C9H8O4', 'Fe2O3', 'C4H8'].map((f) => Math.round(molarMass(f) * 2) / 2)).toEqual([18, 44, 58.5, 32, 180, 138, 102, 180, 159.5, 56])
+    expect(percentMass('CaCO3')[0].percent).toBeCloseTo(40, 0)
+    expect(percentMass('NH3')[0].percent).toBeCloseTo(82, 0)
+    expect(empirical({ C: 40, H: 6.7, O: 53.3 })).toEqual({ C: 1, H: 2, O: 1 })
+    expect(empirical({ Fe: 70, O: 30 })).toEqual({ Fe: 2, O: 3 })
+    // Combustion: 3.0 g gives 4.4 g of CO2 and 1.8 g of water.
+    const C = (4.4 / molarMass('CO2')) * MASS.C
+    const H = (1.8 / molarMass('H2O')) * 2 * MASS.H
+    expect(empirical({ C, H, O: 3 - C - H })).toEqual({ C: 1, H: 2, O: 1 })
+  })
+  it('equations, limits, yields and oxidation numbers', () => {
+    for (const r of REACTIONS) {
+      expect(isBalanced(r, r.answer) && isSimplest(r.answer), r.id).toBe(true)
+      expect(isBalanced(r, r.answer.map(() => 1)), r.id).toBe(false)
+    }
+    expect(isBalanced({ id: 'x', name: '', left: ['C3H8', 'O2'], right: ['CO2', 'H2O'], answer: [] }, [1, 5, 3, 4])).toBe(true)
+    expect(ammonia(2, 3)).toEqual({ made: 2, leftN2: 1, leftH2: 0, limiting: 'H₂' })
+    expect(ammonia(3, 9).limiting).toBeNull()
+    const theory = (2 / molarMass('C7H6O3')) * molarMass('C9H8O4')
+    expect((3 * 1.08) / molarMass('C4H6O3')).toBeGreaterThan(2 / molarMass('C7H6O3'))
+    expect(theory).toBeCloseTo(2.61, 2)
+    expect(percentYield(2.09, theory)).toBeCloseTo(80, 0)
+    expect((2 / 3) * MASS.Fe).toBeCloseTo(37.2, 1)
+    for (const c of OXIDATION) expect(Object.entries(atomsOf(c.formula)).reduce((t, [el, n]) => t + n * c.numbers[el], 0), c.id).toBe(c.charge)
   })
 })
 
