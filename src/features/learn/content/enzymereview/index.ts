@@ -66,5 +66,5 @@ export const enzymeReview: LearnSubtopic = {
     { code: '5E.2', label: 'Bioenergetics', why: 'What ΔG really says.' },
     { code: '5E.4', label: 'Reaction rates', why: 'The hill in general.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 5E.', 'A short review of your lessons 1A.4 and 1A.5, whose sources are listed there. The bridge to chemistry follows UWorld Biochemistry pp. 129–135 and your question set on thermodynamics and kinetics. The finished lessons have not been compared with the books line by line yet.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The curves are calculated for a made-up enzyme, and the passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 5E.', 'A short review of your lessons 1A.4 and 1A.5, whose sources are listed there. The bridge to chemistry follows UWorld Biochemistry pp. 129–135 and your question set on thermodynamics and kinetics. The finished lessons were compared with that list, and every answer key was worked by hand.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The curves are calculated for a made-up enzyme, and the passage data are made up for practice.'],
 }

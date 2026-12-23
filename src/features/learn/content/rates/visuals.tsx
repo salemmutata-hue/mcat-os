@@ -70,7 +70,7 @@ export function HillLab() {
     <div className="space-y-3">
       <Chart title="The hill" x={[0, 1]} y={[-60, 120]} xLabel="how far the reaction is" yLabel="energy (kJ/mol)" series={[{ id: 'h', label: 'without catalyst', points: sample((x) => hill(x, e, d), 0, 1), tint: 7, faded: c === 'yes' }, ...(c === 'yes' ? [{ id: 'c', label: 'with catalyst', points: sample((x: number) => hill(x, Ec, d), 0, 1), tint: 5 as const }] : [])]} markers={[{ x: 0.5, y: top, tint: 2, label: 'transition state' }]} />
       <Slider label="Height Ea" value={e} min={45} max={110} step={5} unit=" kJ" onChange={setE} color={7} />
-      <Slider label="Products (ΔH)" value={d} min={-50} max={40} step={5} unit=" kJ" onChange={setD} color={1} />
+      <Slider label="Products (ΔH)" value={d} min={-50} max={35} step={5} unit=" kJ" onChange={setD} color={1} />
       <Chips label="Catalyst" value={c} onChange={setC} options={[{ id: 'no', label: 'no catalyst', color: 12 }, { id: 'yes', label: 'catalyst', color: 5 }]} />
       <p className={note}>Forward: climb {top} kJ. Back: climb {top - d} kJ. {d < 0 ? 'Exothermic.' : d > 0 ? 'Endothermic.' : 'ΔH is zero.'} {c === 'yes' ? 'The pass is lower in BOTH directions. Start and end haven’t moved.' : 'ΔH = Ea(forward) − Ea(back).'}</p>
     </div>
