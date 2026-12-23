@@ -7,5 +7,5 @@ export const shared = (L: number, KL: number, C: number, KC: number) => L / (L +
 export const THICK = 1.6
 export const THIN = 1
 export function sarcomere(length: number) {
-  return { a: THICK, i: length - THICK, h: Math.max(0, length - 2 * THIN) }
+  return { a: THICK, i: length - THICK, h: Math.min(THICK, Math.max(0, length - 2 * THIN)) }
 }

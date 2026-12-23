@@ -34,7 +34,7 @@ export function CloneSteps({ step }: { step: number }) {
       {step < 2 ? tints.map((c, i) => <g key={c} className={step === 1 && i !== 2 ? 'opacity-30' : ''}><Cell x={76 + i * 92} y={120} c={c} /></g>) : null}
       {step === 1 && <path d="M260 38 l-14 24 h28 z" className="learn-in fill-tint-7" />}
       {step === 2 && [0, 1, 2, 3, 4, 5].map((i) => <g key={i} className="learn-in"><Cell x={110 + i * 60} y={i % 2 ? 140 : 96} c="fill-tint-2" /></g>)}
-      {step === 3 && <>{[110, 190, 270].map((x) => <g key={x} className="learn-in"><circle cx={x} cy="110" r="30" className="fill-tint-2" /><text x={x} y="115" textAnchor="middle" className="fill-surface text-[13px] font-bold">plasma</text>{[-22, 0, 22].map((d) => <path key={d} d={`M${x + d} 176 v-10 M${x + d} 166 l-7 -8 M${x + d} 166 l7 -8`} strokeWidth="4" strokeLinecap="round" className="stroke-tint-2" fill="none" />)}</g>)}<g className="learn-in"><Cell x={410} y={112} r={30} c="fill-tint-5" name="memory" /></g></>}
+      {step === 3 && <>{[110, 190, 270].map((x) => <g key={x} className="learn-in"><circle cx={x} cy="110" r="30" className="fill-tint-2" /><text x={x} y="115" textAnchor="middle" className="fill-surface text-[13px] font-bold">plasma</text>{[-22, 0, 22].map((d) => <path key={d} d={`M${x + d} 176 v-10 M${x + d} 166 l-7 -8 M${x + d} 166 l7 -8`} strokeWidth="4" strokeLinecap="round" className="stroke-tint-2" fill="none" />)}</g>)}<g className="learn-in"><Cell x={410} y={112} r={30} c="fill-tint-2" name="memory" /></g></>}
       <text x="260" y="216" textAnchor="middle" className={label}>{CLONE[step]}</text>
     </svg>
   )
@@ -43,7 +43,7 @@ export function CloneSteps({ step }: { step: number }) {
 export function SarcomereLab() {
   const [len, setLen] = useState(2.6)
   const s = sarcomere(len)
-  const u = 120
+  const u = 116
   const L = 260 - (len / 2) * u
   const R = 260 + (len / 2) * u
   return (
@@ -59,8 +59,8 @@ export function SarcomereLab() {
         <text x={L} y="22" textAnchor="middle" className={small}>Z line</text><text x={R} y="22" textAnchor="middle" className={small}>Z line</text>
         <text x="260" y="210" textAnchor="middle" className={label}>red: myosin (thick), green: actin (thin)</text>
       </svg>
-      <Slider label="Length of the sarcomere" value={len} min={2} max={3.4} step={0.1} unit="µm" onChange={setLen} color={7} />
-      <p className={note}>A band <strong>{s.a.toFixed(1)}</strong>, I band <strong>{s.i.toFixed(1)}</strong>, H zone <strong>{s.h.toFixed(1)}</strong> µm. {len <= 2 ? 'Fully contracted here: the H zone is gone.' : 'Make it shorter. Which band never changes?'}</p>
+      <Slider label="Length of the sarcomere" value={len} min={2} max={3.8} step={0.1} unit="µm" onChange={setLen} color={7} />
+      <p className={note}>A band <strong>{s.a.toFixed(1)}</strong>, I band <strong>{s.i.toFixed(1)}</strong>, H zone <strong>{s.h.toFixed(1)}</strong> µm. {len <= 2 ? 'The thin filaments meet and the H zone is gone. The muscle can shorten a little further.' : len >= 3.6 ? 'No overlap left: the heads can’t reach actin, so there is no pull.' : 'Make it shorter. Which band never changes?'}</p>
     </div>
   )
 }

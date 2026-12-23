@@ -151,7 +151,7 @@ describe('Content Map pages', () => {
     await repo.createTask({ title: 'Biochem block', scheduled_date: todayKey() })
 
     const view = wrap(repo, '/content-map/1A.4')
-    await screen.findByText('Enzyme Structure and Function')
+    await screen.findByRole('heading', { level: 1, name: 'Enzyme Structure and Function' })
     expect(screen.getByText('No practice yet.')).toBeInTheDocument()
 
     // Link the topic you already had, so progress stays on it.

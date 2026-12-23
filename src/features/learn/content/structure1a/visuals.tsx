@@ -48,11 +48,12 @@ export function TwoDGel() {
         <rect x="60" y="62" width="420" height="150" rx="14" className={cn('stroke-line', s === 'sds' ? 'fill-tint-5-soft' : 'fill-surface')} />
         {[3, 5, 7, 9, 11].map((p) => <text key={p} x={gx(p)} y="18" textAnchor="middle" className={small}>pH {p}</text>)}
         {[60, 35, 20].map((m) => <text key={m} x="52" y={gy(m) + 5} textAnchor="end" className={small}>{m}</text>)}
+        <text x="22" y="47" textAnchor="middle" className={small}>anode</text><text x="500" y="47" textAnchor="middle" className={small}>cath.</text>
         <text x="52" y="228" textAnchor="end" className={small}>kDa</text>
         {SPOTS.map((p, i) => { const [x, y] = at(p, i); return <g key={p.id} style={{ transform: `translate(${x}px, ${y}px)`, transition: 'transform .9s' }}><circle r="12" className={tint(p.tint).fill} /><text y="5" textAnchor="middle" className="fill-surface text-[13px] font-bold">{p.id}</text></g> })}
-        <text x="270" y="238" textAnchor="middle" className={label}>{s === 'mix' ? 'five proteins at the start' : s === 'ief' ? 'A and B stop at the same pH: they overlap' : 'SDS pulls them down, small ones run farther'}</text>
+        <text x="270" y="238" textAnchor="middle" className={label}>{s === 'mix' ? 'five proteins at the start' : s === 'ief' ? 'A and B stop at the same pH: they overlap' : 'the voltage pulls them down, small ones run farther'}</text>
       </svg>
-      <p className={note}>{s === 'ief' ? 'Isoelectric focusing: each protein moves until pH = pI. There its charge is zero, and it stops.' : s === 'sds' ? 'The two steps sort by two independent properties. That is how thousands of proteins of one cell can be told apart.' : 'These proteins are made up for practice.'}</p>
+      <p className={note}>{s === 'ief' ? 'Isoelectric focusing: each protein moves until pH = pI. There its charge is zero, and it stops.' : s === 'sds' ? 'SDS gives every chain minus charges, so all run toward the plus pole, now at the bottom. The two steps sort by two independent properties. That is how thousands of proteins of one cell can be told apart.' : 'These proteins are made up for practice.'}</p>
     </div>
   )
 }

@@ -24,6 +24,8 @@ import * as hetero from '@/features/learn/content/heterocycles/models'
 import * as amino1a from '@/features/learn/content/amino1a/models'
 import * as structure1a from '@/features/learn/content/structure1a/models'
 import * as function1a from '@/features/learn/content/function1a/models'
+import * as enzyme from '@/features/learn/content/enzymes/models'
+import * as kinetic from '@/features/learn/content/kinetics/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
 import * as covalent from '@/features/learn/content/covalent/models'
 import * as forces from '@/features/learn/content/forces/models'
@@ -427,7 +429,7 @@ describe('learn: proteins in 1A.1 to 1A.3', () => {
     expect(digest(FROG, 'chymotrypsin')).toEqual(['GF', 'KCAY', 'RE'])
     expect([digest(PUZZLE, 'trypsin').length, digest(PUZZLE, 'chymotrypsin').length, digest(PUZZLE, 'cnbr').length, digest('AKPGRS', 'trypsin').length]).toEqual([4, 4, 2, 2])
     expect([FROG, 'KAD', 'RGDK'].map((x) => Math.round(peptideCharge(x, 7)) + 0)).toEqual([1, 0, 1])
-    expect([swap('E', 'V'), swap('L', 'I'), swap('S', 'P'), swap('S', 'I'), swap('E', 'D')]).toEqual(['charge', 'mild', 'special', 'greasy', 'mild'])
+    expect([swap('E', 'V'), swap('L', 'I'), swap('S', 'P'), swap('S', 'I'), swap('E', 'D')]).toEqual(['both', 'mild', 'special', 'greasy', 'mild'])
   })
   it('poles, rough mass, rivals and the sarcomere', () => {
     expect([structure1a.pole(5, 8), structure1a.pole(6, 4), structure1a.pole(6, 6)]).toEqual(['anode (+)', 'cathode (−)', 'no movement'])
@@ -437,6 +439,26 @@ describe('learn: proteins in 1A.1 to 1A.3', () => {
     expect(shared(10, 1, 10, 1)).toBeCloseTo(10 / 21)
     expect(sarcomere(2.6)).toMatchObject({ a: 1.6, h: expect.closeTo(0.6) })
     expect(sarcomere(2.2)).toMatchObject({ a: 1.6, i: expect.closeTo(0.6), h: expect.closeTo(0.2) })
+  })
+})
+
+describe('learn: enzymes in 1A.4 and their control in 1A.5', () => {
+  it('speed-up, best pH, heat and classes', () => {
+    expect(enzyme.speedUp(0)).toBe(1)
+    expect(Math.log10(enzyme.speedUp(5.93))).toBeCloseTo(1, 1)
+    expect(enzyme.PLACES.map((p) => Math.round((p.pK1 + p.pK2) / 2))).toEqual([2, 7, 8])
+    expect([6, 7, 8].map((x) => Math.round(enzyme.free(x, 7) * 100))).toEqual([9, 50, 91])
+    expect(enzyme.heatActivity(47, 90) / enzyme.heatActivity(37, 90)).toBeCloseTo(2)
+    expect(enzyme.heatActivity(60, 50)).toBeLessThan(0.02)
+    expect(new Set(enzyme.CASES.map((c) => c.cls)).size).toBe(enzyme.CLASSES.length)
+  })
+  it('rates of the passage, effectors, feedback', () => {
+    const { RIVALS, rate, allosteric, productLevel, cascade } = kinetic
+    expect(RIVALS.map((r) => [5, 45].map((s) => Math.round(rate(r.id, s))))).toEqual([[50, 90], [25, 75], [25, 45], [33, 47], [20, 36]])
+    expect([allosteric(5, 'none'), allosteric(2.5, 'activator'), allosteric(10, 'inhibitor')]).toEqual([50, 50, 50])
+    expect(productLevel(0.2, false) / productLevel(2, false)).toBeCloseTo(10)
+    expect(productLevel(0.2, true) / productLevel(2, true)).toBeLessThan(2.5)
+    expect(cascade(3)).toBe(1e6)
   })
 })
 
