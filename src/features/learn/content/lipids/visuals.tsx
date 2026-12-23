@@ -8,12 +8,12 @@ const label = 'fill-ink text-[15px] font-semibold'
 const small = 'fill-muted text-[13px]'
 const note = 'rounded-2xl bg-tint-6-soft p-3 text-sm text-ink'
 
-/** Zigzag of n bonds from (x, y). `kink` bends the rest of the chain after that bond. */
-function zigzag(x: number, y: number, n: number, kink?: number, dx = 15): string {
+/** Zigzag of n bonds from (x, y). `kink` bends the rest of the chain after that bond, `bends` times, three bonds apart. */
+function zigzag(x: number, y: number, n: number, kink?: number, dx = 15, bends = 1): string {
   const p = [[x, y]]
   let a = 0
   for (let i = 1; i <= n; i++) {
-    if (kink && i === kink) a = 0.55
+    if (kink && i >= kink && (i - kink) % 3 === 0 && (i - kink) / 3 < bends) a += bends > 1 ? 0.32 : 0.55
     const up = i % 2 ? -7 : 7
     const [px, py] = p[p.length - 1]
     p.push([px + dx * Math.cos(a) - up * Math.sin(a), py + up * Math.cos(a) + dx * Math.sin(a)])
@@ -43,8 +43,8 @@ export function MeltLab() {
   return (
     <div className="space-y-3">
       <Chips label="Fatty acid" value={id} onChange={setId} options={FATTY.map((x) => ({ id: x.id, label: x.code, color: x.kinks ? 5 : x.trans ? 4 : 6 }))} />
-      <svg viewBox="0 0 520 170" className={SVG} role="img" aria-label={`${f.name}: ${liquid ? 'liquid' : 'solid'} at ${t} °C`}>
-        {[0, 1, 2, 3].map((r) => <polyline key={`${id}${r}`} points={zigzag(90, 34 + r * 27, f.carbons - 1, f.kinks ? 9 : undefined, 14)} fill="none" className={cn('learn-move', f.kinks ? 'stroke-tint-5' : 'stroke-tint-6')} strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" style={{ transform: liquid ? `translate(${[8, -34, 40, -8][r]}px, ${[-4, 4, -2, 6][r]}px)` : undefined }} />)}
+      <svg viewBox="0 0 520 196" className={SVG} role="img" aria-label={`${f.name}: ${liquid ? 'liquid' : 'solid'} at ${t} °C`}>
+        {[0, 1, 2, 3].map((r) => <polyline key={`${id}${r}`} points={zigzag(90, 34 + r * 27, f.carbons - 1, f.kinks ? 9 : undefined, 14, f.kinks)} fill="none" className={cn('learn-move', f.kinks ? 'stroke-tint-5' : 'stroke-tint-6')} strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" style={{ transform: liquid ? `translate(${[8, -34, 40, -8][r]}px, ${[-4, 4, -2, 6][r]}px)` : undefined }} />)}
         <text x="506" y="28" textAnchor="end" className={label}>{liquid ? 'liquid' : 'solid'}</text>
       </svg>
       <div className="relative h-9 rounded-full bg-gradient-to-r from-tint-1-soft to-tint-7-soft"><span className="absolute top-0 h-9 w-1.5 -translate-x-1/2 rounded bg-tint-7" style={{ left: pos(f.melts) }} /><span className="absolute top-1.5 size-6 -translate-x-1/2 rounded-full bg-tint-1" style={{ left: pos(t) }} /></div>
