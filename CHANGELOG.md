@@ -53,6 +53,11 @@ versions follow [SemVer](https://semver.org/).
   with an unknown-genomes passage, and tools: nucleotide builder, strand
   builder, Chargaff slider and DNA melting lab. 5B.2 corrected after a check
   against Salem's books, with vapor pressure added.
+- 📖 Learn: 5D.2 Amino acids, peptides, proteins. Six lessons (the twenty,
+  zwitterions, isoelectric point, peptide and disulfide bonds, levels of
+  structure, Strecker and Gabriel syntheses), 19 questions with a toxin passage,
+  an amino acid deck and a peptide charge lab. 5D.1 corrected after a check
+  against Salem's books (helix drawing, extreme pH, hybridization).
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
