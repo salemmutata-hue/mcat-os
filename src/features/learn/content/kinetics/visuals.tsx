@@ -113,16 +113,19 @@ export function SwitchSteps({ step }: { step: number }) {
 }
 
 export function ZymogenSteps({ step }: { step: number }) {
-  const say = ['trypsinogen: a piece covers the active site', 'enteropeptidase in the gut cuts it off', 'trypsin is on, and there is no way back', 'it switches on more trypsin and all the others'][step]
+  const say = ['trypsinogen: the pocket is out of shape', 'enteropeptidase in the gut cuts off a piece', 'the new end folds in: the pocket is right', 'trypsin switches on more trypsin and the others'][step]
   const on = step >= 2
+  const pocket = on ? 'L236 100 L246 128 L274 128 L284 100' : 'L248 100 L240 112 L262 122 L292 112 L280 100'
   return (
     <svg viewBox="0 0 520 220" className={SVG} role="img" aria-label={say}>
       <g transform={step === 3 ? 'translate(-120 0)' : undefined}>
-        <path d="M180 100 L236 100 L246 128 L274 128 L284 100 L340 100 L340 160 Q340 176 324 176 L196 176 Q180 176 180 160 Z" className={on ? 'fill-tint-5' : 'fill-tint-12'} />
-        <text x="260" y="160" textAnchor="middle" className="fill-surface text-[15px] font-bold">{on ? 'trypsin' : 'trypsinogen'}</text>
-        <path d="M184 96 Q190 60 230 66 Q250 70 260 122" fill="none" strokeWidth="13" strokeLinecap="round" className="stroke-tint-7" style={{ transform: on ? 'translate(-90px,-34px) rotate(-8deg)' : undefined, opacity: step === 3 ? 0 : 1, transition: 'all .8s' }} />
+        <path d={`M180 100 ${pocket} L340 100 L340 160 Q340 176 324 176 L196 176 Q180 176 180 160 Z`} className={on ? 'fill-tint-5' : 'fill-tint-12'} />
+        <text x="266" y="162" textAnchor="middle" className="fill-surface text-[15px] font-bold">{on ? 'trypsin' : 'trypsinogen'}</text>
+        <path d={on ? 'M182 116 Q206 104 226 122' : 'M182 116 Q150 112 148 86'} fill="none" strokeWidth="9" strokeLinecap="round" className={on ? 'learn-in stroke-tint-4' : 'stroke-tint-4'} />
+        {step < 3 && <path d={on ? 'M96 40 Q84 58 98 72' : 'M148 78 Q150 48 128 36'} fill="none" strokeWidth="9" strokeLinecap="round" className="stroke-tint-7" />}
       </g>
-      {step === 1 && <g className="learn-in"><path d="M150 52 L196 84 M150 84 L196 56" strokeWidth="6" strokeLinecap="round" className="stroke-tint-4" /><text x="110" y="74" textAnchor="middle" className={small}>scissors</text></g>}
+      {step === 1 && <g className="learn-in"><path d="M126 72 L170 92 M126 92 L170 72" strokeWidth="5" strokeLinecap="round" className="stroke-ink" /><text x="84" y="88" textAnchor="middle" className={small}>scissors</text></g>}
+      {step === 2 && <text x="132" y="50" className={small}>the piece is gone for good</text>}
       {step === 3 && ['trypsin', 'chymotrypsin', 'elastase'].map((t, i) => <g key={t} className="learn-in"><path d={`M240 140 L318 ${62 + i * 50}`} strokeWidth="4" className="stroke-tint-4" /><rect x="322" y={42 + i * 50} width="142" height="38" rx="19" className="fill-tint-5" /><text x="393" y={66 + i * 50} textAnchor="middle" className="fill-surface text-[15px] font-bold">{t}</text></g>)}
       <text x="260" y="208" textAnchor="middle" className={label}>{say}</text>
     </svg>

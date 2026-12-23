@@ -450,6 +450,7 @@ describe('learn: enzymes in 1A.4 and their control in 1A.5', () => {
     expect([6, 7, 8].map((x) => Math.round(enzyme.free(x, 7) * 100))).toEqual([9, 50, 91])
     expect(enzyme.heatActivity(47, 90) / enzyme.heatActivity(37, 90)).toBeCloseTo(2)
     expect(enzyme.heatActivity(60, 50)).toBeLessThan(0.02)
+    expect(enzyme.PURIFY.map((_, i) => enzyme.purity(i))).toEqual([{ specific: 5, fold: 1, yield: 100 }, { specific: 10, fold: 2, yield: 80 }, { specific: 50, fold: 10, yield: 62.5 }, { specific: 100, fold: 20, yield: 50 }])
     expect(new Set(enzyme.CASES.map((c) => c.cls)).size).toBe(enzyme.CLASSES.length)
   })
   it('rates of the passage, effectors, feedback', () => {
