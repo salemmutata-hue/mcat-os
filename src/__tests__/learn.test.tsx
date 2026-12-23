@@ -11,6 +11,7 @@ import { COURSE, SUBTOPICS } from '@/features/learn/content'
 import * as electrons from '@/features/learn/content/electrons/models'
 import * as groups from '@/features/learn/content/groups/models'
 import * as covalent from '@/features/learn/content/covalent/models'
+import * as forces from '@/features/learn/content/forces/models'
 import * as stoich from '@/features/learn/content/stoichiometry/models'
 import * as trends from '@/features/learn/content/trends/models'
 import { averageMass, decay, decayConstant, effectiveHalfLife, helium4, relativeRadius, remaining } from '@/features/learn/content/nucleus/models'
@@ -233,6 +234,21 @@ describe('learn: the bonds in 5B.1', () => {
     expect(observed(55, 0.1, 1)).toBeCloseTo(5.5)
     expect(observed(55, 0.1, 1, 0.7)).toBeCloseTo(2.2)
     expect(observed(30, 0.2, 2)).toBeCloseTo(12)
+  })
+})
+
+describe('learn: the forces in 5B.2', () => {
+  const { CHAINS, HALOGENS, HYDRIDES, PENTANES, pick, stateAt, strongest, waterWithout } = forces
+  it('strongest contact, states and trends', () => {
+    const f = (a: string, b: string) => strongest(pick(a), pick(b))
+    expect([f('water', 'water'), f('acetone', 'acetone'), f('acetone', 'water'), f('sodium', 'water'), f('hexane', 'iodine'), f('hexane', 'water')]).toEqual(['hydrogen bond', 'dipole–dipole', 'hydrogen bond', 'ion–dipole', 'London', 'dipole–induced dipole'])
+    expect(HALOGENS.map((h) => stateAt(h))).toEqual(['gas', 'gas', 'liquid', 'solid'])
+    for (let i = 1; i < 3; i++) expect(PENTANES[i].boil).toBeLessThan(PENTANES[i - 1].boil)
+    // Only hydrogen bonding breaks the climb down a group.
+    expect(HYDRIDES.map((h) => h.boil[0] > h.boil[1])).toEqual([false, true, true])
+    expect(waterWithout()).toBeLessThan(-70)
+    const gain = CHAINS.alcohol.map((t, i) => t - CHAINS.alkane[i])
+    for (let i = 1; i < 6; i++) expect(gain[i]).toBeLessThan(gain[i - 1])
   })
 })
 
