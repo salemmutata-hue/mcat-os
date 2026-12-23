@@ -24,7 +24,7 @@ export function HurdleLab() {
 }
 
 export function HeartSteps({ step }: { step: number }) {
-  const s = [['🚹', '“pressure in the chest, left arm!”'], ['🚺', 'nausea, short of breath, back pain. Sometimes chest pain too'], ['🤔', 'studies long looked mainly at men: “atypical”'], ['⏳', 'recognized later, treated later'], ['📋', 'a checklist for ALL makes the gap smaller']][step]
+  const s = [['🚹', '“pressure in the chest, left arm!”'], ['🚺', 'chest pain too, but more often also nausea and back pain'], ['🤔', 'studies long looked mainly at men: “atypical”'], ['⏳', 'recognized later, treated later'], ['📋', 'a checklist for ALL makes the gap smaller']][step]
   return (
     <Frame say={s[1]} h={260}>
       <text x="170" y="150" textAnchor="middle" style={{ fontSize: 100 }}>❤️‍🩹</text><text key={step} x="350" y="148" textAnchor="middle" className="learn-in" style={{ fontSize: 86 }}>{s[0]}</text>

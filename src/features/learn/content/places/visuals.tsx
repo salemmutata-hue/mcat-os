@@ -24,7 +24,7 @@ export function TwoLab() {
 }
 
 export function MixLab() {
-  const [m, setM] = useState(50)
+  const [m, setM] = useState(48)
   const s = spread(m), d = dissim(s.blue, s.red)
   return (
     <div className="space-y-3">

@@ -41,7 +41,7 @@ export const caregap: LearnSubtopic = {
       covers: [],
       slides: [
         { kind: 'story', title: '“It’s probably stress”', emoji: '💗', text: ['Ms. Kim, 54, feels sick, her back hurts, she’s short of breath. “Probably **stress**”, says the first doctor.', 'It’s a **heart attack**. The second doctor finds it, six hours later.'] },
-        { kind: 'animate', title: 'The overlooked heart', visual: HeartSteps, steps: ['The heart attack in the textbook.', 'Women have chest pain too, but other signs more often.', 'Whoever isn’t studied becomes “atypical”.', 'Minutes are heart muscle.', 'Fixed steps protect against gut feelings.'] },
+        { kind: 'animate', title: 'The overlooked heart', visual: HeartSteps, steps: ['The heart attack in the textbook.', 'Chest pain is the most common sign in women as well. But other signs come along more often than in men.', 'Whoever isn’t studied becomes “atypical”.', 'Minutes are heart muscle.', 'Fixed steps protect against gut feelings.'] },
         { kind: 'explore', title: 'Why the difference?', text: 'Six cases.', visual: () => h(WhyLab) },
         { kind: 'teach', title: 'Race and care', text: ['Minorities get routine care and some treatments **less often**, even with the same insurance.', 'Reasons: other hospitals, language, less time, **unconscious bias** (**8B.2**), and distrust with historical reasons. In the **Tuskegee** study Black men with syphilis were left untreated for decades, on purpose.', 'A diverse team, interpreters and measuring **one’s own data** help.'], remember: 'Good intentions aren’t a measurement.' },
         { kind: 'teach', title: 'Gender and orientation', text: ['**Men:** less prevention, later to the doctor.', '**Women:** long left out of studies, pain taken less seriously.', '**LGBTQ patients:** avoid care after rejection, and find fewer trained doctors.'], remember: 'Ask, listen, treat the same finding the same way.' },
@@ -63,7 +63,7 @@ export const caregap: LearnSubtopic = {
     { code: '10A.3', label: 'Health disparities', why: 'Outcome against care.' },
     { code: '8B.2', label: 'Prejudice and bias', why: 'Unconscious, and still effective.' },
     { code: '8C.4', label: 'Discrimination', why: 'Institutional, without ill will.' },
-    { code: '8B.3', label: 'Stereotypes', why: 'Stigma at the doctor’s.' },
+    { code: '9A.2', label: 'Social institutions', why: 'Medicine as an institution.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 10A.', 'Written with a point list from your Khan notes, demographics answers and identity and social interaction answers. The finished lessons have not been compared with that list line by line yet.', 'Heart attack signs in women, the Tuskegee study, equality against equity and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 10A.', 'Written with a point list from your Khan notes, demographics answers and identity and social interaction answers. The finished lessons were compared with that list, and every answer key was worked by hand.', 'Heart attack signs in women, the Tuskegee study, equality against equity and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
 }

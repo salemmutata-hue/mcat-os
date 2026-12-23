@@ -49,7 +49,7 @@ export function MindLab() {
 }
 
 export function LineLab() {
-  const [m, setM] = useState(60), [y, setY] = useState(30)
+  const [m, setM] = useState(60), [y, setY] = useState(34)
   const p = poor(y, m), H = (v: number) => 180 - v * 1.45
   return (
     <div className="space-y-3">

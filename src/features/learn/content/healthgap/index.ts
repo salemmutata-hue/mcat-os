@@ -66,5 +66,5 @@ export const healthgap: LearnSubtopic = {
     { code: '9A.2', label: 'Social institutions', why: 'Epidemiology and the sick role.' },
     { code: '10A.4', label: 'Health care disparities', why: 'The other half of the split.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 10A.', 'Written with a point list from your Khan notes and demographics answers. The finished lessons have not been compared with that list line by line yet.', 'The river story (a public health classic), minority stress, the health lead of immigrants, sex differences in length of life and illness, and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 10A.', 'Written with a point list from your Khan notes and demographics answers. The finished lessons were compared with that list, and every answer key was worked by hand.', 'The river story (a public health classic), minority stress, the health lead of immigrants, sex differences in length of life and illness, and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
 }

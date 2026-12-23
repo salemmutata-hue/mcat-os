@@ -35,7 +35,7 @@ const RATES = [
   { id: 'crude', label: 'crude birth rate', per: TOWN.people, who: 'all people', t: 'Easy to count, but a town full of pensioners looks childless.' },
   { id: 'general', label: 'general fertility', per: TOWN.women, who: 'women of childbearing age (15 to 44)', t: 'Fairer: only those who could give birth.' },
   { id: 'age', label: 'age-specific', per: 0, who: 'women of ONE age, such as 25 to 29', t: 'Shows when children come.' },
-  { id: 'total', label: 'total fertility', per: 0, who: 'one woman, over her whole life', t: 'Children per woman. About 2.1 keeps a population level (the 0.1 for children who die early).' },
+  { id: 'total', label: 'total fertility', per: 0, who: 'one woman, over her whole life', t: 'Children per woman. About 2.1 keeps a population level (a little over 2, because some children die early and slightly more boys than girls are born).' },
 ]
 export function RateLab() {
   const [r, setR] = useState('crude')
