@@ -35,6 +35,10 @@ import * as membrane from '@/features/learn/content/membrane/models'
 import * as cell from '@/features/learn/content/organelles/models'
 import { MOTORS, travelDays } from '@/features/learn/content/cytoskeleton/models'
 import { LAYERS, placeOf, SHAPES } from '@/features/learn/content/tissues/models'
+import * as motion from '@/features/learn/content/motion/models'
+import * as force from '@/features/learn/content/force/models'
+import * as balance from '@/features/learn/content/equilibrium/models'
+import * as labor from '@/features/learn/content/work/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -624,6 +628,46 @@ describe('learn: cytoskeleton and tissues in 2A.3 and 2A.4', () => {
   })
   it('knows a place for every epithelium', () => {
     expect(LAYERS.flatMap((l) => SHAPES.map((s) => placeOf(l.id, s.id))).every(Boolean)).toBe(true)
+  })
+})
+
+describe('learn: motion and force in 4A.1 and 4A.2', () => {
+  it('adds arrows, brakes and throws', () => {
+    expect(motion.add([8, 0], [6, 90])[0]).toBeCloseTo(10)
+    expect(motion.brake(20, 8)).toBeCloseTo(4 * motion.brake(10, 8))
+    expect(motion.flight(20, 30).t).toBeCloseTo(2)
+    expect(motion.flight(30, 90).h).toBeCloseTo(45)
+    expect(motion.flight(20, 30).x).toBeCloseTo(motion.flight(20, 60).x)
+    expect(motion.PLANET.every((p) => motion.place(0, 4, p.t) === p.d)).toBe(true)
+  })
+  it('friction gives only what is needed, and ramps let go at tan', () => {
+    expect(force.friction(250, 1000, 0.4, 0.3)).toEqual({ f: 250, slides: false })
+    expect(force.friction(410, 1000, 0.4, 0.3).f).toBe(300)
+    expect(force.ramp(10, 26, 0.5, 0.3).slides).toBe(false)
+    expect(force.ramp(10, 27, 0.5, 0.3).slides).toBe(true)
+    expect(force.ramp(10, 30, 0, 0).a).toBeCloseTo(5)
+    expect(force.fall(55, 60)).toBeCloseTo(55, 1)
+    expect(force.center([{ m: 2, x: 20 }, { m: 5, x: 70 }, { m: 3, x: 80 }])).toBeCloseTo(63)
+  })
+})
+
+describe('learn: equilibrium and work in 4A.3 and 4A.4', () => {
+  it('ropes, wrenches and arms', () => {
+    const { rope, torque, biceps, LEGS, pawForce } = balance
+    expect(rope(100, 30)).toBeCloseTo(100)
+    expect(rope(100, 5)).toBeGreaterThan(500)
+    expect(torque(0.1, 20, 30)).toBeCloseTo(1)
+    expect(biceps(40)).toBe(700)
+    expect(biceps(40, 4)).toBe(525)
+    expect(LEGS.map((l) => pawForce(l.muscle, l.paw))).toEqual([160, 40])
+  })
+  it('work, speed and crashes', () => {
+    const { work, speedAfter, stopForce, CRASH } = labor
+    expect(work(40, 10, 60)).toBeCloseTo(200)
+    expect(work(40, 10, 90)).toBeCloseTo(0)
+    expect(speedAfter(1000, 10, 150000)).toBeCloseTo(20)
+    expect(CRASH.map((c) => Math.round(stopForce(75, c.v, c.d) / 100) / 10)).toEqual([168.8, 16.9, 8.4, 33.8])
+    expect(stopForce(50, 15, 1)).toBeCloseTo(5625)
   })
 })
 

@@ -19,6 +19,7 @@ export const ROUTES: Record<string, { label: string; stops: string[]; why: strin
   lyso: { label: 'Lysosome', stops: ['ribosome', 'rer', 'golgi', 'lyso'], why: 'The Golgi attaches a tag: mannose-6-phosphate. Without the tag the enzymes are shipped outside by mistake.' },
   cytosol: { label: 'Cytosol', stops: ['ribosome'], why: 'Example: an enzyme of glycolysis. It is made on a free ribosome and just stays.' },
   nucleus: { label: 'Nucleus', stops: ['ribosome', 'nucleus'], why: 'Example: a histone. Made on a free ribosome, then in through a pore, folded, with an entry signal.' },
+  perox: { label: 'Peroxisome', stops: ['ribosome', 'perox'], why: 'Example: catalase. Made on a free ribosome, brought in folded.' },
   mito: { label: 'Mitochondrion', stops: ['ribosome', 'mito'], why: 'Made on a free ribosome, then threaded in. Only 13 of its proteins are made inside.' },
 }
 
