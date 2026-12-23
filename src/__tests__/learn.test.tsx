@@ -124,6 +124,8 @@ import * as mem from '@/features/learn/content/remember/models'
 import * as lan from '@/features/learn/content/language/models'
 import * as brt from '@/features/learn/content/breathing/models'
 import * as hrt from '@/features/learn/content/heart/models'
+import * as lym from '@/features/learn/content/lymph/models'
+import * as imm from '@/features/learn/content/immune/models'
 import { SortLab } from '@/features/learn/SortLab'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
@@ -1696,6 +1698,16 @@ describe('learn: 3B organ systems', () => {
     expect(hrt.map(70, 70, 19)).toBe(93)
     expect([hrt.leak(24, 0), hrt.leak(13, 0) > 7]).toEqual([1, true])
     expect(hrt.EDEMA.slice(1).map((e) => e.cap - e.prot)).toEqual([12, 14, 1])
+  })
+  it('drains what capillaries leave behind, and answers faster the second time', () => {
+    expect([lym.swelling(24, 100), lym.swelling(24, 0), lym.swelling(12, 50)]).toEqual([0, 3, 0.75])
+    expect([imm.clones(0), imm.clones(10)]).toEqual([1, 1024])
+    expect(imm.answer(5, false)).toBe(0)
+    expect(imm.answer(5, true)).toBeGreaterThan(50)
+    const top = (s: boolean) => Math.max(...Array.from({ length: 60 }, (_, d) => imm.answer(d, s)))
+    expect(top(true)).toBeGreaterThan(5 * top(false))
+    for (const c of imm.CASES) if (c.t !== 'none') expect((c.mhc === 'MHC I' ? 1 : 2) * Number(c.t.slice(2))).toBe(8)
+    expect(imm.joined(40, 23, 6)).toBe(5520)
   })
 })
 
