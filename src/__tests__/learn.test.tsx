@@ -19,6 +19,8 @@ import * as carbonyl from '@/features/learn/content/carbonyls/models'
 import * as alcohol from '@/features/learn/content/alcohols/models'
 import * as acid from '@/features/learn/content/acids/models'
 import * as derivative from '@/features/learn/content/derivatives/models'
+import * as phenol from '@/features/learn/content/phenols/models'
+import * as hetero from '@/features/learn/content/heterocycles/models'
 import * as covalent from '@/features/learn/content/covalent/models'
 import * as forces from '@/features/learn/content/forces/models'
 import * as nucleic from '@/features/learn/content/nucleotides/models'
@@ -395,6 +397,22 @@ describe('learn: acids in 5D.9 and their derivatives in 5D.10', () => {
     expect(p).toEqual([...p].sort((a, b) => a - b))
     expect(TAFT.map((t) => Math.round(stericRate(t.es) * 100))).toEqual([100, 85, 34, 3])
     expect(24 / Math.log2(1 / 0.35)).toBeCloseTo(15.8, 1)
+  })
+})
+
+describe('learn: phenols in 5D.11 and aromatic rings in 5D.12', () => {
+  it('nitro groups, electron flow, pH and quinones', () => {
+    const pKa = (id: string) => phenol.PHENOLS.find((x) => x.id === id)!.pKa
+    expect([pKa('para') < pKa('meta'), pKa('ortho') < pKa('meta'), pKa('meta') < pKa('none'), pKa('two') < pKa('para'), pKa('methyl') > pKa('none')]).toEqual([true, true, true, true, true])
+    const e = phenol.REDOX.map((r) => r.e)
+    expect(e.slice(1).every((x, i) => phenol.flows(e[i], x) && !phenol.flows(x, e[i]))).toBe(true)
+    expect([5, 7, 8, 9].map((pH) => phenol.quinoneE(0.28, pH).toFixed(2))).toEqual(['0.40', '0.28', '0.22', '0.16'])
+  })
+  it('the four tests for aromatic rings and basic nitrogens', () => {
+    expect(hetero.RINGS.filter(hetero.isAromatic).map((r) => r.id)).toEqual(['benzene', 'pyridine', 'pyrrole', 'naphthalene'])
+    expect([2, 4, 6, 8, 10, 14].map(hetero.huckel)).toEqual([true, false, true, false, true, true])
+    expect([5, 7, 9].map((pH) => Math.round(hetero.freeBase(pH, 7) * 100))).toEqual([1, 50, 99])
+    expect([5, 7, 9].map((pH) => hetero.freeBase(pH, 5.2).toFixed(1))).toEqual(['0.4', '1.0', '1.0'])
   })
 })
 
