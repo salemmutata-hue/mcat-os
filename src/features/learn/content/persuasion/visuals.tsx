@@ -53,7 +53,7 @@ export function DoorSteps({ step }: { step: number }) {
       <g className="learn-move" style={{ transform: `translate(${open * 1.6}px, 0)` }}><rect x="330" y="52" width="110" height="188" rx="6" className="fill-tint-2" opacity=".92" /><circle cx="344" cy="150" r="6" className="fill-surface" /></g>
       <Person x={150} y={200} c="fill-tint-1" s={1.8} /><g key={step} className="learn-in"><text x="236" y={step === 3 ? 140 : 150} textAnchor="middle" style={{ fontSize: step === 0 || step === 3 ? 70 : 34 }}>{step === 0 || step === 3 ? '🪧' : step === 4 ? '🏷️' : '🏷️'}</text></g>
       {step === 4 && <g className="learn-in"><text x="60" y="96" textAnchor="middle" style={{ fontSize: 50 }} opacity=".5">🪧</text><text x="60" y="60" textAnchor="middle" style={{ fontSize: 26 }}>❌</text></g>}
-      <text x="150" y="110" textAnchor="middle" className={small}>{['no chance yet', 'please?', 'thank you!', 'then just this?'][step]}</text>
+      <text x="150" y="110" textAnchor="middle" className={small}>{['no chance yet', 'please?', 'thank you!', 'and this one?', 'then just this?'][step]}</text>
     </Frame>
   )
 }
