@@ -255,6 +255,10 @@ versions follow [SemVer](https://semver.org/).
 - 👶 Learn, 2C complete: cell division, cancer genes and cell death, egg and sperm,
   the embryo, and how cells decide. With a cell-cycle clock, animated mitosis and
   neurulation, a germ-layer sorter, a first-week map and a morphogen gradient.
+- **Learn step by step: 6B, attention, thinking, sleep, memory and language.** 25 lessons and 80 level
+  questions: a two-ear listening game, a blink-and-find-the-change scene, the juice glass, the bank teller
+  puzzle, a night you can slide through, jet lag, a word list to try yourself, false memories, LTP step by
+  step, and a listening booth for aphasias.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
