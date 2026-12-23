@@ -106,7 +106,7 @@ export function WaysLab() {
   const w = WAYS.find((x) => x.id === id)!
   return (
     <div className="space-y-3">
-      <Chips label="Way out" value={id} onChange={setId} options={WAYS.map((x, i) => ({ id: x.id, label: x.name, color: [5, 1, 4, 2, 7][i] }))} />
+      <Chips label="Way out" value={id} onChange={setId} options={WAYS.map((x, i) => ({ id: x.id, label: x.name, color: [5, 1, 4, 2, 3, 7][i] }))} />
       <svg viewBox="0 0 520 100" className={SVG} role="img" aria-label="Remaining tension"><text x="20" y="58" className={label}>tension</text><rect x="100" y="34" width="380" height="36" rx="12" className="fill-surface" /><rect x="100" y="34" width={Math.max(6, w.left * 3.8)} height="36" rx="12" className={`learn-move ${w.left > 60 ? 'fill-tint-7' : 'fill-tint-5'}`} /></svg>
       <p className={note}><strong>{w.say}</strong> {id === 'both' ? 'That is no way out. The tension stays, and exams like to ask exactly this.' : id === 'act' ? 'The honest way, and the hardest.' : 'It works in the head, although the lungs notice nothing.'}</p>
     </div>
