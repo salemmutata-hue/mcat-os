@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🎨 Themed quizzes in Quick Recall: functional groups, organic reactions, amino
+  acids, units and equations, lab techniques, strong acids and bases, lenses and
+  mirrors. Each has 3 to 6 quiz modes, such as structure → name, name →
+  structure, structure → IUPAC, reactants → product and product → reactants.
+  Structures and lens drawings are drawn by the app itself. Progress per mode;
+  answers count as Recall in the Brain Model. No AI, no migration, no new package.
 - ⚡ Quick Recall (/quick-recall): a fast tapping game, like an amino acid quiz,
   with the basic facts of all 150 AAMC subtopics. Pick subtopics on colored
   tiles, answer from up to six look-alike choices, asked in both directions.

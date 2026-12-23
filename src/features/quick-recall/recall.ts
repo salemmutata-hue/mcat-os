@@ -1,10 +1,12 @@
 import { shuffle } from '@/features/confusions/confusions'
 import { FACTS, factsOf, type Fact } from './facts'
+import { THEME_FACTS } from './themes/themes'
 
 /**
  * Quick Recall: fast rounds of tiny facts, like an amino acid quiz but for
  * every AAMC subtopic. Answers are kept per fact in profiles.preferences
- * (`quickRecall`), so there is no table.
+ * (`quickRecall`), so there is no table. The themed quizzes are kept the same
+ * way, under the subtopic each card belongs to.
  */
 export interface RecallRecord {
   v: 1
@@ -16,6 +18,7 @@ export interface RecallRecord {
   last: string[]
 }
 
+const THEME_IDS = new Set(THEME_FACTS.map((f) => f.id))
 export const EMPTY_RECALL: RecallRecord = { v: 1, facts: {}, at: {}, last: [] }
 const KEEP = 5
 
@@ -49,7 +52,7 @@ export function cleanRecall(raw: unknown): RecallRecord {
       const real = new Set(factsOf([code]).map((f) => f.id))
       const kept = Object.entries(saved).filter((e): e is [string, string] => {
         const [h, v] = e
-        return real.has(`${code}:${h}`) && typeof v === 'string' && /^[01]{1,5}$/.test(v)
+        return (real.has(`${code}:${h}`) || THEME_IDS.has(`${code}:${h}`)) && typeof v === 'string' && /^[01]{1,5}$/.test(v)
       })
       if (kept.length) facts[code] = Object.fromEntries(kept)
     }
@@ -76,9 +79,11 @@ export interface Tally {
   shaky: number
 }
 
-export function tallyOf(r: RecallRecord, codes: string[]): Tally {
+export const tallyOf = (r: RecallRecord, codes: string[]): Tally => tallyFacts(r, factsOf(codes))
+
+export function tallyFacts(r: RecallRecord, facts: Fact[]): Tally {
   const t: Tally = { total: 0, seen: 0, known: 0, shaky: 0 }
-  for (const f of factsOf(codes)) {
+  for (const f of facts) {
     const s = strengthOf(r, f)
     t.total++
     if (s !== 'new') t.seen++
@@ -104,8 +109,11 @@ export function ask(fact: Fact, rng: () => number = Math.random): RecallQuestion
   const flip = !fact.set.oneWay && rng() < 0.5
   const prompt = flip ? fact.back : fact.front
   const answer = flip ? fact.front : fact.back
-  const others = [...new Set(fact.set.facts.map((f) => (flip ? f.front : f.back)))].filter((x) => x !== answer)
-  return { fact, prompt, answer, choices: shuffle([answer, ...shuffle(others, rng).slice(0, CHOICES - 1)], rng) }
+  const wrong = (facts: Fact[]) => shuffle([...new Set(facts.map((f) => (flip ? f.front : f.back)))].filter((x) => x !== answer && !fact.never?.includes(x)), rng)
+  // Themes run across subtopics; up to three wrong choices come from the same one, so they look alike.
+  const near = wrong(fact.set.facts.filter((f) => f.code === fact.code)).slice(0, 3)
+  const others = [...new Set([...near, ...wrong(fact.set.facts)])].slice(0, CHOICES - 1)
+  return { fact, prompt, answer, choices: shuffle([answer, ...others], rng) }
 }
 
 /** Picks a round: shaky facts first, then new ones, then what you already know. */

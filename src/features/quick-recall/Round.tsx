@@ -7,6 +7,8 @@ import { tint } from '@/features/lab/tints'
 import { worldOf } from '@/features/learn/worlds'
 import { cn } from '@/lib/cn'
 import type { Fact } from './facts'
+import { Content } from './themes/Drawings'
+import { isDrawn } from './themes/drawn'
 import { clock, requeue, type RecallQuestion } from './recall'
 
 /** How long a right answer stays green before the next card. */
@@ -20,9 +22,20 @@ interface Props {
   onQuit: () => void
   onAgain: () => void
   onMissed: (facts: Fact[]) => void
+  quitLabel?: string
 }
 
-export function Round({ questions, onAnswer, onDone, onQuit, onAgain, onMissed }: Props) {
+/** Both sides of a card, for after a miss. */
+function Line({ fact }: { fact: Fact }) {
+  if (!isDrawn(fact.front) && !isDrawn(fact.back)) return <span><strong>{fact.front}</strong> → {fact.back}</span>
+  return (
+    <span className="inline-flex max-w-full flex-wrap items-center gap-2 align-middle">
+      <strong className="max-w-full"><Content text={fact.front} /></strong> → <span className="max-w-full"><Content text={fact.back} /></span>
+    </span>
+  )
+}
+
+export function Round({ questions, onAnswer, onDone, onQuit, onAgain, onMissed, quitLabel = 'Pick subtopics' }: Props) {
   const [queue, setQueue] = useState(questions)
   const [at, setAt] = useState(0)
   const [pick, setPick] = useState<string | null>(null)
@@ -83,6 +96,12 @@ export function Round({ questions, onAnswer, onDone, onQuit, onAgain, onMissed }
     return () => window.removeEventListener('keydown', onKey)
   }, [done, q, pick])
 
+  // Drawn choices can be taller than a phone, so each card starts at its top.
+  const top = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (at > 0 && top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView?.({ block: 'start' })
+  }, [at])
+
   const nextButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (missed) nextButton.current?.focus()
@@ -99,7 +118,7 @@ export function Round({ questions, onAnswer, onDone, onQuit, onAgain, onMissed }
               {misses.map((f) => (
                 <li key={f.id} className="rounded-xl bg-danger-soft p-3 text-sm text-ink">
                   <span className="mr-2 text-xs font-bold text-muted">{f.code}</span>
-                  <strong>{f.front}</strong> → {f.back}
+                  <Line fact={f} />
                 </li>
               ))}
             </ul>
@@ -107,7 +126,7 @@ export function Round({ questions, onAnswer, onDone, onQuit, onAgain, onMissed }
           <div className="flex flex-wrap gap-2">
             <Button onClick={onAgain}><RotateCcw className="size-4" /> Another round</Button>
             {misses.length > 0 && <Button variant="secondary" onClick={() => onMissed(misses)}>🎯 Only the ones I missed</Button>}
-            <Button variant="ghost" onClick={onQuit}>Pick subtopics</Button>
+            <Button variant="ghost" onClick={onQuit}>{quitLabel}</Button>
           </div>
         </CardBody>
       </Card>
@@ -116,9 +135,9 @@ export function Round({ questions, onAnswer, onDone, onQuit, onAgain, onMissed }
 
   const entry = entryByCode(q.fact.code)
   const T = tint(worldOf(entry?.concept ?? 1).tint)
-  const short = q.choices.every((c) => c.length <= 12)
+  const short = q.choices.every((c) => c.length <= 12 && !isDrawn(c))
   return (
-    <div className="space-y-4">
+    <div ref={top} className="scroll-mt-20 space-y-4">
       <div className="flex items-center justify-between gap-3 text-lg font-bold tabular-nums">
         <p className="flex items-center gap-3">
           <span className="flex items-center gap-1 text-tint-5"><Check className="size-5" aria-label="Right" /> {right}</span>
@@ -136,7 +155,7 @@ export function Round({ questions, onAnswer, onDone, onQuit, onAgain, onMissed }
 
       <div key={at} className={cn('learn-in flex min-h-44 flex-col items-center justify-center gap-2 rounded-3xl border-2 border-line p-5 text-center sm:min-h-56', T.soft)}>
         <p className={cn('text-xs font-bold', T.text)}>{q.fact.code} · {q.fact.set.title}</p>
-        <p data-testid="prompt" className={cn('font-serif font-semibold text-balance text-ink', q.prompt.length <= 14 ? 'text-5xl sm:text-6xl' : q.prompt.length <= 34 ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl')}>{q.prompt}</p>
+        <div data-testid="prompt" className={cn('max-w-full', 'font-serif font-semibold text-balance text-ink', q.prompt.length <= 14 ? 'text-5xl sm:text-6xl' : q.prompt.length <= 34 ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl')}><Content text={q.prompt} big /></div>
       </div>
 
       <div className={cn('grid gap-2 pr-5 sm:grid-cols-3 sm:gap-3 sm:pr-0', /* The pencil and music buttons float over the right edge on a phone. */ short ? 'grid-cols-3' : 'grid-cols-2')}>
@@ -157,7 +176,7 @@ export function Round({ questions, onAnswer, onDone, onQuit, onAgain, onMissed }
                 pick !== null && !isRight && !isWrong && 'border-line bg-surface opacity-50',
               )}
             >
-              {c}
+              <Content text={c} />
               {isRight && <Check className="absolute top-1.5 right-1.5 size-4 text-tint-5" aria-label="Right answer" />}
               {isWrong && <X className="absolute top-1.5 right-1.5 size-4 text-danger" aria-label="Your pick" />}
             </button>
@@ -168,7 +187,7 @@ export function Round({ questions, onAnswer, onDone, onQuit, onAgain, onMissed }
       <div aria-live="polite" className="min-h-16">
         {missed && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-danger-soft p-3">
-            <p className="min-w-0 flex-1 text-sm text-ink"><strong>{q.fact.front}</strong> → {q.fact.back}. It comes back in a moment.</p>
+            <div className="min-w-0 flex-1 text-sm text-ink"><Line fact={q.fact} />{isDrawn(q.fact.front) || isDrawn(q.fact.back) ? ' ' : '. '}It comes back in a moment.</div>
             <Button ref={nextButton} onClick={next}>Next <ArrowRight className="size-4" /></Button>
           </div>
         )}
