@@ -243,6 +243,9 @@ versions follow [SemVer](https://semver.org/).
   HPLC and gas chromatography, protein columns, gels, purity and yield, enantiomers).
   With a separatory funnel, a TLC plate with a solvent slider, four protein columns
   and a three-gel puzzle.
+- 🏛️ Learn, 9A complete: how society is built (six theories, institutions from
+  school to medicine, culture). With six pairs of glasses for one hospital, sorting
+  games, a culture lag chart and the milk-and-genes story.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

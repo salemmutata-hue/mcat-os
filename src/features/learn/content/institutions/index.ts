@@ -1,0 +1,155 @@
+import { createElement as h } from 'react'
+import type { LearnSubtopic } from '../../types'
+import { AuthorityLab, BudgetLab, ExpectLab, FaithLab, FamilyLab, HealthLab, LaborLab, MedSteps, SchoolTable, SickLab, TownLab, VoiceTable } from './visuals'
+import { questions } from './questions'
+
+const HOOK_NOTE = 'Original memory hook, written for MCAT OS.'
+
+/** 9A.2 Social institutions: seven lessons, in teaching order. */
+export const institutions: LearnSubtopic = {
+  code: '9A.2',
+  hook: 'Nobody planned your town as a whole, and yet there’s a school, a clinic and a city hall. Six buildings that outlive everyone who works in them.',
+  passages: [
+    {
+      id: 'schools',
+      title: 'The note',
+      text: ['In two schools researchers drew a few children **by lot**. Their teachers got a note: “This child is about to make a big leap.” It was made up. After a year the researchers compared the gains on a test (Table 1).'],
+      figure: () => h(SchoolTable),
+    },
+    {
+      id: 'voices',
+      title: 'Three patients',
+      text: ['A sociologist asks three patients what being ill has meant for them (Table 2).'],
+      figure: () => h(VoiceTable),
+    },
+  ],
+  lessons: [
+    {
+      id: '9A.2-1',
+      title: 'Six buildings, one town',
+      emoji: '🏘️',
+      blurb: 'What an institution is.',
+      covers: [],
+      slides: [
+        { kind: 'story', title: 'The old school', emoji: '🔔', text: ['The bell has rung since 1912. Every teacher from back then is dead. Every child, too. And still it rings at eight, and 300 children sit down.', 'The people change. **The pattern stays.** That’s an institution.'] },
+        { kind: 'explore', title: 'Walk through town', text: 'What’s on the sign, and what happens on the side?', visual: () => h(TownLab) },
+        { kind: 'teach', title: 'Institution', text: ['A **lasting, organized system** that meets a **need of society** and carries on without any one person.', 'Six for the exam: **education, family, religion, government, economy, medicine**.', 'Each has **manifest** and **latent** functions (**9A.1**). And each can also **harm**: that’s where conflict theory looks.'], remember: 'People come and go, the pattern stays.' },
+        { kind: 'mnemonic', title: 'The six', phrase: 'Families Go Eat Every Meal Religiously', parts: [{ cue: 'Families', means: 'Family' }, { cue: 'Go', means: 'Government' }, { cue: 'Eat', means: 'Economy' }, { cue: 'Every', means: 'Education' }, { cue: 'Meal', means: 'Medicine' }, { cue: 'Religiously', means: 'Religion' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '9A.2-1a', prompt: 'Which is NOT an institution in the sociological sense?', options: ['The line at the bakery', 'Marriage and family', 'The health system', 'The economy'], answer: 0, why: ['It dissolves in ten minutes.', 'Lasting, with rules.', 'Lasting, with roles.', 'Lasting, meets a need.'] } },
+      ],
+    },
+    {
+      id: '9A.2-2',
+      title: 'What school really teaches',
+      emoji: '🏫',
+      blurb: 'Hidden curriculum, expectations, money.',
+      covers: [0, 1, 2, 3],
+      slides: [
+        { kind: 'story', title: 'Raise your hand', emoji: '✋', text: ['What do you remember from second grade? The water cycle? Or that you **raised your hand**, stood in **line**, and that “quiet” meant “good”?', 'The second was in no lesson plan. You learned it better.'] },
+        { kind: 'teach', title: 'Two curricula', text: ['**Formal:** official. Reading, math.', '**Hidden:** values and behavior that are taught without anyone saying so. Punctuality, obedience, competing. Also: who gets praised for being **quiet** and who for being **clever**.'], remember: 'Formal: in the plan. Hidden: in the air.' },
+        { kind: 'explore', title: 'Teacher expectancy', text: 'All start at the same point. Change only the belief.', visual: () => h(ExpectLab) },
+        { kind: 'explore', title: 'Money and address', text: 'What does an equal share for everyone change?', visual: () => h(BudgetLab) },
+        { kind: 'teach', title: 'Segregation and stratification', text: ['**Segregation:** children of different groups sit in **different schools**, because they live in different districts.', '**Stratification:** the schools aren’t equally good. **Property tax** pays for them, so the wealth of the district decides about teachers, books, courses.', 'The gap is then **passed on**: poor school, poorer job, poor district (**10A**).'], remember: 'The address decides the school, the school the next address.' },
+        { kind: 'mnemonic', title: 'Teacher expectancy', phrase: 'What teacher sees is what teacher gets', parts: [{ cue: 'sees', means: 'The expectation' }, { cue: 'gets', means: 'The child moves toward it: a self-fulfilling prophecy' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '9A.2-2a', prompt: 'A teacher hears that Lea is “gifted”. It’s a mistake. She now gets harder tasks and more praise, and becomes the best in the class. This is', options: ['teacher expectancy', 'hidden curriculum', 'segregation', 'a formal curriculum'], answer: 0, why: ['The belief made itself true.', 'That’s values taught to everyone.', 'She’s not separated from anyone.', 'That’s the lesson plan.'] } },
+      ],
+    },
+    {
+      id: '9A.2-3',
+      title: 'Who belongs to the family?',
+      emoji: '🏠',
+      blurb: 'Kinship, forms, marriage, divorce, violence.',
+      covers: [4, 5, 6, 7, 8],
+      slides: [
+        { kind: 'story', title: 'The wedding photo', emoji: '📸', text: ['“Only family, please!” calls the photographer. Suddenly everybody hesitates. The stepbrother? The aunt who isn’t really an aunt? The ex, whose child is holding the rings?', 'Who counts as family is decided by **society**, not by blood alone.'] },
+        { kind: 'teach', title: 'Kinship', text: ['Three ways in: **blood**, **marriage**, **adoption**. Some people are family in name only: “aunt” Rosa from next door (**fictive kin**).', '**Nuclear:** parents and children. **Extended:** also grandparents, aunts, cousins.', '**Many forms:** single parents, blended families, same-sex parents, couples without children, grandparents raising children.'], remember: 'Blood, ring or paper.' },
+        { kind: 'explore', title: 'Who lives here?', text: 'Name five households.', visual: () => h(FamilyLab) },
+        { kind: 'teach', title: 'Marriage and divorce', text: ['**Monogamy:** one. **Polygamy:** several, the umbrella term. **Polygyny:** several wives. **Polyandry:** several husbands.', '**Endogamy:** marry within your group. **Exogamy:** outside it.', '**Divorce** is common; in the United States the rate has been **falling** since about 1980. Risk is higher with very early marriage and little money.'], remember: 'gyn = woman, andr = man.' },
+        { kind: 'teach', title: 'Violence in the family', text: ['It affects **children, partners and older people**, in every class and every group.', 'Not only blows: **neglect**, humiliation, control over money, cutting someone off from friends.', '**Child abuse:** neglect is the most common form. **Elder abuse:** often by family members or caregivers, rarely reported.', 'Doctors, teachers and nurses in the US must **report** suspected child abuse.', 'If this touches your own life: the US National Domestic Violence Hotline is at 1-800-799-7233, day and night.'], remember: 'Leaving someone without care is violence, too.' },
+        { kind: 'mnemonic', title: 'Polygyny and polyandry', phrase: 'Gyn sees the gynecologist, Andr is an android', parts: [{ cue: 'gynecologist', means: 'Polygyny: several women' }, { cue: 'android', means: 'Polyandry: several men' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '9A.2-3a', prompt: 'An older woman’s caregiver keeps her pills and food from her. What is this?', options: ['Elder abuse, in the form of neglect', 'Not violence, since nobody hits', 'Medicalization', 'A sick role'], answer: 0, why: ['Withholding care counts.', 'It counts all the same.', 'That’s redefining something normal.', 'That’s about rights and duties of the sick.'] } },
+      ],
+    },
+    {
+      id: '9A.2-4',
+      title: 'Belonging and believing',
+      emoji: '🛐',
+      blurb: 'Religiosity, kinds of groups, change.',
+      covers: [9, 10, 11, 12],
+      slides: [
+        { kind: 'story', title: 'Two neighbors', emoji: '🕯️', text: ['Tom is on the list of a congregation. He was last there for his own baptism. Mina belongs to **none**, but prays every morning and gives away a tenth of her pay.', 'Who’s “more religious”? Sociologists need **two** words for it.'] },
+        { kind: 'teach', title: 'Affiliation and religiosity', text: ['**Affiliation:** which group you **belong** to.', '**Religiosity:** how **deeply** religion shapes your life: prayer, attendance, decisions.', 'The two can be far apart.'], remember: 'Membership card, or depth.' },
+        { kind: 'explore', title: 'Four kinds of groups', text: 'How large, and how much friction?', visual: () => h(FaithLab) },
+        { kind: 'teach', title: 'Religion and change', text: ['**Modernization:** more information, more science, more choice; religion becomes one offer among many.', '**Secularization:** religion loses **power in public life**. State, school and courts go without it. People may still believe privately.', '**Fundamentalism:** the **countermovement**. Back to a strict, literal reading.', '“Cult” is a loaded word; many researchers say **new religious movement**.'], remember: 'Secularization pulls, fundamentalism pulls back.' },
+        { kind: 'mnemonic', title: 'From large to small', phrase: 'Every Church Starts Craving', parts: [{ cue: 'Every', means: 'Ecclesia: nearly the whole nation' }, { cue: 'Church', means: 'Church: large and established' }, { cue: 'Starts', means: 'Sect: broke away' }, { cue: 'Craving', means: 'Cult: new, small, at odds' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '9A.2-4a', prompt: 'Someone attends services daily, fasts and makes all big decisions by their faith. That shows', options: ['high religiosity', 'only affiliation', 'secularization', 'an ecclesia'], answer: 0, why: ['It shapes the whole life.', 'It’s far more than membership.', 'That would be a loss of influence.', 'That’s a kind of group.'] } },
+      ],
+    },
+    {
+      id: '9A.2-5',
+      title: 'Why do we obey?',
+      emoji: '👑',
+      blurb: 'Power, authority, forms of government.',
+      covers: [13, 14],
+      slides: [
+        { kind: 'story', title: 'Pull over', emoji: '🚓', text: ['A person in a uniform raises a hand and you brake. A person in a bathrobe raises the same hand and you drive on.', 'Same hand. What you obey is the **authority**.'] },
+        { kind: 'teach', title: 'Power and authority', text: ['**Power:** getting your way, even against someone’s will.', '**Authority:** power that others consider **rightful**.', '**Weber’s** three kinds: **traditional** (custom), **charismatic** (the person), **rational-legal** (rules and office).', 'Charisma is fragile: it dies with the person, unless it’s turned into offices.'], remember: 'Authority is power with a nod.' },
+        { kind: 'explore', title: 'Who gets obeyed?', text: 'Five scenes.', visual: () => h(AuthorityLab) },
+        { kind: 'teach', title: 'Forms of government', text: ['**Democracy:** the people decide, directly or through representatives.', '**Monarchy:** a family rules by inheritance; today often only in name.', '**Dictatorship:** one person or party, without control.', '**Oligarchy:** a few. **Theocracy:** in the name of religion.'], remember: 'Ask: who may say no?' },
+        { kind: 'mnemonic', title: 'Weber’s three', phrase: 'The Crown, the Charm, the Contract', parts: [{ cue: 'Crown', means: 'Traditional' }, { cue: 'Charm', means: 'Charismatic' }, { cue: 'Contract', means: 'Rational-legal' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '9A.2-5a', prompt: 'A founder without office inspires millions. After their death a council with written rules takes over. The authority changes from', options: ['charismatic to rational-legal', 'traditional to charismatic', 'rational-legal to traditional', 'power to no power'], answer: 0, why: ['From the person to the office.', 'The founder didn’t rest on custom.', 'Turned around and wrong.', 'The council has authority.'] } },
+      ],
+    },
+    {
+      id: '9A.2-6',
+      title: 'Pins, bosses and burgers',
+      emoji: '🏭',
+      blurb: 'Economic systems, division of labor, organizations.',
+      covers: [15, 16],
+      slides: [
+        { kind: 'story', title: 'The pin factory', emoji: '📌', text: ['1776. Adam Smith visits a pin factory. Alone, a worker would hardly make **one** pin a day, at best 20. But one pulls the wire, one cuts, one sharpens. Ten people make about **48,000** a day.', 'And all day long, one of them does nothing but sharpen.'] },
+        { kind: 'explore', title: 'Split the work', text: 'What grows, what shrinks?', visual: () => h(LaborLab) },
+        { kind: 'teach', title: 'Economic systems', text: ['**Capitalism:** **private** ownership, market, profit.', '**Socialism:** **common** ownership, production for **needs**.', '**Communism** (Marx’s goal): no classes, no private ownership of the means of production.', '**Mixed economy:** most countries. Markets plus public schools, roads, insurance.', '**Division of labor:** more and cheaper, but duller and easier to exploit. **Durkheim:** it makes us **depend** on each other.'], remember: 'Who owns the factory?' },
+        { kind: 'teach', title: 'Organizations', text: ['**Utilitarian:** you’re **paid** or get a certificate. **Normative:** shared **values**. **Coercive:** you **can’t simply leave**.', '**Bureaucracy (Weber):** divided work, hierarchy, written rules, impersonal, hired on merit.', '**Iron law of oligarchy:** in the end a **few** are in charge.', '**McDonaldization:** efficiency, calculability, predictability, control. The price: individuality.'], remember: 'Money, values or force.' },
+        { kind: 'match', title: 'Which term?', intro: 'Four scenes from work.', pairs: [['A club for equality has been run by the same three people for 20 years', 'Iron law of oligarchy'], ['Every burger weighs the same and takes 90 seconds', 'McDonaldization'], ['Prison', 'Coercive organization'], ['Volunteers at a food bank', 'Normative organization']] },
+        { kind: 'mnemonic', title: 'McDonaldization', phrase: 'Each Cook Plates Coldly', parts: [{ cue: 'Each', means: 'Efficiency' }, { cue: 'Cook', means: 'Calculability' }, { cue: 'Plates', means: 'Predictability' }, { cue: 'Coldly', means: 'Control' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '9A.2-6a', prompt: 'In which system does the state or the community own the factories and plan for people’s needs?', options: ['Socialism', 'Capitalism', 'Monarchy', 'Bureaucracy'], answer: 0, why: ['Common ownership.', 'Private ownership.', 'That says who governs, not who owns.', 'That’s a form of organization.'] } },
+      ],
+    },
+    {
+      id: '9A.2-7',
+      title: 'Who gets to be sick?',
+      emoji: '🏥',
+      blurb: 'Medicalization, sick role, illness experience, epidemiology.',
+      covers: [17, 18, 19, 20, 21, 22],
+      slides: [
+        { kind: 'story', title: 'The note for the boss', emoji: '🤒', text: ['You have a fever and stay in bed. Your boss writes: “Get well soon!” On day three a friend sees you at the water park.', 'Suddenly nobody wishes you well anymore. You’ve broken a **rule** that nobody ever told you.'] },
+        { kind: 'explore', title: 'The sick role', text: 'Right or duty?', visual: () => h(SickLab) },
+        { kind: 'teach', title: 'Parsons', text: ['Being sick is a **role** with two rights and two duties. **Rights:** excused, not blamed. **Duties:** want to get well, seek help and cooperate.', '**Criticism:** it fits the flu, but not **chronic** illness. And not everyone can afford to stay home.'], remember: 'Two rights, two duties.' },
+        { kind: 'animate', title: 'Medicalization', visual: MedSteps, steps: ['Example: **menopause**, a normal phase of life.', 'It gets a medical name.', 'Tests, billing codes and treatments.', 'It can **help** (being taken seriously) and **harm** (normal turns into sick). The reverse exists too: **demedicalization**.'] },
+        { kind: 'teach', title: 'Delivery and experience', text: ['**Biomedical approach:** find the cause in the body, treat it. Strong with germs, blind to **housing, work, stress**. The **biopsychosocial** approach looks at all three.', '**Delivery:** who gets care, and who pays? In the US: insurance through work, **Medicare** (mainly 65 and over), **Medicaid** (low income). Gaps: **10A**.', '**Illness experience:** what it’s like to live with it. **Illness work** (pills, appointments), **everyday work** (job, household), **biographical work** (who am I now?).', '**Social epidemiology:** how income, race and gender track with health.'], remember: 'Disease is in the body, illness in the life.' },
+        { kind: 'explore', title: 'Which concept?', text: 'Five scenes.', visual: () => h(HealthLab) },
+        { kind: 'mnemonic', title: 'Sick role', phrase: 'Excused, not accused; try, and comply', parts: [{ cue: 'Excused, not accused', means: 'The two rights' }, { cue: 'try, and comply', means: 'The two duties' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '9A.2-7a', prompt: 'A study shows: along the same subway line, life expectancy falls by ten years from the rich to the poor end. Which field is this?', options: ['Social epidemiology', 'Medicalization', 'The sick role', 'Illness experience'], answer: 0, why: ['Health by position in society.', 'Nothing is being redefined.', 'It’s not about duties of the sick.', 'Nobody is telling of their own life.'] } },
+      ],
+    },
+  ],
+  questions,
+  mindMap: [
+    { id: 0, parent: -1, label: 'Institutions', sources: [], note: 'People change, the pattern stays.' },
+    { id: 1, parent: 0, label: 'Education', sources: [], note: 'Hidden curriculum, expectations, property tax.' },
+    { id: 2, parent: 0, label: 'Family', sources: [], note: 'Blood, marriage, adoption.' },
+    { id: 3, parent: 0, label: 'Religion', sources: [], note: 'Affiliation or religiosity.' },
+    { id: 4, parent: 3, label: 'Ecclesia to cult', sources: [], note: 'Smaller, more friction.' },
+    { id: 5, parent: 0, label: 'Government', sources: [], note: 'Authority: crown, charm, contract.' },
+    { id: 6, parent: 0, label: 'Economy', sources: [], note: 'Who owns the factory?' },
+    { id: 7, parent: 0, label: 'Medicine', sources: [], note: 'Sick role, medicalization, illness experience.' },
+  ],
+  connections: [
+    { code: '9A.1', label: 'Theories', why: 'Functionalism and conflict theory look at institutions.' },
+    { code: '7B.4', label: 'Socialization', why: 'Family and school shape us.' },
+    { code: '8A.2', label: 'Formation of identity', why: 'Roles we take on.' },
+    { code: '10A.3', label: 'Health disparities', why: 'What social epidemiology finds.' },
+  ],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 9A.', 'Written with a point list from your Khan notes and your two sociology question sets, all in your Google Drive. The finished lessons have not been compared with that list line by line yet.', 'The pin factory (Adam Smith), extended family forms, polyandry, endogamy and exogamy, falling divorce rates, reporting duties, Medicare and Medicaid, demedicalization and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice; the first is modeled on the idea of a well-known 1960s study of teachers’ expectations.'],
+}
