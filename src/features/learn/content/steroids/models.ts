@@ -2,7 +2,7 @@
 export const TERPENES = [
   { units: 2, name: 'monoterpene', eg: 'the smell of lemons and mint' },
   { units: 3, name: 'sesquiterpene', eg: 'the smell of ginger' },
-  { units: 4, name: 'diterpene', eg: 'the building block of vitamin A' },
+  { units: 4, name: 'diterpene', eg: 'vitamin A itself, a diterpenoid' },
   { units: 6, name: 'triterpene', eg: 'squalene, which becomes cholesterol' },
   { units: 8, name: 'tetraterpene', eg: 'the orange of carrots (carotene)' },
 ]

@@ -149,6 +149,11 @@ versions follow [SemVer](https://semver.org/).
   glands, water and calcium alarms, doorbell against key, free and bound
   hormone, broken feedback loops. This completes 3A. 3A.3 and 3A.4 corrected
   after a check (agonists and antagonists now have their own slide).
+- 📖 Learn: 5A.1 Acids and bases (five lessons, 20 questions) and 5A.2 Ions in
+  solutions (two lessons, 16 questions): a pH ladder, hot water, strong against
+  weak acids, a seesaw of salts, water against buffer, the buffer of the blood,
+  16 ion cards, water coats, hot and cold packs, a lamp for electrolytes. 3A.5
+  and 3A.6 corrected after a check (prolactin, growth hormone, endorphins).
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
