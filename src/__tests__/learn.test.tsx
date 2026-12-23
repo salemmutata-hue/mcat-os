@@ -112,6 +112,11 @@ import * as sep from '@/features/learn/content/separate/models'
 import * as thy from '@/features/learn/content/theories/models'
 import * as ins from '@/features/learn/content/institutions/models'
 import * as cul from '@/features/learn/content/culture/models'
+import * as mit from '@/features/learn/content/mitosis/models'
+import * as onc from '@/features/learn/content/oncogenes/models'
+import * as gam from '@/features/learn/content/gametes/models'
+import * as emb from '@/features/learn/content/embryo/models'
+import * as dev from '@/features/learn/content/development/models'
 import { SortLab } from '@/features/learn/SortLab'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
@@ -1556,6 +1561,44 @@ describe('learn: 9A society', () => {
       [cul.MOVES, ['Transmission', 'Diffusion']],
     ]
     for (const [cards, options] of sets) for (const c of cards) expect(options).toContain(c.pick)
+  })
+})
+
+describe('learn: 2C division and development', () => {
+  it('doubles DNA in S while the chromosome count stays, and stops healthy cells when the dish is full', () => {
+    expect([mit.phaseAt(4).id, mit.phaseAt(11).id, mit.phaseAt(20).id, mit.phaseAt(23).id]).toEqual(['G1', 'S', 'G2', 'M'])
+    expect([mit.dna(5), mit.dna(15), mit.dna(20)]).toEqual([2, 3, 4])
+    expect([mit.chromatids(5), mit.chromatids(20)]).toEqual([46, 92])
+    expect(mit.CYCLINS[2].at(23)).toBe(100)
+    expect(mit.CYCLINS[2].at(24)).toBe(0)
+    expect([mit.dish(8, false), mit.dish(8, true)]).toEqual([64, 256])
+    expect(mit.hours(0.3, 24)).toBeCloseTo(7.2)
+    for (const f of mit.FLOW) expect(f.g1 + f.s + f.g2m).toBe(100)
+  })
+  it('needs one hit for the gas and two for the brake', () => {
+    expect([onc.runaway(0, 1), onc.runaway(1, 0), onc.runaway(0, 2), onc.runaway(1, 2)]).toEqual([0, 1, 1, 2])
+    expect(onc.lost(5, 1)).toBeGreaterThan(50)
+    expect(onc.lost(5, 0)).toBeLessThan(1)
+  })
+  it('counts gametes and the feedback of birth', () => {
+    expect(gam.COUNTS.map((c) => c.dna)).toEqual([2, 4, 2, 1, 1])
+    expect(gam.labor(8).at(-1)).toBe(100)
+    for (const t of gam.TESTIS) expect(t.c1 + t.c2 + t.c4).toBe(100)
+  })
+  it('keeps the volume in cleavage and orders twins and sensitive weeks', () => {
+    expect(emb.cells(4)).toBe(16)
+    expect(emb.cells(3) * emb.radius(3) ** 3).toBeCloseTo(1)
+    expect([emb.twins(2), emb.twins(5), emb.twins(10), emb.twins(14)]).toEqual(['two placentas, two sacs', 'one placenta, two sacs', 'one placenta, one sac', 'joined twins'])
+    expect(emb.atRisk(1)).toEqual([])
+    expect(emb.atRisk(5)).toEqual(['brain', 'heart', 'limbs', 'eyes'])
+  })
+  it('reads fate from the amount, matching the bead table, and stops at short telomeres', () => {
+    for (const b of dev.BEADS.slice(0, 3)) {
+      expect(Math.abs(dev.reach(0.25, b.src) - b.a)).toBeLessThan(1)
+      expect(Math.abs(dev.reach(0.0625, b.src) - b.b)).toBeLessThan(1)
+    }
+    expect([dev.fate(dev.amount(60, 1)), dev.fate(dev.amount(60, 2)), dev.fate(dev.amount(160, 1))]).toEqual(['B', 'A', 'C'])
+    expect([dev.senescent(40, false), dev.senescent(50, false), dev.senescent(80, true)]).toEqual([false, true, false])
   })
 })
 

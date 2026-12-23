@@ -252,6 +252,9 @@ versions follow [SemVer](https://semver.org/).
 - 🏛️ Learn, 9A complete: how society is built (six theories, institutions from
   school to medicine, culture). With six pairs of glasses for one hospital, sorting
   games, a culture lag chart and the milk-and-genes story.
+- 👶 Learn, 2C complete: cell division, cancer genes and cell death, egg and sperm,
+  the embryo, and how cells decide. With a cell-cycle clock, animated mitosis and
+  neurulation, a germ-layer sorter, a first-week map and a morphogen gradient.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
