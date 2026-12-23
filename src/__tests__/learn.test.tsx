@@ -109,6 +109,10 @@ import * as bge from '@/features/learn/content/bacgenes/models'
 import * as vir from '@/features/learn/content/virus/models'
 import * as vcy from '@/features/learn/content/viruscycle/models'
 import * as sep from '@/features/learn/content/separate/models'
+import * as thy from '@/features/learn/content/theories/models'
+import * as ins from '@/features/learn/content/institutions/models'
+import * as cul from '@/features/learn/content/culture/models'
+import { SortLab } from '@/features/learn/SortLab'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -1511,6 +1515,47 @@ describe('learn: 5C separations', () => {
     expect(sep.focused(9, 20)).toBeCloseTo(9, 2)
     expect(sep.fold(4)).toBeCloseTo(75)
     expect(sep.yieldOf(4)).toBeCloseTo(16.9, 1)
+  })
+})
+
+describe('learn: 9A society', () => {
+  it('keeps the theories, exchange and tension models consistent', () => {
+    expect(thy.LENSES.filter((l) => l.level === 'macro').map((l) => l.id)).toEqual(['functionalism', 'conflict theory'])
+    expect(thy.tension(25)).toBe(0)
+    expect(thy.tension(90)).toBeGreaterThan(thy.tension(70))
+    expect([thy.stays(7, 3, 2), thy.stays(4, 3, 2)]).toEqual([true, false])
+  })
+  it('moves pupils by belief and schools by property tax', () => {
+    expect(ins.path(0)).toEqual([50, 50, 50, 50, 50, 50, 50])
+    expect(ins.path(-5)[6]).toBeLessThan(ins.path(5)[6])
+    expect(ins.budget(100, 0) / ins.budget(500, 0)).toBeCloseTo(0.2)
+    expect(ins.budget(100, 8) / ins.budget(500, 8)).toBeGreaterThan(0.5)
+    expect(ins.SCHOOLS[1].gain - ins.SCHOOLS[0].gain).toBe(ins.SCHOOLS[3].gain - ins.SCHOOLS[2].gain)
+  })
+  it('shows culture lag, the dip abroad, and milk genes rising only with herds', () => {
+    expect(cul.lag(6, 0)).toBe(0)
+    expect(cul.lag(7, 4)).toBeGreaterThan(cul.lag(15, 4))
+    expect(cul.mood(4)).toBeLessThan(cul.mood(0))
+    expect(cul.mood(12)).toBeCloseTo(8.5)
+    expect(cul.milk(0, 400)).toBeCloseTo(cul.milk(0, 0))
+    expect(cul.milk(0.04, 300)).toBeGreaterThan(0.9)
+  })
+  it('sorts cards with a reason after each answer', () => {
+    render(<SortLab label="Being sick" cards={ins.SICK} options={['Right', 'Duty']} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Duty' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Rather: Right.')
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByText('You should see a doctor and follow the advice.')).toBeInTheDocument()
+  })
+  it('gives every sorting card one of the offered answers', () => {
+    const sets: [readonly { pick: string }[], string[]][] = [
+      [thy.MACHINE, ['Manifest function', 'Latent function', 'Dysfunction']],
+      [ins.AUTHORITY, ['Traditional', 'Charismatic', 'Rational-legal', 'Power without authority']],
+      [ins.HEALTH, ['Sick role', 'Medicalization', 'Illness experience', 'Social epidemiology']],
+      [cul.GROUPS, ['Subculture', 'Counterculture', 'Main culture']],
+      [cul.MOVES, ['Transmission', 'Diffusion']],
+    ]
+    for (const [cards, options] of sets) for (const c of cards) expect(options).toContain(c.pick)
   })
 })
 
