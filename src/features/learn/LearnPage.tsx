@@ -125,7 +125,7 @@ export function LearnPage() {
             )
           })}
         </ol>
-        {!all && (
+        {!all && upcoming.length > 6 && (
           <button type="button" onClick={() => setAll(true)} className="mt-4 min-h-11 rounded-full border border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-surface-2">
             Show all {COURSE.length} subtopics
           </button>

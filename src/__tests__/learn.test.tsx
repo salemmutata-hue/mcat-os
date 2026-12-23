@@ -146,6 +146,12 @@ import * as sty from '@/features/learn/content/society/models'
 import * as stg from '@/features/learn/content/stage/models'
 import * as beh from '@/features/learn/content/social/models'
 import * as dsc from '@/features/learn/content/discrimination/models'
+import * as ppl from '@/features/learn/content/people/models'
+import * as shf from '@/features/learn/content/shifts/models'
+import * as plc from '@/features/learn/content/places/models'
+import * as lad from '@/features/learn/content/ladder/models'
+import * as hgp from '@/features/learn/content/healthgap/models'
+import * as cgp from '@/features/learn/content/caregap/models'
 import { SortLab } from '@/features/learn/SortLab'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
@@ -1873,6 +1879,51 @@ describe('learn: 8C social interaction', () => {
   })
 })
 
+describe('learn: 9B population and change', () => {
+  it('counts dependents and finds more than the sum at the crossing', () => {
+    expect(ppl.dependency(20, 65, 15)).toBeCloseTo(53.8, 1)
+    expect(ppl.extra).toBe(6)
+  })
+  it('lets deaths fall before births and moves populations by all four terms', () => {
+    const grow = [0.5, 1.9, 3.5, 5].map((t) => shf.births(t) - shf.deaths(t))
+    expect(grow[1]).toBeGreaterThan(5 * grow[0])
+    expect(grow[2]).toBeLessThan(5)
+    expect(grow[3]).toBeLessThan(0)
+    const [first, , , , last] = shf.PYRAMID
+    expect(first[0]).toBeGreaterThan(first[4])
+    expect(last[0]).toBeLessThan(last[4])
+    expect(shf.LANDS.map((l) => shf.growth(l.b, l.d, l.i, l.e))).toEqual([22, 6, 0])
+    expect((1000 * shf.TOWN.births) / shf.TOWN.people).toBe(12)
+    expect((1000 * shf.TOWN.births) / shf.TOWN.women).toBe(50)
+    expect(shf.deprived(8, 5)).toBe(0)
+    expect(shf.stay(80)).toBeLessThan(shf.stay(20))
+  })
+})
+
+describe('learn: 10A inequality', () => {
+  it('measures separation from 0 (mixed) to 100 (apart)', () => {
+    expect(plc.dissim([80, 20], [30, 70])).toBeCloseTo(50)
+    const d = (m: number) => { const s = plc.spread(m); return plc.dissim(s.blue, s.red) }
+    expect([d(0), d(100)]).toEqual([0, 100])
+  })
+  it('moves the relative poverty line with the median, but not the absolute one', () => {
+    expect(lad.poor(30, 60)).toEqual({ line: 30, relative: false, absolute: false })
+    expect(lad.poor(30, 66)).toEqual({ line: 33, relative: true, absolute: false })
+    expect(lad.poor(18, 30).absolute).toBe(true)
+    for (let r = 1; r < 10; r++) expect(lad.health(r)).toBeGreaterThan(lad.health(r - 1))
+    for (const f of lad.FLOW) expect(f.low + f.mid + f.top).toBe(100)
+  })
+  it('adds burdens up over the years and multiplies hurdles', () => {
+    const all = hgp.CARDS.map((c) => c.id)
+    const gap = (a: number) => hgp.load(a, all) - hgp.load(a, [])
+    expect(gap(20)).toBe(0)
+    expect(gap(50)).toBeGreaterThan(gap(30))
+    expect(hgp.compare(30, 12)).toEqual({ ratio: 2.5, diff: 18 })
+    expect(cgp.reach([])).toBe(100)
+    expect(cgp.reach(['no insurance', 'clinic 2 hours away'])).toBeCloseTo(45)
+  })
+})
+
 describe('learn: progress', () => {
   it('walks the path: lessons in order, then levels', () => {
     let r = EMPTY_LEARN
@@ -2040,9 +2091,11 @@ describe('learn: pages', () => {
     expect(saved.answers).toEqual({})
   }, 20000)
 
-  it('says plainly when a subtopic has no lessons yet, and draws every slide', async () => {
-    open('/learn/10A.1')
-    expect(await screen.findByText(/These lessons aren’t built yet/)).toBeInTheDocument()
+  it('has lessons and questions for every AAMC subtopic, and draws every slide', async () => {
+    expect(COURSE.filter((e) => !SUBTOPICS.some((x) => x.code === e.code && x.lessons.length > 0 && x.questions.length >= 16)).map((e) => e.code)).toEqual([])
+    open('/learn/10A.4')
+    expect(await screen.findByText(/Hurdles before the door/)).toBeInTheDocument()
+    expect(screen.queryByText(/aren’t built yet/)).not.toBeInTheDocument()
     cleanup()
     open('/learn/concept/4')
     expect(await screen.findByText(/Motion Mountain/)).toBeInTheDocument()

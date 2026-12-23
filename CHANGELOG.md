@@ -289,6 +289,10 @@ versions follow [SemVer](https://semver.org/).
 - **Learn step by step: 8C social interaction.** 12 lessons and 64 level questions with four passages: hats, groups and
   offices, front stage and back stage, bee dances and faces, attachment, bystanders, foraging, hawks and doves,
   Hamilton’s rule, and rules that discriminate although nobody means harm.
+- **Learn step by step: 9B population and 10A inequality. The course is complete.** 19 lessons and 96 level questions
+  with six passages: cohorts, boxes on a form, population pyramids through five stages, migration, movements, cities,
+  two districts, the social ladder, two poverty lines, health gaps and hurdles to care. Learn now has lessons for every
+  AAMC subtopic: 582 lessons and 2,560 level questions.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
