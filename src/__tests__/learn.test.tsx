@@ -32,6 +32,9 @@ import * as magnet from '@/features/learn/content/magnetism/models'
 import * as electro from '@/features/learn/content/electrochem/models'
 import * as nerve from '@/features/learn/content/nerve/models'
 import * as membrane from '@/features/learn/content/membrane/models'
+import * as cell from '@/features/learn/content/organelles/models'
+import { MOTORS, travelDays } from '@/features/learn/content/cytoskeleton/models'
+import { LAYERS, placeOf, SHAPES } from '@/features/learn/content/tissues/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -602,6 +605,25 @@ describe('learn: plasma membrane in 2A.1', () => {
     expect(looseness(37, -17, true)).toBeLessThan(looseness(37, -17, false))
     expect(osmoticPressure(0.3, 310)).toBeCloseTo(7.6, 1)
     expect(osmoticPressure(0.2, 300)).toBeCloseTo(4.9, 1)
+  })
+})
+
+describe('learn: organelles in 2A.2', () => {
+  it('sends proteins the right way, and the label moves along it', () => {
+    const { ROUTES, PULSE } = cell
+    expect(Object.keys(ROUTES).filter((k) => ROUTES[k].stops.includes('golgi'))).toEqual(['out', 'wall', 'lyso'])
+    expect(PULSE.map((p) => (['rer', 'golgi', 'granule'] as const).reduce((a, b) => (p[b] > p[a] ? b : a)))).toEqual(['rer', 'golgi', 'granule'])
+    expect(PULSE.every((p) => p.rer + p.golgi + p.granule + p.out <= 100)).toBe(true)
+  })
+})
+
+describe('learn: cytoskeleton and tissues in 2A.3 and 2A.4', () => {
+  it('motors walk in opposite directions, and a meter takes about 12 days', () => {
+    expect(MOTORS.kinesin.dir).toBe(-MOTORS.dynein.dir)
+    expect(travelDays(1, 1)).toBeCloseTo(11.6, 1)
+  })
+  it('knows a place for every epithelium', () => {
+    expect(LAYERS.flatMap((l) => SHAPES.map((s) => placeOf(l.id, s.id))).every(Boolean)).toBe(true)
   })
 })
 

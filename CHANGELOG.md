@@ -121,6 +121,11 @@ versions follow [SemVer](https://semver.org/).
   builds itself, a fluidity thermostat, who gets through the fat, the pump step
   by step, osmosis, vesicles and cell junctions. 4C.4 and 4C.5 corrected after
   a check against Salem's books.
+- 📖 Learn: 2A.2 Organelles (five lessons, 16 questions), 2A.3 Cytoskeleton
+  (three lessons, 16 questions) and 2A.4 Tissues (two lessons, 16 questions):
+  a cell to tap, a parcel route for proteins, motors on rails, a cilium cut
+  open, an epithelium builder. 2A is complete. 2A.1 corrected after a check
+  against Salem's books and now teaches all colligative properties.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
