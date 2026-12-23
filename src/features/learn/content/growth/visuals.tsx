@@ -73,7 +73,7 @@ export function ResistLab() {
     <div className="space-y-3">
       <svg viewBox="0 0 520 190" className={SVG} role="img" aria-label={`${s.share.toFixed(0)} percent resistant`}>{Array.from({ length: e }, (_, i) => <Rod key={i} x={44 + (i % 6) * 38} y={36 + Math.floor(i / 6) * 32} r={(i * 53) % 60 - 30} c="fill-tint-1" />)}{Array.from({ length: t }, (_, i) => <Rod key={i} x={310 + (i % 5) * 40} y={36 + Math.floor(i / 5) * 32} r={(i * 53) % 60 - 30} c="fill-tint-7" />)}<path d="M276 20 V164" strokeWidth="3" strokeDasharray="6 7" className="stroke-tint-12" /><text x="140" y="180" textAnchor="middle" className={small}>ordinary cells</text><text x="390" y="180" textAnchor="middle" className={small}>a few tough ones</text></svg>
       <Slider label="Days of antibiotic, then stop" value={d} min={0} max={8} step={1} onChange={setD} color={7} />
-      <p className={note}>{back === null ? 'None left. Nothing to grow back.' : d === 0 ? 'Without the drug, the tough ones are lost in the crowd.' : <>If you stop here, the survivors regrow, and about <b>{back < 1 ? 'under 1' : Math.round(back)}%</b> are now tough.</>} <span className="text-muted">Rods show powers of ten, not single cells. An invented model: how long a real course must be, the doctor decides.</span></p>
+      <p className={note}>{back === null ? 'None left. Nothing to grow back.' : d === 0 ? 'Without the drug, the tough ones are lost in the crowd.' : <>If you stop here, the survivors regrow, and <b>{back < 1 ? 'less than 1' : `about ${Math.round(back)}`}%</b> are now tough.</>} <span className="text-muted">Rods show powers of ten, not single cells. An invented model: how long a real course must be, the doctor decides.</span></p>
     </div>
   )
 }

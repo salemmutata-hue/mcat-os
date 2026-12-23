@@ -5,7 +5,7 @@ export const TENETS = ['All life is made of cells', 'The cell is the basic worki
 export const CASES: { what: string; breaks: number[]; why: string }[] = [
   { what: 'A yeast cell', breaks: [], why: 'One cell, alive, divides, has DNA. It fits everything.' },
   { what: 'A flu virus', breaks: [0, 1, 2, 3], why: 'Not a cell, does nothing on its own, is assembled in a host, and carries RNA.' },
-  { what: 'A red blood cell', breaks: [3], why: 'Made from a cell and working, but a mature one has thrown out its DNA. It can’t pass it on.' },
+  { what: 'A human red blood cell', breaks: [3], why: 'Made from a cell and working, but a mature one has thrown out its DNA. It can’t pass it on.' },
   { what: 'A bacterium', breaks: [], why: 'No nucleus, but cell theory never asked for one.' },
 ]
 /** Passage: broth study. Practice data. */
