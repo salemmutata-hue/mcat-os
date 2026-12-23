@@ -84,6 +84,11 @@ versions follow [SemVer](https://semver.org/).
   sulfonates and protecting groups), 19 questions with a passage on two routes,
   a chain length lab, an oxidation lab and an SN1 or SN2 judge. 5D.7 corrected
   after a check against Salem's books, with Grignard and Wittig added.
+- 📖 Learn: 5D.9 Carboxylic acids and 5D.10 Acid derivatives. Eight lessons, 38
+  questions with two passages (an ester that smells of pears, penicillin), and
+  labs for acidity, ester balance, reactivity, crowding and ring strain. 5D.8
+  corrected after a check against Salem's books, with elimination, the Lucas
+  test, energy diagrams and the alcohol as attacker added.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

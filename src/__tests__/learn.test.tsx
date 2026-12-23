@@ -17,6 +17,8 @@ import * as lipid from '@/features/learn/content/lipids/models'
 import * as sugar from '@/features/learn/content/sugars/models'
 import * as carbonyl from '@/features/learn/content/carbonyls/models'
 import * as alcohol from '@/features/learn/content/alcohols/models'
+import * as acid from '@/features/learn/content/acids/models'
+import * as derivative from '@/features/learn/content/derivatives/models'
 import * as covalent from '@/features/learn/content/covalent/models'
 import * as forces from '@/features/learn/content/forces/models'
 import * as nucleic from '@/features/learn/content/nucleotides/models'
@@ -372,8 +374,27 @@ describe('learn: alcohols in 5D.8', () => {
   it('oxidation ladder, SN1 or SN2, rates', () => {
     expect(CHAIN.every((c, i) => i === 0 || (c.bp > CHAIN[i - 1].bp && c.bp - c.alkane < CHAIN[i - 1].bp - CHAIN[i - 1].alkane))).toBe(true)
     expect([oxidize('primary', 'pcc').formula, oxidize('primary', 'chromic').formula, oxidize('secondary', 'pcc').formula, oxidize('tertiary', 'chromic').formula]).toEqual(['CH₃–CHO', 'CH₃–COOH', 'CH₃–CO–CH₃', 'no reaction'])
-    expect([pathway('methyl', true, false), pathway('secondary', true, false), pathway('secondary', false, true), pathway('tertiary', false, true), pathway('tertiary', true, false)]).toEqual(['SN2', 'SN2', 'SN1', 'SN1', 'elimination'])
+    expect([pathway('methyl', 'base', false), pathway('secondary', 'good', false), pathway('secondary', 'base', false), pathway('secondary', 'weak', true), pathway('tertiary', 'good', true), pathway('tertiary', 'base', false)]).toEqual(['SN2', 'SN2', 'both', 'SN1', 'SN1', 'elimination'])
     expect([rateFactor('SN2', 2, 3), rateFactor('SN1', 2, 3)]).toEqual([6, 2])
+  })
+})
+
+describe('learn: acids in 5D.9 and their derivatives in 5D.10', () => {
+  it('acidity, ester balance, loss of CO₂', () => {
+    const pKa = (id: string) => acid.ACIDS.find((a) => a.id === id)!.pKa
+    expect([pKa('trifluoro') < pKa('dichloro'), pKa('dichloro') < pKa('chloro'), pKa('c2') < pKa('c3'), pKa('c3') < pKa('c4'), pKa('c4') < pKa('acetic')]).toEqual([true, true, true, true, true])
+    expect(acid.ionized(5.8, 4.8) / (1 - acid.ionized(5.8, 4.8))).toBeCloseTo(10)
+    expect(acid.esterYield(1)).toBeCloseTo(2 / 3)
+    expect(Math.round(acid.esterYield(10) * 100)).toBe(97)
+    expect(acid.LOSERS.filter((x) => x.loses).map((x) => x.id)).toEqual(['acetoacetic', 'malonic'])
+  })
+  it('derivatives only turn into calmer ones', () => {
+    const { converts, FAMILY, stericRate, TAFT } = derivative
+    expect([converts('chloride', 'ester'), converts('ester', 'amide'), converts('amide', 'chloride'), converts('ester', 'ester'), converts('carboxylate', 'ester')]).toEqual(['down', 'down', 'up', 'same', 'up'])
+    const p = FAMILY.flatMap((f) => (f.pKa === null ? [] : [f.pKa]))
+    expect(p).toEqual([...p].sort((a, b) => a - b))
+    expect(TAFT.map((t) => Math.round(stericRate(t.es) * 100))).toEqual([100, 85, 34, 3])
+    expect(24 / Math.log2(1 / 0.35)).toBeCloseTo(15.8, 1)
   })
 })
 
