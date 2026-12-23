@@ -16,6 +16,7 @@ import * as binding from '@/features/learn/content/binding/models'
 import * as lipid from '@/features/learn/content/lipids/models'
 import * as sugar from '@/features/learn/content/sugars/models'
 import * as carbonyl from '@/features/learn/content/carbonyls/models'
+import * as alcohol from '@/features/learn/content/alcohols/models'
 import * as covalent from '@/features/learn/content/covalent/models'
 import * as forces from '@/features/learn/content/forces/models'
 import * as nucleic from '@/features/learn/content/nucleotides/models'
@@ -363,6 +364,16 @@ describe('learn: carbonyls in 5D.7', () => {
     expect(PRODUCTS.ketone.oxidant.formula).toBe('no reaction')
     expect(PRODUCTS.ketone.secondary.kind).toBe('enamine')
     expect([aldolCount('acetaldehyde', 'propanal'), aldolCount('acetaldehyde', 'benzaldehyde'), aldolCount('acetaldehyde', 'acetaldehyde'), aldolCount('benzaldehyde', 'formaldehyde')]).toEqual([4, 2, 1, 0])
+  })
+})
+
+describe('learn: alcohols in 5D.8', () => {
+  const { CHAIN, oxidize, pathway, rateFactor } = alcohol
+  it('oxidation ladder, SN1 or SN2, rates', () => {
+    expect(CHAIN.every((c, i) => i === 0 || (c.bp > CHAIN[i - 1].bp && c.bp - c.alkane < CHAIN[i - 1].bp - CHAIN[i - 1].alkane))).toBe(true)
+    expect([oxidize('primary', 'pcc').formula, oxidize('primary', 'chromic').formula, oxidize('secondary', 'pcc').formula, oxidize('tertiary', 'chromic').formula]).toEqual(['CH₃–CHO', 'CH₃–COOH', 'CH₃–CO–CH₃', 'no reaction'])
+    expect([pathway('methyl', true, false), pathway('secondary', true, false), pathway('secondary', false, true), pathway('tertiary', false, true), pathway('tertiary', true, false)]).toEqual(['SN2', 'SN2', 'SN1', 'SN1', 'elimination'])
+    expect([rateFactor('SN2', 2, 3), rateFactor('SN1', 2, 3)]).toEqual([6, 2])
   })
 })
 

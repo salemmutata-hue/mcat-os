@@ -30,7 +30,7 @@ export function Scheme({ frame, height = 226, id }: { frame: Frame; height?: num
       })}
       {atoms.map(([x, y, t, c = 0], i) => t && <g key={i}><rect x={x - 5 - t.length * 4.3} y={y - 13} width={10 + t.length * 8.6} height="26" rx="10" className="fill-surface-2" /><text x={x} y={y + 6} textAnchor="middle" className={`${FILL[c]} text-[17px] font-bold`}>{t}</text></g>)}
       {arrows.map((d) => <path key={d} d={d} fill="none" className="stroke-tint-4 learn-in" strokeWidth="3.5" strokeLinecap="round" markerEnd={`url(#${id})`} />)}
-      {notes.map(([x, y, t]) => <text key={t} x={x} y={y} textAnchor="middle" className="fill-muted text-[13px]">{t}</text>)}
+      {notes.map(([x, y, t], i) => <text key={i} x={x} y={y} textAnchor="middle" className="fill-muted text-[13px]">{t}</text>)}
       <text x="260" y={height - 12} textAnchor="middle" className="fill-ink text-[15px] font-semibold">{say}</text>
     </svg>
   )

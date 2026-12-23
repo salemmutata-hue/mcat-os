@@ -80,6 +80,10 @@ versions follow [SemVer](https://semver.org/).
   deuterium passage, a reaction machine, an enolate chooser, an aldol mixer and
   step-by-step mechanism drawings. 5D.6 corrected after a check against Salem's
   books, with one question added.
+- 📖 Learn: 5D.8 Alcohols. Four lessons (properties, oxidation, SN1 and SN2,
+  sulfonates and protecting groups), 19 questions with a passage on two routes,
+  a chain length lab, an oxidation lab and an SN1 or SN2 judge. 5D.7 corrected
+  after a check against Salem's books, with Grignard and Wittig added.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
