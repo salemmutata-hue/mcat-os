@@ -63,6 +63,9 @@ import * as rep from '@/features/learn/content/repair/models'
 import * as gcode from '@/features/learn/content/code/models'
 import * as trx from '@/features/learn/content/transcription/models'
 import * as trl from '@/features/learn/content/translation/models'
+import * as chrom from '@/features/learn/content/chromosomes/models'
+import * as oper from '@/features/learn/content/operons/models'
+import * as euk from '@/features/learn/content/eukcontrol/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -947,6 +950,8 @@ describe('learn: 1B code, transcription and translation models', () => {
     expect(gcode.classify(w, 'AUGGAGUAGCCAAAAUGA')).toBe('nonsense')
     expect(gcode.classify(w, w.slice(0, 4) + w.slice(5))).toBe('frameshift')
     expect(gcode.classify(w, w.slice(0, 3) + w.slice(6))).toBe('in frame')
+    expect(gcode.classify(w, 'AUGGAGUACCCAAAACGA')).toBe('stop lost')
+    expect(gcode.classify(w, 'ACGGAGUACCCAAAAUGA')).toBe('start lost')
   })
   it('transcribes the template and adds up the gene', () => {
     expect(trx.transcribe('AGGAGAATCACTTGA')).toBe('UCAAGUGAUUCUCCU')
@@ -959,6 +964,34 @@ describe('learn: 1B code, transcription and translation models', () => {
     expect(trl.CYCLE[0]).toMatchObject({ P: 1, chain: 1 })
     expect(trl.CYCLE[0].A).toBeUndefined()
     expect(trl.cost(100)).toBe(400)
+  })
+})
+
+describe('learn: 1B chromosomes and gene control models', () => {
+  it('counts nucleosomes and genome shares', () => {
+    expect(chrom.coreHistones(20000)).toBe(800)
+    expect(chrom.metres(6.2e9)).toBeCloseTo(2.1, 1)
+    expect(chrom.GENOME.reduce((n, g) => n + g.share, 0)).toBe(100)
+  })
+  it('switches lac as the four-state table and the mutants say', () => {
+    const row = (m: oper.Mutant) => [oper.lac(false, false, m), oper.lac(false, true, m), oper.lac(true, true, m)].map((s) => s.units)
+    expect(oper.lac(true, false).units).toBe(1)
+    expect(row('none')).toEqual(oper.STRAINS[0].units)
+    expect(row('operator')).toEqual(oper.STRAINS[1].units)
+    expect(row('noRepressor')).toEqual(oper.STRAINS[2].units)
+    expect(row('cap')).toEqual(oper.STRAINS[3].units)
+    expect(row('deaf')).toEqual([1, 1, 1])
+    expect([oper.trp(true).on, oper.trp(false).on]).toEqual([false, true])
+  })
+  it('growth pauses between the sugars', () => {
+    expect(oper.doublings(2, 4)).toBe(4)
+    expect(oper.doublings(2.9, 4)).toBe(4)
+    expect(oper.doublings(4, 4)).toBeGreaterThan(4)
+  })
+  it('one gas allele is enough, brakes need two', () => {
+    expect([euk.growth(1, 0).speed, euk.growth(0, 1).speed, euk.growth(0, 2).speed, euk.growth(2, 2).speed]).toEqual([2, 1, 2, 3])
+    expect(euk.isOn(['A', 'B'], ['A'])).toBe(false)
+    expect(euk.reading(true, false)).toBeGreaterThan(euk.reading(false, false))
   })
 })
 

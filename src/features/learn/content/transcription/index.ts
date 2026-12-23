@@ -13,7 +13,7 @@ export const transcription: LearnSubtopic = {
     {
       id: 'gene',
       title: 'A band that is too long',
-      text: ['A gene has three exons and two introns. In a patient the protein is missing. The researchers isolate finished mRNA from the cytoplasm of a healthy person and of the patient and measure its length (Figure 1).'],
+      text: ['A gene has three exons and two introns. In a patient the normal protein is missing. The researchers isolate finished mRNA from the cytoplasm of a healthy person and of the patient and measure its length (Figure 1).'],
       figure: () => h(GeneTable),
     },
   ],
@@ -49,7 +49,7 @@ export const transcription: LearnSubtopic = {
         { kind: 'animate', title: 'The spliceosome', visual: SpliceSteps, steps: ['Introns begin with **GU** and end with **AG**. The **snRNPs** find these spots by base pairing.', 'An **A** inside the intron attacks the 5′ edge. A loop forms: the **lariat**.', 'The free 3′-OH of exon 1 attacks the 3′ edge.', 'The exons are joined, the lariat is broken down.'] },
         { kind: 'check', question: { id: '1B.5-2a', prompt: 'Where is the splice DONOR site?', options: ['At the 5′ end of the intron', 'At the 3′ end of the intron', 'In the promoter', 'In the tail'], answer: 0, why: ['GU, right after the exon.', 'That is the acceptor, AG.', 'That is DNA in front of the gene.', 'That comes later.'] } },
         { kind: 'match', title: 'What for?', intro: 'Match part and job.', pairs: [['5′ cap', 'Ribosome binds here'], ['Poly-A tail', 'Long life'], ['snRNPs', 'Cut out introns'], ['AAUAAA', 'Signal for the tail']] },
-        { kind: 'mnemonic', title: 'Exon or intron?', phrase: 'EXons EXit the nucleus, INtrons stay IN the trash', parts: [{ cue: 'Exit', means: 'Exons: go out and are translated' }, { cue: 'In', means: 'Introns: stay in the nucleus' }], note: 'A classic student mnemonic, a little extended.' },
+        { kind: 'mnemonic', title: 'Exon or intron?', phrase: 'EXons EXit the nucleus, INtrons stay IN the trash', parts: [{ cue: 'Exit', means: 'Exons: go out in the mRNA' }, { cue: 'In', means: 'Introns: stay in the nucleus' }], note: 'A classic student mnemonic, a little extended.' },
         { kind: 'check', question: { id: '1B.5-2b', prompt: 'In lupus the body often makes antibodies against snRNPs. Which step would they disturb in the test tube?', options: ['Splicing', 'Replication', 'Charging of tRNA', 'Translation of finished mRNA'], answer: 0, why: ['The spliceosome needs them.', 'It doesn’t need them.', 'It doesn’t need them.', 'Finished means spliced.'] } },
       ],
     },
@@ -87,5 +87,5 @@ export const transcription: LearnSubtopic = {
     { code: '1B.8', label: 'Control in prokaryotes', why: 'When the polymerase may begin.' },
     { code: '1A.4', label: 'Enzyme structure and function', why: 'What a catalyst does.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 1B.', 'Scope and key rules follow a point list made from your class slides (chapters 4 and 18), Examkrackers Biology pp. 31–32, McGraw-Hill 500 Biology and your molecular biology question set. The finished lessons have not been compared with the books line by line yet.', 'Splicing chemistry, calcitonin and CGRP, exon shuffling, the RNA world, α-amanitin, lupus and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks (except where noted) and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 1B.', 'Scope and key rules follow a point list made from your class slides (chapters 4 and 18), Examkrackers Biology pp. 31–32, McGraw-Hill 500 Biology and your molecular biology question set. The finished lessons were compared with that list, and every answer key was worked by hand.', 'Splicing chemistry, calcitonin and CGRP, exon shuffling, the RNA world, α-amanitin, lupus and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks (except where noted) and questions are original, written for MCAT OS. The passage data are made up for practice.'],
 }
