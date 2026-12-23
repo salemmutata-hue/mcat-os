@@ -172,8 +172,8 @@ describe('learn: the trends in 4E.4', () => {
     expect(Object.values(LADDERS).map(beforeJump)).toEqual([1, 2, 3, 4])
     for (const l of Object.values(LADDERS)) expect([...l].sort((a, b) => a - b)).toEqual(l)
     for (let i = 1; i < TEN.length; i++) expect(TEN[i].pm).toBeLessThan(TEN[i - 1].pm)
-    const pair = (a: string, b: string) => bondOf(find(a).en!, find(b).en!)
-    expect([pair('C', 'H'), pair('O', 'H'), pair('C', 'O'), pair('Na', 'Cl'), pair('K', 'F')]).toEqual(['nonpolar covalent', 'polar covalent', 'polar covalent', 'ionic', 'ionic'])
+    const pair = (a: string, b: string) => bondOf(find(a).en!, find(b).en!, ['Na', 'K'].includes(a))
+    expect([pair('C', 'H'), pair('O', 'H'), pair('C', 'O'), pair('Na', 'Cl'), pair('K', 'F'), pair('H', 'F')]).toEqual(['nonpolar covalent', 'polar covalent', 'polar covalent', 'ionic', 'ionic', 'polar covalent'])
   })
 })
 
@@ -204,6 +204,7 @@ describe('learn: the numbers in 4E.5', () => {
     expect(theory).toBeCloseTo(2.61, 2)
     expect(percentYield(2.09, theory)).toBeCloseTo(80, 0)
     expect((2 / 3) * MASS.Fe).toBeCloseTo(37.2, 1)
+    expect((0.5 - 1 / 3) * 160).toBeCloseTo(26.7, 1)
     for (const c of OXIDATION) expect(Object.entries(atomsOf(c.formula)).reduce((t, [el, n]) => t + n * c.numbers[el], 0), c.id).toBe(c.charge)
   })
 })

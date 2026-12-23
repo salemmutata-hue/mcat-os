@@ -13,7 +13,7 @@ type Prop = 'radius' | 'ie' | 'ea' | 'en'
 const PROP: Record<Prop, { unit: string; name: string; fill: string; max: number; none: string }> = {
   radius: { unit: 'pm', name: 'Atomic radius', fill: 'fill-tint-5', max: 220, none: '' },
   ie: { unit: 'kJ/mol', name: 'First ionization energy', fill: 'fill-tint-7', max: 2372, none: '' },
-  ea: { unit: 'kJ/mol released', name: 'Electron affinity', fill: 'fill-tint-2', max: 349, none: 'about zero: an extra electron is not held' },
+  ea: { unit: 'kJ/mol released', name: 'Electron affinity', fill: 'fill-tint-2', max: 349, none: 'about zero: an extra electron isn’t held' },
   en: { unit: '', name: 'Electronegativity', fill: 'fill-tint-4', max: 3.98, none: 'not usually listed: it hardly bonds' },
 }
 
@@ -43,7 +43,7 @@ export function TrendTable({ prop }: { prop: Prop }) {
         <text x="258" y="46" textAnchor="middle" className={small}>bigger circle = larger value</text>
       </svg>
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface-2 p-3">
-        <span className="text-sm text-ink"><strong className="text-lg">{pick}</strong> · {v === null || (prop === 'ea' && v < 6) ? p.none : `${v} ${p.unit}`}</span>
+        <span className="text-sm text-ink"><strong className="text-lg">{pick}</strong> · {v === null || (prop === 'ea' && v === 0) ? p.none : prop === 'ea' && v < 6 ? `${v} ${p.unit}, close to zero` : `${v} ${p.unit}`}</span>
         <span className="text-xs text-muted">Tap another element. The d block is left out.</span>
       </div>
     </div>
@@ -206,7 +206,7 @@ export function TugOfWar() {
   const x = find(a).en!
   const y = find(b).en!
   const d = y - x
-  const kind = bondOf(x, y)
+  const kind = bondOf(x, y, a === 'Na' || b === 'Na')
   const metals = a === 'Na' && b === 'Na'
   const shift = Math.max(-70, Math.min(70, d * 26))
   const charge = (mine: number) => (kind === 'nonpolar covalent' ? '' : kind === 'ionic' ? (mine > 0 ? '−' : '+') : mine > 0 ? 'δ−' : 'δ+')
@@ -229,7 +229,7 @@ export function TugOfWar() {
         <div><p className="mb-1 text-sm font-medium text-ink">Left team</p><Chips label="Left team" value={a} onChange={setA} options={PULLERS.map((s) => ({ id: s, label: s, color: 5 }))} /></div>
         <div><p className="mb-1 text-sm font-medium text-ink">Right team</p><Chips label="Right team" value={b} onChange={setB} options={PULLERS.map((s) => ({ id: s, label: s, color: 3 }))} /></div>
       </div>
-      <p className={note}>The blue cloud is where the shared electrons spend most of their time. Cutoffs used here: below 0.5 nonpolar, up to 1.7 polar, above that ionic. They are a guide, not a law. HF, for example, crosses 1.7 and is still a covalent molecule.</p>
+      <p className={note}>The blue cloud is where the shared electrons spend most of their time. Cutoffs used here: below 0.5 nonpolar, up to 1.7 polar, above that ionic if one partner is a metal. They are a guide, not a law. HF crosses 1.7, yet two nonmetals share, so it is a very polar covalent molecule.</p>
     </div>
   )
 }
