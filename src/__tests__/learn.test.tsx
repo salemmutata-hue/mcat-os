@@ -126,6 +126,8 @@ import * as brt from '@/features/learn/content/breathing/models'
 import * as hrt from '@/features/learn/content/heart/models'
 import * as lym from '@/features/learn/content/lymph/models'
 import * as imm from '@/features/learn/content/immune/models'
+import * as dig from '@/features/learn/content/digestion/models'
+import * as kid from '@/features/learn/content/kidney/models'
 import { SortLab } from '@/features/learn/SortLab'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
@@ -1708,6 +1710,23 @@ describe('learn: 3B organ systems', () => {
     expect(top(true)).toBeGreaterThan(5 * top(false))
     for (const c of imm.CASES) if (c.t !== 'none') expect((c.mhc === 'MHC I' ? 1 : 2) * Number(c.t.slice(2))).toBe(8)
     expect(imm.joined(40, 23, 6)).toBe(5520)
+  })
+  it('digests by pH, surface and water balance', () => {
+    expect([dig.surface(8), dig.surface(512)].map(Math.round)).toEqual([2, 8])
+    expect(dig.activity(2, 2, 1.1)).toBe(100)
+    expect(dig.activity(2, 8, 1.1)).toBeLessThan(1)
+    expect(Math.round(dig.area(3) / dig.area(0))).toBe(600)
+    expect(Math.round((1 - dig.WATER[1].l / dig.WATER[0].l) * 100)).toBe(83)
+    expect((20 - dig.TUBES[3].left) / (20 - dig.TUBES[2].left)).toBe(3.4)
+  })
+  it('filters, takes back and concentrates', () => {
+    expect(kid.net(kid.glom(1, 1))).toBe(10)
+    expect(kid.net(kid.glom(1.2, 1))).toBeLessThan(10)
+    expect(kid.net(kid.glom(1, 1.2))).toBeGreaterThan(10)
+    expect([kid.lost(100), kid.lost(400)]).toEqual([0, 125])
+    expect([kid.liters(0), kid.liters(100)]).toEqual([10, 0.5])
+    expect(kid.excreted(80, 50, 15)).toBe(45)
+    expect(kid.CLEAR.map((c) => Math.round(kid.clearance(c.p, c.u)))).toEqual([120, 0, 60, 600])
   })
 })
 

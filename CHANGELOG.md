@@ -265,6 +265,9 @@ versions follow [SemVer](https://semver.org/).
 - **Learn step by step: 3B.3 lymph and 3B.4 the immune system.** 7 lessons and 32 level questions: a drain you
   can clog, a splinter step by step, who shows what on which MHC, one B cell growing into a clone, first and
   second contact, and an antibody taken apart.
+- **Learn step by step: 3B.5 digestion and 3B.6 the kidney.** 10 lessons and 32 level questions: a bite's trip
+  through the gut, enzymes against pH, bile splitting fat, a wall that folds itself 600 times larger, taps at
+  the glomerulus, full sugar carriers, the salt machine, and ADH against urine.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
