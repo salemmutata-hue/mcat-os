@@ -24,12 +24,15 @@ export function oxidize(g: Grade, o: Oxidant): { formula: string; kind: string }
 }
 
 export type Substrate = 'methyl' | Grade
-export type Path = 'SN2' | 'SN1' | 'mixed' | 'slow' | 'elimination'
+export type Path = 'SN2' | 'SN1' | 'mixed' | 'both' | 'slow' | 'elimination'
+/** weak: water. good: strong nucleophile, weak base (N₃⁻, CN⁻, I⁻). base: strong nucleophile and strong base (HO⁻, RO⁻). */
+export type Attacker = 'weak' | 'good' | 'base'
 /** The usual verdict for a substrate with a good leaving group. */
-export function pathway(s: Substrate, strong: boolean, protic: boolean): Path {
-  if (s === 'methyl' || s === 'primary') return strong ? 'SN2' : 'slow'
-  if (s === 'tertiary') return strong ? 'elimination' : protic ? 'SN1' : 'slow'
-  return strong ? (protic ? 'mixed' : 'SN2') : protic ? 'SN1' : 'slow'
+export function pathway(s: Substrate, a: Attacker, protic: boolean): Path {
+  if (s === 'methyl' || s === 'primary') return a === 'weak' ? 'slow' : 'SN2'
+  if (a === 'base') return s === 'tertiary' ? 'elimination' : 'both'
+  if (s === 'secondary' && a === 'good') return protic ? 'mixed' : 'SN2'
+  return protic ? 'SN1' : 'slow'
 }
 /** How the rate changes if substrate and nucleophile are multiplied by these factors. */
 export const rateFactor = (p: 'SN1' | 'SN2', substrate: number, nucleophile: number) => (p === 'SN2' ? substrate * nucleophile : substrate)

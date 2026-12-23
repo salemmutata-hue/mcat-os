@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Chips, Slider } from '@/features/lab/Controls'
 import { cn } from '@/lib/cn'
 import { Scheme, type Frame } from '../Scheme'
-import { CHAIN, EXAMPLE, oxidize, pathway, rateFactor, type Grade, type Oxidant, type Path, type Substrate } from './models'
+import { CHAIN, EXAMPLE, oxidize, pathway, rateFactor, type Attacker, type Grade, type Oxidant, type Path, type Substrate } from './models'
 
 const note = 'rounded-2xl bg-tint-6-soft p-3 text-sm text-ink'
 
@@ -60,7 +60,7 @@ export function OxidationLab() {
 
 const SN2: Frame[] = [
   { say: 'the nucleophile comes from behind', atoms: [[270, 100, 'C'], [380, 100, 'X', 7], [226, 48, 'H'], [214, 128, 'R'], [250, 164, 'R′'], [90, 100, 'Nu⁻', 1]], bonds: [[0, 1, 1, 7], [0, 2], [0, 3], [0, 4]], arrows: ['M116 100 L246 100', 'M326 90 Q352 58 376 80'] },
-  { say: 'one moment, one step: old bond breaks, new one forms', atoms: [[260, 100, 'C'], [380, 100, 'X', 7], [260, 40, 'H'], [236, 158, 'R'], [290, 164, 'R′'], [140, 100, 'Nu', 1]], bonds: [[0, 1, 1, 12], [0, 2], [0, 3], [0, 4], [0, 5, 1, 12]], notes: [[200, 88, 'half'], [320, 88, 'half']] },
+  { say: 'one moment, one step: old bond breaks, new one forms', atoms: [[260, 100, 'C'], [380, 100, 'X', 7], [260, 40, 'H'], [236, 158, 'R'], [290, 164, 'R′'], [140, 100, 'Nu', 1]], bonds: [[0, 1, 0.5, 12], [0, 2], [0, 3], [0, 4], [0, 5, 0.5, 12]], notes: [[200, 88, 'half'], [320, 88, 'half']] },
   { say: 'turned inside out like an umbrella: inversion', atoms: [[250, 100, 'C'], [430, 100, 'X⁻', 7], [294, 48, 'H'], [306, 128, 'R'], [270, 164, 'R′'], [140, 100, 'Nu', 1]], bonds: [[0, 2], [0, 3], [0, 4], [0, 5, 1, 1]] },
 ]
 const SN1: Frame[] = [
@@ -75,19 +75,20 @@ const VERDICT: Record<Path, { t: string; c: string; why: string }> = {
   SN2: { t: 'SN2', c: 'bg-tint-1', why: 'Strong nucleophile and enough room: one step, inversion.' },
   SN1: { t: 'SN1', c: 'bg-tint-5', why: 'A carbocation can live here, and the protic solvent calms it. Mostly racemic.' },
   mixed: { t: 'A mix', c: 'bg-tint-6', why: 'A secondary carbon between the camps. The protic solvent slows the nucleophile. Expect SN2 along with others.' },
-  slow: { t: 'Hardly anything', c: 'bg-tint-12', why: 'No strong attacker, and no carbocation that could form easily.' },
-  elimination: { t: 'Not SN2', c: 'bg-tint-7', why: 'Too crowded for an attack from behind. A strong base pulls off an H instead, and an alkene forms (elimination).' },
+  slow: { t: 'Hardly anything', c: 'bg-tint-12', why: 'The attack from behind fails (weak attacker, or no room), and no carbocation forms easily.' },
+  both: { t: 'Elimination leads', c: 'bg-tint-7', why: 'A strong base pulls an H off the neighbor carbon faster than it attacks. Mostly alkene, with some SN2 product.' },
+  elimination: { t: 'Elimination (E2)', c: 'bg-tint-7', why: 'Too crowded for an attack from behind. A strong base pulls off an H instead, and an alkene forms (elimination).' },
 }
 export function PathLab() {
   const [s, setS] = useState<Substrate>('secondary')
-  const [strong, setStrong] = useState('yes')
+  const [strong, setStrong] = useState<Attacker>('good')
   const [solvent, setSolvent] = useState('aprotic')
-  const p = pathway(s, strong === 'yes', solvent === 'protic')
+  const p = pathway(s, strong, solvent === 'protic')
   const v = VERDICT[p]
   return (
     <div className="space-y-3">
       <Chips label="Carbon with the leaving group" value={s} onChange={(x) => setS(x as Substrate)} options={[{ id: 'methyl', label: 'Methyl', color: 1 }, { id: 'primary', label: 'Primary', color: 1 }, { id: 'secondary', label: 'Secondary', color: 6 }, { id: 'tertiary', label: 'Tertiary', color: 5 }]} />
-      <Chips label="Nucleophile" value={strong} onChange={setStrong} options={[{ id: 'yes', label: 'Strong (HO⁻, N₃⁻)', color: 4 }, { id: 'no', label: 'Weak (water)', color: 12 }]} />
+      <Chips label="Nucleophile" value={strong} onChange={(x) => setStrong(x as Attacker)} options={[{ id: 'good', label: 'Strong, weak base (N₃⁻, CN⁻, I⁻)', color: 4 }, { id: 'base', label: 'Strong base (HO⁻, RO⁻)', color: 7 }, { id: 'weak', label: 'Weak (water)', color: 12 }]} />
       <Chips label="Solvent" value={solvent} onChange={setSolvent} options={[{ id: 'aprotic', label: 'Polar aprotic (acetone, DMSO)', color: 2 }, { id: 'protic', label: 'Polar protic (water, ethanol)', color: 3 }]} />
       <div key={p} className={cn('learn-in rounded-3xl p-4 text-center text-white dark:text-bg', v.c)}><p className="text-2xl font-bold">{v.t}</p><p className="mt-1 text-sm font-medium">{v.why}</p></div>
       {(p === 'SN1' || p === 'SN2') && <p className={note}>Double the nucleophile, and the rate becomes {rateFactor(p, 1, 2)}×. Double the substrate, and it becomes {rateFactor(p, 2, 1)}×.</p>}
@@ -95,12 +96,32 @@ export function PathLab() {
   )
 }
 
+export function EnergyPaths() {
+  const [m, setM] = useState('SN2')
+  const one = m === 'SN2'
+  return (
+    <div className="space-y-3">
+      <Chips label="Mechanism" value={m} onChange={setM} options={[{ id: 'SN2', label: 'SN2', color: 1 }, { id: 'SN1', label: 'SN1', color: 5 }]} />
+      <svg viewBox="0 0 520 230" className="mx-auto block w-full max-w-2xl rounded-3xl bg-surface-2" role="img" aria-label={one ? 'One peak between start and product' : 'Two peaks with a dip between them. The first peak is higher.'}>
+        <path key={m} d={one ? 'M40 150 L100 150 C190 150 200 40 260 40 C320 40 330 185 420 185 L480 185' : 'M40 150 L90 150 C140 150 145 36 185 36 C225 36 225 110 260 110 C295 110 295 72 330 72 C370 72 375 185 430 185 L480 185'} fill="none" strokeWidth="6" strokeLinecap="round" className={cn('learn-in', one ? 'stroke-tint-1' : 'stroke-tint-5')} />
+        <text x="70" y="172" textAnchor="middle" className="fill-ink text-[14px] font-semibold">start</text>
+        <text x="455" y="207" textAnchor="middle" className="fill-ink text-[14px] font-semibold">product</text>
+        <text x={one ? 260 : 185} y="24" textAnchor="middle" className="fill-ink text-[14px] font-semibold">{one ? 'transition state' : 'slow step'}</text>
+        {!one && <text x="260" y="134" textAnchor="middle" className="fill-ink text-[14px] font-semibold">carbocation</text>}
+        <text x="40" y="24" textAnchor="middle" className="fill-muted text-[13px]">energy</text>
+        <text x="260" y="222" textAnchor="middle" className="fill-muted text-[13px]">progress of the reaction</text>
+      </svg>
+      <p className={note}>{one ? 'One step, one peak. At the top, the new bond is half made and the old one half broken. This moment can’t be put in a bottle.' : 'Two steps, two peaks. The first is higher, so it sets the speed. The dip is a real intermediate, the carbocation.'} The curves are sketches, not measurements.</p>
+    </div>
+  )
+}
+
 // ---------- Lesson 4 ----------
 
 const TOS: Frame[] = [
-  { say: 'the O of the alcohol attacks sulfur', atoms: [[110, 60, 'R'], [170, 104, 'C'], [110, 148, 'H'], [240, 104, 'OH', 7], [370, 104, 'SO₂Ar', 6], [450, 60, 'Cl', 5]], bonds: [[0, 1], [1, 2], [1, 3, 1, 7], [4, 5, 1, 5]], arrows: ['M256 90 Q300 58 340 90', 'M418 72 Q424 38 444 42'] },
-  { say: 'a tosylate: the C–O bond was never touched', atoms: [[110, 60, 'R'], [170, 104, 'C'], [110, 148, 'H'], [240, 104, 'O', 7], [330, 104, 'SO₂Ar', 6], [450, 60, '+ HCl', 5]], bonds: [[0, 1], [1, 2], [1, 3, 1, 7], [3, 4]], notes: [[205, 88, 'same']] },
-  { say: 'now SN2: Nu⁻ in from behind, a calm sulfonate out', atoms: [[290, 60, 'R'], [240, 104, 'C'], [290, 148, 'H'], [150, 104, 'Nu', 1], [410, 104, '⁻O–SO₂Ar', 6]], bonds: [[0, 1], [1, 2], [1, 3, 1, 1]], notes: [[195, 88, 'inverted']] },
+  { say: 'the O of the alcohol attacks sulfur', atoms: [[110, 60, 'R'], [170, 104, 'C'], [110, 148, 'H'], [240, 104, 'OH', 7], [370, 104, 'SO₂Ar', 6], [450, 60, 'Cl', 5], [170, 170, 'R′']], bonds: [[0, 1], [1, 2], [1, 3, 1, 7], [4, 5, 1, 5], [1, 6]], arrows: ['M256 90 Q300 58 340 90', 'M418 72 Q424 38 444 42'] },
+  { say: 'a tosylate: the C–O bond was never touched', atoms: [[110, 60, 'R'], [170, 104, 'C'], [110, 148, 'H'], [240, 104, 'O', 7], [330, 104, 'SO₂Ar', 6], [450, 60, '+ HCl', 5], [170, 170, 'R′']], bonds: [[0, 1], [1, 2], [1, 3, 1, 7], [3, 4], [1, 6]], notes: [[205, 88, 'same']] },
+  { say: 'now SN2: Nu⁻ in from behind, a calm sulfonate out', atoms: [[290, 60, 'R'], [240, 104, 'C'], [290, 148, 'H'], [150, 104, 'Nu', 1], [410, 104, '⁻O–SO₂Ar', 6], [240, 170, 'R′']], bonds: [[0, 1], [1, 2], [1, 3, 1, 1], [1, 5]], notes: [[195, 88, 'inverted']] },
 ]
 export const TosylateSteps = ({ step }: { step: number }) => <Scheme id="a5" frame={TOS[step]} />
 
