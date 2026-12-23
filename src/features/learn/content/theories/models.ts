@@ -6,8 +6,8 @@ export const ZOOM = [
   { who: 'a city', level: 'macro', ask: 'Which districts have good schools?' },
   { who: 'a whole country', level: 'macro', ask: 'How do income and health hang together?' },
 ] as const
-/** Share of the cake for the upper group, and how much tension the conflict picture predicts (0 to 10). */
-export const tension = (share: number) => Math.round(Math.abs(share - 50) / 5)
+/** Share of the cake for the top quarter (fair would be 25), and how much tension the conflict picture predicts (0 to 10). */
+export const tension = (share: number) => Math.round((share - 25) / 7)
 /** What a banknote buys when only some people still accept it (percent of its value). */
 export const worth = (believers: number) => believers
 /** Exchange: stay if rewards minus costs beat what else is on offer. */
@@ -22,7 +22,7 @@ export const LENSES = [
 ] as const
 export const MACHINE: SortCard[] = [
   { say: 'Schools teach reading.', pick: 'Manifest function', why: 'Intended and openly stated.' },
-  { say: 'At school, people find their future partner.', pick: 'Latent function', why: 'It happens, but nobody founded schools for it.' },
+  { say: 'A soccer club gives lonely newcomers their first friends.', pick: 'Latent function', why: 'It was founded for playing soccer.' },
   { say: 'Hospitals spread resistant germs.', pick: 'Dysfunction', why: 'An effect that does harm.' },
   { say: 'Prisons keep dangerous people away.', pick: 'Manifest function', why: 'That’s the stated aim.' },
   { say: 'School keeps teenagers off the job market.', pick: 'Latent function', why: 'A side effect that is useful to society.' },

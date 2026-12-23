@@ -37,9 +37,9 @@ export function CakeLab() {
   const t = tension(s), a = (s / 100) * 2 * Math.PI, x = 150 + 78 * Math.sin(a), y = 105 - 78 * Math.cos(a)
   return (
     <div className="space-y-3">
-      <svg viewBox="0 0 520 210" className={SVG} role="img" aria-label={`tension ${t} of 10`}><circle cx="150" cy="105" r="78" className="fill-tint-1" /><path d={`M150 105 V27 A78 78 0 ${s > 50 ? 1 : 0} 1 ${x} ${y} Z`} className="fill-tint-4" />{Array.from({ length: 10 }, (_, k) => <rect key={k} x={290 + k * 20} y={150 - k * 9} width="15" height={22 + k * 9} rx="4" className={k < t ? 'fill-tint-7' : 'fill-tint-12-soft'} />)}<text x="390" y="196" textAnchor="middle" className={small}>tension</text><text x="290" y="46" className={small}>orange: the few on top</text><text x="290" y="68" className={small}>blue: everyone else</text></svg>
-      <Slider label="Share of the few on top" value={s} min={50} max={95} step={5} unit="%" onChange={setS} color={4} />
-      <p className={note}>{t < 2 ? 'Fairly even. Little reason to fight.' : t < 6 ? 'The ones below notice. Unions, protests, new laws.' : 'So lopsided that change is in the air. For conflict theory, this is the engine of history.'} <span className="text-muted">A picture of the idea, not a measurement.</span></p>
+      <svg viewBox="0 0 520 210" className={SVG} role="img" aria-label={`tension ${t} of 10`}><circle cx="150" cy="105" r="78" className="fill-tint-1" /><path d={`M150 105 V27 A78 78 0 ${s > 50 ? 1 : 0} 1 ${x} ${y} Z`} className="fill-tint-4" />{Array.from({ length: 10 }, (_, k) => <rect key={k} x={290 + k * 20} y={150 - k * 9} width="15" height={22 + k * 9} rx="4" className={k < t ? 'fill-tint-7' : 'fill-tint-12-soft'} />)}<text x="390" y="196" textAnchor="middle" className={small}>tension</text><text x="290" y="46" className={small}>orange: the top quarter</text><text x="290" y="68" className={small}>blue: everyone else</text></svg>
+      <Slider label="Share of the top quarter" value={s} min={25} max={95} step={5} unit="%" onChange={setS} color={4} />
+      <p className={note}>{t < 2 ? 'A quarter of the people, about a quarter of the cake. Little reason to fight.' : t < 6 ? 'The ones below notice. Unions, protests, new laws.' : 'So lopsided that change is in the air. For conflict theory, this is the engine of history.'} <span className="text-muted">A picture of the idea, not a measurement.</span></p>
     </div>
   )
 }

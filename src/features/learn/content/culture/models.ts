@@ -14,7 +14,7 @@ export const lag = (year: number, delay: number) => spread(year) - spread(year, 
 export const mood = (m: number) => { const P = [[0, 8.5], [1, 9], [3, 4], [4, 2.5], [6, 4.5], [9, 7.5], [12, 8.5]]; const i = Math.max(1, P.findIndex(([x]) => x >= m)); const [a, b] = [P[i - 1], P[i]]; return a[1] + ((b[1] - a[1]) * (m - a[0])) / (b[0] - a[0]) }
 export const phase = (m: number) => (m < 2 ? 'honeymoon' : m < 5 ? 'shock' : m < 9 ? 'adjusting' : 'at home')
 export const GROUPS: SortCard[] = [
-  { say: 'Hospital staff have their own slang and humor.', pick: 'Subculture', why: 'Different, but in step with the main norms.' },
+  { say: 'Chess players have their own slang, heroes and jokes.', pick: 'Subculture', why: 'Different, but in step with the main norms.' },
   { say: 'In the 1960s, protesters reject war, career and consumption and live in communes.', pick: 'Counterculture', why: 'They OPPOSE central norms.' },
   { say: 'Skateboarders with their own style, words and heroes.', pick: 'Subculture', why: 'Own world, no struggle against the main one.' },
   { say: 'A crime ring with a code of its own that rejects the law.', pick: 'Counterculture', why: 'Its norms contradict those of society.' },
@@ -22,7 +22,7 @@ export const GROUPS: SortCard[] = [
 ]
 export const MOVES: SortCard[] = [
   { say: 'A grandmother teaches her grandson her dumpling recipe.', pick: 'Transmission', why: 'From old to young, within one culture.' },
-  { say: 'Sushi becomes a lunch snack in Ohio.', pick: 'Diffusion', why: 'From one culture to another.' },
+  { say: 'Salsa dancing catches on in Finland.', pick: 'Diffusion', why: 'From one culture to another.' },
   { say: 'Children learn the anthem at school.', pick: 'Transmission', why: 'To the next generation.' },
   { say: 'Coffee travels from Ethiopia around the world.', pick: 'Diffusion', why: 'From people to people.' },
 ]

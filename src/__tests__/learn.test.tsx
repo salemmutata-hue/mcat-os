@@ -1521,7 +1521,7 @@ describe('learn: 5C separations', () => {
 describe('learn: 9A society', () => {
   it('keeps the theories, exchange and tension models consistent', () => {
     expect(thy.LENSES.filter((l) => l.level === 'macro').map((l) => l.id)).toEqual(['functionalism', 'conflict theory'])
-    expect(thy.tension(50)).toBe(0)
+    expect(thy.tension(25)).toBe(0)
     expect(thy.tension(90)).toBeGreaterThan(thy.tension(70))
     expect([thy.stays(7, 3, 2), thy.stays(4, 3, 2)]).toEqual([true, false])
   })
