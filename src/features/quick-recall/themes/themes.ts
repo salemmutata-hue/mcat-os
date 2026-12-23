@@ -83,6 +83,12 @@ function apart(m: Mode, kind: RegExp): Mode {
   return m
 }
 
+/** Changes which wrong choices the cards with these left sides get. */
+function adjust(m: Mode, fronts: string[], change: Pick<Fact, 'never' | 'lure'>): Mode {
+  for (const f of m.facts) if (fronts.includes(f.front)) Object.assign(f, change)
+  return m
+}
+
 const TOPIC_CODE: Record<string, string> = {
   Kinematics: '4A.1', Forces: '4A.2', Energy: '4A.5', Fluids: '4B.1', Electricity: '4C.1', Circuits: '4C.2', Magnetism: '4C.3', Waves: '4A.6', Sound: '4D.1', Light: '4D.2',
   Optics: '4D.4', Thermodynamics: '5E.3', Nuclear: '4E.1', Gases: '4B.3', 'Acids & bases': '5A.1', Thermochemistry: '5E.3', Electrochemistry: '4C.4', Kinetics: '5E.4', Solutions: '5A.3', Spectroscopy: '4D.3',
@@ -156,7 +162,8 @@ export const THEMES: Theme[] = [
     tint: 7,
     blurb: 'Glycolysis, the citric acid cycle, fat and glycogen: steps, enzymes, switches.',
     modes: [
-      mode('metabolism', 'next', 'What comes next?', 'Glycolysis, then the citric acid cycle', rowsOf(PATHWAY), 1, 2),
+      // Pyruvate can also become oxaloacetate directly, to refill the cycle or make glucose.
+      adjust(mode('metabolism', 'next', 'What comes next?', 'Glycolysis, then the citric acid cycle', rowsOf(PATHWAY), 1, 2), ['Pyruvate'], { never: ['Oxaloacetate'] }),
       mode('metabolism', 'enzyme', 'Step → Enzyme', 'Who does this step?', stepRows, 1, 2),
       mode('metabolism', 'draw', 'Structure → Name', 'Know the molecules by sight', rowsOf(METABOLITES), 1, 2),
       mode('metabolism', 'limit', 'Pathway → Rate-limiting enzyme', 'The step that sets the speed', rowsOf(RATE_LIMITING), 1, 2),
@@ -175,10 +182,11 @@ export const THEMES: Theme[] = [
     modes: [
       mode('hormones', 'job', 'Hormone → Job', 'What does it do?', rowsOf(HORMONES), 1, 4),
       mode('hormones', 'which', 'Job → Hormone', 'Who does this?', rowsOf(HORMONES), 4, 1),
-      mode('hormones', 'source', 'Hormone → Where it’s made', 'Careful with ADH and oxytocin', rowsOf(HORMONES), 1, 2),
+      // The posterior pituitary only stores and releases these two.
+      adjust(mode('hormones', 'source', 'Hormone → Where it’s mainly made', 'Careful with ADH and oxytocin', rowsOf(HORMONES), 1, 2), ['ADH (vasopressin)', 'Oxytocin'], { lure: 'Posterior pituitary' }),
       mode('hormones', 'type', 'Peptide, steroid or amino acid?', 'The type decides how it acts', rowsOf(HORMONES), 1, 3),
       mode('hormones', 'trigger', 'Trigger → Hormone', 'What rises when this happens?', rowsOf(TRIGGERS), 1, 2),
-      mode('hormones', 'draw', 'Structure → Name', 'Steroids and tyrosine hormones', rowsOf(HORMONE_DRAWINGS), 1, 2),
+      mode('hormones', 'draw', 'Structure → Name', 'Steroids and amino acid hormones', rowsOf(HORMONE_DRAWINGS), 1, 2),
       mode('hormones', 'disease', 'Condition → What’s wrong', 'Too much, too little or ignored', rowsOf(ENDOCRINE_DISEASE), 1, 2),
     ],
   },

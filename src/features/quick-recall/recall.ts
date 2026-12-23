@@ -112,7 +112,7 @@ export function ask(fact: Fact, rng: () => number = Math.random): RecallQuestion
   const wrong = (facts: Fact[]) => shuffle([...new Set(facts.map((f) => (flip ? f.front : f.back)))].filter((x) => x !== answer && x !== prompt && !fact.never?.includes(x)), rng)
   // Themes run across subtopics; up to three wrong choices come from the same one, so they look alike.
   const near = wrong(fact.set.facts.filter((f) => f.code === fact.code)).slice(0, 3)
-  const others = [...new Set([...near, ...wrong(fact.set.facts)])].slice(0, CHOICES - 1)
+  const others = [...new Set([...(fact.lure ? [fact.lure] : []), ...near, ...wrong(fact.set.facts)])].slice(0, CHOICES - 1)
   return { fact, prompt, answer, choices: shuffle([answer, ...others], rng) }
 }
 

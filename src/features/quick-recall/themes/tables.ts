@@ -512,22 +512,22 @@ export const HORMONES = `
 3A.6 | GnRH | Hypothalamus | Peptide or protein | Makes the pituitary release FSH and LH
 3A.6 | ACTH | Anterior pituitary | Peptide or protein | Makes the adrenal cortex release cortisol
 3A.6 | TSH | Anterior pituitary | Peptide or protein | Makes the thyroid release T₃ and T₄
-3A.6 | FSH | Anterior pituitary | Peptide or protein | Grows follicles, or helps sperm mature
+3A.6 | FSH | Anterior pituitary | Peptide or protein | Grows follicles, or acts on Sertoli cells
 3A.6 | LH | Anterior pituitary | Peptide or protein | Triggers ovulation, or testosterone release
 3A.6 | Prolactin | Anterior pituitary | Peptide or protein | Makes milk
-3A.6 | Growth hormone | Anterior pituitary | Peptide or protein | Lengthens bones and builds muscle protein
-3A.6 | T₃ and T₄ | Thyroid | Made from one amino acid | Set the metabolic rate
+3A.6 | Growth hormone | Anterior pituitary | Peptide or protein | Makes a child’s long bones grow, partly through IGF-1
+3A.6 | T₃ and T₄ | Thyroid | Amino acid derivative | Set the metabolic rate
 3A.6 | Calcitonin | Thyroid | Peptide or protein | Lowers blood Ca²⁺
 3A.6 | PTH | Parathyroid glands | Peptide or protein | Frees Ca²⁺ from bone and dumps phosphate in urine
 3A.6 | Cortisol | Adrenal cortex | Steroid | Long stress: more glucose, less inflammation
 3A.6 | Aldosterone | Adrenal cortex | Steroid | Saves Na⁺ and dumps K⁺ in the kidney
-3A.6 | Epinephrine | Adrenal medulla | Made from one amino acid | Fight or flight: fast heart, open airways
+3A.6 | Epinephrine | Adrenal medulla | Amino acid derivative | Fight or flight: fast heart, open airways
 3A.6 | Insulin | β cells of the pancreas | Peptide or protein | Moves glucose into muscle and fat
-3A.6 | Glucagon | α cells of the pancreas | Peptide or protein | Raises blood glucose between meals
-3A.6 | Testosterone | Testes | Steroid | Drives male traits and sperm making
+3A.6 | Glucagon | α cells of the pancreas | Peptide or protein | First answer to low blood glucose: the liver releases it
+3A.6 | Testosterone | Testes | Steroid | Drives male traits such as a deep voice and beard
 3A.6 | Estradiol | Ovaries | Steroid | Rebuilds the uterine lining after a period
 3A.6 | Progesterone | Ovaries | Steroid | Keeps the uterine lining ready after ovulation
-3A.6 | Melatonin | Pineal gland | Made from one amino acid | Sets the sleep rhythm
+3A.6 | Melatonin | Pineal gland | Amino acid derivative | Sets the sleep rhythm
 3A.6 | Erythropoietin | Kidneys | Peptide or protein | Makes more red blood cells
 3A.6 | ANP | Heart | Peptide or protein | Dumps Na⁺ to lower blood pressure
 1D.8 | Leptin | Fat cells | Peptide or protein | Says enough fat is stored
@@ -547,7 +547,7 @@ export const TRIGGERS = `
 3A.6 | A baby’s head presses on the cervix | Oxytocin
 3A.6 | It gets dark | Melatonin
 3A.6 | Nerves fire on the adrenal medulla | Epinephrine
-3A.7 | ACTH reaches the adrenal cortex | Cortisol
+3A.7 | ACTH reaches the adrenal cortex (biggest rise) | Cortisol
 3A.7 | TSH reaches the thyroid | T₃ and T₄
 3A.7 | Estrogen peaks in mid-cycle | LH
 1D.8 | The stomach is empty | Ghrelin
@@ -581,5 +581,5 @@ export const ENDOCRINE_DISEASE = `
 3A.7 | Graves disease | Antibodies switch on the TSH receptor
 3A.7 | Gigantism | Too much growth hormone in a child
 3A.7 | Acromegaly | Too much growth hormone in an adult
-3A.7 | Pheochromocytoma | A tumor pours out epinephrine
+3A.7 | Pheochromocytoma | An adrenal medulla tumor pours out epinephrine and norepinephrine
 `
