@@ -104,6 +104,9 @@ versions follow [SemVer](https://semver.org/).
   curves, enzyme purification, a feedback model and an allosteric lab. Both
   compared with Salem's books and corrected. 1A.1 to 1A.3 corrected after
   a check against Salem's books.
+- 📖 Learn: 4C.1 Electrostatics, the first part of electricity. Six lessons and
+  18 questions, a force lab, a field map with a movable test charge, a voltage
+  hill for electrons and protons, and a passage about sorting cells.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

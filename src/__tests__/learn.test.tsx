@@ -26,6 +26,7 @@ import * as structure1a from '@/features/learn/content/structure1a/models'
 import * as function1a from '@/features/learn/content/function1a/models'
 import * as enzyme from '@/features/learn/content/enzymes/models'
 import * as kinetic from '@/features/learn/content/kinetics/models'
+import * as statics from '@/features/learn/content/electrostatics/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
 import * as covalent from '@/features/learn/content/covalent/models'
 import * as forces from '@/features/learn/content/forces/models'
@@ -460,6 +461,37 @@ describe('learn: enzymes in 1A.4 and their control in 1A.5', () => {
     expect(productLevel(0.2, false) / productLevel(2, false)).toBeCloseTo(10)
     expect(productLevel(0.2, true) / productLevel(2, true)).toBeLessThan(2.5)
     expect(cascade(3)).toBe(1e6)
+  })
+})
+
+describe('learn: electrostatics in 4C.1', () => {
+  it('forces, fields, potentials and speeds', () => {
+    const { coulomb, pointField, pointPotential, speedAfter, onLine, E_CHARGE } = statics
+    expect(coulomb(2 * E_CHARGE, 2 * E_CHARGE, 1e-13)).toBeCloseTo(0.092, 3)
+    expect(coulomb(1, 3, 2) / coulomb(1, 1, 1)).toBeCloseTo(0.75)
+    expect(pointField(E_CHARGE, 5.3e-11) / 1e11).toBeCloseTo(5.1, 1)
+    expect(pointPotential(E_CHARGE, 5.3e-11)).toBeCloseTo(27.2, 1)
+    expect(pointPotential(3.6e-9, 0.036)).toBeCloseTo(900)
+    expect(speedAfter(100, 'electron') / speedAfter(100, 'proton')).toBeCloseTo(Math.sqrt(1.67e-27 / 9.11e-31))
+    expect(onLine(1, 1, 5).E).toBeCloseTo(0)
+    expect(onLine(1, 1, 5).V).toBeCloseTo(360)
+    expect(onLine(1, -1, 5).V).toBeCloseTo(0)
+    expect(onLine(1, -1, 5).E).toBeCloseTo(7.2)
+  })
+  it('field lines leave plus and end on minus', () => {
+    const { fieldLines } = statics
+    const pair = fieldLines([{ q: 2, x: 185, y: 150 }, { q: -1, x: 335, y: 150 }], 520, 300)
+    expect(pair).toHaveLength(20)
+    const ends = pair.filter((l) => { const [x, y] = l[l.length - 1]; return Math.hypot(x - 335, y - 150) < 17 })
+    expect(ends.length).toBeGreaterThanOrEqual(5)
+    expect(ends.length).toBeLessThanOrEqual(12)
+    const minus = fieldLines([{ q: -1, x: 260, y: 150 }], 520, 300)[0]
+    expect(Math.hypot(minus[minus.length - 1][0] - 260, minus[minus.length - 1][1] - 150)).toBeCloseTo(18)
+  })
+  it('shifts in the cell sorter', () => {
+    const { shift, DROPS } = statics
+    expect(DROPS.map((d) => Number(shift(d.q, d.volts).toFixed(2)))).toEqual([2.5, 1.25, 0, 1.25, 1.25])
+    expect(shift(0.4, 4000, 20)).toBeCloseTo(0.625)
   })
 })
 
