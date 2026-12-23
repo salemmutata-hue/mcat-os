@@ -131,6 +131,11 @@ versions follow [SemVer](https://semver.org/).
   and 4A.4 Work (four lessons, 16 questions): motion graphs, throws, ramps,
   ropes, a wrench, a seesaw, the arm as a lever, pulleys. 2A.2 to 2A.4
   corrected after a check against Salem's books.
+- 📖 Learn: 4A.5 Energy (four lessons, 16 questions) and 4A.6 Periodic motion
+  (four lessons, 16 questions): a roller coaster with friction, a spring
+  launcher, a stairs test, and drawings that move by themselves with a play and
+  pause button (springs, pendulums, waves). 4A is complete. 4A.1 to 4A.4
+  corrected after a check against Salem's books.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

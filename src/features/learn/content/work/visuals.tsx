@@ -80,12 +80,12 @@ export function MachineLab() {
   const Ln = 110 * n
   return (
     <div className="space-y-3">
-      <Chips label="Machine" value={id} onChange={setId} options={[{ id: 'pulley', label: 'Pulleys', color: 1 }, { id: 'ramp', label: 'Ramp', color: 5 }]} />
+      <Chips label="Machine" value={id} onChange={(x) => { setId(x); setN((k) => Math.max(2, k)) }} options={[{ id: 'pulley', label: 'Pulleys', color: 1 }, { id: 'ramp', label: 'Ramp', color: 5 }]} />
       <svg viewBox="0 0 520 280" className={SVG} role="img" aria-label={`Mechanical advantage ${n}: ${F.toFixed(0)} newtons instead of ${load}`}>
         {id === 'pulley' ? <><path d="M90 22 H430" strokeWidth="10" className="stroke-tint-12" /><rect x={ropes[0] - 18} y="40" width={ropes[n - 1] - ropes[0] + 36} height="20" rx="10" className="fill-tint-6" /><rect x={ropes[0] - 18} y="160" width={ropes[n - 1] - ropes[0] + 36} height="20" rx="10" className="fill-tint-6" />{ropes.map((x) => <path key={x} d={`M${x} 60 V160`} strokeWidth="4" className="stroke-tint-1" />)}<path d="M260 180 V198" strokeWidth="5" className="stroke-ink" /><rect x="214" y="198" width="92" height="50" rx="7" className="fill-tint-4" /><text x="260" y="228" textAnchor="middle" className={mark}>600 N</text><path d={`M${ropes[n - 1] + 14} 50 Q408 50 408 80 V130`} fill="none" strokeWidth="4" className="stroke-tint-1" /><Arrow x1={408} y1={130} x2={408} y2={130 + 22 + F * 0.14} c="stroke-tint-7" /><text x="424" y="150" className="fill-tint-7 text-[17px] font-bold">{F.toFixed(0)} N</text></>
           : <><path d={`M${490 - Math.min(450, Ln)} 240 H490 V${n > 4 ? 170 : 150} Z`} className="fill-tint-5-soft stroke-tint-5" strokeWidth="5" strokeLinejoin="round" /><text x="484" y="140" textAnchor="end" className={small}>height 1 m</text><text x={490 - Math.min(450, Ln) / 2} y="264" textAnchor="middle" className={small}>length of the slope {n} m</text><Arrow x1={60} y1={90} x2={60 + 26 + F * 0.3} y2={90} c="stroke-tint-7" /><text x="60" y="70" className="fill-tint-7 text-[17px] font-bold">{F.toFixed(0)} N</text></>}
       </svg>
-      <Slider label={id === 'pulley' ? 'Ropes that carry the load' : 'Length of the ramp for 1 m of height'} value={n} min={1} max={6} step={1} onChange={setN} color={1} />
+      <Slider label={id === 'pulley' ? 'Ropes that carry the load' : 'Length of the ramp for 1 m of height'} value={n} min={id === 'pulley' ? 1 : 2} max={6} step={1} onChange={setN} color={1} />
       <p className={note}>To raise 600 N by 1 m: <strong>{F.toFixed(0)} N</strong> over {n} m. {F.toFixed(0)} × {n} = 600 J, always. Force saved, distance paid. (No friction.)</p>
     </div>
   )

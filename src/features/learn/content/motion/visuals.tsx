@@ -42,11 +42,11 @@ export function VectorLab() {
   const [R, A] = add([s, a], [s2, b])
   const [ax, ay] = parts(s, a)
   const [bx, by] = parts(s2, b)
-  const [ox, oy, k] = [230, 170, 11]
+  const [ox, oy, k] = [260, 160, 7.4]
   return (
     <div className="space-y-3">
       <svg viewBox="0 0 520 320" className={SVG} role="img" aria-label={`Sum of the two arrows: ${R.toFixed(1)} at ${A.toFixed(0)} degrees`}>
-        <path d={`M20 ${oy} H500 M${ox} 10 V310`} strokeWidth="2" className="stroke-line" />
+        <path d={`M20 ${oy} H500 M${ox} 6 V314`} strokeWidth="2" className="stroke-line" />
         <Arrow x1={ox} y1={oy} x2={ox + ax * k} y2={oy - ay * k} c="stroke-tint-1" />
         <Arrow x1={ox + ax * k} y1={oy - ay * k} x2={ox + (ax + bx) * k} y2={oy - (ay + by) * k} c="stroke-tint-5" />
         <Arrow x1={ox} y1={oy} x2={ox + (ax + bx) * k} y2={oy - (ay + by) * k} c="stroke-tint-7" w={7} />
@@ -69,12 +69,12 @@ export function GraphLab() {
   const area: [number, number][] = [[0, 0], [0, v0], [t, v], [t, 0]]
   return (
     <div className="space-y-3">
-      <Slider label="Time" value={t} min={0} max={8} step={0.5} unit="s" onChange={setT} color={7} />
+      <Slider label="Time" value={t} min={0} max={6} step={0.5} unit="s" onChange={setT} color={7} />
       <div className="grid gap-3 sm:grid-cols-2">
-        <Chart title="Position" x={[0, 8]} y={[-30, 50]} xLabel="time (s)" yLabel="x (m)" series={[{ id: 'x', label: 'position', points: sample((s) => place(v0, a, s), 0, 8), tint: 1 }, { id: 't', label: 'slope here', points: [[t - 1, place(v0, a, t) - v], [t + 1, place(v0, a, t) + v]], tint: 7 }]} markers={[{ x: t, y: place(v0, a, t), tint: 7, label: `${n(place(v0, a, t))} m` }]} />
-        <Chart title="Velocity" x={[0, 8]} y={[-10, 16]} xLabel="time (s)" yLabel="v (m/s)" series={[{ id: 'v', label: 'velocity', points: [[0, v0], [8, v0 + a * 8]], tint: 5 }, { id: 'a', label: 'area so far', points: area, tint: 1, dashed: true }]} markers={[{ x: t, y: v, tint: 7, label: `${n(v)} m/s` }]} />
+        <Chart title="Position" x={[0, 6]} y={[-50, 50]} xLabel="time (s)" yLabel="x (m)" series={[{ id: 'x', label: 'position', points: sample((s) => place(v0, a, s), 0, 6), tint: 1 }, { id: 't', label: 'slope here', points: [[t - 1, place(v0, a, t) - v], [t + 1, place(v0, a, t) + v]], tint: 7 }]} markers={[{ x: t, y: place(v0, a, t), tint: 7, label: `${n(place(v0, a, t))} m` }]} />
+        <Chart title="Velocity" x={[0, 6]} y={[-15, 12]} xLabel="time (s)" yLabel="v (m/s)" series={[{ id: 'v', label: 'velocity', points: [[0, v0], [6, v0 + a * 6]], tint: 5 }, { id: 'a', label: 'area so far', points: area, tint: 1, dashed: true }]} markers={[{ x: t, y: v, tint: 7, label: `${n(v)} m/s` }]} />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2"><Slider label="Velocity at the start" value={v0} min={-4} max={8} step={1} unit="m/s" onChange={setV0} color={5} /><Slider label="Acceleration" value={a} min={-2} max={1} step={0.5} unit="m/s²" onChange={setA} color={4} /></div>
+      <div className="grid gap-3 sm:grid-cols-2"><Slider label="Velocity at the start" value={v0} min={-2} max={5} step={1} unit="m/s" onChange={setV0} color={5} /><Slider label="Acceleration" value={a} min={-2} max={1} step={0.5} unit="m/s²" onChange={setA} color={4} /></div>
       <p className={note}>The slope on the left is the height on the right: <strong>{n(v)} m/s</strong>. The area on the right is the place on the left: <strong>{n(place(v0, a, t))} m</strong>.{v * a < 0 ? ' It is getting slower.' : v * a > 0 ? ' It is getting faster.' : ''}</p>
     </div>
   )
@@ -100,12 +100,12 @@ export function BrakeLab() {
 export function TossSteps({ step }: { step: number }) {
   const say = ['on the way up: v up, a down', 'at the top: v is zero, a is NOT', 'on the way down: v down, a down', 'back in the hand: as fast as at the start'][step]
   const y = [129, 56, 98, 208][step]
-  const v = [-58, 0, 46, 0][step]
+  const v = [-58, 0, 44, 0][step]
   return (
     <Frame say={say} h={290}>
       <path d="M200 236 q30 18 60 0" fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-tint-4" /><path d="M230 220 V56" strokeWidth="2" strokeDasharray="4 6" className="stroke-muted" />
       <circle cx="230" cy={y} r="17" className="learn-move fill-tint-7" />
-      {v !== 0 && <Arrow x1={270} y1={y} x2={270} y2={y + v} c="learn-in stroke-tint-1" />}{step === 3 && <Arrow x1={270} y1={150} x2={270} y2={216} c="learn-in stroke-tint-1" />}
+      {v !== 0 && <Arrow x1={270} y1={y} x2={270} y2={y + v} c="learn-in stroke-tint-1" />}{step === 3 && <Arrow x1={270} y1={136} x2={270} y2={223} c="learn-in stroke-tint-1" />}
       <Arrow x1={196} y1={y - (step === 3 ? 60 : 0)} x2={196} y2={y + 42 - (step === 3 ? 60 : 0)} c="stroke-tint-4" />
       <text x="330" y="90" className="fill-tint-1 text-[15px] font-semibold">velocity: {['20 m/s up', '0', '15 m/s down', '30 m/s down'][step]}</text><text x="330" y="116" className="fill-tint-4 text-[15px] font-semibold">a: 10 m/s² down</text><text x="330" y="146" className={small}>{['after 1 s', 'after 3 s, 45 m high', 'after 4.5 s', 'after 6 s'][step]}</text>
     </Frame>
@@ -124,7 +124,7 @@ export function ThrowLab() {
       <Chart title="Path, one dot every half second" x={[0, 95]} y={[0, 45]} xLabel="distance (m)" yLabel="height (m)" series={[{ id: 'p', label: 'path', points: sample(y, 0, f.x), tint: 1 }]} markers={steps.map((t) => ({ x: vx * t, y: Math.max(0, vy * t - (g * t * t) / 2), tint: 7, label: '' }))} />
       <Slider label="Speed" value={v} min={10} max={30} step={1} unit="m/s" onChange={setV} color={1} />
       <Slider label="Angle" value={deg} min={15} max={80} step={5} unit="°" onChange={setDeg} color={4} />
-      <p className={note}>Sideways always {vx.toFixed(1)} m/s: the dots are equally far apart. Height {f.h.toFixed(1)} m, time {f.t.toFixed(1)} s, range <strong>{f.x.toFixed(0)} m</strong>. No air, g = 10.</p>
+      <p className={note}>Sideways always {vx.toFixed(1)} m/s: sideways the dots are equally far apart. Height {f.h.toFixed(1)} m, time {f.t.toFixed(1)} s, range <strong>{f.x.toFixed(0)} m</strong>. No air, g = 10.</p>
     </div>
   )
 }
