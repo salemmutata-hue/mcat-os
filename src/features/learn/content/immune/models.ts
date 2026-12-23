@@ -12,12 +12,12 @@ export const STAFF: SortCard[] = [
   { say: 'The first and most numerous at the wound. Eats and dies.', pick: 'Neutrophil', why: 'More than half of all white cells.' },
   { say: 'Carries what it found from the skin to the lymph node.', pick: 'Dendritic cell', why: 'The best presenter: it starts the adaptive arm.' },
   { say: 'Releases histamine: wide, leaky vessels.', pick: 'Mast cell', why: 'Useful with a wound, a nuisance with pollen.' },
-  { say: 'Kills body cells that show NO MHC I.', pick: 'Natural killer cell', why: 'Viruses and tumors like to hide it. That’s what gives them away.' },
+  { say: 'Kills body cells that show NO MHC I.', pick: 'Natural killer cell', why: 'Viruses and tumors like to hide it. That takes the brake off. An alarm sign on the cell is needed as well, so red cells, which have no MHC I, are left alone.' },
 ]
 /** Which T cell reads what is shown, and what happens. */
 export const CASES = [
   { id: 'liver cell with a virus', mhc: 'MHC I', t: 'CD8', name: 'cytotoxic T cell', end: 'Perforin and granzymes: the cell is driven into apoptosis.' },
-  { id: 'macrophage that ate a bacterium', mhc: 'MHC II', t: 'CD4', name: 'helper T cell', end: 'Cytokines: macrophages get hungrier, B cells and CD8 cells get going.' },
+  { id: 'macrophage that ate a bacterium', mhc: 'MHC II', t: 'CD4', name: 'helper T cell', end: 'Cytokines: macrophages get hungrier, B cells and CD8 cells get going. Like every cell with a nucleus, a macrophage also has MHC I.' },
   { id: 'B cell that swallowed its antigen', mhc: 'MHC II', t: 'CD4', name: 'helper T cell', end: 'The go-ahead: the B cell divides and becomes plasma and memory cells.' },
   { id: 'healthy muscle cell', mhc: 'MHC I', t: 'none', name: 'nobody', end: 'It shows only its own pieces. The T cells that would react were weeded out in the thymus.' },
   { id: 'red blood cell', mhc: 'none', t: 'none', name: 'nobody', end: 'No nucleus, no MHC I. That’s why malaria parasites like hiding here.' },
@@ -38,6 +38,7 @@ export const CLASSES: SortCard[] = [
   { say: 'The most common in the blood. Crosses the placenta.', pick: 'IgG', why: 'Protects the baby for the first months.' },
   { say: 'In breast milk, tears, saliva and mucus.', pick: 'IgA', why: 'Guards the entrances, in pairs.' },
   { say: 'On mast cells. Hay fever and worms.', pick: 'IgE', why: 'Pollen links two of them, histamine shoots out.' },
+  { say: 'Hardly any in the blood. Sits as a receptor on B cells that haven’t met their antigen yet.', pick: 'IgD', why: 'Next to IgM on the surface. It waits.' },
 ]
 export const joined = (v: number, d: number, j: number) => v * d * j
 /** Passage: made-up data. Virus killing (%) by T cells from mouse type a or b on target cells. */

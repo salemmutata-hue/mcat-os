@@ -14,7 +14,7 @@ const Line = ({ d, c, w = 9 }: { d: string; c: string; w?: number }) => <path d=
 
 export const ArmLab = () => <SortLab label="Defense" cards={ARMS} options={['Innate', 'Adaptive']} />
 export const StaffLab = () => <SortLab label="Cell" cards={STAFF} options={['Macrophage', 'Neutrophil', 'Dendritic cell', 'Mast cell', 'Natural killer cell']} />
-export const ClassLab = () => <SortLab label="Antibody" cards={CLASSES} options={['IgM', 'IgG', 'IgA', 'IgE']} />
+export const ClassLab = () => <SortLab label="Antibody" cards={CLASSES} options={['IgM', 'IgG', 'IgA', 'IgE', 'IgD']} />
 
 const Germ = ({ x, y, o = 1 }: { x: number; y: number; o?: number }) => <g className="learn-move" style={{ transform: `translate(${x}px, ${y}px)` }} opacity={o}><ellipse rx="17" ry="9" className="fill-tint-5 stroke-surface" strokeWidth="2" /><path d="M17 0 q8 -7 14 0 t10 0" fill="none" strokeWidth="2.5" className="stroke-tint-5" /></g>
 
@@ -57,7 +57,7 @@ export function CloneLab() {
   return (
     <div className="space-y-3">
       <svg viewBox="0 0 520 220" className={SVG} role="img" aria-label={`${clones(n)} cells`}>
-        {T.map((c, i) => <g key={i} opacity={i === 2 || n === 0 ? 1 : 0.35}><circle cx="44" cy={28 + i * 40} r="14" className={c} /><path d={i % 2 ? `M58 ${28 + i * 40} l12 -7 M58 ${28 + i * 40} l12 7` : `M58 ${28 + i * 40} h14`} strokeWidth="4" className="stroke-ink" /></g>)}
+        {T.map((c, i) => <g key={i} opacity={i === 2 || n === 0 ? 1 : 0.35}><circle cx="44" cy={28 + i * 40} r="14" className={c} /><path d={`M58 ${28 + i * 40} ${['h8 m0 -7 v14', 'h6 l8 -8 M64 68 l8 8', 'h8 m10 -8 l-10 8 l10 8', 'h6 m0 -7 h9 M64 148 v14 h9', 'h14'][i]}`} fill="none" strokeWidth="4" className="stroke-ink" /></g>)}
         <path d="M112 108 l-26 -8 v16 Z" className="fill-tint-7" /><text x="116" y="92" className={small}>antigen</text>
         {n > 0 && Array.from({ length: show }, (_, k) => <circle key={k} cx={188 + (k % 12) * 27} cy={66 + Math.floor(k / 12) * 28} r={n > 5 && k % 12 !== 0 ? 11 : 10} className={`learn-in ${n > 5 && k % 12 === 0 ? 'fill-tint-2' : 'fill-tint-5'}`} />)}
         <text x="336" y="34" textAnchor="middle" className="fill-ink text-[20px] font-bold">{clones(n).toLocaleString('en-US')} {n ? 'identical cells' : 'cell that fits'}</text>{n > 5 && <text x="336" y="196" textAnchor="middle" className={small}>green: plasma cells, purple: memory cells{clones(n) > 48 ? ' (not all drawn)' : ''}</text>}
@@ -74,7 +74,7 @@ export function AnswerLab() {
     <div className="space-y-3">
       <Chart title="Antibodies after contact" xLabel="days after contact" yLabel="amount (relative)" x={[0, 40]} y={[0, 110]} vLines={[{ at: d }]} series={[{ id: '1', label: 'first contact', tint: 12, points: sample((x) => answer(x, false), 0, 40, 160) }, { id: '2', label: 'second contact', tint: 5, points: sample((x) => answer(x, true), 0, 40, 160) }]} />
       <Slider label="Day" value={d} min={0} max={40} step={1} onChange={setD} color={5} />
-      <p className={note}>Day {d}: first time <b>{Math.round(answer(d, false))}</b>, second time <b>{Math.round(answer(d, true))}</b>. First mostly <b>IgM</b>, then <b>IgG</b>. The second time memory cells start: faster, more, better fitting. A vaccine is the first contact without the illness. <span className="text-muted">A typical shape, not measured values.</span></p>
+      <p className={note}>Day {d}: first time <b>{Math.round(answer(d, false))}</b>, second time <b>{Math.round(answer(d, true))}</b>. The first time mostly <b>IgM</b>, later <b>IgG</b>. The second time memory cells start: faster, more, better fitting, and mostly <b>IgG</b>. A vaccine is the first contact without the illness. <span className="text-muted">A typical shape, not measured values.</span></p>
     </div>
   )
 }
@@ -107,7 +107,7 @@ export function MixLab() {
     <div className="space-y-3">
       <svg viewBox="0 0 520 130" className={SVG} role="img" aria-label={`${n} combinations`}>{([['V', v, 8, 'fill-tint-7'], ['D', d, 5, 'fill-tint-6'], ['J', j, 3, 'fill-tint-5']] as const).map(([t, , m, c], i) => <g key={t}>{Array.from({ length: m }, (_, q) => <rect key={q} x={[20, 236, 378][i] + q * 25} y="24" width="20" height="26" rx="5" className={c} opacity={q === [5, 1, 1][i] ? 1 : 0.35} />)}<text x={[120, 298, 415][i]} y="16" textAnchor="middle" className={small}>{t}</text></g>)}<path d="M155 56 L230 88 M271 56 L258 88 M413 56 L288 88" strokeWidth="2.5" className="stroke-tint-12" /><rect x="212" y="90" width="32" height="26" rx="5" className="fill-tint-7" /><rect x="244" y="90" width="28" height="26" className="fill-tint-6" /><rect x="272" y="90" width="32" height="26" rx="5" className="fill-tint-5" /><text x="320" y="109" className={label}>{n.toLocaleString('en-US')} heavy chains</text></svg>
       <Slider label="V pieces" value={v} min={5} max={50} step={5} onChange={setV} color={7} /><Slider label="D pieces" value={d} min={1} max={27} step={1} onChange={setD} color={6} /><Slider label="J pieces" value={j} min={1} max={6} step={1} onChange={setJ} color={5} />
-      <p className={note}>Each B cell cuts one V, one D and one J together <b>in the DNA</b>. Times the light chains and random letters at the seams: many millions of different grips from a few hundred gene pieces.</p>
+      <p className={note}>Each B cell cuts one V, one D and one J together <b>in the DNA</b>. The light chains use only V and J. Multiply the two, add random letters at the seams: many millions of different grips from a few hundred gene pieces.</p>
     </div>
   )
 }

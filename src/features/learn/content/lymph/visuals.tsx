@@ -44,7 +44,7 @@ export function BalanceLab() {
         <path d="M330 164 H372 m-10 -8 l10 8 l-10 8" fill="none" strokeWidth={+o ? 3 + +o / 25 : 1} className={+o ? 'stroke-tint-5' : 'stroke-tint-12'} /><text x="384" y="162" className={label}>{((3 * +o) / 100).toFixed(1)} L lymph</text><text x="384" y="180" className={small}>of 3 L a day</text>
       </svg>
       <Slider label="Hours" value={h} min={0} max={24} step={2} unit=" h" onChange={setH} color={1} />
-      <p className={note}>{s === 0 ? 'Whatever the capillaries leave behind, the lymph carries away. The tissue stays dry.' : <>After {h} hours there are <b>{s} L</b> too much in the tissue: <b>edema</b>.</>} The leaked proteins can get home <b>only</b> through the lymph. <span className="text-muted">Typical values. In reality swelling slows itself down.</span></p>
+      <p className={note}>{h === 0 ? 'Nothing has gathered yet. Move the hours.' : s === 0 ? 'Whatever the capillaries leave behind, the lymph carries away. The tissue stays dry.' : <>After {h} hours there are <b>{s} L</b> too much in the tissue: <b>edema</b>.</>} The leaked proteins can get home <b>only</b> through the lymph. <span className="text-muted">Typical values. In reality swelling slows itself down.</span></p>
     </div>
   )
 }
