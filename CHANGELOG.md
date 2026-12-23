@@ -272,6 +272,11 @@ versions follow [SemVer](https://semver.org/).
   questions: the cycle day by day with and without a pregnancy, the baby's three shortcuts before the first
   breath, a nerve signal reaching a muscle, twitches that add up, a sarcomere you can pull together, and one
   myosin stroke in slow motion.
+- **Learn step by step: 3B.10 bones and 3B.11 skin. All of 3B (organ systems) is now built.** 5 lessons and 32 level
+  questions with two passages: a long bone and a ring of compact bone to tap through, joints that bend, a calcium
+  bank run by two hormones, bone mass over a lifetime, the last trip of a skin cell, and a thermostat to turn.
+- Learn 3B.7 to 3B.9: corrections and additions after checking them against Salem's books (M line, theca and
+  granulosa cells, female external anatomy, why each fetal shunt closes).
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

@@ -131,6 +131,8 @@ import * as kid from '@/features/learn/content/kidney/models'
 import * as rpr from '@/features/learn/content/repro/models'
 import * as mus from '@/features/learn/content/muscle/models'
 import * as sar from '@/features/learn/content/sarcomere/models'
+import * as bon from '@/features/learn/content/bone/models'
+import * as ski from '@/features/learn/content/skin/models'
 import { SortLab } from '@/features/learn/SortLab'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
@@ -1746,6 +1748,19 @@ describe('learn: 3B organ systems', () => {
     expect([sar.tension(2.1), sar.tension(3.6)]).toEqual([100, 0])
     expect(sar.open(0.1)).toBeLessThan(1)
     expect(sar.open(3)).toBeGreaterThan(95)
+  })
+  it('keeps calcium steady and cools by evaporation', () => {
+    expect(bon.pth(8)).toBeGreaterThan(0.9)
+    expect(bon.calcitonin(8)).toBeLessThan(0.05)
+    expect(bon.pth(12)).toBeLessThan(0.05)
+    expect(bon.calcitonin(12)).toBeGreaterThan(0.9)
+    expect(bon.mass(75, true)).toBeLessThan(bon.mass(75, false) - 10)
+    expect(bon.mass(30, true)).toBe(bon.mass(30, false))
+    expect(Math.round((100 * (bon.DISH[1].n - bon.DISH[4].n)) / bon.DISH[1].n)).toBe(95)
+    expect(ski.wide(38)).toBeGreaterThan(0.9)
+    expect(ski.wide(0)).toBeLessThan(0.05)
+    expect(ski.shiver(-5)).toBeGreaterThan(0.9)
+    expect(ski.ROOM.map((r) => Math.round(ski.cooled(r.sweat, r.drip)))).toEqual([2640, 1440, 2400])
   })
 })
 
