@@ -52,9 +52,9 @@ const QUINONE: Frame[] = [
 export const QuinoneSteps = ({ step }: { step: number }) => <Scheme id="p3" height={240} frame={QUINONE[step]} />
 
 const SHUTTLE = [
-  { x: 110, y: 94, e: 2, say: 'complex I or II loads two electrons and two H⁺' },
+  { x: 110, y: 128, e: 2, say: 'complex I or II loads two electrons and two H⁺' },
   { x: 260, y: 110, e: 2, say: 'ubiquinol swims through the greasy membrane' },
-  { x: 410, y: 128, e: 2, say: 'complex III takes the electrons, H⁺ goes outside' },
+  { x: 410, y: 94, e: 0, say: 'complex III takes the electrons, H⁺ goes outside' },
   { x: 260, y: 110, e: 0, say: 'the empty ubiquinone swims back' },
 ]
 export function ShuttleSteps({ step }: { step: number }) {
@@ -89,7 +89,7 @@ export function RedoxLadder() {
       <Chips label="Gives electrons" value={from} onChange={setFrom} options={opts} />
       <Chips label="Takes electrons" value={to} onChange={setTo} options={opts} />
       <div className="space-y-1.5 rounded-3xl bg-surface-2 p-4">{REDOX.map((r, i) => <div key={r.id} style={{ marginLeft: `${i * 6}%` }} className={cn('flex min-h-10 items-center justify-between gap-2 rounded-2xl px-3 text-sm font-bold', r.id === from ? 'bg-tint-1 text-white dark:text-bg' : r.id === to ? 'bg-tint-5 text-white dark:text-bg' : 'bg-surface text-ink')}><span>{r.name}</span><span>{volt(r.e)}</span></div>)}</div>
-      <p className={note} aria-live="polite"><strong>{from === to ? 'Choose two different ones.' : ok ? 'Yes, by itself.' : 'No, that is uphill.'}</strong> {from !== to && (ok ? `The step is ${(b.e - a.e).toFixed(2)} V. A larger step sets more energy free.` : 'Electrons go to the higher reduction potential.')}</p>
+      <p className={note} aria-live="polite"><strong>{from === to ? 'Choose two different ones.' : ok ? 'Yes, by itself.' : 'No, that is uphill.'}</strong> {from !== to && (ok ? `The step is ${(b.e - a.e).toFixed(3)} V. A larger step sets more energy free.` : 'Electrons go to the higher reduction potential.')}</p>
     </div>
   )
 }

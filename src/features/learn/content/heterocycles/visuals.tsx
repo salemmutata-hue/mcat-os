@@ -32,7 +32,7 @@ export function AromaticTest() {
     <div className="space-y-3">
       <Chips label="Ring" value={id} onChange={setId} options={RINGS.map((x, i) => ({ id: x.id, label: x.name, color: [1, 7, 4, 12, 2, 5, 6][i] }))} />
       <ul className="space-y-2 rounded-3xl bg-surface-2 p-4">{rows.map(([t, y]) => <li key={t} className="flex items-center gap-3 text-sm font-semibold text-ink"><span className={cn('grid size-7 shrink-0 place-items-center rounded-full text-white dark:text-bg', y ? 'bg-tint-5' : 'bg-tint-7')}>{y ? '✓' : '✕'}</span>{t}</li>)}</ul>
-      <p className={cn('rounded-2xl p-3 text-center text-lg font-bold text-white dark:text-bg', ok ? 'bg-tint-5' : 'bg-tint-12')} aria-live="polite">{ok ? 'Aromatic' : 'Not aromatic'}</p>
+      <p className={cn('rounded-2xl p-3 text-center text-lg font-bold text-white dark:text-bg', ok ? 'bg-tint-5' : 'bg-tint-12')} aria-live="polite">{ok ? 'Aromatic' : r.flat && r.conjugated ? 'Antiaromatic' : 'Not aromatic'}</p>
       <p className={note}>{r.note}</p>
     </div>
   )
