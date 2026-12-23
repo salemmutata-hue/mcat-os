@@ -182,6 +182,9 @@ versions follow [SemVer](https://semver.org/).
 - **Learn 7B, social processes:** 11 lessons and 68 questions on the presence of others, group decisions,
   norms and deviance, and socialization, with Asch's lines, Milgram's versions, a bystander experiment, a
   groupthink meeting and one theft seen through three theories. Small corrections to 4B.
+- **Learn 1C, heredity and evolution:** 18 lessons and 97 questions on the proof that genes are DNA, Mendel,
+  meiosis and mutation, gene maps and Hardy-Weinberg, and evolution, with Griffith's mice, the blender
+  experiment, Punnett squares, family trees, an X-linked calculator, chance on five islands and a DNA clock.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

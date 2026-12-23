@@ -74,6 +74,11 @@ import * as pres from '@/features/learn/content/presence/models'
 import * as gt from '@/features/learn/content/groupthink/models'
 import * as nrm from '@/features/learn/content/norms/models'
 import * as soc from '@/features/learn/content/socialization/models'
+import * as proof from '@/features/learn/content/dnaproof/models'
+import * as men from '@/features/learn/content/mendel/models'
+import * as mei from '@/features/learn/content/meiosis/models'
+import * as gmap from '@/features/learn/content/genemaps/models'
+import * as evo from '@/features/learn/content/evolution/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -1098,6 +1103,51 @@ describe('learn: groups and norms models', () => {
   it('starts life with the family and brings in every agent', () => {
     expect(soc.STAGES[0].agents).toEqual(['family'])
     expect(new Set(soc.STAGES.flatMap((s) => s.agents)).size).toBe(Object.keys(soc.AGENTS).length)
+  })
+})
+
+describe('learn: heredity and evolution models', () => {
+  it('kills the mouse only when live smooth bacteria end up in it, and stops transformation only without DNA', () => {
+    expect(proof.GRIFFITH.filter((g) => g.dies).map((g) => g.id)).toEqual(['liveS', 'mix'])
+    expect(proof.ENZYMES.filter((e) => !e.works).map((e) => e.cuts)).toEqual(['DNA'])
+    expect([proof.whereIs('P'), proof.whereIs('S')]).toEqual(['pellet', 'liquid'])
+  })
+  it('works out crosses, blood types and coat colors', () => {
+    expect(men.share(men.cross('Aa', 'Aa'), 'Aa')).toBe(0.5)
+    expect(new Set(men.cross('AO', 'BO').map(men.bloodType))).toEqual(new Set(['A', 'B', 'AB', 'O']))
+    expect(men.litter('Bb', 'Ee', 'Bb', 'Ee')).toEqual({ black: 9, brown: 3, yellow: 4 })
+    for (const f of men.FAMILIES) expect(men.MODES).toContain(f.answer)
+  })
+  it('counts chromosomes and gametes', () => {
+    expect(mei.gametes('I')).toEqual([2, 2, 0, 0])
+    expect(mei.gametes('II').filter((n) => n === 1)).toHaveLength(2)
+    expect(mei.combos(23)).toBe(8388608)
+    expect(mei.COUNTS.find((c) => c.id === 'm1')).toMatchObject({ chrom: 23, tids: 46, ploidy: 'haploid' })
+  })
+  it('gives a carrier mother affected sons only, and no son his father’s X', () => {
+    const kids = mei.xKids('Xx', 'XY')
+    expect(kids.filter((k) => mei.xState(k.g) === 'affected').map((k) => k.sex)).toEqual(['m'])
+    expect(mei.xKids('XX', 'xY').map((k) => mei.xState(k.g))).toEqual(['carrier', 'carrier', 'unaffected', 'unaffected'])
+  })
+  it('lets chance fix alleles in small populations sooner than in large ones', () => {
+    const fixed = (n: number) => Array.from({ length: 30 }, (_, s) => mei.drift(n, s).at(-1)![1]).filter((p) => p === 0 || p === 100).length
+    expect(fixed(10)).toBeGreaterThan(20)
+    expect(fixed(500)).toBe(0)
+  })
+  it('maps genes and solves Hardy-Weinberg and chi-square', () => {
+    const n = gmap.FLIES.map((f) => f.n)
+    expect(gmap.recombination(n.slice(0, 2), n.slice(2))).toBe(10)
+    expect(gmap.ORDERS.map((o) => gmap.middle(o.d))).toEqual(['B', 'C', 'A'])
+    expect(gmap.hardy(0.3).Aa).toBeCloseTo(42, 6)
+    expect(gmap.chiSquare(n, [250, 250, 250, 250])).toBeCloseTo(640.7, 1)
+    expect(gmap.gameteShares(80)).toEqual([25, 25, 25, 25])
+  })
+  it('lets selection spread a helpful allele and hold the sickle allele in balance', () => {
+    expect(evo.track(0.05, [1, 1, 0.9], 100).at(-1)![1]).toBeGreaterThan(50)
+    expect(evo.next(0.4, [1, 1, 1])).toBeCloseTo(0.4, 10)
+    expect(100 - evo.track(0.95, evo.sickle(0.15), 400).at(-1)![1]).toBeCloseTo(evo.balance(0.15), 3)
+    expect(evo.selfing(5) / 2).toBeCloseTo(1.5625, 6)
+    expect(evo.clock(10, 3)).toBe(60)
   })
 })
 
