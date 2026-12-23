@@ -158,6 +158,10 @@ versions follow [SemVer](https://semver.org/).
   (three lessons, 16 questions): one salt solution in five units, Ksp traps, a
   common ion, silver separated from lead, acid and ammonia as ion thieves,
   titration curves, indicators and a redox titration. This completes 5A.
+- Learning dashboard: 7A.1 Biological Bases of Behavior (6 lessons, 20 questions) and 7A.2
+  Personality (4 lessons, 16 questions): tappable brain, split-brain test, twin studies, gene and
+  diet, teenage brain, defense mechanisms, Big Five and seven schools explaining one student.
+  Corrections to 5A after the comparison with the books.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

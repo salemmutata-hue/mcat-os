@@ -27,7 +27,7 @@ export function UnitsLab() {
         <rect x="50" y={190 - v / 7} width="130" height={v / 7} rx="12" className="learn-move fill-tint-1" opacity={0.25 + Math.min(0.75, u.percent / 12)} /><path d="M50 30 V178 Q50 192 64 192 H166 Q180 192 180 178 V30" fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-line" />
         {[['molarity', `${u.molarity.toPrecision(3)} M`, 'mol per L solution'], ['molality', `${u.molality.toPrecision(3)} m`, 'mol per kg water'], ['mass percent', `${u.percent.toFixed(2)}%`, 'g per 100 g'], ['ppm', Math.round(u.ppm).toLocaleString('en-US'), 'mg per kg'], ['mole fraction', u.fraction.toFixed(4), 'share of all moles']].map(([a, b, c], i) => <g key={a}><text x="214" y={42 + i * 35} className={label}>{a}</text><text x="326" y={42 + i * 35} className="fill-tint-7 text-[16px] font-bold">{b}</text><text x="214" y={57 + i * 35} className="fill-muted text-[12px]">{c}</text></g>)}
       </svg>
-      <Slider label="Table salt" value={g} min={1} max={60} step={1} unit="g" onChange={setG} color={7} />
+      <Slider label="Table salt" value={g} min={1} max={40} step={1} unit="g" onChange={setG} color={7} />
       <Slider label="Solution" value={v} min={200} max={1000} step={100} unit="mL" onChange={setV} color={1} />
       <p className={note}>{g === 9 && v === 1000 ? 'This is saline, as in a drip: 0.9%, 0.154 M.' : 'In thin solutions molarity and molality are almost equal, because 1 L of water weighs 1 kg.'} (Density taken as 1 g/mL.)</p>
     </div>
@@ -105,7 +105,7 @@ export function AcidLab() {
   const [p, setP] = useState(9)
   return (
     <div className="space-y-3">
-      <Chart title="How much dissolves at a held pH" x={[2, 12]} y={[-6, 0.3]} xLabel="pH" yLabel="log of solubility (M)" series={[['Mg(OH)₂', 1], ['CaF₂', 5], ['AgCl', 7]].map(([id, t]) => ({ id: String(id), label: String(id), points: sample((x) => Math.log10(atPH(String(id), x)), 2, 12), tint: Number(t) }))} vLines={[{ at: p, label: `pH ${p}`, tint: 12 }]} />
+      <Chart title="How much dissolves at a held pH" x={[2, 12]} y={[-8, 0.3]} xLabel="pH" yLabel="log of solubility (M)" series={[['Mg(OH)₂', 1], ['CaF₂', 5], ['AgCl', 7]].map(([id, t]) => ({ id: String(id), label: String(id), points: sample((x) => Math.log10(atPH(String(id), x)), 2, 12), tint: Number(t) }))} vLines={[{ at: p, label: `pH ${p}`, tint: 12 }]} />
       <Slider label="pH of the water" value={p} min={2} max={12} step={0.5} onChange={setP} color={7} />
       <p className={note}>At pH {p}: Mg(OH)₂ {atPH('Mg(OH)₂', p) >= 1 ? 'over 1' : sci(atPH('Mg(OH)₂', p))} M, CaF₂ {sci(atPH('CaF₂', p))} M, AgCl {sci(atPH('AgCl', p))} M. (Cut off at 1 M.)</p>
     </div>
