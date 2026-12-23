@@ -122,6 +122,8 @@ import * as thk from '@/features/learn/content/thinking/models'
 import * as slp from '@/features/learn/content/sleep/models'
 import * as mem from '@/features/learn/content/remember/models'
 import * as lan from '@/features/learn/content/language/models'
+import * as brt from '@/features/learn/content/breathing/models'
+import * as hrt from '@/features/learn/content/heart/models'
 import { SortLab } from '@/features/learn/SortLab'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
@@ -1661,6 +1663,39 @@ describe('learn: 6B attention to language', () => {
     fireEvent.change(screen.getByLabelText('What you remember'), { target: { value: 'fbi cia' } })
     fireEvent.click(screen.getByRole('button', { name: 'Compare' }))
     expect(screen.getByText('6 of 12')).toBeInTheDocument()
+  })
+})
+
+describe('learn: 3B organ systems', () => {
+  it('breathes by making room, and sets the pH with CO2', () => {
+    expect(brt.chest(0).alveolar).toBe(0)
+    expect(brt.chest(4).volume).toBeGreaterThan(brt.chest(0).volume)
+    expect(brt.chest(4).pleural).toBeLessThan(brt.chest(4).alveolar)
+    expect(brt.collapse(50, false)).toBeCloseTo(2 * brt.collapse(100, false))
+    expect(brt.collapse(50, true)).toBe(brt.collapse(100, true))
+    expect([brt.spiro(0), brt.spiro(2), brt.spiro(15), brt.spiro(19)].map((x) => +x.toFixed(2))).toEqual([2.4, 2.9, 5.9, 1.2])
+    expect(brt.pH(1)).toBeCloseTo(7.4, 1)
+    expect(brt.pH(0.5)).toBeLessThan(7.35)
+    expect(brt.pH(2)).toBeGreaterThan(7.45)
+    expect(brt.airO2(0)).toBe(160)
+  })
+  it('opens the heart valves in the right order', () => {
+    expect([0, 0.08, 0.2, 0.36, 0.6].map((t) => hrt.beat(t).phase)).toEqual(['filling', 'tensing', 'ejecting', 'relaxing', 'filling'])
+    for (let t = 0; t < 0.8; t += 0.01) { const b = hrt.beat(t); expect(b.av && b.semilunar).toBe(false) }
+    const a = Array.from({ length: 81 }, (_, i) => hrt.aorta(i / 100))
+    expect(Math.max(...a)).toBeGreaterThan(115)
+    expect(Math.min(...a)).toBeGreaterThan(70)
+  })
+  it('gives blood, oxygen and pressure numbers that fit', () => {
+    expect(hrt.TYPES.every((t) => hrt.fits('O−', t) && hrt.fits(t, 'AB+'))).toBe(true)
+    expect(hrt.TYPES.filter((t) => hrt.fits(t, 'B−'))).toEqual(['O−', 'B−'])
+    expect(hrt.sat(100)).toBeGreaterThan(97)
+    expect(Math.round(hrt.sat(40))).toBeGreaterThan(70)
+    expect(hrt.sat(20, 35)).toBeLessThan(hrt.sat(20))
+    expect([Math.round(hrt.sat(30)), Math.round(hrt.sat(30, 19.5))]).toEqual([58, 77])
+    expect(hrt.map(70, 70, 19)).toBe(93)
+    expect([hrt.leak(24, 0), hrt.leak(13, 0) > 7]).toEqual([1, true])
+    expect(hrt.EDEMA.slice(1).map((e) => e.cap - e.prot)).toEqual([12, 14, 1])
   })
 })
 

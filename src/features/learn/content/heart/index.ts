@@ -1,0 +1,151 @@
+import { createElement as h } from 'react'
+import type { LearnSubtopic } from '../../types'
+import { BeatLab, CapLab, CarbonSteps, ClotSteps, CurveLab, EdemaTable, HeartSteps, PipeLab, PressureLab, SkinHeatLab, SparkLab, TypeLab, ValveLab } from './visuals'
+import { questions } from './questions'
+
+const HOOK_NOTE = 'Original memory hook, written for MCAT OS.'
+
+/** 3B.2 Circulatory system: seven lessons, in teaching order. */
+export const heart: LearnSubtopic = {
+  code: '3B.2',
+  hook: 'In about a minute, a red blood cell runs once around your whole body.',
+  passages: [
+    {
+      id: 'edema',
+      title: 'Three swollen patients',
+      text: ['A clinic compares three patients with swelling and a healthy person. The team measures the mean blood pressure in the capillaries of the swollen place and the pull of the blood proteins (oncotic pressure). Pressures in the tissue are left out (Table 1).'],
+      figure: () => h(EdemaTable),
+    },
+  ],
+  lessons: [
+    {
+      id: '3B.2-1',
+      title: 'Two loops, four rooms',
+      emoji: '🫀',
+      blurb: 'The way of one drop of blood.',
+      covers: [0, 2, 5],
+      slides: [
+        { kind: 'story', title: 'Two pumps, one house', emoji: '🏠', text: ['Your heart is really **two** pumps, wall to wall. The right one sends used blood gently next door, to the lungs. The left one sends fresh blood to your toes.', 'Both beat at the same time, and both move the same amount. Always.'] },
+        { kind: 'animate', title: 'Follow one drop', visual: HeartSteps, steps: ['Used blood comes back through the **venae cavae**.', '**Right atrium**, then the **tricuspid** valve.', '**Right ventricle** pushes it through the **pulmonary artery**.', 'In the **lungs**: CO₂ off, O₂ on.', '**Pulmonary veins** to the **left atrium**, through the **mitral** valve.', '**Left ventricle:** thick wall, high pressure, **aorta**.', 'To all organs. And back again.'] },
+        { kind: 'teach', title: 'What the blood carries', text: ['**O₂ and CO₂**, glucose, amino acids, fats, **hormones**, ions, water, **waste** such as urea, and **heat**.', '**Artery** means **away** from the heart, not “rich in oxygen”. The pulmonary artery is **poor** in O₂.', '**Why four rooms?** Fresh and used blood never mix, and the lungs get low pressure, the body high.', 'The heart muscle has its own arteries: the **coronaries**. Blocked: heart attack.'], remember: 'Artery: Away.' },
+        { kind: 'mnemonic', title: 'The valves in order', phrase: 'Try Pulling My Aorta', parts: [{ cue: 'Try', means: 'Tricuspid: right atrium to right ventricle' }, { cue: 'Pulling', means: 'Pulmonary valve' }, { cue: 'My', means: 'Mitral: left atrium to left ventricle' }, { cue: 'Aorta', means: 'Aortic valve' }], note: 'A classic memory line.' },
+        { kind: 'teach', title: 'Two capillary beds in a row', text: ['Usually: artery, capillary, vein, heart. A **portal system** has **two** capillary beds one after the other.', '**Liver portal:** gut, then liver. So the liver sees food (and poison) first.', '**Pituitary portal:** hypothalamus, then anterior pituitary.', 'The kidney has two in a row as well (**3B.6**).'], remember: 'Portal: two beds, one trip.' },
+        { kind: 'check', question: { id: '3B.2-1a', prompt: 'The left ventricle suddenly pumps less than the right. Where does the blood back up first?', options: ['In the lungs', 'In the legs', 'In the brain', 'In the aorta'], answer: 0, why: ['More goes in than comes out: fluid in the lungs, shortness of breath.', 'That’s with a weak right side.', 'It gets too little.', 'It gets too little, too.'] } },
+      ],
+    },
+    {
+      id: '3B.2-2',
+      title: 'Lub-dup',
+      emoji: '💓',
+      blurb: 'Valves, pressure and the electrical spark.',
+      covers: [4],
+      slides: [
+        { kind: 'story', title: 'Doors that slam', emoji: '🚪', text: ['Lay your ear on someone’s chest: **lub-dup**, lub-dup. That isn’t the muscle. You’re hearing **doors** slam.', 'Two pairs of doors, one after the other, a hundred thousand times a day.'] },
+        { kind: 'explore', title: 'One beat in slow motion', text: 'Slide through 0.8 seconds.', visual: () => h(BeatLab) },
+        { kind: 'explore', title: 'Which valves?', text: 'Four moments.', visual: () => h(ValveLab) },
+        { kind: 'explore', title: 'The spark', text: 'From the pacemaker to the tip.', visual: () => h(SparkLab), lab: { id: 'cardiovascular', label: 'Cardiovascular' } },
+        { kind: 'teach', title: 'Systole and diastole', text: ['**Systole:** ventricles squeeze. Peak in the arteries about **120**. **Diastole:** they fill. Lowest about **80**.', '**Pulse pressure** = 120 − 80 = 40.', 'Slow **Ca²⁺ channels** give heart muscle its **plateau**: a long squeeze and no cramp (tetanus).', '**Frank-Starling:** the more blood comes in, the more the muscle is stretched, the harder it squeezes.'], remember: 'Lub: AV shut. Dup: semilunar shut.' },
+        { kind: 'mnemonic', title: 'The spark’s way', phrase: 'Sally Always Aims Bouncing Purple balls', parts: [{ cue: 'Sally', means: 'SA node' }, { cue: 'Always', means: 'Atria' }, { cue: 'Aims', means: 'AV node: aims and waits' }, { cue: 'Bouncing', means: 'Bundle of His' }, { cue: 'Purple', means: 'Purkinje fibers' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '3B.2-2a', prompt: 'A mitral valve doesn’t close tightly. When do you hear the hiss?', options: ['During systole, when blood is pressed back into the atrium', 'During diastole only', 'Never', 'Only when breathing in'], answer: 0, why: ['It should be shut then.', 'Then it’s meant to be open.', 'Turbulence can be heard.', 'It’s tied to the beat.'] } },
+      ],
+    },
+    {
+      id: '3B.2-3',
+      title: 'Highways and alleys',
+      emoji: '🛣️',
+      blurb: 'Arteries, arterioles, capillaries, veins, and heat.',
+      covers: [1, 3, 6, 7, 8, 11, 12],
+      slides: [
+        { kind: 'story', title: 'From the highway to the alley', emoji: '🚚', text: ['The truck races down the highway. In the alleys it crawls. There it **delivers**. Nobody hands out packages at full speed.', 'In your body the alleys are the **capillaries**. No cell is far away from one.'] },
+        { kind: 'explore', title: 'Five kinds of vessel', text: 'Pressure, area, speed.', visual: () => h(PipeLab) },
+        { kind: 'teach', title: 'How they’re built', text: ['**Arteries:** thick, elastic, high pressure. **Arterioles:** muscle rings, the site of **peripheral resistance**.', '**Capillaries:** a single layer of **endothelial cells**. All together a huge area, so the blood is slowest there.', '**Veins:** thin, low pressure, **valves**. Leg muscles squeeze the blood upward.', '**Endothelium** does more than line: it lets things through, releases **NO** (vessels widen), and keeps blood from clotting.'], remember: 'Pressure falls the most in the arterioles.' },
+        { kind: 'explore', title: 'Radiator', text: 'Open or shut the taps in the skin.', visual: () => h(SkinHeatLab) },
+        { kind: 'match', title: 'Vessel and feature', intro: 'Pair them.', pairs: [['Aorta', 'Elastic, highest pressure'], ['Arteriole', 'Tap: highest resistance'], ['Capillary', 'One cell thin, slowest'], ['Vein', 'Valves, blood reservoir']] },
+        { kind: 'mnemonic', title: 'Four walls', phrase: 'Arteries Are thick, Arterioles Adjust, Capillaries Catch and give, Veins have Valves', parts: [{ cue: 'Adjust', means: 'Arterioles: set resistance' }, { cue: 'Catch and give', means: 'Capillaries: exchange' }, { cue: 'Valves', means: 'Veins: one way to the heart' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '3B.2-3a', prompt: 'Why does blood flow slowest in capillaries although each one is so narrow?', options: ['All together they have by far the largest cross-section', 'Pressure is highest there', 'They have valves', 'They have thick muscle'], answer: 0, why: ['Same flow, more area, less speed (4B.1).', 'It’s highest in the aorta.', 'Veins do.', 'Arterioles do.'] } },
+      ],
+    },
+    {
+      id: '3B.2-4',
+      title: 'Tug of war at the capillary',
+      emoji: '🪢',
+      blurb: 'How water, gas and food cross, and why feet swell.',
+      covers: [9, 10, 16],
+      slides: [
+        { kind: 'story', title: 'The leaky garden hose', emoji: '🚿', text: ['A soaker hose lets water out through thousands of pores. Your capillaries are like that too, except that further along they **suck most of it back in**.', 'What pulls it back? **Proteins** that are too big to get out.'] },
+        { kind: 'explore', title: 'Out in front, in at the back', text: 'Change protein and back-up.', visual: () => h(CapLab) },
+        { kind: 'teach', title: 'Two forces', text: ['**Hydrostatic pressure** (blood pressure) pushes **out**. High at the artery end.', '**Oncotic pressure** (albumin) pulls **in**. Nearly the same all along.', 'What’s left over goes into the **lymph** (**3B.3**).', '**O₂ and CO₂** slip straight through the cells. **Glucose and ions** go through the gaps. Big things ride in vesicles.'], remember: 'Hydro pushes, onco pulls.' },
+        { kind: 'teach', title: 'Who sets the plasma volume?', text: ['**ADH:** keeps water. **Aldosterone:** keeps Na⁺, and water follows. **ANP** from the heart: the opposite.', '**Albumin** from the liver holds the water inside the vessels.', 'After bleeding, capillary pressure falls and tissue water moves **in**: first aid from the inside.'], remember: 'More salt, more water, more volume.' },
+        { kind: 'mnemonic', title: 'Four causes of edema', phrase: 'High Pressure, Low Protein, Leaky wall, Locked lymph', parts: [{ cue: 'High Pressure', means: 'Back-up in the veins' }, { cue: 'Low Protein', means: 'Too little albumin' }, { cue: 'Leaky wall', means: 'Inflammation, histamine' }, { cue: 'Locked lymph', means: 'No drain' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '3B.2-4a', prompt: 'A starving child has thin arms and a belly full of water. Why?', options: ['Too little protein, so too little pull inward', 'Too much blood pressure', 'Too much albumin', 'Too much sugar'], answer: 0, why: ['Without amino acids the liver makes too little albumin.', 'It’s more likely low.', 'The other way round.', 'It’s missing.'] } },
+      ],
+    },
+    {
+      id: '3B.2-5',
+      title: 'What’s in blood?',
+      emoji: '🩸',
+      blurb: 'Plasma, cells, clots and blood types.',
+      covers: [13, 14, 15, 17],
+      slides: [
+        { kind: 'story', title: 'A tube, an hour later', emoji: '🧪', text: ['Spin a tube of blood and it separates like salad dressing: **yellow** on top, a thin **white** line, **red** below.', 'Three layers, three stories.'] },
+        { kind: 'teach', title: 'Three layers', text: ['**Plasma**, about 55%: water, salts, glucose, hormones, albumin, antibodies, clotting proteins. Without those last ones: **serum**.', '**White cells and platelets**, about 1%.', '**Red cells**, 40 to 45%: the **hematocrit**. No nucleus, no mitochondria, so only **glycolysis**.'], remember: 'Serum = plasma without the clotting proteins.' },
+        { kind: 'teach', title: 'Life of a red cell', text: ['Too little O₂? The **kidney** sends **EPO** to the red **bone marrow**.', 'The cell throws out its nucleus and circulates for about **120 days**.', 'Old ones are taken apart in the **spleen** and liver. **Iron** is reused, **heme** becomes **bilirubin**, which goes into the bile. Too much of it: jaundice.', '**Platelets** are pieces of giant cells (**megakaryocytes**).'], remember: 'Kidney: EPO. Marrow: builds. Spleen: recycles.' },
+        { kind: 'animate', title: 'How a clot forms', visual: ClotSteps, steps: ['The wall tears, **collagen** lies bare. The vessel narrows.', '**Platelets** stick, open up, and call others. A loose plug.', 'A cascade turns **prothrombin** into **thrombin**. It needs **Ca²⁺** and **vitamin K** factors.', 'Thrombin cuts **fibrinogen** into **fibrin** threads.', 'A net with red cells in it. Later **plasmin** dissolves it.'] },
+        { kind: 'explore', title: 'Who may give to whom?', text: 'Red cells only.', visual: () => h(TypeLab) },
+        { kind: 'teach', title: 'Blood types', text: ['**A** and **B** are sugars on the red cells. You have antibodies against what you **don’t** have, without ever having met it.', '**O−** gives red cells to all, **AB+** takes from all.', '**Rh (D):** antibodies only after contact. An Rh− mother with a **second** Rh+ baby: danger for the baby. A shot of anti-D prevents it.', 'With **plasma** it’s the other way round: there AB is the universal donor.'], remember: 'O gives, AB takes.' },
+        { kind: 'mnemonic', title: 'The cascade', phrase: 'Pro Throws Fiber Nets', parts: [{ cue: 'Pro', means: 'Prothrombin' }, { cue: 'Throws', means: 'Thrombin' }, { cue: 'Fiber', means: 'Fibrinogen to fibrin' }, { cue: 'Nets', means: 'Net that catches cells' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '3B.2-5a', prompt: 'After weeks at high altitude, your hematocrit is higher. Why?', options: ['Less O₂, so more EPO from the kidney', 'The spleen stops working', 'Plasma turns into cells', 'Red cells live forever there'], answer: 0, why: ['The marrow builds more.', 'It goes on working.', 'It can’t.', 'About 120 days there, too.'] } },
+      ],
+    },
+    {
+      id: '3B.2-6',
+      title: 'Oxygen taxi, carbon trick',
+      emoji: '🚕',
+      blurb: 'Hemoglobin, the S-curve and CO₂ transport.',
+      covers: [18, 19, 20, 21, 22],
+      slides: [
+        { kind: 'story', title: 'A taxi with four seats', emoji: '🚕', text: ['When the first passenger gets in, the other doors open more easily. When one gets out, the rest want out, too.', 'Hemoglobin is this taxi. That’s called **cooperativity**, and it makes the curve an **S**.'] },
+        { kind: 'explore', title: 'The curve at work', text: 'How much is handed over?', visual: () => h(CurveLab) },
+        { kind: 'teach', title: 'Three words not to mix up', text: ['**Saturation:** share of seats taken. **Affinity:** how tightly it holds. **Content:** how much O₂ is really in the blood.', 'With **anemia**, saturation is normal and content low: too few taxis.', '**Right shift** (lets go more easily): more CO₂, H⁺, heat, **2,3-BPG**. The effect of acid is the **Bohr effect**.', '**Left shift** (holds tighter): the opposite, and **fetal** hemoglobin. More in **1A.3**.'], remember: 'Right = Release.' },
+        { kind: 'animate', title: 'The CO₂ trick', visual: CarbonSteps, steps: ['CO₂ from the tissue diffuses into the red cell.', '**Carbonic anhydrase:** CO₂ + H₂O becomes H₂CO₃.', 'It splits. Hemoglobin catches the **H⁺**.', '**HCO₃⁻** goes out into the plasma, **Cl⁻** comes in: the **chloride shift**.', 'In the lung it all runs backward, and you breathe CO₂ out.'] },
+        { kind: 'teach', title: 'How CO₂ travels', text: ['About **70%** as **bicarbonate** in the plasma.', 'About **20 to 25%** bound to hemoglobin, on the protein part, not on the iron.', 'About **7%** simply dissolved.', 'So bicarbonate does two jobs: it carries CO₂ **and** buffers the blood (**5A.1**).'], remember: '70 bicarbonate, 23 on Hb, 7 dissolved.' },
+        { kind: 'mnemonic', title: 'What shifts to the right?', phrase: 'CADET, face right!', parts: [{ cue: 'C', means: 'CO₂' }, { cue: 'A', means: 'Acid' }, { cue: 'D', means: '2,3-DPG (another name for BPG)' }, { cue: 'E', means: 'Exercise' }, { cue: 'T', means: 'Temperature' }], note: 'A classic memory line.' },
+        { kind: 'check', question: { id: '3B.2-6a', prompt: 'A person with half the normal hemoglobin breathes room air. In the lung, the saturation is', options: ['almost 100%, but the O₂ content is about half', 'about 50%, the content is normal', '0%', 'over 200%'], answer: 0, why: ['Every taxi is full, but there are half as many.', 'Saturation depends on O₂ pressure.', 'No.', 'It can’t go above 100.'] } },
+      ],
+    },
+    {
+      id: '3B.2-7',
+      title: 'Who steers the pressure?',
+      emoji: '🎛️',
+      blurb: 'Nerves, hormones, and local control.',
+      covers: [23],
+      slides: [
+        { kind: 'story', title: 'Up too fast', emoji: '🌀', text: ['You jump out of bed and everything goes black for a second. Then it’s fine again.', 'In that second your body noticed that pressure in your neck was falling, sped up the heart, and narrowed vessels. You did **nothing**.'] },
+        { kind: 'explore', title: 'Three dials', text: 'Pressure = cardiac output × resistance.', visual: () => h(PressureLab) },
+        { kind: 'teach', title: 'Fast: nerves', text: ['**Baroreceptors** in the aortic arch and carotids measure stretch and report to the medulla.', '**Sympathetic** (norepinephrine), and epinephrine from the adrenals: faster, stronger, arterioles narrower.', '**Parasympathetic** (**vagus**, acetylcholine): slower. It **holds back** the SA node all the time.'], remember: 'Vagus: the foot on the brake.' },
+        { kind: 'teach', title: 'Slow: hormones. Here and now: the tissue', text: ['**Renin, angiotensin II, aldosterone:** pressure up (**3B.6**). **ADH:** water stays. **ANP:** pressure down.', '**Local:** a working muscle makes CO₂, H⁺ and lactate. Its arterioles open **by themselves**.', 'So in a run the gut gets less and the muscle much more, at almost the same mean pressure.'], remember: 'Nerves in seconds, hormones in hours, tissue on the spot.' },
+        { kind: 'match', title: 'Signal and effect', intro: 'Pair them.', pairs: [['Vagus nerve', 'Slower pulse'], ['Epinephrine', 'Faster, stronger beat'], ['Aldosterone', 'More Na⁺ and water stay'], ['ANP', 'More Na⁺ leaves, pressure falls'], ['CO₂ in the muscle', 'Its arterioles open']] },
+        { kind: 'mnemonic', title: 'The formula', phrase: 'Pressure Comes from Rate, Stroke and Resistance', parts: [{ cue: 'Rate', means: 'Beats per minute' }, { cue: 'Stroke', means: 'mL per beat' }, { cue: 'Resistance', means: 'How tight the arterioles are' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '3B.2-7a', prompt: 'A transplanted heart has no nerve connection. Its resting pulse is', options: ['about 100, because the vagus no longer brakes', '0, because the brain is missing', 'about 40', 'exactly as before'], answer: 0, why: ['The SA node’s own pace.', 'It beats by itself.', 'That’s when the AV node takes over.', 'The brake is gone.'] } },
+      ],
+    },
+  ],
+  questions,
+  mindMap: [
+    { id: 0, parent: -1, label: 'Circulation', sources: [], note: 'Two pumps in a row.' },
+    { id: 1, parent: 0, label: 'Heart', sources: [], note: 'Four rooms, four valves.' },
+    { id: 2, parent: 1, label: 'The spark', sources: [], note: 'SA, AV, His, Purkinje.' },
+    { id: 3, parent: 0, label: 'Vessels', sources: [], note: 'Arterioles set the resistance.' },
+    { id: 4, parent: 3, label: 'Capillary', sources: [], note: 'Hydro pushes, onco pulls.' },
+    { id: 5, parent: 0, label: 'Blood', sources: [], note: 'Plasma, red, white, platelets.' },
+    { id: 6, parent: 5, label: 'Gas transport', sources: [], note: 'S-curve, bicarbonate.' },
+    { id: 7, parent: 0, label: 'Control', sources: [], note: 'Output × resistance.' },
+  ],
+  connections: [
+    { code: '4B.1', label: 'Fluids', why: 'Flow, area and speed.' },
+    { code: '1A.3', label: 'Protein function', why: 'Hemoglobin in detail.' },
+    { code: '3B.3', label: 'Lymphatic system', why: 'Takes back what leaks out.' },
+    { code: '3B.6', label: 'Excretory system', why: 'Sets blood volume and pressure.' },
+  ],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 3B.', 'Written with a point list from your Princeton and UWorld biology books, your circulation answers and your McGraw-Hill biology book. The finished lessons were compared with that list, and every answer key was worked by hand.', 'Areas and speeds of the vessels, the pressure numbers along the capillary, the SA node’s own pace (your Princeton book says 120, others 100), the anti-D shot, plasmin and the everyday stories are general reference knowledge. Curves come from simple formulas with typical values.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+}

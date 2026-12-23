@@ -259,6 +259,9 @@ versions follow [SemVer](https://semver.org/).
   questions: a two-ear listening game, a blink-and-find-the-change scene, the juice glass, the bank teller
   puzzle, a night you can slide through, jet lag, a word list to try yourself, false memories, LTP step by
   step, and a listening booth for aphasias.
+- **Learn step by step: 3B.1 breathing and 3B.2 heart and blood.** 11 lessons and 32 level questions: a
+  chest you can pull open, two connected alveoli, breathing against pH, one heartbeat in slow motion with
+  its valves, the tug of war at a capillary, blood types, and the oxygen curve at work.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
