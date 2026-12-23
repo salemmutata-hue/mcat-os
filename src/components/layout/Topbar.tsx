@@ -21,7 +21,7 @@ export function Topbar({ onOpenMobile, onSplit }: { onOpenMobile(): void; onSpli
   const ThemeIcon = preference === 'light' ? Sun : preference === 'dark' ? Moon : Monitor
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-bg/85 px-4 backdrop-blur sm:px-6">
+    <header className="print:hidden sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-bg/85 px-4 backdrop-blur sm:px-6">
       <button onClick={onOpenMobile} className="-ml-1 rounded-md p-1.5 text-muted hover:bg-surface-2 lg:hidden" aria-label="Open menu">
         <Menu className="size-5" />
       </button>
