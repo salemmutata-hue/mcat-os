@@ -140,6 +140,10 @@ versions follow [SemVer](https://semver.org/).
   (four lessons, 16 questions): a slice of spinal cord with running reflexes, a
   gas and brake for heart, eye, lungs and gut, a two-push axon, a synapse step by
   step, votes at the axon hillock. 4A.5 and 4A.6 corrected after a check.
+- 📖 Learn: 3A.3 Electrochemistry at the membrane (two lessons, 16 questions) and
+  3A.4 Biosignaling (three lessons, 16 questions): balance voltages for four
+  ions, four gates to open, G proteins step by step, a signal avalanche, insulin
+  and Ras. 3A.1 and 3A.2 corrected after a check against Salem's books.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

@@ -43,6 +43,8 @@ import * as energy from '@/features/learn/content/energy/models'
 import * as waves from '@/features/learn/content/waves/models'
 import * as nervous from '@/features/learn/content/nervous/models'
 import * as neuron from '@/features/learn/content/neuron/models'
+import * as ionBattery from '@/features/learn/content/ionbattery/models'
+import * as signals from '@/features/learn/content/signals/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -733,6 +735,20 @@ describe('learn: the nerve cell in 3A.2', () => {
     expect(neuron.inGap('clean', 6)).toBeGreaterThan(60)
     expect(neuron.inGap('calcium', 2)).toBe(0)
   })
+})
+
+describe('learn: membrane voltage and signals in 3A.3 and 3A.4', () => {
+  it('balance voltages', () => {
+    const { balance, IONS, mix, CHANNEL } = ionBattery
+    expect(IONS.map((i) => Math.round(balance(i.z, i.out, i.inn)))).toEqual([-95, 67, -64, 126])
+    expect(balance(1, 8, 140) - balance(1, 4, 140)).toBeCloseTo(18.5, 0)
+    expect(mix(0.04)).toBeLessThan(-68)
+    expect(mix(0.04)).toBeGreaterThan(-74)
+    expect(mix(20)).toBeGreaterThan(50)
+    for (const c of CHANNEL) expect(Math.abs(balance(1, c.K, 140) - c.mV)).toBeLessThan(2)
+    expect(CHANNEL[0].K + CHANNEL[0].Na).toBe(CHANNEL[1].K + CHANNEL[1].Na)
+  })
+  it('the avalanche', () => { expect(signals.avalanche(1)).toEqual([1, 10, 10, 1000, 500, 25000]) })
 })
 
 describe('learn: progress', () => {

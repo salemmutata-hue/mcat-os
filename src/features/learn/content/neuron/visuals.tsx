@@ -82,7 +82,7 @@ export function RefractoryLab() {
       <Chart title="Voltage inside the axon" x={[0, 40]} y={[-90, 60]} xLabel="time (ms)" yLabel="voltage (mV)" series={[{ id: 'v', label: 'voltage', points: trace, tint: 7 }]} vLines={[{ at: 2, label: 'push 1', tint: 4 }, { at: 2 + gap, label: 'push 2', tint: 1 }]} />
       <Slider label="Second push comes after" value={gap} min={3} max={24} step={1} unit="ms" onChange={setGap} color={1} />
       <Slider label="Strength of the second push" value={x} min={1} max={5} step={1} unit="times" onChange={setX} color={7} />
-      <p className={note}><strong>{two ? 'Two spikes.' : 'Only one spike.'}</strong> {two ? (gap < 12 ? 'Early, but the stronger push made it: relative refractory period.' : 'The axon has recovered.') : gap < 7 ? 'Too early for any push: absolute refractory period. The Na⁺ channels are plugged.' : 'Too weak for this moment. Push harder.'} (Hodgkin and Huxley’s equations for a cold squid axon. In you it is about ten times as fast.)</p>
+      <p className={note}><strong>{two ? 'Two spikes.' : 'Only one spike.'}</strong> {two ? (gap < 12 && x > 1 ? 'Early, but the stronger push made it: relative refractory period.' : 'The axon has recovered.') : gap < 7 ? 'Too early for any push: absolute refractory period. The Na⁺ channels are plugged.' : 'Too weak for this moment. Push harder.'} (Hodgkin and Huxley’s equations for a cold squid axon. In you it is about ten times as fast.)</p>
     </div>
   )
 }
