@@ -64,5 +64,5 @@ export const attention: LearnSubtopic = {
     { code: '6B.4', label: 'Memory', why: 'What isn’t noticed isn’t stored.' },
     { code: '6B.2', label: 'Cognition', why: 'The next step in processing.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 6B.', 'Written with a point list from your Khan notes, your UWorld behavioral sciences book and your learning and memory question set, all in your Google Drive. The finished lessons have not been compared with that list line by line yet.', 'The foreign language in shadowing tests, the door study and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 6B.', 'Written with a point list from your Khan notes, your UWorld behavioral sciences book and your learning and memory question set, all in your Google Drive. The finished lessons were compared with that list, and every answer key was worked by hand.', 'The foreign language in shadowing tests, the door study and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
 }

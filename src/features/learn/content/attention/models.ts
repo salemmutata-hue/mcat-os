@@ -10,9 +10,10 @@ export const FILTERS = [
 ] as const
 /** Two tasks at once: how well each goes (percent). Load 1 to 10, room for 10; practice halves the load; the same channel costs extra. */
 export const TASKS = [
-  { id: 'driving in traffic', ch: 'see', load: 6 }, { id: 'texting', ch: 'see', load: 6 }, { id: 'music without words', ch: 'hear', load: 1 }, { id: 'a hard phone call', ch: 'words', load: 6 }, { id: 'reading', ch: 'words', load: 6 }, { id: 'folding laundry', ch: 'hands', load: 2 },
+  { id: 'driving in traffic', ch: 'see', load: 6 }, { id: 'texting', ch: 'see', load: 6 }, { id: 'music without words', ch: 'hear', load: 1 }, { id: 'a hard phone call', ch: 'words', load: 6 }, { id: 'reading', ch: 'see words', load: 6 }, { id: 'folding laundry', ch: 'hands', load: 2 },
 ] as const
-export const together = (a: number, b: number, practiced: boolean) => { const A = TASKS[a], B = TASKS[b], need = (A.load + B.load) * (practiced ? 0.6 : 1) + (A.ch === B.ch ? 5 : 0); return Math.round(Math.min(1, 10 / need) * 100) }
+export const share = (a: number, b: number) => TASKS[a].ch.split(' ').some((c) => TASKS[b].ch.split(' ').includes(c))
+export const together = (a: number, b: number, practiced: boolean) => { const A = TASKS[a], B = TASKS[b], need = (A.load + B.load) * (practiced ? 0.6 : 1) + (share(a, b) ? 5 : 0); return Math.round(Math.min(1, 10 / need) * 100) }
 export const BLIND: SortCard[] = [
   { say: 'You search for your keys and overlook the friend who’s waving.', pick: 'Inattentional blindness', why: 'In plain view, but your attention was elsewhere.' },
   { say: 'After a cut in the film, the actor wears a different tie. You don’t notice.', pick: 'Change blindness', why: 'Something CHANGED.' },

@@ -2,7 +2,7 @@ import type { SortCard } from '../../SortLab'
 /** Thinking, development and intelligence for the 6B.2 lessons. Tested in src/__tests__/learn.test.tsx. */
 export const STAGES = ['Sensorimotor', 'Preoperational', 'Concrete operational', 'Formal operational'] as const
 export const CHILD: SortCard[] = [
-  { say: 'A baby looks for the ball under the blanket for the first time.', pick: STAGES[0], why: 'Object permanence arises at the end of this stage (0 to 2).' },
+  { say: 'A baby looks for the ball under the blanket for the first time.', pick: STAGES[0], why: 'Object permanence develops during this stage (0 to 2).' },
   { say: 'A banana is a phone.', pick: STAGES[1], why: 'Pretend play: one thing stands for another (2 to 7).' },
   { say: 'A girl nods into the phone and thinks Grandma can see it.', pick: STAGES[1], why: 'Egocentric: she can’t yet take the other’s viewpoint.' },
   { say: '“It’s the same juice, you only poured it.”', pick: STAGES[2], why: 'Conservation (7 to 11).' },
@@ -32,6 +32,6 @@ export const percentile = (iq: number) => Math.round(phi((iq - 100) / 15) * 100)
 export const oldIQ = (mental: number, actual: number) => Math.round((mental / actual) * 100)
 /** Two fields from one seed bag. Within a field genes decide, between fields the soil. */
 const SEEDS = [0.7, 0.85, 1, 1.1, 1.25]
-export const plants = (soil: 'good' | 'poor') => SEEDS.map((g) => Math.round(g * (soil === 'good' ? 60 : 36)))
+export const plants = (soil: 'good' | 'poor') => SEEDS.map((g) => Math.round(g * (soil === 'good' ? 60 : 30)))
 /** Passage: made-up study. Share of children who solve a puzzle (%). */
 export const PUZZLE = [{ id: '4 years', alone: 8, hint: 15 }, { id: '6 years', alone: 30, hint: 71 }, { id: '8 years', alone: 74, hint: 80 }] as const

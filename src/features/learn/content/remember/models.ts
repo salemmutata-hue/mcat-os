@@ -31,7 +31,7 @@ export const DUEL: SortCard[] = [
   { say: 'You type the OLD password into the new account.', pick: 'Proactive', why: 'The old one blocks the new one.' },
   { say: 'Since the new phone number, you can’t recall the last one.', pick: 'Retroactive', why: 'The new one blocks the old one.' },
   { say: 'You call the new teammate by the former one’s name.', pick: 'Proactive', why: 'Old blocks new.' },
-  { say: 'After Italian class your Spanish words come out Italian.', pick: 'Retroactive', why: 'What you learned later disturbs what you learned earlier.' },
+  { say: 'You learned Spanish first, then Italian. Now your Spanish words come out Italian.', pick: 'Retroactive', why: 'What you learned later disturbs what you learned earlier.' },
 ]
 /** Which years are missing. Injury in year 10 of 20. */
 export const LOSS = [

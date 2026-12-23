@@ -77,7 +77,7 @@ export const language: LearnSubtopic = {
   connections: [
     { code: '6B.2', label: 'Cognition', why: 'Piaget and Vygotsky.' },
     { code: '7A.1', label: 'Biological bases', why: 'Halves of the brain and split brain.' },
-    { code: '7C.1', label: 'Associative learning', why: 'Skinner’s reinforcement.' },
+    { code: '7C.2', label: 'Associative learning', why: 'Skinner’s reinforcement.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 6B.', 'Written with a point list from your Khan notes and your learning, memory and cognition question set, all in your Google Drive. The finished lessons have not been compared with that list line by line yet.', 'The ages, overregularization, the invented sign language, the studies on babies and videos and on color words, Broca’s patient, and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 6B.', 'Written with a point list from your Khan notes and your learning, memory and cognition question set, all in your Google Drive. The finished lessons were compared with that list, and every answer key was worked by hand.', 'The ages, overregularization, the invented sign language, the studies on babies and videos and on color words, Broca’s patient, and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
 }

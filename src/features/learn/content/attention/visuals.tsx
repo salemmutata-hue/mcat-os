@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Chips } from '@/features/lab/Controls'
 import { SortLab } from '../../SortLab'
-import { BLIND, DRIVE, FILTERS, QUIZ, STREAMS, TASKS, together } from './models'
+import { BLIND, DRIVE, FILTERS, QUIZ, share, STREAMS, TASKS, together } from './models'
 
 const note = 'rounded-2xl bg-tint-6-soft p-3 text-sm text-ink'
 const SVG = 'mx-auto block w-full max-w-2xl rounded-3xl bg-surface-2'
@@ -83,7 +83,7 @@ export function DualLab() {
       <p className="text-sm font-semibold text-ink">Second task</p><Chips label="Second task" value={String(b)} onChange={(x) => setB(+x)} options={O(4)} />
       <p className="text-sm font-semibold text-ink">Well practiced?</p><Chips label="Practiced" value={p} onChange={setP} options={[{ id: 'no', label: 'no', color: 12 }, { id: 'yes', label: 'yes', color: 5 }]} />
       <svg viewBox="0 0 520 110" className={SVG} role="img" aria-label={`${v} percent each`}><Person x={60} y={72} c="fill-tint-1" /><rect x="116" y="46" width="360" height="26" rx="13" className="fill-tint-12-soft" /><rect x="116" y="46" width={3.6 * v} height="26" rx="13" className={`learn-move ${v > 85 ? 'fill-tint-5' : v > 60 ? 'fill-tint-6' : 'fill-tint-7'}`} /><text x="116" y="34" className={small}>how well each one goes</text><text x="476" y="34" textAnchor="end" className={label}>{v}%</text></svg>
-      <p className={note}>{a === b ? 'The same thing twice doesn’t work at all well. Choose two different ones.' : TASKS[a].ch === TASKS[b].ch ? 'Both need the same channel. They get in each other’s way the most.' : v > 85 ? 'Together they fit into your attention.' : 'Too much at once. You’ll switch back and forth, and each switch costs time.'} <span className="text-muted">A simple model, not a measurement. Never text while driving.</span></p>
+      <p className={note}>{a === b ? 'The same thing twice doesn’t work at all well. Choose two different ones.' : share(a, b) ? 'Both need the same channel. They get in each other’s way the most.' : v > 85 ? 'Together they fit into your attention.' : 'Too much at once. You’ll switch back and forth, and each switch costs time.'} <span className="text-muted">A simple model, not a measurement. Never text while driving.</span></p>
     </div>
   )
 }

@@ -124,7 +124,7 @@ export function PlaceLab() {
         <text x="60" y="48" textAnchor="middle" style={{ fontSize: 34 }}>{u ? '🛋️' : '🚉'}</text><Person x={60} y={126} c="fill-tint-4" />
         {[['dose', 9, 'fill-tint-7'], ['body braces beforehand', u ? 4 : 0, 'fill-tint-1'], ['effect', e, e > 7 ? 'fill-tint-7' : 'fill-tint-5']].map(([t, v, f], i) => <g key={t as string}><text x="130" y={34 + i * 52} className={small}>{t}</text><rect x="130" y={42 + i * 52} width="330" height="18" rx="9" className="fill-tint-12-soft" /><rect x="130" y={42 + i * 52} width={(v as number) * 36} height="18" rx="9" className={`learn-move ${f}`} /><text x="472" y={57 + i * 52} className={label}>{v}</text></g>)}
       </svg>
-      <p className={note}>{u ? 'Room, people and ritual have become signals. The body steers against it BEFORE the drug arrives.' : 'The signals are missing, so the body doesn’t brace. The same dose can now stop someone’s breathing.'} That’s classical conditioning (<b>7C.1</b>).</p>
+      <p className={note}>{u ? 'Room, people and ritual have become signals. The body steers against it BEFORE the drug arrives.' : 'The signals are missing, so the body doesn’t brace. The same dose can now stop someone’s breathing.'} That’s classical conditioning (<b>7C.2</b>).</p>
     </div>
   )
 }

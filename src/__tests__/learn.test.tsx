@@ -1611,6 +1611,7 @@ describe('learn: 6B attention to language', () => {
   it('fits two tasks into attention only when they are easy, different or practiced', () => {
     expect(foc.together(0, 2, false)).toBe(100)
     expect(foc.together(0, 1, false)).toBeLessThan(foc.together(0, 3, false))
+    expect(foc.together(1, 4, false)).toBeLessThan(foc.together(0, 3, false))
     expect(foc.together(0, 3, true)).toBeGreaterThan(foc.together(0, 3, false))
     expect(foc.STREAMS.follow).toHaveLength(foc.STREAMS.ignore.length)
     for (const w of foc.QUIZ) expect((foc.STREAMS.ignore as readonly string[]).includes(w.w)).toBe(w.in)

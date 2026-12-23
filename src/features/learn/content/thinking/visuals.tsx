@@ -65,7 +65,7 @@ export function AgeLab() {
 
 export function AlgoLab() {
   const [n, setN] = useState(4)
-  const f = factorial(n), W = ['', '', '', 'CAT', 'LAMP', 'BREAD', 'SPIRAL', 'KITCHEN', 'ELEPHANT'][n]
+  const f = factorial(n), W = ['', '', '', 'SUN', 'FROG', 'HOUSE', 'SPIRAL', 'JOURNEY', 'HOSPITAL'][n]
   const mix = [...W].reverse().join(' ')
   return (
     <div className="space-y-3">
