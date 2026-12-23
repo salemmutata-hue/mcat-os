@@ -35,7 +35,7 @@ export function HydrateLab() {
 // ---------- Lesson 2 ----------
 
 const HYDRIDE: Frame[] = [
-  { say: 'H⁻ attacks the δ+ carbon', atoms: [[280, 106, 'C'], [280, 42, 'O', 7], [216, 148, 'R'], [344, 148, 'H'], [110, 96, 'H₃B–H⁻', 1]], bonds: [[0, 1, 2, 7], [0, 2], [0, 3]], arrows: ['M144 88 Q204 58 260 96', 'M292 82 Q324 68 300 44'] },
+  { say: 'H⁻ attacks the δ+ carbon', atoms: [[280, 106, 'C'], [280, 42, 'O', 7], [216, 148, 'R'], [344, 148, 'H'], [110, 96, 'H₃B–H⁻', 1]], bonds: [[0, 1, 2, 7], [0, 2], [0, 3]], arrows: ['M112 84 Q190 44 260 96', 'M292 82 Q324 68 300 44'] },
   { say: 'a tetrahedral alkoxide', atoms: [[280, 106, 'C'], [280, 42, 'O⁻', 7], [216, 148, 'R'], [344, 148, 'H'], [206, 80, 'H', 1], [420, 44, 'H–OH', 5]], bonds: [[0, 1, 1, 7], [0, 2], [0, 3], [0, 4, 1, 1]], arrows: ['M298 34 Q344 14 396 36'] },
   { say: 'water gives H⁺: an alcohol', atoms: [[280, 106, 'C'], [280, 42, 'OH', 7], [216, 148, 'R'], [344, 148, 'H'], [206, 80, 'H', 1]], bonds: [[0, 1, 1, 7], [0, 2], [0, 3], [0, 4, 1, 1]] },
 ]
@@ -77,7 +77,8 @@ export const AmineSteps = ({ step }: { step: number }) => <Scheme id="c4" frame=
 
 const ENOL: Frame[] = [
   { say: 'base takes an α-H, next to the C=O', atoms: [[220, 104, 'Cα', 5], [310, 104, 'C'], [310, 40, 'O', 7], [386, 140, 'R'], [220, 40, 'H', 1], [150, 140, 'R′'], [90, 48, 'B⁻', 1]], bonds: [[0, 1], [1, 2, 2, 7], [1, 3], [0, 4, 1, 1], [0, 5]], arrows: ['M106 40 Q156 10 206 32', 'M230 62 Q254 72 264 94', 'M322 80 Q350 66 328 42'] },
-  { say: 'the enolate: the charge is shared by C and O', atoms: [[220, 104, 'Cα', 5], [310, 104, 'C'], [310, 40, 'O⁻', 7], [386, 140, 'R'], [220, 56, 'H', 1], [150, 140, 'R′']], bonds: [[0, 1, 2, 5], [1, 2, 1, 7], [1, 3], [0, 4], [0, 5]] },
+  { say: 'the enolate, one drawing: minus on the α-carbon', atoms: [[220, 104, 'Cα⁻', 5], [310, 104, 'C'], [310, 40, 'O', 7], [386, 140, 'R'], [220, 164, 'H', 1], [150, 140, 'R′']], bonds: [[0, 1], [1, 2, 2, 7], [1, 3], [0, 4], [0, 5]], arrows: ['M224 84 Q242 66 262 94', 'M322 80 Q350 66 328 42'] },
+  { say: 'the other drawing: minus on oxygen. Both are the enolate', atoms: [[220, 104, 'Cα', 5], [310, 104, 'C'], [310, 40, 'O⁻', 7], [386, 140, 'R'], [220, 56, 'H', 1], [150, 140, 'R′']], bonds: [[0, 1, 2, 5], [1, 2, 1, 7], [1, 3], [0, 4], [0, 5]] },
   { say: 'H⁺ on oxygen: the enol', atoms: [[220, 104, 'Cα', 5], [310, 104, 'C'], [310, 40, 'OH', 7], [386, 140, 'R'], [220, 56, 'H', 1], [150, 140, 'R′']], bonds: [[0, 1, 2, 5], [1, 2, 1, 7], [1, 3], [0, 4], [0, 5]] },
 ]
 export const EnolSteps = ({ step }: { step: number }) => <Scheme id="c5" frame={ENOL[step]} />
@@ -87,7 +88,7 @@ export function EnolateChoice() {
   const k = c === 'kinetic'
   return (
     <div className="space-y-3">
-      <Chips label="Conditions" value={c} onChange={setC} options={[{ id: 'kinetic', label: 'LDA, −78 °C, quick', color: 1 }, { id: 'thermo', label: 'Weaker base, warm, long', color: 7 }]} />
+      <Chips label="Conditions" value={c} onChange={setC} options={[{ id: 'kinetic', label: 'LDA, −78 °C, quick', color: 1 }, { id: 'thermo', label: 'Small or weaker base, warm, long', color: 7 }]} />
       <svg viewBox="0 0 520 246" className={SVG} role="img" aria-label={k ? 'The kinetic enolate forms over the lower barrier' : 'The thermodynamic enolate lies lower in energy'}>
         <path d="M260 112 C226 112 224 70 190 70 S150 152 118 152 H60" fill="none" className="stroke-tint-1" strokeWidth={k ? 8 : 3.5} strokeLinecap="round" /><path d="M260 112 C300 112 300 36 334 36 S372 192 408 192 H460" fill="none" className="stroke-tint-7" strokeWidth={k ? 3.5 : 8} strokeLinecap="round" />
         <text x="260" y="136" textAnchor="middle" className={small}>ketone + base</text><text x="190" y="58" textAnchor="middle" className={small}>low barrier</text><text x="334" y="24" textAnchor="middle" className={small}>high barrier</text>
