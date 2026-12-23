@@ -8,7 +8,7 @@ const HOOK_NOTE = 'Original memory hook, written for MCAT OS.'
 /** 7C.4 Theories of attitude and behavior change: three lessons, in teaching order. */
 export const persuasion: LearnSubtopic = {
   code: '7C.4',
-  hook: 'If you want someone to love a boring job, pay them badly. That sounds wrong. It isn’t, always.',
+  hook: 'If you want someone to love a boring job, pay them badly. That sounds wrong. Under one condition it’s right.',
   passages: [
     {
       id: 'exam',
@@ -83,5 +83,5 @@ export const persuasion: LearnSubtopic = {
     { code: '8A.1', label: 'Self-concept', why: 'Self-esteem and self-efficacy.' },
     { code: '7B.2', label: 'Group decisions', why: 'What others do to an opinion.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 7C.', 'Written with a point list from your identity and social interaction answers, Khan notes, class guide on social psychology, motivation answers and McGraw-Hill Behavioral. The finished lessons have not been compared with that list line by line yet.', 'The result of the $1 and $20 study, low ball, fear appeals, sources of self-efficacy, the mild threat and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 7C.', 'Written with a point list from your identity and social interaction answers, Khan notes, class guide on social psychology, motivation answers and McGraw-Hill Behavioral. The finished lessons were compared with that list, and every answer key was worked by hand.', 'The result of the $1 and $20 study, low ball, fear appeals, the mild threat and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
 }

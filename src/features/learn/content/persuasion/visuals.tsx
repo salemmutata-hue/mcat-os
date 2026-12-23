@@ -37,6 +37,7 @@ export function TriLab() {
       <Chips label="Push here" value={k} onChange={setK} options={PUSH.map((x, i) => ({ id: String(i), label: x.id, color: [2, 4, 5][i] }))} />
       <svg viewBox="0 0 520 250" className={SVG} role="img" aria-label={`Push at ${p.id}`}>
         {[[0, 1], [0, 2], [1, 2]].map(([a, b]) => { const hot = a === +k || b === +k; return <path key={`${a}${b}`} d={`M${P[a][0]} ${P[a][1]} L${P[b][0]} ${P[b][1]}`} strokeWidth={hot ? 9 : 3} className={`learn-move ${hot ? 'stroke-tint-6' : 'stroke-line'}`} /> })}
+        {P.flatMap((a, i) => P.map((b, j) => { if (i === j) return null; const t = (Math.atan2(a[1] - b[1], a[0] - b[0]) * 180) / Math.PI; return <path key={`${i}-${j}`} d="M-44 0 l-20 -12 v24 z" transform={`translate(${a[0]} ${a[1]}) rotate(${t})`} className={i === +k || j === +k ? 'fill-tint-6' : 'fill-tint-12'} /> }))}
         {PUSH.map((x, i) => <g key={x.id}><circle cx={P[i][0]} cy={P[i][1]} r={i === +k ? 42 : 34} className={`learn-move ${['fill-tint-2-soft stroke-tint-2', 'fill-tint-4-soft stroke-tint-4', 'fill-tint-5-soft stroke-tint-5'][i]}`} strokeWidth="5" /><text x={P[i][0]} y={P[i][1] + 11} textAnchor="middle" style={{ fontSize: 32 }}>{x.icon}</text><text x={i === 0 ? 316 : P[i][0]} y={i === 0 ? 56 : 144} textAnchor={i === 0 ? 'start' : 'middle'} className={label}>{x.id}</text></g>)}
       </svg>
       <p className={note}><b>{p.what}</b> {p.then} Then it goes on around the triangle.</p>
@@ -45,13 +46,14 @@ export function TriLab() {
 }
 
 export function DoorSteps({ step }: { step: number }) {
-  const open = [0, 14, 14, 46, 0][step]
+  const open = [0, 14, 14, 46, 14][step]
   return (
-    <Frame say={['big wish: a huge sign in the garden', 'first a tiny request: a small sticker', '“sure!” And: “I’m someone who helps”', 'two weeks later: the huge sign', 'asked at once, most would have said no'][step]} h={280}>
+    <Frame say={['big wish: a huge sign in the garden', 'first a tiny request: a small sticker', '“sure!” And: “I’m someone who helps”', 'two weeks later: the huge sign', 'or the other way round: the huge wish first, then the small one'][step]} h={280}>
       <rect x="290" y="40" width="190" height="200" rx="8" className="fill-tint-4-soft" /><text x="386" y="100" textAnchor="middle" style={{ fontSize: 40 }} opacity={step === 3 ? 1 : 0}>🧑‍🌾</text>
       <g className="learn-move" style={{ transform: `translate(${open * 1.6}px, 0)` }}><rect x="330" y="52" width="110" height="188" rx="6" className="fill-tint-2" opacity=".92" /><circle cx="344" cy="150" r="6" className="fill-surface" /></g>
-      <Person x={150} y={200} c="fill-tint-1" s={1.8} /><g key={step} className="learn-in"><text x="236" y={step === 3 ? 140 : 150} textAnchor="middle" style={{ fontSize: step === 0 || step === 3 ? 70 : 34 }}>{step === 0 || step === 3 ? '🪧' : step === 4 ? '🙅' : '🏷️'}</text></g>
-      <text x="150" y="110" textAnchor="middle" className={small}>{['no chance yet', 'please?', 'thank you!', 'and this one?', ''][step]}</text>
+      <Person x={150} y={200} c="fill-tint-1" s={1.8} /><g key={step} className="learn-in"><text x="236" y={step === 3 ? 140 : 150} textAnchor="middle" style={{ fontSize: step === 0 || step === 3 ? 70 : 34 }}>{step === 0 || step === 3 ? '🪧' : step === 4 ? '🏷️' : '🏷️'}</text></g>
+      {step === 4 && <g className="learn-in"><text x="60" y="96" textAnchor="middle" style={{ fontSize: 50 }} opacity=".5">🪧</text><text x="60" y="60" textAnchor="middle" style={{ fontSize: 26 }}>❌</text></g>}
+      <text x="150" y="110" textAnchor="middle" className={small}>{['no chance yet', 'please?', 'thank you!', 'then just this?'][step]}</text>
     </Frame>
   )
 }

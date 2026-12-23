@@ -50,5 +50,5 @@ export const habituation: LearnSubtopic = {
     { code: '7C.2', label: 'Associative learning', why: 'When two things are linked.' },
     { code: '3A.2', label: 'Nerve cell', why: 'What changes at the synapse.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 7C.', 'Written with a point list from your UWorld Behavioral pages, class guide on learning and Khan notes. The finished lesson has not been compared with that list line by line yet.', 'The difference from sensory adaptation and tiredness, the sea snail, looking time, alarm fatigue and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 7C.', 'Written with a point list from your UWorld Behavioral pages, class guide on learning and Khan notes. The finished lesson was compared with that list, and every answer key was worked by hand.', 'The difference from sensory adaptation and tiredness, the sea snail, looking time, alarm fatigue and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
 }

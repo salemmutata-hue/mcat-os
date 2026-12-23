@@ -29,6 +29,8 @@ export function BellSteps({ step }: { step: number }) {
 export function PetLab() {
   const [log, setLog] = useState<{ p: Pet; a: Act }[]>([])
   const p = log.at(-1)?.p ?? START, r = answer(p), last = log.at(-1)?.a
+  // Recovery needs an extinction first: the last ring before the rest must have come without food.
+  const rested = last === 'alone' && log.at(-2)?.a === 'rest' && log.filter((x) => x.a !== 'rest').at(-2)?.a === 'alone' && p.link > 30
   const go = (a: Act) => setLog((l) => [...l, { p: learn(l.at(-1)?.p ?? START, a), a }].slice(-24))
   const btn = 'min-h-11 rounded-2xl border-2 border-line bg-surface px-3 text-sm font-semibold text-ink'
   return (
@@ -39,7 +41,7 @@ export function PetLab() {
         <text x="318" y="190" textAnchor="middle" className={small}>green: with food, orange: bell alone, moon: a day of rest</text>
       </svg>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4"><button type="button" className={btn} onClick={() => go('pair')}>🔔 + 🍖</button><button type="button" className={btn} onClick={() => go('alone')}>🔔 alone</button><button type="button" className={btn} onClick={() => go('rest')}>🌙 a day of rest</button><button type="button" className={btn} onClick={() => setLog([])}>Start again</button></div>
-      <p className={note} role="status">{!last ? 'Give bell and food six times. Then ring without food six times. Then a day of rest, and ring once more.' : last === 'pair' ? 'Acquisition: the first pairings bring the most.' : last === 'rest' ? 'Rest. Now ring once without food…' : log.at(-2)?.a === 'rest' && p.link > 30 ? 'A bit of drool is back: spontaneous recovery!' : p.link < 5 ? 'Nothing learned yet, nothing happens.' : 'Extinction: the bell no longer promises anything.'} <span className="text-muted">A simple model.</span></p>
+      <p className={note} role="status">{!last ? 'Give bell and food six times. Then ring without food six times. Then a day of rest, and ring once more.' : last === 'pair' ? 'Acquisition: the first pairings bring the most.' : last === 'rest' ? 'Rest. Now ring once without food…' : rested ? 'A bit of drool is back: spontaneous recovery!' : p.link < 5 ? 'Nothing learned yet, nothing happens.' : 'Extinction: the bell no longer promises anything.'} <span className="text-muted">A simple model.</span></p>
     </div>
   )
 }

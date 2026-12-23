@@ -28,7 +28,7 @@ export const BOXES: SortCard[] = [
   { say: 'The cat jumps on the table and gets squirted. It jumps less often.', pick: 'Positive punishment', why: 'Something ADDED, behavior DOWN. “Positive” isn’t “nice”.' },
   { say: 'Home late, phone gone for a week. Late less often.', pick: 'Negative punishment', why: 'Something TAKEN AWAY, behavior DOWN.' },
   { say: 'You take a painkiller, the headache goes. Next time you take one sooner.', pick: 'Negative reinforcement', why: 'The pain is taken away, taking pills goes UP. That’s how some addictions last.' },
-  { say: 'A speeding ticket. You drive more slowly.', pick: 'Positive punishment', why: 'If you look at the ticket: added. If you look at the money: taken away. On the exam, look at what’s described.' },
+  { say: 'You lie about your homework and have to wash the whole neighborhood’s cars. You lie less often.', pick: 'Positive punishment', why: 'Extra work was ADDED, lying goes DOWN.' },
 ]
 export const PLANS = [
   { id: 'fixed ratio', ex: 'Every tenth coffee is free.', shape: 'Fast, with a short break after each reward.' },
