@@ -179,6 +179,9 @@ versions follow [SemVer](https://semver.org/).
 - Learning dashboard: 4B.1 Fluids (4 lessons, 20 questions), 4B.2 Circulatory System (3 lessons,
   16 questions) and 4B.3 Gas Phase (4 lessons, 20 questions), with a float tank, a hose, a ride
   through the body and a box of moving gas. Small corrections to 1B.10.
+- **Learn 7B, social processes:** 11 lessons and 68 questions on the presence of others, group decisions,
+  norms and deviance, and socialization, with Asch's lines, Milgram's versions, a bystander experiment, a
+  groupthink meeting and one theft seen through three theories. Small corrections to 4B.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

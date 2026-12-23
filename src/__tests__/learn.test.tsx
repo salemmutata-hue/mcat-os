@@ -70,6 +70,10 @@ import * as bt from '@/features/learn/content/biotech/models'
 import * as flu from '@/features/learn/content/fluids/models'
 import * as cir from '@/features/learn/content/circulation/models'
 import * as gas from '@/features/learn/content/gases/models'
+import * as pres from '@/features/learn/content/presence/models'
+import * as gt from '@/features/learn/content/groupthink/models'
+import * as nrm from '@/features/learn/content/norms/models'
+import * as soc from '@/features/learn/content/socialization/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -1060,6 +1064,36 @@ describe('learn: 4B fluids, circulation and gas models', () => {
     expect(Math.min(...co2.map((p) => p[1]))).toBeLessThan(0.8)
     expect(co2[co2.length - 1][1]).toBeGreaterThan(1)
     expect(gas.heat(false).rise / gas.heat(true).rise).toBeCloseTo(5 / 3, 6)
+  })
+})
+
+describe('learn: groups and norms models', () => {
+  it('lets watchers help practiced tasks and hurt new ones', () => {
+    expect(pres.performance(true, 4)).toBeGreaterThan(pres.performance(true, 0))
+    expect(pres.performance(false, 4)).toBeLessThan(pres.performance(false, 0))
+  })
+  it('keeps the published numbers falling with group size', () => {
+    for (const c of [pres.LOAFING, pres.DARLEY_LATANE]) c.slice(1).forEach(([, y], i) => expect(y).toBeLessThan(c[i][1]))
+    expect(pres.MILGRAM[0].pct).toBe(65)
+  })
+  it('polarizes in the direction of the first leaning and leaves a split group alone', () => {
+    expect(gt.polarize(3, 4)).toBe(6)
+    expect(gt.polarize(-3, 4)).toBe(-6)
+    expect(gt.polarize(0, 4)).toBe(0)
+    expect(gt.polarize(5, 9)).toBe(10)
+  })
+  it('has every kind of sanction once, and every rung in the game', () => {
+    expect(new Set(nrm.SANCTIONS.map((s) => `${s.formal}${s.positive}`)).size).toBe(4)
+    for (const r of nrm.RUNGS) expect(nrm.BREAKS.some((b) => b.rung === r.id)).toBe(true)
+  })
+  it('lets a fad fade while a trend stays', () => {
+    expect(nrm.fad(6)).toBeGreaterThan(nrm.trend(6))
+    expect(nrm.fad(26)).toBeLessThan(1)
+    expect(nrm.trend(26)).toBeGreaterThan(70)
+  })
+  it('starts life with the family and brings in every agent', () => {
+    expect(soc.STAGES[0].agents).toEqual(['family'])
+    expect(new Set(soc.STAGES.flatMap((s) => s.agents)).size).toBe(Object.keys(soc.AGENTS).length)
   })
 })
 
