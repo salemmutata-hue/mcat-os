@@ -31,7 +31,7 @@ export function BilayerSteps({ step }: { step: number }) {
 const PARTS = [
   { id: 'lipid', label: 'Phospholipid', color: 1, text: 'The wall itself. Two layers, tails inside. Each lipid slides sideways all the time.' },
   { id: 'chol', label: 'Cholesterol', color: 4, text: 'Sits between the tails. Keeps the membrane from getting too stiff or too runny.' },
-  { id: 'integral', label: 'Integral protein', color: 7, text: 'Goes through the membrane. Its middle part is greasy. Only a detergent gets it out.' },
+  { id: 'integral', label: 'Integral protein', color: 7, text: 'Sits deep in the fat, most often all the way through. The part in the fat is greasy. Only a detergent gets it out.' },
   { id: 'peripheral', label: 'Peripheral protein', color: 5, text: 'Only attached to the surface. Salt or another pH washes it off.' },
   { id: 'sugar', label: 'Sugar chain', color: 2, text: 'Always on the OUTSIDE. The name tag by which cells know each other, as with blood groups.' },
 ]
@@ -45,7 +45,7 @@ export function MosaicLab() {
       <svg viewBox="0 0 520 260" className={SVG} role="img" aria-label={`Membrane with ${p.label} highlighted`}>
         <text x="12" y="22" className={small}>outside</text><text x="12" y="250" className={small}>inside</text>
         <Sheet y={92} skip={[[168, 262], [360, 430]]} dim={id !== 'lipid'} />
-        {[87, 307, 462].map((x) => <g key={x} opacity={o('chol')}><rect x={x} y="104" width="14" height="30" rx="7" className="fill-tint-4 stroke-surface" strokeWidth="1.5" /></g>)}
+        {[[87, 104], [307, 104], [462, 104], [131, 146], [330, 146]].map(([x, y]) => <g key={x} opacity={o('chol')}><rect x={x} y={y} width="14" height="30" rx="7" className="fill-tint-4 stroke-surface" strokeWidth="1.5" /></g>)}
         <g opacity={o('integral')}><path d="M182 80 Q215 60 248 80 V200 Q215 218 182 200 Z" className="fill-tint-7" /><path d="M374 80 Q395 64 418 80 V200 Q395 218 374 200 Z" className="fill-tint-7" /></g>
         <g opacity={o('peripheral')}><ellipse cx="290" cy="212" rx="34" ry="17" className="fill-tint-5" /><ellipse cx="110" cy="68" rx="28" ry="14" className="fill-tint-5" /></g>
         <g opacity={o('sugar')}>{[[214, 60], [200, 44], [228, 44], [214, 28], [394, 62], [394, 44], [410, 30], [378, 30]].map(([x, y]) => <path key={`${x}${y}`} d={`M${x} ${y - 9} l8 5 v9 l-8 5 l-8 -5 v-9 Z`} className="fill-tint-2" />)}</g>
@@ -62,13 +62,13 @@ export function FluidLab() {
   const [ch, setCh] = useState('no')
   const [T, setT] = useState(37)
   const f = looseness(T, TAILS.find((x) => x.id === tail)!.tm, ch === 'yes')
-  const say = f < -0.45 ? 'stiff: nothing can move' : f > 0.6 ? 'very runny: it leaks' : 'fluid but firm'
+  const say = f < (ch === 'yes' ? -0.45 : -0.1) ? 'stiff: nothing can move' : f > 0.6 ? 'very runny: it leaks' : 'fluid but firm'
   const gap = 24 + 9 * Math.max(-0.6, f)
   const n = Math.floor(470 / gap)
   return (
     <div className="space-y-3">
       <svg viewBox="0 0 520 220" className={SVG} role="img" aria-label={say}>
-        {Array.from({ length: n + 1 }, (_, i) => { const x = 260 + (i - n / 2) * gap; const w = Math.sin(i * 2.4) * 16 * Math.max(0, f + 0.25); return <g key={i}><Lipid x={x} y={46 + w * 0.3} turn={w} s={0.95} kink={tail === 'unsat'} /><Lipid x={x} y={152 - w * 0.3} turn={180 - w} s={0.95} kink={tail === 'unsat'} />{ch === 'yes' && i % 3 === 1 && <rect x={x + gap / 2 - 5} y="58" width="10" height="28" rx="5" className="fill-tint-4" />}</g> })}
+        {Array.from({ length: n + 1 }, (_, i) => { const x = 260 + (i - n / 2) * gap; const w = Math.sin(i * 2.4) * 16 * Math.max(0, f + 0.25); return <g key={i}><Lipid x={x} y={46 + w * 0.3} turn={w} s={0.95} kink={tail === 'unsat'} /><Lipid x={x} y={152 - w * 0.3} turn={180 - w} s={0.95} kink={tail === 'unsat'} />{ch === 'yes' && i % 3 === 1 && <><rect x={x + gap / 2 - 5} y="58" width="10" height="28" rx="5" className="fill-tint-4" /><rect x={x + gap / 2 - 5} y="112" width="10" height="28" rx="5" className="fill-tint-4" /></>}</g> })}
         <text x="260" y="204" textAnchor="middle" className={label}>{say}</text>
       </svg>
       <Chips label="Tails" value={tail} onChange={setTail} options={TAILS.map((x) => ({ id: x.id, label: x.label, color: 6 }))} />

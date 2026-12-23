@@ -1,0 +1,130 @@
+import { createElement as h } from 'react'
+import type { LearnSubtopic } from '../../types'
+import { AcidSteps, CellMap, ExportSteps, MitoSteps, NucleusSteps, PulseChart, RouteLab, TwoCellsSteps } from './visuals'
+import { questions } from './questions'
+
+const HOOK_NOTE = 'Original memory hook, written for MCAT OS.'
+
+/** 2A.2 Organelles and what makes a eukaryotic cell: five lessons, in teaching order. */
+export const organelles: LearnSubtopic = {
+  code: '2A.2',
+  hook: 'A city with a library, a power plant, a post office and a bomb squad. You own trillions of them.',
+  passages: [
+    {
+      id: 'pulse',
+      title: 'A wave of light through the cell',
+      text: ['Cells of the pancreas make digestive enzymes and store them in granules until a hormone tells them to release them. Researchers give such cells radioactive amino acids for 3 minutes (pulse). Then they add a large amount of ordinary amino acids (chase).', 'At different times they fix cells and count under the electron microscope where the radioactivity is (Figure 1). What is missing to 100% lies in other places. The experiment is modeled on a famous one from the 1960s.'],
+      figure: () => h(PulseChart),
+    },
+  ],
+  lessons: [
+    {
+      id: '2A.2-1',
+      title: 'One room or many',
+      emoji: '🏙️',
+      blurb: 'What makes a eukaryotic cell.',
+      covers: [0],
+      slides: [
+        { kind: 'story', title: 'Studio and city', emoji: '🏙️', text: ['In a studio apartment you cook, sleep and work in one room. That works well, as long as it stays small. A **bacterium** lives like this.', 'In a city it wouldn’t work. You wouldn’t want the garbage dump next to the library. So there are **districts**. This is how **your** cells are built: with rooms of their own, each behind a membrane.'] },
+        { kind: 'animate', title: 'Two plans', visual: TwoCellsSteps, steps: ['**Prokaryote** (bacteria, archaea): DNA as a **ring**, lying free in the **nucleoid**. No organelles with membranes. Divides by simply splitting.', '**Eukaryote** (animals, plants, fungi, protists): a **nucleus**, organelles, **linear** chromosomes wound around histones. Divides by **mitosis**.'] },
+        { kind: 'teach', title: 'Side by side', text: ['**Prokaryote | Eukaryote**', '• DNA: ring in the nucleoid | linear in the nucleus, with histones', '• ribosomes: **70S** | **80S** (in mitochondria they resemble 70S)', '• division: binary fission | **mitosis**', '• size: about 1 µm | 10 to 100 µm', '• energy: at the plasma membrane | in mitochondria', '**Both have:** plasma membrane, ribosomes, DNA, cytosol, glycolysis.'], remember: 'Ribosomes are NOT proof of a eukaryote.' },
+        { kind: 'explore', title: 'Your city', text: 'Tap all eight organelles, in the picture or below.', visual: () => h(CellMap) },
+        { kind: 'mnemonic', title: 'Pro and eu', phrase: 'PRO: no NUCLEUS, NO. EU: you do', parts: [{ cue: 'Pro', means: 'Prokaryote, no nucleus' }, { cue: 'Eu', means: 'Eukaryote, like you' }], note: 'A classic.' },
+        { kind: 'match', title: 'Job board', intro: 'Who does which job?', pairs: [['Library', 'Nucleus'], ['Power plant', 'Mitochondrion'], ['Post office', 'Golgi'], ['Recycling yard', 'Lysosome']] },
+        { kind: 'teach', title: 'Shape follows job', text: ['Look at what a cell must do, and you know what it has much of:', '• **muscle, sperm:** mitochondria', '• **antibody cells, pancreas:** rough ER and Golgi', '• **liver:** smooth ER and peroxisomes', '• **macrophages:** lysosomes', '• **cells that make steroid hormones:** smooth ER', '• **red blood cells:** no organelles at all, only room for hemoglobin'], remember: 'Read the job from the furniture.' },
+        { kind: 'check', question: { id: '2A.2-1a', prompt: 'Under the microscope you see a cell with an unusual amount of rough ER and a large Golgi. What does it probably do?', options: ['It exports proteins', 'It stores fat', 'It contracts', 'It carries oxygen'], answer: 0, why: ['Factory hall and post office are running at full speed.', 'Then it would have a big fat droplet.', 'Then it would be full of filaments and mitochondria.', 'A red blood cell has no organelles.'] } },
+      ],
+    },
+    {
+      id: '2A.2-2',
+      title: 'The library',
+      emoji: '📚',
+      blurb: 'Nucleus, pores and nucleolus.',
+      covers: [1, 2, 3, 4],
+      slides: [
+        { kind: 'story', title: 'Reference only', emoji: '📚', text: ['The library has a book of which only this one copy exists. Nobody may take it home. But you may **copy** a page and take the copy with you.', 'The book is the **DNA**. The copy is the **mRNA**. And at the door there are guards who look at everyone going in or out.'] },
+        { kind: 'animate', title: 'In and out', visual: NucleusSteps, steps: ['The **nuclear envelope** is made of **two membranes**. The outer one goes over into the rough ER. **Pores** lead through both.', 'The **nucleolus**: here **rRNA** is made and put together with proteins to form **ribosome subunits**. It has **no membrane** of its own.', 'Finished **mRNA** and the **subunits** go **out**.', '**In** go proteins that are needed there. They were made in the cytosol, and they pass **folded**, if they have an **entry signal** (NLS).'] },
+        { kind: 'teach', title: 'Why a room of its own?', text: ['**1. Protection** of the only copy.', '**2. Order in time:** in the nucleus the RNA is made **and finished** (cap, tail, splicing). Only then does it meet a ribosome.', 'A bacterium has no wall between. There the ribosome starts while the RNA is still being made.', '**3. Control:** a protein that switches genes on can be kept waiting outside until it is needed. The steroid receptor works like this.'], remember: 'Copy inside, read outside.' },
+        { kind: 'mnemonic', title: 'Nucleolus', phrase: 'nucleoLUS: a LUSh kitchen for ribosomes', parts: [{ cue: 'Small and dark', means: 'A dense spot in the nucleus' }, { cue: 'Kitchen', means: 'rRNA and ribosome subunits' }], note: HOOK_NOTE },
+        { kind: 'bubbles', title: 'Pop what goes IN', rounds: [{ target: 'enters the nucleus through the pores', hits: ['Histones', 'DNA polymerase', 'Ribosomal proteins'], misses: ['Finished mRNA', 'Whole 80S ribosomes', 'tRNA for translation'], lesson: 'Proteins go in, finished RNA and subunits go out.' }] },
+        { kind: 'check', question: { id: '2A.2-2a', prompt: 'A drug stops the nucleolus. What is missing first?', options: ['New ribosomes', 'mRNA', 'DNA', 'Lysosomes'], answer: 0, why: ['No rRNA, no subunits.', 'It is made outside the nucleolus.', 'It is already there.', 'They come from the Golgi.'] } },
+        { kind: 'check', question: { id: '2A.2-2b', prompt: 'Where does translation of a histone take place?', options: ['In the cytosol', 'In the nucleus', 'In the nucleolus', 'In the Golgi'], answer: 0, why: ['All proteins of the nucleus are made outside and brought in.', 'There are no working ribosomes there.', 'There ribosomes are built, not used.', 'It has no ribosomes.'] } },
+      ],
+    },
+    {
+      id: '2A.2-3',
+      title: 'The lodger who stayed',
+      emoji: '🔥',
+      blurb: 'Mitochondria: structure, origin and own DNA.',
+      covers: [5, 6, 7, 8],
+      slides: [
+        { kind: 'story', title: 'The meal that didn’t end', emoji: '🍽️', text: ['Some two billion years ago, a cell swallowed a bacterium. Nothing special, it did that every day. But this one **wasn’t digested**.', 'The bacterium could do something its host couldn’t: burn food with **oxygen**. It paid its rent in ATP. And it never moved out. You carry its descendants in nearly every cell.'] },
+        { kind: 'animate', title: 'How it moved in', visual: MitoSteps, steps: ['The host takes in an **aerobic** bacterium.', 'Its own membrane wraps around it. So there are now **two** membranes.', 'Today: smooth **outer** membrane, folded **inner** membrane (**cristae**), a small ring of DNA in the **matrix**.', 'New mitochondria only come from old ones, by **splitting**.'] },
+        { kind: 'teach', title: 'Four proofs', text: ['The **endosymbiotic theory** is based on this:', '• **two membranes**', '• own **circular DNA**, without histones', '• ribosomes that resemble those of **bacteria**', '• they **divide by themselves**, whether or not the cell divides', 'The same holds for **chloroplasts**. But not for the other organelles.'], remember: 'Own walls, own book, own kitchen, own children.' },
+        { kind: 'teach', title: 'Where does what happen?', text: ['• **Outer membrane:** smooth, large pores (porins)', '• **Intermembrane space:** protons are pumped in here', '• **Inner membrane:** tight. **Electron transport chain** and **ATP synthase**', '• **Matrix:** **citric acid cycle**, fat breakdown, DNA', 'The folds make the inner membrane larger. More surface, more ATP. A heart cell has far more folds than a skin cell.', 'The rest comes in 1D.'], remember: 'Cycle in the matrix, chain in the inner wall.' },
+        { kind: 'mnemonic', title: 'From mother', phrase: 'MITOchondria come from MaMI', parts: [{ cue: 'Mami', means: 'You get them from the egg cell only' }, { cue: 'In the exam', means: 'A sick mother passes it to all children, a sick father to none' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '2A.2-3a', prompt: 'A disease comes from a mutation in the DNA of the mitochondria. The FATHER is ill. Who among the children inherits it?', options: ['None', 'All', 'Only sons', 'Half of them'], answer: 0, why: ['The mitochondria come from the egg.', 'That would be so if the mother were ill.', 'It isn’t on the Y chromosome.', 'That holds for a dominant gene in the nucleus.'] } },
+        { kind: 'match', title: 'Match the place', intro: 'Where in the mitochondrion?', pairs: [['Citric acid cycle', 'Matrix'], ['ATP synthase', 'Inner membrane'], ['Large pores', 'Outer membrane'], ['Many protons', 'Intermembrane space']] },
+        { kind: 'check', question: { id: '2A.2-3b', prompt: 'What is NOT evidence that mitochondria descend from bacteria?', options: ['They make proteins for export from the cell', 'They have circular DNA', 'They have two membranes', 'They divide on their own'], answer: 0, why: ['They don’t even do that. The rough ER does.', 'This is evidence.', 'This is evidence.', 'This is evidence.'] } },
+      ],
+    },
+    {
+      id: '2A.2-4',
+      title: 'Factory and post office',
+      emoji: '📮',
+      blurb: 'ER, Golgi and the way of a protein.',
+      covers: [10, 11, 12, 13, 14, 15, 16],
+      slides: [
+        { kind: 'story', title: 'A parcel on its way', emoji: '📮', text: ['A toy is made in the factory, checked and wrapped. It goes to the post office. There it gets a label, is sorted and put on the right truck.', 'Insulin takes exactly this way. The factory is the **rough ER**, the post office the **Golgi**, the truck a **vesicle**.'] },
+        { kind: 'animate', title: 'The way out', visual: ExportSteps, steps: ['A ribosome begins in the cytosol. The first amino acids of the chain are a **signal sequence**. It takes the whole ribosome to the ER.', 'The chain is threaded **into** the ER. The signal is cut off. The protein folds, gets **disulfide bridges** and its first **sugars**. What is badly folded is sent to be destroyed.', 'A vesicle buds off and joins the **cis** side of the Golgi, which faces the ER.', 'The Golgi changes the sugars, sorts and packs. From the **trans** side vesicles go to the membrane: **exocytosis**.'] },
+        { kind: 'mnemonic', title: 'Cis and trans', phrase: 'CIS: Come In, Sir. TRANS: TRANSport out', parts: [{ cue: 'Cis', means: 'Receiving side, toward the ER' }, { cue: 'Trans', means: 'Shipping side, toward the membrane' }], note: HOOK_NOTE },
+        { kind: 'teach', title: 'Rough and smooth', text: ['**Rough ER**, with ribosomes: proteins for **export**, for **membranes**, for **lysosomes**. It goes over into the outer membrane of the nucleus.', '**Smooth ER**, without:', '• makes **lipids**: phospholipids, cholesterol, steroid hormones. **All new membrane begins here.**', '• **detox** in the liver', '• stores **Ca²⁺**, in muscle for contraction', '**“Double membrane”?** The AAMC outline uses this word for the ER. In a drawing you do see two lines. But it is **one** bilayer folded into a flat sack. Really double are only the **nucleus** and the **mitochondria** (and chloroplasts).'], remember: 'Rough makes proteins, smooth makes fats.' },
+        { kind: 'explore', title: 'Address the parcel', text: 'Choose six destinations. Which ones never see the ER?', visual: () => h(RouteLab) },
+        { kind: 'teach', title: 'Two kinds of ribosome?', text: ['No. They are **the same** ribosomes. Only the **signal sequence** of the protein decides whether they go to the ER.', '**With a signal:** export, membrane, lysosome, ER, Golgi.', '**Without:** cytosol, **nucleus, mitochondria, peroxisomes**. Made on **free** ribosomes and brought there afterward.', '**The other direction:** strayed ER proteins are brought back from the Golgi (**retrograde**).'], remember: 'The address is written in the protein itself.' },
+        { kind: 'bubbles', title: 'Pop what passes the Golgi', rounds: [{ target: 'goes through rough ER and Golgi', hits: ['Insulin', 'Antibodies', 'Receptors of the membrane', 'Lysosomal enzymes'], misses: ['Histones', 'Hexokinase', 'Catalase'], lesson: 'Export, membrane and lysosome. All others start on free ribosomes.' }] },
+        { kind: 'check', question: { id: '2A.2-4a', prompt: 'Which protein is made on a FREE ribosome?', options: ['A protein of the mitochondrial matrix', 'Insulin', 'A Na⁺ channel', 'Collagen'], answer: 0, why: ['It is brought in after it is made.', 'It is exported.', 'It sits in the plasma membrane.', 'It is exported into the matrix between the cells.'] } },
+        { kind: 'check', question: { id: '2A.2-4b', prompt: 'A cell grows and needs more plasma membrane. Where are the new phospholipids mainly made?', options: ['In the smooth ER', 'In the plasma membrane', 'In the Golgi', 'In the lysosomes'], answer: 0, why: ['From there they travel in vesicles.', 'It only receives them.', 'It passes them on.', 'They take lipids apart.'] } },
+      ],
+    },
+    {
+      id: '2A.2-5',
+      title: 'Garbage and bomb squad',
+      emoji: '♻️',
+      blurb: 'Lysosomes, peroxisomes and tidy death.',
+      covers: [9, 17],
+      slides: [
+        { kind: 'story', title: 'The stomach in the cell', emoji: '♻️', text: ['A mitochondrion in your liver lives for only a week or two. Then it is worn out. The cell doesn’t throw it away. It **eats** it and builds something new from the pieces.', 'For that it needs acid and sharp enzymes. Nobody wants those lying around loose. So they sit in a bubble of their own: the **lysosome**.'] },
+        { kind: 'animate', title: 'The recycling yard', visual: AcidSteps, steps: ['About fifty different **hydrolases** cut proteins, fats, sugars and nucleic acids with water. They like it **acidic**. A **proton pump** takes care of this with ATP.', 'It fuses with **endosomes** (things from outside), with swallowed bacteria or with worn-out organelles (**autophagy**). The pieces go back into the cytosol.', '**Built-in safety:** at the pH of the cytosol the enzymes hardly work. Only if very many lysosomes burst is the cell in danger.'] },
+        { kind: 'teach', title: 'When one enzyme is missing', text: ['What isn’t cut **piles up**. These are the **lysosomal storage diseases**.', '**Tay-Sachs:** an enzyme for a certain membrane lipid is missing. It fills the nerve cells of small children.', 'The enzyme often is inherited **recessively**: one good copy is enough (as in 1A.4).'], remember: 'No enzyme, full shelves.' },
+        { kind: 'teach', title: 'The peroxisome', text: ['Some reactions with oxygen make **hydrogen peroxide**, H₂O₂. It is a poison, good for bleaching hair. So they run in a room of their own:', '• **oxidases** **make** H₂O₂, for example when **very long fatty acids** are shortened', '• **catalase** destroys it at once: 2 H₂O₂ → 2 H₂O + O₂', 'It also helps in the liver with alcohol, and in building certain lipids for myelin.', '**Its proteins** come from **free** ribosomes. It isn’t part of the way over the Golgi.', 'Pour hydrogen peroxide on a cut. The foam is oxygen, made by **your** catalase.'], remember: 'Makes the bomb and defuses it, in the same room.' },
+        { kind: 'match', title: 'Lysosome or peroxisome?', intro: 'Match each clue.', pairs: [['pH 5', 'Lysosome'], ['Catalase', 'Peroxisome'], ['Enzymes from the Golgi', 'Lysosomal enzyme'], ['Very long fatty acids', 'Peroxisome’s food']] },
+        { kind: 'teach', title: 'Death with manners', text: ['**Apoptosis:** the cell takes itself apart neatly. It shrinks, cuts its DNA and falls into small packages that macrophages eat. **No inflammation.** The tools are **caspases**. The sign to start often comes from **mitochondria** that release cytochrome c.', 'That is how you got fingers: the skin between them died before birth.', '**Necrosis:** an accident. The cell bursts, its contents run out, the tissue becomes inflamed.'], remember: 'Apoptosis packs its bags. Necrosis explodes.' },
+        { kind: 'mnemonic', title: 'Lyso and pero', phrase: 'LYSo LYSes. PEROxisome: PEROxide', parts: [{ cue: 'Lyse', means: 'Split with water, in acid' }, { cue: 'Peroxide', means: 'Made and destroyed' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '2A.2-5a', prompt: 'A drug raises the pH in lysosomes to 7. What happens?', options: ['Old organelles pile up', 'The cell digests itself', 'More ATP is made', 'Exocytosis stops'], answer: 0, why: ['The enzymes hardly work any more.', 'At pH 7 they are nearly harmless.', 'That has nothing to do with it.', 'It doesn’t run through lysosomes.'] } },
+        { kind: 'check', question: { id: '2A.2-5b', prompt: 'Very long fatty acids pile up in the blood of a child. Which organelle is probably at fault?', options: ['The peroxisome', 'The nucleolus', 'The rough ER', 'The Golgi'], answer: 0, why: ['It shortens them first, before mitochondria take over.', 'It makes ribosomes.', 'It makes proteins.', 'It sorts proteins.'] } },
+      ],
+    },
+  ],
+  questions,
+  mindMap: [
+    { id: 0, parent: -1, label: 'Eukaryotic cell', sources: [], note: 'Many rooms. Divides by mitosis.' },
+    { id: 1, parent: 0, label: 'Nucleus', sources: [], note: 'DNA. Two membranes, pores.' },
+    { id: 2, parent: 1, label: 'Nucleolus', sources: [], note: 'rRNA and subunits. No membrane.' },
+    { id: 3, parent: 0, label: 'Mitochondria', sources: [], note: 'Two membranes, own DNA, ATP.' },
+    { id: 4, parent: 0, label: 'Export route', sources: [], note: 'Rough ER, Golgi, vesicle.' },
+    { id: 5, parent: 4, label: 'Rough ER', sources: [], note: 'Threads, folds, first sugars.' },
+    { id: 6, parent: 4, label: 'Golgi', sources: [], note: 'Cis in, trans out.' },
+    { id: 7, parent: 0, label: 'Smooth ER', sources: [], note: 'Lipids, detox, Ca²⁺.' },
+    { id: 8, parent: 0, label: 'Lysosomes', sources: [], note: 'pH 5, hydrolases.' },
+    { id: 9, parent: 0, label: 'Peroxisomes', sources: [], note: 'Make H₂O₂ and destroy it.' },
+  ],
+  connections: [
+    { code: '2A.1', label: 'Plasma membrane', why: 'Where the vesicles arrive.' },
+    { code: '2A.3', label: 'Cytoskeleton', why: 'The roads on which vesicles travel.' },
+    { code: '1B.6', label: 'Translation', why: 'What ribosomes do.' },
+    { code: '1D.7', label: 'Oxidative phosphorylation', why: 'What happens in the mitochondria.' },
+    { code: '2B.1', label: 'Prokaryotes', why: 'The other plan in detail.' },
+    { code: '2C.1', label: 'Mitosis', why: 'How all this is divided.' },
+  ],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 2A.', 'Scope and key rules follow a point list made from your files: Kaplan Biology pp. 59–65 and 106–113, your Cellular Biology question set, McGraw-Hill 500 Biology and your biochemistry slides on transport (13). The finished lessons have not been compared with the books line by line yet.', 'Where a book was wrong or unclear, the lesson follows the accepted view: flagella are not swallowed bacteria, the ER is one folded bilayer, and peroxisomes make the peroxide as well as destroying it.', 'The age of mitochondria, storage diseases, the sorting tag for lysosomes, the foam on a cut and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS, except where a mnemonic is marked as a classic. The passage data are made up for practice, modeled on the pulse-chase work of Jamieson and Palade.'],
+}
