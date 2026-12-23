@@ -38,5 +38,17 @@ export const PLACES = [
 ]
 /** Model: the rate doubles every 10 °C, times the share of enzyme that is still folded. */
 export const heatActivity = (t: number, tm: number) => (2 ** ((t - 37) / 10)) / (1 + Math.exp((t - tm) / 1.5))
+/** One purification, made up for practice: total protein (mg) and total activity (U) after each step. */
+export const PURIFY = [
+  { id: 'crude', name: 'Broken cells', how: 'Everything the cells contained.', mg: 800, units: 4000 },
+  { id: 'salt', name: 'Salting out', how: 'Much ammonium sulfate makes some proteins fall out before others.', mg: 320, units: 3200 },
+  { id: 'ion', name: 'Ion exchange', how: 'Sorted by charge.', mg: 50, units: 2500 },
+  { id: 'aff', name: 'Affinity', how: 'Only what holds on to the bait stays.', mg: 20, units: 2000 },
+]
+/** Specific activity (U/mg), fold purity and yield (%) after step i. */
+export const purity = (i: number) => {
+  const p = PURIFY[i], c = PURIFY[0]
+  return { specific: p.units / p.mg, fold: p.units / p.mg / (c.units / c.mg), yield: (100 * p.units) / c.units }
+}
 /** Share of a group with this pKa that is free of H⁺. */
 export const free = (pH: number, pKa: number) => 1 / (1 + 10 ** (pKa - pH))

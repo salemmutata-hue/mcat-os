@@ -3,7 +3,7 @@ import { Chart, sample } from '@/features/lab/Chart'
 import { Chips, Slider } from '@/features/lab/Controls'
 import { cn } from '@/lib/cn'
 import { Scheme, type Frame } from '../Scheme'
-import { CASES, CLASSES, heatActivity, pHActivity, PLACES, speedUp } from './models'
+import { CASES, CLASSES, heatActivity, purity, PURIFY, pHActivity, PLACES, speedUp } from './models'
 
 const note = 'rounded-2xl bg-tint-6-soft p-3 text-sm text-ink'
 const SVG = 'mx-auto block w-full max-w-2xl rounded-3xl bg-surface-2'
@@ -132,7 +132,7 @@ export function WeatherLab() {
       </> : <>
         <Chart title="Activity at different temperatures" x={[0, 105]} y={[0, 1.15]} xLabel="°C" yLabel="activity (each scaled to its own best)" series={[{ id: 'h', label: 'Human enzyme', points: sample((x) => heatActivity(x, 50) / peak(50), 0, 105, 200), tint: 5 }, { id: 's', label: 'Hot spring enzyme', points: sample((x) => heatActivity(x, 90) / peak(90), 0, 105, 200), tint: 4 }]} vLines={[{ at: t, label: `${t} °C`, tint: 12 }]} />
         <Slider label="Temperature" value={t} min={0} max={100} step={1} unit="°C" onChange={setT} color={4} />
-        <p className={note}>{t < 45 ? 'Every 10 °C more roughly doubles the rate.' : t < 85 ? 'The human enzyme has unfolded. The one from the hot spring is just warming up.' : 'Now even the tough one unfolds.'} Model curves.</p>
+        <p className={note}>{t < 44 ? 'Every 10 °C more roughly doubles the rate.' : t < 53 ? 'The human enzyme is at its peak and begins to unfold. A few degrees decide.' : t < 80 ? 'The human enzyme has unfolded. The one from the hot spring keeps getting faster.' : t < 91 ? 'The hot spring enzyme is at its peak and begins to unfold.' : 'Now even the tough one unfolds.'} Model curves.</p>
       </>}
     </div>
   )
@@ -148,4 +148,26 @@ export function SpringTables() {
     </figure>
   )
   return <div className="space-y-4">{table('Table 1. Activity of the protease at 70 °C. Practice data made for this passage.', ['Sample', 'Activity (%)'], T1)}{table('Table 2. Activity of the normal enzyme at different pH. Practice data made for this passage.', ['pH', 'Activity (% of the maximum)'], T2)}</div>
+}
+
+// ---------- Lesson 7 ----------
+
+export function PurifyLab() {
+  const [i, setI] = useState(0)
+  const p = PURIFY[i]
+  const r = purity(i)
+  return (
+    <div className="space-y-3">
+      <Chips label="Step" value={p.id} onChange={(v) => setI(PURIFY.findIndex((x) => x.id === v))} options={PURIFY.map((x, k) => ({ id: x.id, label: `${k + 1}. ${x.name}`, color: [12, 6, 2, 5][k] }))} />
+      <div className="space-y-3 rounded-3xl bg-surface-2 p-4 text-sm font-semibold text-ink">
+        {([['All protein', p.mg, 800, 'mg', 'bg-tint-12'], ['Our enzyme (activity)', p.units, 4000, 'U', 'bg-tint-5']] as const).map(([t, v, max, u, bg]) => (
+          <div key={t}><div className="mb-1 flex justify-between"><span>{t}</span><span>{v} {u}</span></div><div className="h-6 overflow-hidden rounded-full bg-surface"><div className={`h-full rounded-full transition-all ${bg}`} style={{ width: `${(100 * v) / max}%` }} /></div></div>
+        ))}
+      </div>
+      <dl className="grid grid-cols-3 gap-2 text-center text-ink">
+        {[['Specific activity', `${r.specific} U/mg`], ['Purity', `${r.fold}-fold`], ['Yield', `${r.yield}%`]].map(([t, v]) => <div key={t} className="rounded-2xl bg-tint-5-soft p-2"><dt className="text-xs text-muted">{t}</dt><dd className="font-bold">{v}</dd></div>)}
+      </dl>
+      <p className={note}>{p.how} {i ? 'Some of our enzyme is lost too, but much more of the rest.' : 'Our enzyme is only a small part of it.'} Practice numbers.</p>
+    </div>
+  )
 }
