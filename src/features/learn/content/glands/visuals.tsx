@@ -66,7 +66,7 @@ export function CalciumLab() {
   const [ca, setCa] = useState(2.4)
   const c = ca
   const [p, k] = [pth(c), calcitonin(c)]
-  const row = (y: number, t: string, text: string) => <g><rect x="230" y={y} width="104" height="40" rx="12" className="fill-tint-12-soft" /><text x="282" y={y + 25} textAnchor="middle" className={label}>{t}</text>{p > 0.12 && <path d={`M342 ${y + 20} H${404} m-13 -9 l14 9 l-14 9`} fill="none" strokeWidth={2 + p * 7} strokeLinecap="round" strokeLinejoin="round" className="stroke-tint-6" />}<text x="230" y={y + 56} className="fill-muted text-[12px]">{p > 0.12 ? text : 'quiet'}</text></g>
+  const row = (y: number, t: string, text: string) => <g><rect x="230" y={y} width="104" height="40" rx="12" className="fill-tint-12-soft" /><text x="282" y={y + 25} textAnchor="middle" className={label}>{t}</text>{p > 0.05 && <path d={`M342 ${y + 20} H${404} m-13 -9 l14 9 l-14 9`} fill="none" strokeWidth={2 + p * 7} strokeLinecap="round" strokeLinejoin="round" className="stroke-tint-6" />}<text x="230" y={y + 56} className="fill-muted text-[12px]">{p > 0.05 ? text : 'quiet'}</text></g>
   return (
     <div className="space-y-3">
       <svg viewBox="0 0 520 260" className={SVG} role="img" aria-label={`Calcium ${c.toFixed(1)}, PTH ${Math.round(p * 100)} percent`}>
@@ -74,8 +74,8 @@ export function CalciumLab() {
         {row(24, 'bone', 'is dissolved')}{row(100, 'kidney', 'keeps Ca²⁺, dumps phosphate')}{row(176, 'gut', 'takes up more, with vitamin D')}
         <rect x="424" y="24" width="72" height="192" rx="18" className="fill-tint-7-soft stroke-tint-7" strokeWidth="4" /><text x="460" y="112" textAnchor="middle" className={label}>blood</text><text x="460" y="134" textAnchor="middle" className="fill-ink text-[17px] font-bold">{c.toFixed(1)}</text>
       </svg>
-      <Slider label="Calcium in the blood" value={ca} min={1.8} max={3} step={0.1} unit="mmol/L" onChange={setCa} color={7} hint="Normal is about 2.4" />
-      <p className={note}>{c < 2.3 ? 'Too low: PTH opens three taps at once.' : c > 2.6 ? 'Too high: PTH is off. Calcitonin helps to put calcium into bone, but in adults its role is small.' : 'Normal: a little PTH all the time.'} (The curves show the direction, not measured values.)</p>
+      <Slider label="Calcium in the blood" value={ca} min={1.8} max={3} step={0.1} unit="mmol/L" onChange={setCa} color={7} hint="Normal is about 2.2 to 2.6" />
+      <p className={note}>{c < 2.2 ? 'Too low: PTH opens three taps at once.' : c > 2.6 ? 'Too high: PTH is off. Calcitonin holds the osteoclasts back and lets the kidney give more calcium away, but in adults its role is small.' : 'Normal: a little PTH all the time.'} (The curves show the direction, not measured values.)</p>
     </div>
   )
 }

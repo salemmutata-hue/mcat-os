@@ -48,6 +48,8 @@ import * as signals from '@/features/learn/content/signals/models'
 import * as steroids from '@/features/learn/content/steroids/models'
 import * as glands from '@/features/learn/content/glands/models'
 import * as hormones from '@/features/learn/content/hormones/models'
+import * as acidbase from '@/features/learn/content/acidbase/models'
+import * as ions from '@/features/learn/content/ions/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -776,6 +778,23 @@ describe('learn: lipids and hormones in 3A.5 to 3A.7', () => {
     expect((f * (80 - (100 - f))) / (100 - f)).toBeCloseTo(10, 5) // Kd holds
     expect(hormones.answer(100, 0)).toBe(0)
   })
+})
+
+describe('learn: acids, bases and ions in 5A.1 and 5A.2', () => {
+  it('matches the values worked by hand', () => {
+    expect(acidbase.pHof('acetic', 0.1)).toBeCloseTo(2.88, 1)
+    expect(acidbase.ionized('acetic', 0.01)).toBeCloseTo(4.2, 1)
+    expect(acidbase.SALTS.find((s) => s.id === 'NaCH₃COO')!.pH).toBeCloseTo(8.87, 2)
+    expect(acidbase.SALTS.find((s) => s.id === 'NH₄Cl')!.pH).toBeCloseTo(5.13, 2)
+    expect(acidbase.blood(24, 40)).toBeCloseTo(7.4, 2)
+  })
+  it('buffer against water, as in the passage', () => {
+    expect(acidbase.beaker(0.1, -0.01)).toBeCloseTo(4.67, 2)
+    expect(acidbase.beaker(0.1, 0.01)).toBeCloseTo(4.85, 2)
+    expect(acidbase.waterPH(-0.01)).toBeCloseTo(2, 2)
+    expect(acidbase.BEAKERS.find((b) => b.id === 'B')!.after).toBeLessThan(3.5)
+  })
+  it('counts ions', () => { expect(ions.ionsMM('MgCl₂', 10)).toBe(30); expect(ions.ionsMM('sugar', 10)).toBe(0) })
 })
 
 describe('learn: progress', () => {

@@ -12,7 +12,7 @@ export const GLANDS = [
 
 const curve = (x: number) => 1 / (1 + Math.exp(-x))
 /** Hormone levels (0 to 1) for a blood calcium in mmol/L; normal is about 2.4. */
-export const pth = (ca: number) => curve((2.35 - ca) / 0.08)
+export const pth = (ca: number) => curve((2.2 - ca) / 0.08)
 export const calcitonin = (ca: number) => curve((ca - 2.65) / 0.08)
 
 /** Three kinds of trouble with water and salt; which hormones rise. */
