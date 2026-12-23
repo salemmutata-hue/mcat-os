@@ -55,7 +55,7 @@ export function CostLab() {
     <div className="space-y-3">
       <svg viewBox="0 0 520 130" className={SVG} role="img" aria-label={`${cost(n)} high-energy bonds`}><text x="260" y="58" textAnchor="middle" className="fill-ink text-[34px] font-bold">{cost(n)}</text><text x="260" y="84" textAnchor="middle" className={small}>high-energy bonds</text><rect x="60" y="100" width={cost(n) / 10} height="14" className="learn-move fill-tint-4" /><rect x={60 + cost(n) / 10} y="100" width={cost(n) / 10} height="14" className="learn-move fill-tint-1" /></svg>
       <Slider label="Amino acids" value={n} min={10} max={400} step={10} onChange={setN} color={4} />
-      <p className={note}>4 per amino acid: 2 to charge the tRNA (ATP to AMP), 1 GTP for entering at A, 1 GTP for moving on. Protein is the most expensive thing a cell makes.</p>
+      <p className={note}>4 per amino acid: 2 to charge the tRNA (ATP to AMP), 1 GTP for entering at A, 1 GTP for moving on. Making protein is one of a cell’s biggest costs.</p>
     </div>
   )
 }
@@ -63,7 +63,7 @@ export function CostLab() {
 export function DrugLab() {
   const [id, setId] = useState('tetra')
   const d = DRUGS.find((x) => x.id === id)!
-  const at = { tetra: [342, 160], chlor: [264, 118], macro: [218, 44], strep: [218, 232] }[id]!
+  const at = { tetra: [314, 208], chlor: [264, 118], macro: [218, 44], strep: [218, 232] }[id]!
   return (
     <div className="space-y-3">
       <Chips label="Antibiotic" value={id} onChange={setId} options={DRUGS.map((x) => ({ id: x.id, label: x.name, color: x.tint }))} />

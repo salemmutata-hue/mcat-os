@@ -19,13 +19,15 @@ export function translate(m: string) {
   }
   return out
 }
-export type Kind = 'none' | 'silent' | 'missense' | 'nonsense' | 'frameshift' | 'in frame'
+export type Kind = 'none' | 'silent' | 'missense' | 'start lost' | 'stop lost' | 'nonsense' | 'frameshift' | 'in frame'
 /** What kind of change is this? */
 export function classify(old: string, now: string): Kind {
   if (old === now) return 'none'
   if (old.length !== now.length) return Math.abs(old.length - now.length) % 3 === 0 ? 'in frame' : 'frameshift'
   const a = translate(old), b = translate(now)
   if (a.join('') === b.join('')) return 'silent'
+  if (!now.startsWith('AUG')) return 'start lost'
+  if (b[b.length - 1] !== '*') return 'stop lost'
   return b.length < a.length ? 'nonsense' : 'missense'
 }
 

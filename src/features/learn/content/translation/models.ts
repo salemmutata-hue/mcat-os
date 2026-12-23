@@ -18,7 +18,7 @@ export const CODONS = ['AUG', 'GCU', 'UUC', 'UAA']
 export const ACIDS = ['Met', 'Ala', 'Phe']
 
 export const DRUGS = [
-  { id: 'tetra', name: 'Tetracycline', blocks: 'blocks the A site: no new tRNA gets in', tint: 6 },
+  { id: 'tetra', name: 'Tetracycline', blocks: 'blocks the A site: no new tRNA gets in (30S)', tint: 6 },
   { id: 'chlor', name: 'Chloramphenicol', blocks: 'blocks the peptide bond (50S)', tint: 7 },
   { id: 'macro', name: 'Erythromycin', blocks: 'plugs the exit tunnel, the chain gets stuck (50S)', tint: 2 },
   { id: 'strep', name: 'Streptomycin', blocks: 'makes the small subunit misread and disturbs the start (30S)', tint: 5 },

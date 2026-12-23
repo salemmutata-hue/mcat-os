@@ -55,7 +55,7 @@ export function CodonLab() {
 }
 
 const WILD = 'AUGGAGUACCCAAAAUGA'
-const SAY = { none: 'The original. Tap a letter to change it.', silent: 'SILENT: another codon, same amino acid. Nobody notices.', missense: 'MISSENSE: one amino acid is exchanged. Harmless or serious, depending on where.', nonsense: 'NONSENSE: a stop too early. The protein is cut short.', frameshift: 'FRAMESHIFT: from here on every word is read wrongly.', 'in frame': 'Three letters more or fewer: the reading frame stays, one amino acid too many or missing.' }
+const SAY = { none: 'The original. Tap a letter to change it.', silent: 'SILENT: another codon, same amino acid. Nobody notices.', missense: 'MISSENSE: one amino acid is exchanged. Harmless or serious, depending on where.', 'start lost': 'START LOST: the ribosome finds no AUG here. Usually no normal protein is made.', 'stop lost': 'STOP LOST: the ribosome reads on, the protein gets a tail.', nonsense: 'NONSENSE: a stop too early. The protein is cut short.', frameshift: 'FRAMESHIFT: from here on every word is read wrongly.', 'in frame': 'Three letters more or fewer: the reading frame stays, one amino acid too many or missing.' }
 export function BreakLab() {
   const [m, setM] = useState(WILD)
   const [i, setI] = useState(5)
