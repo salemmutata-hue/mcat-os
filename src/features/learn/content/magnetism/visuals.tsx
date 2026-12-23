@@ -102,12 +102,12 @@ export function CircleLab() {
   return (
     <div className="space-y-3">
       <Chips label="Particle" value={id} onChange={setId} options={PARTICLES.map((x) => ({ id: x.id, label: x.name, color: x.z > 0 ? 7 : 5 }))} />
-      <svg viewBox="0 0 520 280" className={SVG} role="img" aria-label={`${p.name}: circle with a radius of ${r.toFixed(2)} centimeters, bending ${plus ? 'up' : 'down'}`}>
+      <svg viewBox="0 0 520 280" className={SVG} role="img" aria-label={`${p.name}: circle with a radius of ${r < 0.1 ? `${(r * 1e4).toFixed(1)} micrometers` : `${r.toFixed(1)} centimeters`}, bending ${plus ? 'up' : 'down'}`}>
         <rect x="150" y="0" width="370" height="280" className="fill-tint-1-soft" />
         {Array.from({ length: 24 }, (_, i) => <EndOn key={i} x={185 + (i % 6) * 60} y={35 + Math.floor(i / 6) * 70} out={false} r={7} />)}
         <path d={track(Math.max(r * PX, 1.5), plus)} fill="none" strokeWidth="5" strokeLinecap="round" className={plus ? 'stroke-tint-7' : 'stroke-tint-5'} />
         <Ball x={40} y={140} plus={plus} r={11} />
-        <text x="20" y="30" className={label}>r = {r < 0.1 ? r.toFixed(3) : r.toFixed(1)} cm</text>
+        <text x="20" y="30" className={label}>r = {r < 0.1 ? `${(r * 1e4).toFixed(1)} µm` : `${r.toFixed(1)} cm`}</text>
       </svg>
       <Slider label="Speed" value={v} min={0.5} max={2} step={0.1} unit="× 10⁶ m/s" onChange={setV} color={5} />
       <Slider label="Magnetic field" value={B} min={0.1} max={1} step={0.05} unit="T" onChange={setB} color={1} />
@@ -131,7 +131,7 @@ export function SelectorLab() {
   const [v, setV] = useState(1)
   const [E, setE] = useState(20)
   const vPass = E / 0.2 / 100
-  const d = (v - vPass) * 60
+  const d = (v - vPass) * 160
   const end = Math.max(-62, Math.min(62, d))
   const say = Math.abs(v - vPass) < 0.01 ? 'both forces are equal: straight through' : v > vPass ? 'too fast: the magnetic force wins' : 'too slow: the electric force wins'
   return (

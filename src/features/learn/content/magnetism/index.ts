@@ -13,7 +13,7 @@ export const magnetism: LearnSubtopic = {
     {
       id: 'spec',
       title: 'Weighing ions with a magnet',
-      text: ['Ions of unknown kinds first fly through a selector. There, an electric field of 20,000 V/m and a magnetic field of 0.2 T act at a right angle to each other. Only ions that fly straight get through the hole behind it.', 'After that, they enter a second magnet with 0.5 T and fly in a half circle until they hit a detector. Table 1 shows the radius for four ions.'],
+      text: ['Ions of unknown kinds first fly through a selector. There, an electric field of 20,000 V/m and a magnetic field of 0.2 T act at a right angle to each other. Only ions that fly straight get through the hole behind it.', 'After that, they fly to the right into a second magnet with 0.5 T, whose field points into the screen. There they fly in a half circle until they hit a detector. Table 1 shows the radius for four ions.'],
       figure: () => h(IonTable),
     },
   ],
@@ -43,7 +43,7 @@ export const magnetism: LearnSubtopic = {
       blurb: 'The Lorentz force and its direction.',
       covers: [1],
       slides: [
-        { kind: 'story', title: 'Lights in the north', emoji: '🌌', text: ['The Sun blows out a stream of charged particles. It would hurt us, but the Earth’s magnetic field turns the particles aside.', 'Some are led along the field lines to the poles. There they hit the air and make it glow green and red: the **northern lights**.'] },
+        { kind: 'story', title: 'Lights in the north', emoji: '🌌', text: ['The Sun blows out a stream of charged particles. It would hurt us, but the Earth’s magnetic field turns the particles aside.', 'Some are led along the field lines to the poles. There they hit the air and make it glow green and red: the **northern lights**.', 'They come in at a slant, so they move in a **corkscrew**: circling around a field line and gliding along it at the same time.'] },
         { kind: 'teach', title: 'How strong?', text: ['**F = q × v × B × sin θ**', 'θ is the angle between motion and field.', '• **at rest:** no force', '• **along** the field: no force', '• **at 90°:** the largest force', 'An electric field pushes every charge. A magnetic field pushes only **moving** ones, and only **sideways**.'], remember: 'No motion, no magnetic force.' },
         { kind: 'teach', title: 'Which way?', text: ['The force is at a right angle to **v** and to **B**. The **right hand** shows it:', '**1.** Fingers straight along **v**.', '**2.** Turn the hand so that you can bend the fingers toward **B**.', '**3.** The **thumb** shows the force on a **plus** charge.', '**For a minus charge: turn it around.**', 'Other version, same result: thumb along v, fingers along B, and the **palm** pushes.'], remember: 'Electron? Flip it at the end.' },
         { kind: 'explore', title: 'Practice with your hand', text: 'First say the direction. Then check. Try the field “to the right” too.', visual: () => h(HandLab) },
@@ -110,5 +110,5 @@ export const magnetism: LearnSubtopic = {
     { code: '4D.3', label: 'NMR', why: 'Nuclei as tiny magnets.' },
     { code: '4A.2', label: 'Forces', why: 'Motion on a circle needs a force to the center.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 4C.', 'Scope and key rules follow a point list made from your books: McGraw-Hill Chemical and Physical Foundations pp. 67–71 and your Electrostatics and Circuits question set. The finished lessons have not been compared with the books line by line yet.', 'Ørsted, the northern lights, forces between parallel wires, the velocity selector and MRI are general reference knowledge, because no readable book covers them.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS, except where one is marked as a classic. The passage data are made up for practice. The numbers are checked by automated tests.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 4C.', 'Scope and key rules follow a point list made from your books: McGraw-Hill Chemical and Physical Foundations pp. 67–71 and your Electrostatics and Circuits question set. The finished lessons were compared with them, and every answer key was worked by hand.', 'Ørsted, the northern lights, forces between parallel wires, the velocity selector and MRI are general reference knowledge, because no readable book covers them.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS, except where one is marked as a classic. The passage data are made up for practice. The numbers are checked by automated tests.'],
 }
