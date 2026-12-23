@@ -75,6 +75,11 @@ versions follow [SemVer](https://semver.org/).
   mutarotation, glycosidic bonds, reactions), 19 questions with a passage on
   three unknown sugars, a Fischer lab, a mutarotation lab and a disaccharide
   explorer. 5D.5 corrected after a check against Salem's books.
+- 📖 Learn: 5D.7 Aldehydes and ketones. Five lessons (the C=O, nucleophilic
+  addition, acetals and imines, enols and enolates, aldol), 19 questions with a
+  deuterium passage, a reaction machine, an enolate chooser, an aldol mixer and
+  step-by-step mechanism drawings. 5D.6 corrected after a check against Salem's
+  books, with one question added.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

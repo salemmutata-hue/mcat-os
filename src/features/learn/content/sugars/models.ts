@@ -31,5 +31,5 @@ export const DISACCHARIDES: Di[] = [
   { id: 'lactose', name: 'Lactose', units: ['galactose', 'glucose'], bond: 'β-1,4', beta: true, reducing: true, enzyme: 'lactase', from: 'milk' },
   { id: 'sucrose', name: 'Sucrose', units: ['glucose', 'fructose'], bond: 'α-1,β-2', beta: false, reducing: false, enzyme: 'sucrase', from: 'table sugar' },
   { id: 'trehalose', name: 'Trehalose', units: ['glucose', 'glucose'], bond: 'α-1,α-1', beta: false, reducing: false, enzyme: 'trehalase', from: 'mushrooms and insect blood' },
-  { id: 'cellobiose', name: 'Cellobiose', units: ['glucose', 'glucose'], bond: 'β-1,4', beta: true, reducing: true, enzyme: 'none in humans', from: 'broken-down cellulose' },
+  { id: 'cellobiose', name: 'Cellobiose', units: ['glucose', 'glucose'], bond: 'β-1,4', beta: true, reducing: true, enzyme: 'hardly anything in humans', from: 'broken-down cellulose' },
 ]

@@ -115,7 +115,7 @@ export function DiLab() {
       <Chips label="Sugar" value={id} onChange={setId} options={DISACCHARIDES.map((x, i) => ({ id: x.id, label: x.name, color: [4, 6, 2, 5, 8][i] }))} />
       <svg viewBox="0 0 520 176" className={SVG} role="img" aria-label={`${d.name}: ${d.units.join(' and ')}, ${d.bond}`}>
         <g key={id} className="learn-in"><path d={d.beta ? 'M210 80 L236 40 L284 124 L310 80' : 'M210 80 L236 128 H284 L310 80'} fill="none" className="stroke-tint-4" strokeWidth="6" strokeLinejoin="round" /><circle cx="260" cy={d.beta ? 82 : 128} r="14" className="fill-tint-7" /><text x="260" y={d.beta ? 88 : 134} textAnchor="middle" className="fill-surface text-[15px] font-bold">O</text>
-          {d.units.map((u, i) => <g key={i}><polygon points={hexagon(i ? 362 : 158, 80, 52)} className={TINT[u]} /><text x={i ? 362 : 158} y="85" textAnchor="middle" className="fill-surface text-[14px] font-bold">{u}</text></g>)}
+          {d.units.map((u, i) => <g key={i}><polygon points={u === 'fructose' ? '310,80 344,38 402,52 402,108 344,122' : hexagon(i ? 362 : 158, 80, 52)} className={TINT[u]} /><text x={i ? 362 : 158} y="85" textAnchor="middle" className="fill-surface text-[14px] font-bold">{u}</text></g>)}
           {d.reducing && <><line x1="414" x2="446" y1="80" y2="80" className="stroke-tint-3" strokeWidth="5" /><text x="464" y="86" textAnchor="middle" className="fill-tint-3 text-[16px] font-bold">OH</text></>}</g>
         <text x="260" y="168" textAnchor="middle" className={label}>{d.bond}{d.reducing ? ': one free anomeric OH (pink)' : ': both anomeric carbons are taken'}</text>
       </svg>
@@ -130,7 +130,7 @@ export function PolySteps({ step }: { step: number }) {
     <svg viewBox="0 0 520 226" className={SVG} role="img" aria-label={['Amylose, a spiral', 'Glycogen, many branches', 'Cellulose, straight chains side by side'][step]}>
       <g key={step} className="learn-in">
         {step === 0 && <><polyline points={Array.from({ length: 120 }, (_, i) => `${50 + i * 3.5},${98 + 46 * Math.sin(i / 5.2)}`).join(' ')} fill="none" className="stroke-tint-4" strokeWidth="3" />{Array.from({ length: 24 }, (_, k) => k * 5).map((i) => bead(50 + i * 3.5, 98 + 46 * Math.sin(i / 5.2), `a${i}`))}</>}
-        {step === 1 && ([[260, 104, 0], [260, 104, 60], [260, 104, 120], [260, 104, 180], [260, 104, 240], [260, 104, 300]] as const).map(([x, y, a]) => { const r = (a * Math.PI) / 180; const px = (d: number, o = 0) => x + d * 1.5 * Math.cos(r + o); const py = (d: number, o = 0) => y + d * 0.8 * Math.sin(r + o); return <g key={a}>{[24, 44, 64].map((d) => bead(px(d), py(d), `g${a}${d}`))}{[-0.3, 0.3].flatMap((o) => [84, 106].map((d) => bead(px(d, o), py(d, o), `b${a}${o}${d}`, 'fill-tint-4')))}</g> })}{step === 1 && <circle cx="260" cy="104" r="14" className="fill-tint-7" />}
+        {step === 1 && ([[260, 104, 0], [260, 104, 60], [260, 104, 120], [260, 104, 180], [260, 104, 240], [260, 104, 300]] as const).map(([x, y, a]) => { const r = (a * Math.PI) / 180; const px = (d: number, o = 0) => x + d * 1.5 * Math.cos(r + o); const py = (d: number, o = 0) => y + d * 0.8 * Math.sin(r + o); return <g key={a}><path d={`M${px(0)} ${py(0)} L${px(64)} ${py(64)} L${px(106, -0.3)} ${py(106, -0.3)} M${px(64)} ${py(64)} L${px(106, 0.3)} ${py(106, 0.3)}`} fill="none" className="stroke-ink" strokeWidth="3" />{[24, 44, 64].map((d) => bead(px(d), py(d), `g${a}${d}`))}{[-0.3, 0.3].flatMap((o) => [84, 106].map((d) => bead(px(d, o), py(d, o), `b${a}${o}${d}`, 'fill-tint-4')))}</g> })}{step === 1 && <circle cx="260" cy="104" r="14" className="fill-tint-7" />}
         {step === 2 && [44, 96, 148].map((y, r) => <g key={y}><line x1="56" x2="464" y1={y} y2={y} className="stroke-tint-4" strokeWidth="3" />{Array.from({ length: 14 }, (_, i) => bead(62 + i * 30.5, y, `c${r}${i}`, 'fill-tint-2'))}{r < 2 && [92, 153, 214, 275, 336, 397].map((x) => <line key={x} x1={x + 15} x2={x + 15} y1={y + 12} y2={y + 40} className="stroke-tint-5" strokeWidth="4" strokeDasharray="3 7" strokeLinecap="round" />)}</g>)}
       </g>
       <text x="260" y="216" textAnchor="middle" className={label}>{['starch (amylose): α-1,4, a loose spiral', 'glycogen: α-1,4 with many α-1,6 branches', 'cellulose: β-1,4, straight ropes'][step]}</text>
@@ -153,7 +153,7 @@ export function EnediolSteps({ step }: { step: number }) {
   )
 }
 
-const ROWS = [['Benedict’s test', 'positive', 'negative', 'positive'], ['Rotation changes in water?', 'yes', 'no', 'yes'], ['Cut by an enzyme for', 'α-glucosides', 'sucrose', 'β-galactosides'], ['Products', 'glucose', 'glucose, fructose', 'glucose, galactose']]
+const ROWS = [['Benedict’s test', 'positive', 'negative', 'positive'], ['Rotation changes in water?', 'yes', 'no', 'yes'], ['Enzyme that works cuts', 'α-1,4 bonds between two glucoses', 'sucrose', 'β-galactosides'], ['Products', 'glucose', 'glucose, fructose', 'glucose, galactose']]
 export function SugarTable() {
   return (
     <figure>

@@ -15,6 +15,7 @@ import * as fold from '@/features/learn/content/protein3d/models'
 import * as binding from '@/features/learn/content/binding/models'
 import * as lipid from '@/features/learn/content/lipids/models'
 import * as sugar from '@/features/learn/content/sugars/models'
+import * as carbonyl from '@/features/learn/content/carbonyls/models'
 import * as covalent from '@/features/learn/content/covalent/models'
 import * as forces from '@/features/learn/content/forces/models'
 import * as nucleic from '@/features/learn/content/nucleotides/models'
@@ -348,6 +349,20 @@ describe('learn: sugars in 5D.6', () => {
     expect(rotation(ALPHA_EQ)).toBeCloseTo(52.7, 0)
     expect(alphaShare(0, 1000)).toBeCloseTo(0.364, 3)
     expect(DISACCHARIDES.filter((d) => !d.reducing).map((d) => d.id)).toEqual(['sucrose', 'trehalose'])
+  })
+})
+
+describe('learn: carbonyls in 5D.7', () => {
+  const { aldolCount, HYDRATES, hydrated, PRODUCTS } = carbonyl
+  it('hydrates, products and aldol mixtures', () => {
+    const share = (id: string) => hydrated(HYDRATES.find((x) => x.id === id)!.K)
+    expect(share('formaldehyde')).toBeGreaterThan(0.999)
+    expect(share('chloral')).toBeGreaterThan(0.999)
+    expect(Math.round(share('acetaldehyde') * 100)).toBe(52)
+    expect(share('acetone') * 100).toBeCloseTo(0.14, 2)
+    expect(PRODUCTS.ketone.oxidant.formula).toBe('no reaction')
+    expect(PRODUCTS.ketone.secondary.kind).toBe('enamine')
+    expect([aldolCount('acetaldehyde', 'propanal'), aldolCount('acetaldehyde', 'benzaldehyde'), aldolCount('acetaldehyde', 'acetaldehyde'), aldolCount('benzaldehyde', 'formaldehyde')]).toEqual([4, 2, 1, 0])
   })
 })
 
