@@ -2,7 +2,7 @@ import type { SheetExtra } from './sheet'
 
 /**
  * Hand-made comparison tables, formula lists and traps, by subtopic code or
- * topic code ("4E"). Facts follow the lessons, which were compared with
+ * topic code ("4E"). Tables for later subtopics are in tables.ts. Facts follow the lessons, which were compared with
  * Salem's books; wording is original.
  */
 export const EXTRAS: Record<string, SheetExtra> = {

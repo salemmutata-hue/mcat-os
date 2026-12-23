@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
+import { Plain } from '@/features/learn/Rich'
 import { MathText } from '@/features/notebooks/MathText'
 import { cn } from '@/lib/cn'
 
@@ -18,13 +19,13 @@ export function Blank({ children, className }: { children: ReactNode; className?
   )
 }
 
-/** Lesson text with **bold** and $math$. With `cloze`, the bold words are what gets covered. */
+/** Lesson text with **bold**, *italic* and $math$. With `cloze`, the bold words are what gets covered. */
 export function SheetText({ text, cloze = false }: { text: string; cloze?: boolean }) {
   return (
     <>
       {text.split(/\*\*(.+?)\*\*/g).map((part, i) => {
         if (!part) return null
-        if (i % 2 === 0) return <MathText key={i} text={part} />
+        if (i % 2 === 0) return <Plain key={i} text={part} />
         const bold = <strong className="font-semibold text-ink"><MathText text={part} /></strong>
         return cloze ? <Blank key={i}>{bold}</Blank> : <span key={i}>{bold}</span>
       })}

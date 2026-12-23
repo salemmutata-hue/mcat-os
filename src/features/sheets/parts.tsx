@@ -22,6 +22,8 @@ export function Box({ title, emoji, color, aside, children }: { title: string; e
 
 /** Short cells such as −2 or Zeff stay on one line. */
 const short = (t: string) => t.length <= 8 && 'whitespace-nowrap'
+/** Whole words only: a narrow column must not cut "Mitochondrion". The table scrolls instead. */
+const words = 'break-normal [overflow-wrap:normal]'
 
 export function TableBox({ table, color }: { table: SheetTable; color: number }) {
   const T = tint(color)
@@ -30,13 +32,13 @@ export function TableBox({ table, color }: { table: SheetTable; color: number })
       <div className="-mx-4 -my-4 overflow-x-auto">
         <table className={cn('w-full border-collapse text-left text-sm', table.head.length > 3 && 'min-w-[30rem]')}>
           <thead>
-            <tr className={T.soft}>{table.head.map((h) => <th key={h} scope="col" className={cn('px-3 py-1.5 text-xs font-bold', T.text, short(h))}>{h}</th>)}</tr>
+            <tr className={T.soft}>{table.head.map((h) => <th key={h} scope="col" className={cn(words, 'px-3 py-1.5 text-xs font-bold', T.text, short(h))}>{h}</th>)}</tr>
           </thead>
           <tbody>
-            {table.rows.map((r) => (
-              <tr key={r[0]} className="border-t border-line align-top">
-                <th scope="row" className={cn('px-3 py-1.5 font-semibold', short(r[0]))}><SheetText text={r[0]} /></th>
-                {r.slice(1).map((c, i) => <td key={i} className={cn('px-3 py-1.5', short(c))}><Blank><SheetText text={c} /></Blank></td>)}
+            {table.rows.map((r, n) => (
+              <tr key={n} className="border-t border-line align-top">
+                <th scope="row" className={cn(words, 'px-3 py-1.5 font-semibold', short(r[0]))}><SheetText text={r[0]} /></th>
+                {r.slice(1).map((c, i) => <td key={i} className={cn(words, 'px-3 py-1.5', short(c))}><Blank><SheetText text={c} /></Blank></td>)}
               </tr>
             ))}
           </tbody>

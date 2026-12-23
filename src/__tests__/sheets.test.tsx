@@ -12,6 +12,7 @@ import { EMPTY_LEARN, finishLesson } from '@/features/learn/progress'
 import { EQUATION_IDS } from '@/features/sheets/equationsFor'
 import { EXTRAS } from '@/features/sheets/extras'
 import { keyPoints, searchSheets, sheetFor, TOPIC_CODES, topicSheet } from '@/features/sheets/sheet'
+import { TABLES } from '@/features/sheets/tables'
 import { savePreference } from '@/lib/preferences'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
@@ -52,6 +53,11 @@ describe('summary sheet content', () => {
     for (const [code, ids] of Object.entries(EQUATION_IDS)) {
       expect(entryByCode(code), code).toBeDefined()
       for (const id of ids) expect(EQUATIONS.some((e) => e.id === id), id).toBe(true)
+    }
+    for (const [code, tables] of Object.entries(TABLES)) {
+      expect(sheetFor(code)?.tables, code).toBe(tables)
+      expect(new Set(tables.map((t) => t.title)).size, code).toBe(tables.length)
+      for (const t of tables) for (const r of t.rows) expect(r.length, `${code} ${t.title}`).toBe(t.head.length)
     }
     for (const [code, x] of Object.entries(EXTRAS)) {
       expect(topicSheet(code) ?? entryByCode(code), code).toBeDefined()
@@ -134,5 +140,15 @@ describe('summary sheet pages', () => {
   it('is linked from the lessons', async () => {
     open('/learn/4E.1')
     expect(await screen.findByRole('link', { name: /Summary sheet/ })).toHaveAttribute('href', '/sheets/4E.1')
+  })
+})
+
+describe('sheet pages after 4E', () => {
+  it('shows the comparison table and italics without asterisks', async () => {
+    open('/sheets/1A.5')
+    const table = within(await screen.findByRole('region', { name: TABLES['1A.5'][0].title }))
+    expect(table.getAllByRole('rowheader')).toHaveLength(TABLES['1A.5'][0].rows.length)
+    expect(screen.getByText('Allosteric', { selector: 'em *, em' })).toBeInTheDocument()
+    expect(document.body.textContent).not.toContain('*Allosteric*')
   })
 })
