@@ -38,6 +38,11 @@ versions follow [SemVer](https://semver.org/).
   longer labelled ionic, and Kr and Xe show their electronegativity. Added:
   molarity and ions, leftover reactant, balancing redox in base, ion size across
   a row.
+- 📖 Learn: 5B.1 Covalent bond. Eight lessons (Lewis structures, resonance,
+  polarity, shapes, sigma and pi bonds, isomers and conformers, R and S,
+  polarized light with E and Z), 19 questions with a mirror-image drug passage,
+  and tools: formal charge checker, resonance flipper, dipole explorer, butane
+  spinner, polarimeter and E/Z swapper. Two Science Lab tools are built in.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
