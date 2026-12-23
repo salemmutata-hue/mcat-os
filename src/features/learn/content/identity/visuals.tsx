@@ -46,8 +46,8 @@ export function MarciaLab() {
 
 export function ZoneSteps({ step }: { step: number }) {
   const say = ['green: I can do it alone', 'yellow: with a bit of help I can', 'help is taken away piece by piece', 'yesterday’s yellow is green today'][step]
-  const r = step === 3 ? 92 : 52
-  return <Frame say={say} h={270}><circle cx="190" cy="124" r="112" className="fill-tint-7" opacity=".3" /><circle cx="190" cy="124" r={step === 0 ? 52 : 92} className="learn-move fill-tint-6" opacity=".75" /><circle cx="190" cy="124" r={r} className="learn-move fill-tint-5" /><Person x={190} y={132} c="fill-surface" s={0.9} /><text x="190" y="27" textAnchor="middle" className={small}>too hard</text>{step >= 1 && <g className="learn-in"><Person x={400} y={140} c="fill-tint-1" s={1.6} />{step < 3 && <path d="M362 120 L286 124" strokeWidth={step === 1 ? 14 : 5} strokeLinecap="round" strokeDasharray={step === 1 ? undefined : '10 12'} className="stroke-tint-1" />}<text x="400" y="196" textAnchor="middle" className={small}>someone who knows more</text></g>}</Frame>
+  const r = step === 3 ? 72 : 40
+  return <Frame say={say} h={270}><circle cx="190" cy="124" r="116" className="fill-tint-7" opacity=".3" /><circle cx="190" cy="124" r={step === 0 ? 40 : step === 3 ? 96 : 72} className="learn-move fill-tint-6" opacity=".75" /><circle cx="190" cy="124" r={r} className="learn-move fill-tint-5" /><Person x={190} y={132} c="fill-surface" s={0.72} /><text x="190" y="27" textAnchor="middle" className={small}>too hard</text>{step >= 1 && <g className="learn-in"><Person x={400} y={140} c="fill-tint-1" s={1.6} />{step < 3 && <path d="M362 120 L286 124" strokeWidth={step === 1 ? 14 : 5} strokeLinecap="round" strokeDasharray={step === 1 ? undefined : '10 12'} className="stroke-tint-1" />}<text x="400" y="196" textAnchor="middle" className={small}>someone who knows more</text></g>}</Frame>
 }
 
 export function HeinzLab() {
@@ -78,7 +78,7 @@ export function MirrorLab() {
       <svg viewBox="0 0 520 190" className={SVG} role="img" aria-label={`I feel ${me}`}>{([[90, real, 'fill-tint-12', 'they really think'], [260, im, 'fill-tint-6', 'I imagine'], [430, me, 'fill-tint-1', 'how I see myself']] as const).map(([x, m, c, t]) => <g key={x}><Face x={x} y={84} r={52} mood={m / 5} c={c} /><text x={x} y="168" textAnchor="middle" className={small}>{t}</text></g>)}<path d="M322 84 h44 m-14 -12 l14 12 l-14 12" fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-tint-1" /></svg>
       <Slider label="What they really think (−5 bad, 5 good)" value={real} min={-5} max={5} step={1} onChange={setReal} color={12} />
       <Slider label="What I imagine they think" value={im} min={-5} max={5} step={1} onChange={setIm} color={6} />
-      <p className={note}>{Math.abs(real - im) > 3 ? 'Wrong guess, but it shapes me all the same.' : 'Here my guess is about right.'} Only the middle mirror moves my picture of myself. <span className="text-muted">A picture of Cooley’s idea.</span></p>
+      <p className={note}>{Math.abs(real - im) > 1 ? 'My guess is off, but it shapes me all the same.' : 'Here my guess is about right.'} Only the middle mirror moves my picture of myself. <span className="text-muted">A picture of Cooley’s idea.</span></p>
     </div>
   )
 }

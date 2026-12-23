@@ -22,7 +22,7 @@ export const LEVELS = ['Preconventional', 'Conventional', 'Postconventional'] as
 /** Heinz: the same six reasons, for stealing and against it. */
 export const KOHLBERG = [
   { name: 'obedience', steal: 'If his wife dies, he’ll be in trouble.', not: 'He’d go to prison.' },
-  { name: 'self-interest', steal: 'He needs his wife at home.', not: 'Prison isn’t worth it to him.' },
+  { name: 'self-interest', steal: 'He needs his wife at home.', not: 'He’d get nothing out of it: she may die before he’s free again.' },
   { name: 'good boy, good girl', steal: 'A good husband does that. What would people think?', not: 'Decent people don’t steal.' },
   { name: 'law and order', steal: 'He has a duty to her. He must then take his punishment.', not: 'If everyone stole, nothing would work.' },
   { name: 'social contract', steal: 'Laws are there for people. This one should be changed.', not: 'The rules we agreed on protect everyone. Change them together.' },
@@ -38,4 +38,4 @@ export const CROWDS = [
   { id: 'doctors you admire', feel: '“How do they talk? How do they work?”', effect: 'You don’t belong yet, and still already copy them.' },
 ] as const
 /** Practice data for the passage: stage of each person's reason. */
-export const HEINZ = [{ id: 'A', does: 'steal', why: '“Otherwise her family will be angry with me.”' }, { id: 'B', does: 'not steal', why: '“Then my friends would think badly of me.”' }, { id: 'C', does: 'not steal', why: '“They’d lock me up.”' }, { id: 'D', does: 'steal', why: '“A law that costs lives doesn’t serve the people who made it.”' }] as const
+export const HEINZ = [{ id: 'A', does: 'steal', why: '“Otherwise her family would think I’m a bad husband.”' }, { id: 'B', does: 'not steal', why: '“Then my friends would think badly of me.”' }, { id: 'C', does: 'not steal', why: '“They’d lock me up.”' }, { id: 'D', does: 'steal', why: '“A law that costs lives doesn’t serve the people who made it.”' }] as const

@@ -72,7 +72,7 @@ export function MirrorTable() {
   const bar = (v: number, c: string) => <span className="flex items-center gap-2"><span className={`h-3 rounded-full ${c}`} style={{ width: `${v * 1.6}px` }} />{v}</span>
   return (
     <figure>
-      <figcaption className="mb-2 text-xs font-semibold text-muted">Table 1. Children who took more than one candy (%). From the Halloween mirror study by Beaman and colleagues.</figcaption>
+      <figcaption className="mb-2 text-xs font-semibold text-muted">Table 1. Children who took more than one candy (%). Upper part: children asked for name and address. From the Halloween mirror study by Beaman and colleagues.</figcaption>
       <table className="w-full text-sm text-ink"><thead><tr className="border-b border-line text-left">{['', 'No mirror', 'Mirror'].map((x) => <th key={x} className="py-1.5 font-semibold">{x}</th>)}</tr></thead><tbody>{MIRROR.map((m) => <tr key={m.who} className="border-b border-line/60"><td className="py-1.5 pr-2">{m.who}</td><td>{bar(m.without, 'bg-tint-4')}</td><td>{bar(m.with, 'bg-tint-1')}</td></tr>)}</tbody></table>
       <table className="mt-3 w-full text-sm text-ink"><thead><tr className="border-b border-line text-left"><th className="py-1.5 font-semibold">Age</th><th className="font-semibold">Took extra (%)</th></tr></thead><tbody>{AGES.map((m) => <tr key={m.who} className="border-b border-line/60"><td className="py-1.5 pr-2">{m.who}</td><td>{bar(m.took, 'bg-tint-2')}</td></tr>)}</tbody></table>
     </figure>
