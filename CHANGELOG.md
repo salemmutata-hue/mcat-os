@@ -71,6 +71,10 @@ versions follow [SemVer](https://semver.org/).
   lipids, steroids and prostaglandins, fat-soluble vitamins), 19 questions with a
   fish lipid passage, a melting lab, a soap lab and a lipid builder. 5D.4
   corrected after a check against Salem's books, with coupled transport added.
+- 📖 Learn: 5D.6 Carbohydrates. Five lessons (names, stereochemistry, rings and
+  mutarotation, glycosidic bonds, reactions), 19 questions with a passage on
+  three unknown sugars, a Fischer lab, a mutarotation lab and a disaccharide
+  explorer. 5D.5 corrected after a check against Salem's books.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

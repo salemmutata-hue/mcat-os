@@ -14,6 +14,7 @@ import * as amino from '@/features/learn/content/aminoacids/models'
 import * as fold from '@/features/learn/content/protein3d/models'
 import * as binding from '@/features/learn/content/binding/models'
 import * as lipid from '@/features/learn/content/lipids/models'
+import * as sugar from '@/features/learn/content/sugars/models'
 import * as covalent from '@/features/learn/content/covalent/models'
 import * as forces from '@/features/learn/content/forces/models'
 import * as nucleic from '@/features/learn/content/nucleotides/models'
@@ -334,6 +335,19 @@ describe('learn: lipids in 5D.5', () => {
     expect([build('sphingosine', 'pc')?.name, build('sphingosine', 'sugar')?.name, build('sphingosine', 'oligo')?.name, build('glycerol', 'acid')?.name]).toEqual(['Sphingomyelin', 'Cerebroside', 'Ganglioside', 'Triacylglycerol'])
     expect(build('sphingosine', 'acid')).toBeUndefined()
     expect([1, 1.5, 2, 3].map(terpeneCarbons)).toEqual([10, 15, 20, 30])
+  })
+})
+
+describe('learn: sugars in 5D.6', () => {
+  const { ALPHA_EQ, alphaShare, DISACCHARIDES, flip, GLUCOSE, hexose, relation, rotation, stereoisomers } = sugar
+  const change = (...at: number[]) => GLUCOSE.map((s, i) => (at.includes(i + 2) ? flip(s) : s))
+  it('names, relations and mutarotation', () => {
+    expect([[], [2], [3], [4], [5], [2, 4], [2, 3, 4, 5]].map((c) => hexose(change(...c)))).toEqual(['D-glucose', 'D-mannose', 'D-allose', 'D-galactose', 'L-idose', 'D-talose', 'L-glucose'])
+    expect([relation(GLUCOSE, change(4)), relation(GLUCOSE, change(2, 3, 4, 5)), relation(change(2), change(4))]).toEqual(['epimers', 'enantiomers', 'diastereomers'])
+    expect(stereoisomers(4)).toBe(16)
+    expect(rotation(ALPHA_EQ)).toBeCloseTo(52.7, 0)
+    expect(alphaShare(0, 1000)).toBeCloseTo(0.364, 3)
+    expect(DISACCHARIDES.filter((d) => !d.reducing).map((d) => d.id)).toEqual(['sucrose', 'trehalose'])
   })
 })
 

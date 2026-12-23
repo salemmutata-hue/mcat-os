@@ -1,0 +1,138 @@
+import { createElement as h } from 'react'
+import type { LearnSubtopic } from '../../types'
+import { ChairPicture, DiLab, EnediolSteps, FischerLab, MutaLab, PolySteps, RingSteps, SugarNames, SugarTable } from './visuals'
+import { questions } from './questions'
+
+const HOOK_NOTE = 'Original memory hook, written for MCAT OS.'
+
+/** 5D.6 Carbohydrates: five lessons, in teaching order. */
+export const sugars: LearnSubtopic = {
+  code: '5D.6',
+  hook: 'Bread feeds you and wood doesn’t, although both are made of glucose. One bond points the other way.',
+  passages: [
+    {
+      id: 'sugars',
+      title: 'Three white powders',
+      text: [
+        'A student finds three jars without labels. Each holds a pure disaccharide. The student tests the sugars with Benedict’s reagent, a basic Cu²⁺ solution that turns red with reducing sugars. Then the student follows the optical rotation of fresh solutions.',
+        'Last, each sugar is mixed with three enzymes, one after the other. For each sugar only one enzyme works (Table 1).',
+      ],
+      figure: () => h(SugarTable),
+    },
+  ],
+  lessons: [
+    {
+      id: '5D.6-1',
+      title: 'How sugars get their names',
+      emoji: '🍬',
+      blurb: 'Aldoses, ketoses and the most important sugars.',
+      covers: [0, 1],
+      slides: [
+        { kind: 'story', title: 'Water and coal', emoji: '🔥', text: ['Hold a sugar cube in a flame. It melts, turns brown and leaves black coal, while steam rises. Early chemists thought: sugar must be **coal plus water**. They called it a carbo-hydrate.', 'The formula fits: glucose is C₆H₁₂O₆, six carbons and “six waters”. But there is no water inside. There are OH groups on nearly every carbon and one C=O.'] },
+        { kind: 'animate', title: 'Read a sugar', visual: SugarNames, steps: ['**Where is the C=O?** At the end, it is an aldehyde, so the sugar is an **aldose**. Glucose is one.', '**In the chain**, it is a ketone, so the sugar is a **ketose**. In fructose it sits at C2.', '**How many carbons?** 3 triose, 4 tetrose, 5 **pentose**, 6 **hexose**. Ribose is an aldopentose. Put both together: aldo-hexose, keto-hexose.'] },
+        { kind: 'teach', title: 'The Fischer projection', text: ['This drawing puts the chain upright, with the C=O near the **top**.', '• **Horizontal** lines come **toward** you', '• **Vertical** lines go **away** from you', 'So it looks like a person with open arms who wants to hug you.', 'For **D-glucose**, the OH groups are right, **left**, right, right (C2 to C5).'], remember: 'Fischer hugs: the arms come toward you.' },
+        { kind: 'teach', title: 'Sugars to know', text: ['• **Glucose:** aldohexose, the fuel of the body', '• **Galactose:** aldohexose, in milk sugar', '• **Mannose:** aldohexose, on many proteins', '• **Fructose:** ketohexose, in fruit and honey', '• **Ribose:** aldopentose, in RNA and ATP. **Deoxyribose** lacks the OH at C2 and is in DNA.', '• **Glyceraldehyde** and **dihydroxyacetone:** the two trioses of glycolysis', 'One sugar is a **monosaccharide**, two make a **disaccharide**, a few an **oligosaccharide**, many a **polysaccharide**.'], remember: 'Glucose and fructose have the same formula. They are constitutional isomers.' },
+        { kind: 'match', title: 'What kind is it?', intro: 'Match each sugar with its class.', pairs: [['Glucose', 'Aldohexose'], ['Fructose', 'Ketohexose'], ['Ribose', 'Aldopentose'], ['Dihydroxyacetone', 'Ketotriose']] },
+        { kind: 'mnemonic', title: 'D-glucose in step', phrase: 'Right, LEFT, right, right: a marching step with one stumble', parts: [{ cue: 'Right', means: 'C2' }, { cue: 'Left (the odd one)', means: 'C3' }, { cue: 'Right, right', means: 'C4 and C5' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '5D.6-1a', prompt: 'A sugar has five carbons and a ketone at C2. What is it?', options: ['A ketopentose', 'An aldopentose', 'A ketohexose', 'A ketotetrose'], answer: 0, why: ['Keto for the ketone, pent for five.', 'An aldose has its C=O at C1.', 'That has six carbons.', 'That has four carbons.'] } },
+        { kind: 'check', question: { id: '5D.6-1b', prompt: 'How many chiral carbons does open-chain D-glucose have?', options: ['4', '6', '5', '3'], answer: 0, why: ['C2, C3, C4 and C5. C1 is flat and C6 has two H.', 'The two ends aren’t chiral.', 'That is right only for the closed ring.', 'That fits an aldopentose.'] } },
+      ],
+    },
+    {
+      id: '5D.6-2',
+      title: 'Mirror twins and near twins',
+      emoji: '👯',
+      blurb: 'D and L, enantiomers, diastereomers and epimers.',
+      covers: [2, 4],
+      slides: [
+        { kind: 'story', title: 'One glove turned over', emoji: '🧤', text: ['A pair of gloves: left and right are mirror images. That is one kind of difference. Now imagine two left gloves, and one of them has its little finger sewn on backward. They are no mirror images, just different in **one** place.', 'Sugars know both kinds. And your body can tell all of them apart.'] },
+        { kind: 'teach', title: 'D or L?', text: ['Look at the **chiral carbon farthest from the C=O**. In glucose this is **C5**.', '• OH on the **right**: **D**', '• OH on the **left**: **L**', 'Nearly all sugars in nature are **D**. (With amino acids it is the other way around: L.)', '**Careful:** D and L say nothing about the direction in which a sugar turns light. That is written (+) and (−) and must be measured. D-glucose turns to the right (+), but D-fructose turns to the left (−).'], remember: 'D = right at the bottom.' },
+        { kind: 'teach', title: 'Family words', text: ['• **Enantiomers:** full mirror images. **All** chiral centers differ. D- and L-glucose.', '• **Diastereomers:** some centers differ, but not all.', '• **Epimers:** exactly **one** center differs. They are diastereomers too.', '• **Anomers:** they differ only at the carbon that closed the ring. See the next lesson.', 'Epimers of D-glucose to know: **mannose at C2**, **galactose at C4**.', 'With **n** chiral centers there can be up to **2ⁿ** stereoisomers. Aldohexoses have 4, so 16: eight D and eight L.'], remember: 'All flipped: enantiomer. One flipped: epimer.' },
+        { kind: 'explore', title: 'Flip the arms', text: 'Turn glucose into galactose. Then flip only C5 and look closely at the name.', visual: () => h(FischerLab) },
+        { kind: 'check', question: { id: '5D.6-2a', prompt: 'How do you get L-glucose from D-glucose on paper?', options: ['Flip every chiral center', 'Flip only C5', 'Flip only C2', 'Move the C=O to C2'], answer: 0, why: ['L-glucose is the full mirror image.', 'This gives L-idose. It is a favorite trap.', 'This gives D-mannose.', 'This gives a ketose.'] } },
+        { kind: 'mnemonic', title: 'Two epimers', phrase: 'Man-2, Gal-4: “2 men, 4 gals”', parts: [{ cue: 'Man 2', means: 'Mannose differs from glucose at C2' }, { cue: 'Gal 4', means: 'Galactose differs from glucose at C4' }], note: HOOK_NOTE },
+        { kind: 'bubbles', title: 'Pop the relatives', rounds: [{ target: 'epimer of D-glucose', hits: ['D-mannose', 'D-galactose', 'D-allose'], misses: ['L-glucose', 'D-fructose', 'D-ribose', 'D-talose'], lesson: 'One center each: C2, C4 and C3. Talose differs at two.' }] },
+        { kind: 'check', question: { id: '5D.6-2b', prompt: 'D-mannose and D-galactose are:', options: ['diastereomers, but not epimers', 'epimers', 'enantiomers', 'constitutional isomers'], answer: 0, why: ['They differ at C2 and C4, two centers.', 'Each is an epimer of glucose, but not of the other.', 'Both are D sugars, so they can’t be mirror images.', 'Their atoms are connected in the same order.'] } },
+      ],
+    },
+    {
+      id: '5D.6-3',
+      title: 'The chain bites its tail',
+      emoji: '⭕',
+      blurb: 'Rings, anomers, chairs and mutarotation.',
+      covers: [3, 4],
+      slides: [
+        { kind: 'story', title: 'The belt', emoji: '🪢', text: ['A long belt lies on the floor. Pick up both ends and close the buckle: now it is a ring. You can close it in two ways, buckle up or buckle down.', 'In water, more than 99% of glucose is closed like this. The open chain is only a short moment between two rings.'] },
+        { kind: 'animate', title: 'Closing the ring', visual: RingSteps, steps: ['The chain bends, and the **OH of C5** comes close to the **C=O at C1**.', 'The oxygen attacks the carbon. An alcohol and an aldehyde make a **hemiacetal**, here within one molecule. The ring has six members and is called a **pyranose**. C1 is now chiral: the **anomeric carbon**.', '**α:** the new OH points **down**, on the side opposite to CH₂OH.', '**β:** the new OH points **up**, on the same side as CH₂OH. α and β are **anomers**.'] },
+        { kind: 'teach', title: 'From Fischer to Haworth', text: ['The flat ring drawing is called a **Haworth projection**.', '• OH on the **left** in Fischer: **up** in Haworth', '• OH on the **right**: **down**', '• CH₂OH points **up** in D sugars', '**Five-membered rings** are called **furanoses**. Ribose and fructose often close like this.', 'The anomeric carbon is easy to find: it is the only one bonded to **two oxygens**.'], remember: 'Left is Lifted. Right goes down like a Rock.' },
+        { kind: 'teach', title: 'The real shape: a chair', visual: () => h(ChairPicture), text: ['Six-membered rings aren’t flat. They fold into a **chair**. Each carbon has one **axial** place (straight up or down) and one **equatorial** place (outward, more room).', 'In **β-D-glucose** all large groups are **equatorial**. No other D-aldohexose can do that. In α-D-glucose the OH at C1 is axial.'], remember: 'Large groups like the outside seats.' },
+        { kind: 'explore', title: 'Watch glucose change', text: 'Dissolve pure α or pure β and let time run.', visual: () => h(MutaLab) },
+        { kind: 'teach', title: 'Mutarotation', text: ['In water a ring opens and closes again, sometimes as α, sometimes as β. After a while there is a steady mix: **about 36% α and 64% β**. The optical rotation drifts until it stays at +52.7°. This is **mutarotation**.', 'It needs a **free anomeric OH** (a hemiacetal). If this carbon carries another group instead of H, it is an **acetal**: a locked ring. Then nothing changes in neutral water.'], remember: 'Hemiacetal opens. Acetal is locked.' },
+        { kind: 'mnemonic', title: 'α and β', phrase: 'α is a fish that swims DOWN. β is a bird that flies UP', parts: [{ cue: 'Fish α', means: 'OH down in D sugars' }, { cue: 'Bird β', means: 'OH up in D sugars' }], note: 'A classic: the letter α looks like a fish.' },
+        { kind: 'check', question: { id: '5D.6-3a', prompt: 'You dissolve pure β-D-glucose (+18.7°) in water. What will the rotation do?', options: ['Rise to about +53°', 'Stay at +18.7°', 'Fall to 0°', 'Rise to +112°'], answer: 0, why: ['Part of it turns into α, until the mix is stable.', 'Its anomeric OH is free, so it changes.', 'That would need a racemic mixture.', 'That would be pure α.'] } },
+        { kind: 'check', question: { id: '5D.6-3b', prompt: 'Which bond forms when glucose closes its ring?', options: ['A hemiacetal', 'An ester', 'An amide', 'An acetal'], answer: 0, why: ['One OR and one OH on the same carbon.', 'That needs a carboxyl group.', 'That needs nitrogen.', 'That has two OR groups and forms with a second alcohol.'] } },
+      ],
+    },
+    {
+      id: '5D.6-4',
+      title: 'Sugars hold hands',
+      emoji: '🤝',
+      blurb: 'Glycosidic bonds, disaccharides and polysaccharides.',
+      covers: [5, 7, 8],
+      slides: [
+        { kind: 'story', title: 'Bread and wood', emoji: '🍞', text: ['Eat a slice of bread and you get energy. Eat a wooden spoon and you get nothing but splinters. Yet both are long chains of glucose.', 'In bread, the links point one way (α), and you have scissors for them. In wood they point the other way (β), and you have none. A cow has no such scissors either, but it rents some from the microbes in its stomach.'] },
+        { kind: 'teach', title: 'The glycosidic bond', text: ['The **anomeric OH** of one sugar reacts with an **OH of another**. Water leaves, and an **oxygen bridge** stays: the **glycosidic bond**. The hemiacetal has become an **acetal**.', '**How to read the name:** α-1,4 means that the anomeric carbon C1 is in the α position and is joined to C4 of the next sugar.', '**Breaking it** needs water and **acid**, or an **enzyme** that fits the bond. It is an acetal, so **base does nothing**.'], remember: 'Glycosidic bond = acetal. Acid opens it, base doesn’t.' },
+        { kind: 'explore', title: 'Meet the pairs', text: 'Compare the disaccharides. Which ones still have a free anomeric OH?', visual: () => h(DiLab) },
+        { kind: 'teach', title: 'Reducing or not?', text: ['A sugar is **reducing** if one anomeric carbon is **free**. Then the ring can open to an aldehyde, and this can be oxidized.', '• **Benedict’s** reagent: blue Cu²⁺ becomes red Cu₂O', '• **Tollens’** reagent: Ag⁺ becomes a silver mirror', 'All monosaccharides are reducing, also maltose and lactose. **Sucrose and trehalose are not**: both anomeric carbons are taken.', 'The sugar **reduces** the metal, and is itself **oxidized**.'], remember: 'Free anomeric OH: reducing.' },
+        { kind: 'check', question: { id: '5D.6-4a', prompt: 'Glucose reacts with methanol and acid at C1 to a methyl glucoside. Is it still reducing?', options: ['No, C1 is now an acetal', 'Yes, it is still a glucose', 'Yes, methanol is an alcohol', 'No, because it has lost all OH groups'], answer: 0, why: ['It can’t open in Benedict’s basic solution.', 'Only a free anomeric OH counts.', 'Methanol only locks the ring.', 'Four OH groups are left.'] } },
+        { kind: 'animate', title: 'Long chains', visual: PolySteps, steps: ['**Starch** stores glucose in plants. **Amylose** is an unbranched **α-1,4** chain that coils up. **Amylopectin** has some α-1,6 branches, about every 25 units.', '**Glycogen** stores glucose in animals, mostly in liver and muscle. It has **many more branches** (α-1,6, about every 10 units). Many ends mean fast release.', '**Cellulose** builds plant walls. **β-1,4** bonds make the chain straight. The chains lie side by side, held by hydrogen bonds. For us it is **fiber**.'] },
+        { kind: 'teach', title: 'Our scissors', text: ['**Amylase** in saliva and in the small intestine cuts α-1,4 bonds of starch.', '**Maltase, sucrase and lactase** sit on the wall of the gut and cut the pairs. Only single sugars get into the blood.', '**Lactase** does cut a β bond, the β-1,4 of lactose. So it isn’t true that humans can’t cut any β bond. We just have no enzyme for **cellulose**.', 'Many adults make little lactase. Then lactose goes on to the bacteria in the large intestine, with gas and cramps.'] },
+        { kind: 'mnemonic', title: 'Who is in the pair?', phrase: 'MAlt: two GLUmps. LACtose: GALs GLUg milk. SUCrose: FRUity GLUe', parts: [{ cue: 'Maltose', means: 'Glucose + glucose, α-1,4' }, { cue: 'Lactose', means: 'Galactose + glucose, β-1,4' }, { cue: 'Sucrose', means: 'Fructose + glucose, α-1,β-2' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '5D.6-4b', prompt: 'Which feature makes cellulose straight and strong?', options: ['β-1,4 bonds and hydrogen bonds between chains', 'α-1,6 branches', 'Peptide bonds', 'Its high share of fructose'], answer: 0, why: ['Each glucose is turned over, which gives a straight ribbon.', 'It has no branches.', 'These are in proteins.', 'It is only glucose.'] } },
+      ],
+    },
+    {
+      id: '5D.6-5',
+      title: 'Sugars that change',
+      emoji: '🎭',
+      blurb: 'Tautomers, oxidation, reduction and modified sugars.',
+      covers: [6, 1],
+      slides: [
+        { kind: 'story', title: 'The quick-change artist', emoji: '🎩', text: ['On a stage a performer steps behind a screen. Coat off, cape on, and out comes someone else. The person is the same, only a few things have moved.', 'Glucose can do this too. In base it goes behind the screen and comes out as fructose. The screen is called **enediol**.'] },
+        { kind: 'animate', title: 'Keto-enol tautomerism', visual: EnediolSteps, steps: ['Start with an **aldose**. The H on C2 sits next to the C=O and is a little acidic. Base takes it.', 'The double bond moves between C1 and C2, and both carry an OH: the **enediol**.', 'An H comes back, now at C1. The C=O is at C2: a **ketose**. The other way around works as well.'] },
+        { kind: 'teach', title: 'What follows from this', text: ['• **Glucose, fructose and mannose** turn into each other in base. The flat enediol gets its H back from either side, so C2 can end up both ways: glucose or **mannose**.', '• **Fructose is a reducing sugar**, although it is a ketone, because Benedict’s and Tollens’ solutions are **basic**.', '• In **glycolysis** an enzyme uses the same trick: glucose 6-phosphate becomes fructose 6-phosphate.', 'Tautomers are **real, different molecules** that turn into each other. They aren’t resonance forms, because an H has moved.'], remember: 'Aldose, enediol, ketose. An H moves, and the C=O moves.' },
+        { kind: 'check', question: { id: '5D.6-5a', prompt: 'Glucose stands in dilute base for hours. Which sugar is also found?', options: ['Mannose', 'Galactose', 'L-glucose', 'Ribose'], answer: 0, why: ['C2 passes through a flat enediol.', 'C4 isn’t touched.', 'That would need a change at all four centers.', 'It has one carbon less.'] } },
+        { kind: 'teach', title: 'Oxidize or reduce', text: ['• **C1 oxidized** (CHO to COOH): an **aldonic** acid, such as gluconic acid', '• **C6 oxidized** (CH₂OH to COOH): a **uronic** acid, such as glucuronic acid. The liver ties it to waste so that it dissolves in urine.', '• **both ends oxidized:** an **aldaric** acid', '• **C=O reduced** (to CH₂OH): a sugar alcohol, an **alditol**. Glucose gives sorbitol, a sweetener.'], remember: 'Aldonic: the aldehyde end. Uronic: the other end, leaves in urine.' },
+        { kind: 'teach', title: 'Sugars in costume', text: ['• **Phospho sugars:** glucose 6-phosphate. The charge keeps it inside the cell.', '• **Deoxy sugars:** an OH is replaced by H. Deoxyribose in DNA.', '• **Amino sugars:** an OH is replaced by NH₂, often with an acetyl group. **Chitin** in crab shells is made of N-acetylglucosamine with **β-1,4** bonds.', '• **Sugars on proteins:** to the N of asparagine (**N-linked**) or the O of serine or threonine (**O-linked**).', 'Sugar can also stick to proteins without an enzyme. The **HbA1c** test for diabetes measures this on hemoglobin.'] },
+        { kind: 'match', title: 'What changed?', intro: 'Match each molecule with the change.', pairs: [['Gluconic acid', 'C1 oxidized'], ['Glucuronic acid', 'C6 oxidized'], ['Sorbitol', 'C=O reduced'], ['Deoxyribose', 'OH replaced by H']] },
+        { kind: 'mnemonic', title: 'Ends of the chain', phrase: 'aldONic: ONe (C1). URonic: URine, the far end (C6). aldARic: ARound both ends', parts: [{ cue: 'ON', means: 'C1' }, { cue: 'UR', means: 'C6' }, { cue: 'AR', means: 'C1 and C6' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '5D.6-5b', prompt: 'Sorbitol doesn’t give a positive Benedict’s test. Why?', options: ['It has no C=O and can’t form one by opening', 'It is an acetal', 'It is a ketose', 'It has too few OH groups'], answer: 0, why: ['The aldehyde has been reduced to an alcohol.', 'It isn’t a ring at all.', 'It has no ketone.', 'It has six.'] } },
+      ],
+    },
+  ],
+  questions,
+  mindMap: [
+    { id: 0, parent: -1, label: 'Carbohydrates', sources: [], note: 'One C=O and many OH groups.' },
+    { id: 1, parent: 0, label: 'Names', sources: [], note: 'Aldose or ketose, and the number of carbons.' },
+    { id: 2, parent: 0, label: 'Stereochemistry', sources: [], note: 'D: last chiral OH on the right.' },
+    { id: 3, parent: 2, label: 'Epimers', sources: [], note: 'One center: mannose C2, galactose C4.' },
+    { id: 4, parent: 0, label: 'Rings', sources: [], note: 'A hemiacetal inside one molecule.' },
+    { id: 5, parent: 4, label: 'Anomers', sources: [], note: 'α down, β up (D sugars).' },
+    { id: 6, parent: 4, label: 'Mutarotation', sources: [], note: '36% α, 64% β. Needs a free anomeric OH.' },
+    { id: 7, parent: 0, label: 'Glycosidic bond', sources: [], note: 'An acetal. Acid or an enzyme cuts it.' },
+    { id: 8, parent: 7, label: 'Disaccharides', sources: [], note: 'Maltose, lactose, sucrose.' },
+    { id: 9, parent: 7, label: 'Polysaccharides', sources: [], note: 'Starch, glycogen (α), cellulose (β).' },
+    { id: 10, parent: 0, label: 'Reactions', sources: [], note: 'What the open chain can do.' },
+    { id: 11, parent: 10, label: 'Reducing sugars', sources: [], note: 'Free anomeric carbon. Not sucrose.' },
+    { id: 12, parent: 10, label: 'Tautomerism', sources: [], note: 'Aldose, enediol, ketose.' },
+  ],
+  connections: [
+    { code: '5D.7', label: 'Aldehydes and ketones', why: 'Hemiacetals, acetals and enols, step by step.' },
+    { code: '5B.1', label: 'Covalent bond', why: 'Enantiomers, diastereomers and optical rotation.' },
+    { code: '1D.2', label: 'Carbohydrates in metabolism', why: 'The same sugars as fuel.' },
+    { code: '1D.3', label: 'Glycolysis', why: 'Where glucose turns into fructose for real.' },
+    { code: '5D.1', label: 'Nucleotides', why: 'Ribose and deoxyribose carry the genetic code.' },
+    { code: '5D.4', label: 'Protein function', why: 'Sugars get into cells through carriers.' },
+  ],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 5D.', 'Scope and key rules follow a point list made from your books: UWorld Biochemistry pp. 273–300, Examkrackers Biology 1 pp. 6–7 and your question sets. The finished lessons have not been compared with the books line by line yet.', 'Details of polysaccharides, digestion, oxidized sugars and the everyday examples are general reference knowledge. The rotation values of glucose come from standard tables, and the speed in the mutarotation tool is an example.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice. The names and numbers are checked by automated tests.'],
+}
