@@ -117,6 +117,11 @@ import * as onc from '@/features/learn/content/oncogenes/models'
 import * as gam from '@/features/learn/content/gametes/models'
 import * as emb from '@/features/learn/content/embryo/models'
 import * as dev from '@/features/learn/content/development/models'
+import * as foc from '@/features/learn/content/attention/models'
+import * as thk from '@/features/learn/content/thinking/models'
+import * as slp from '@/features/learn/content/sleep/models'
+import * as mem from '@/features/learn/content/remember/models'
+import * as lan from '@/features/learn/content/language/models'
 import { SortLab } from '@/features/learn/SortLab'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
@@ -1599,6 +1604,63 @@ describe('learn: 2C division and development', () => {
     }
     expect([dev.fate(dev.amount(60, 1)), dev.fate(dev.amount(60, 2)), dev.fate(dev.amount(160, 1))]).toEqual(['B', 'A', 'C'])
     expect([dev.senescent(40, false), dev.senescent(50, false), dev.senescent(80, true)]).toEqual([false, true, false])
+  })
+})
+
+describe('learn: 6B attention to language', () => {
+  it('fits two tasks into attention only when they are easy, different or practiced', () => {
+    expect(foc.together(0, 2, false)).toBe(100)
+    expect(foc.together(0, 1, false)).toBeLessThan(foc.together(0, 3, false))
+    expect(foc.together(1, 4, false)).toBeLessThan(foc.together(0, 3, false))
+    expect(foc.together(0, 3, true)).toBeGreaterThan(foc.together(0, 3, false))
+    expect(foc.STREAMS.follow).toHaveLength(foc.STREAMS.ignore.length)
+    for (const w of foc.QUIZ) expect((foc.STREAMS.ignore as readonly string[]).includes(w.w)).toBe(w.in)
+    expect(foc.DRIVE[2].novice - foc.DRIVE[0].novice).toBe(290)
+    expect(foc.DRIVE[2].pro - foc.DRIVE[0].pro).toBe(160)
+  })
+  it('keeps the juice, the conjunction rule and the curve honest', () => {
+    expect(thk.height(300, 4)).toBeCloseTo(4 * thk.height(300, 8))
+    expect([thk.zone(3, false), thk.zone(6, false), thk.zone(6, true), thk.zone(9, true)]).toEqual(['alone', 'not yet', 'with help', 'too hard'])
+    for (const a of [0, 40, 100]) expect(thk.both(20, a)).toBeLessThanOrEqual(20)
+    expect(thk.both(5, 40)).toBe(2)
+    expect([thk.percentile(100), thk.percentile(115), thk.percentile(130), thk.percentile(85)]).toEqual([50, 84, 98, 16])
+    expect([thk.oldIQ(10, 8), thk.oldIQ(12, 10)]).toEqual([125, 120])
+    expect(thk.factorial(5)).toBe(120)
+    expect(thk.crystal(70)).toBeGreaterThan(thk.fluid(70))
+    expect(thk.plants('good')[0]).toBeGreaterThan(thk.plants('poor')[0])
+  })
+  it('sleeps five 90-minute cycles with N3 early and REM late', () => {
+    expect(slp.NIGHT.reduce((s, [, m]) => s + m, 0)).toBe(450)
+    expect(slp.total('REM') / 450).toBeCloseTo(0.222, 2)
+    expect([slp.nightAt(40).stage, slp.nightAt(85).stage, slp.nightAt(445).stage, slp.nightAt(450).stage]).toEqual(['N3', 'REM', 'REM', 'awake'])
+    expect([slp.nightAt(0).cycle, slp.nightAt(90).cycle, slp.nightAt(440).cycle]).toEqual([1, 2, 5])
+    expect([slp.melatonin(3, 0), slp.melatonin(9, 6)]).toEqual([100, 100])
+    expect(slp.melatonin(15, 0)).toBeLessThan(1)
+    expect(slp.effect(5, 8)).toBeLessThan(slp.effect(5, 0))
+    expect(slp.net(9, false)).toBeGreaterThan(slp.net(9, true))
+  })
+  it('drops recency after a pause and rewards spaced reviews', () => {
+    expect(mem.recall(12, false)).toBeGreaterThan(85)
+    expect(mem.recall(12, true)).toBeLessThan(30)
+    expect(mem.recall(1, true)).toBe(mem.recall(1, false))
+    expect(mem.keep(30, mem.PLANS.spaced)).toBeGreaterThan(mem.keep(30, mem.PLANS.crammed) + 30)
+    expect([mem.savings(20, 12), mem.savings(25, 15)]).toEqual([40, 40])
+    expect(mem.hits('Honey, sofa and tiger').filter(Boolean)).toHaveLength(2)
+    expect(mem.GROUPS.join('')).toBe(mem.LETTERS)
+    expect(mem.glow(0).slice(0, 5)).toEqual([100, 60, 60, 60, 25])
+    mem.NET.forEach((n, i) => { for (const j of n[3]) expect((mem.NET[j][3] as readonly number[]).includes(i)).toBe(true) })
+  })
+  it('gives each aphasia its own pattern', () => {
+    const f = (id: string) => { const a = lan.APHASIA.find((x) => x.id === id)!; return [a.fluent > 0.7, a.understands > 0.7, a.repeats > 0.7] }
+    expect([f('Broca'), f('Wernicke'), f('arcuate'), f('both')]).toEqual([[false, true, false], [true, false, false], [true, true, false], [false, false, false]])
+    expect(lan.grammar(3)).toBeGreaterThan(lan.grammar(18))
+  })
+  it('runs the memory list and the chunk test', async () => {
+    const { ChunkLab } = await import('@/features/learn/content/remember/visuals')
+    render(<ChunkLab />)
+    fireEvent.change(screen.getByLabelText('What you remember'), { target: { value: 'fbi cia' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Compare' }))
+    expect(screen.getByText('6 of 12')).toBeInTheDocument()
   })
 })
 
