@@ -52,7 +52,7 @@ export function SheetsPage() {
               </ul>
             </section>
           )}
-          <ul className="grid gap-4 md:grid-cols-2">
+          <ul className="grid items-start gap-4 md:grid-cols-2">
             {topics.map((t) => {
               const world = worldOf(t.concept)
               const T = tint(world.tint)
@@ -68,7 +68,7 @@ export function SheetsPage() {
                     </span>
                   </Link>
                   <ul className="mt-3 space-y-1">
-                    {built.map((p) => <li key={p.code}><Link to={`/sheets/${p.code}`} className="flex gap-2 rounded-xl bg-surface px-3 py-2 text-sm text-ink hover:shadow-md"><span className={cn('font-bold', T.text)}>{p.code}</span><span className="min-w-0">{p.name}</span></Link></li>)}
+                    {built.map((p) => <li key={p.code}><Link to={`/sheets/${p.code}`} className="flex gap-2 rounded-xl bg-surface px-3 py-2 text-sm text-ink hover:shadow-md"><span className={cn('shrink-0 font-bold', T.text)}>{p.code}</span><span className="min-w-0">{p.name}</span></Link></li>)}
                   </ul>
                   {waiting > 0 && <p className="mt-2 text-xs text-muted">{waiting} more when {waiting === 1 ? 'its lessons are' : 'their lessons are'} built.</p>}
                 </li>
