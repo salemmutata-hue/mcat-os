@@ -130,6 +130,8 @@
   color-scheme: light;
 }
 
+/* Screen only, so paper always gets the light colours. */
+@media screen {
 .dark {
   --app-bg: #0f1613;
   --app-surface: #151e1a;
@@ -172,6 +174,7 @@
   --app-tint-12: #cbd5e1;
   --app-tint-12-soft: #20262f;
   color-scheme: dark;
+}
 }
 
 html,
@@ -335,4 +338,22 @@ body {
   .learn-drift, .learn-in, .learn-pop, .learn-pulse { animation: none; }
   .learn-pop { opacity: 0; }
   .learn-move { transition: none; }
+}
+
+/* Printed pages: only the page itself, with its colours. */
+@media print {
+  html,
+  body,
+  #root {
+    height: auto;
+    min-height: 0;
+  }
+  main {
+    padding-block: 0 !important;
+  }
+  .sheet {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    font-size: 0.85em;
+  }
 }

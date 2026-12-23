@@ -11,6 +11,14 @@ versions follow [SemVer](https://semver.org/).
   Misses come back a few cards later and first in the next round. Also: play
   only shaky facts, pick what you started in Learn, read a deck before playing.
   Linked from Learn. No AI, no migration.
+- 📄 Summary Sheets (/sheets): a review sheet for every topic (4E) and every
+  subtopic that has lessons (4E.1), put together from the lessons: big picture,
+  lines to remember, key points, finished drawings, match pairs, mnemonics and
+  the formulas of the equation sheet. 4E also has hand-made comparison tables,
+  formula lists and common traps. Cover the answers and tap to check, short or
+  full version, search across sheets, print or save as PDF (always in light
+  colours). Linked from the lesson pages. New lessons get a sheet on their own.
+  No AI, no migration.
 - 📖 Learn step by step (/learn): a storybook course inside MCAT OS. Ten
   illustrated worlds (one per AAMC foundational concept), a path through all
   150 subtopics in Knowledge Map order (4E first), subtopic pages, and lessons

@@ -74,6 +74,8 @@ import { LearnPage } from '@/features/learn/LearnPage'
 import { LessonPage } from '@/features/learn/LessonPage'
 import { LevelPage } from '@/features/learn/LevelPage'
 import { SubtopicPage } from '@/features/learn/SubtopicPage'
+import { SheetPage } from '@/features/sheets/SheetPage'
+import { SheetsPage } from '@/features/sheets/SheetsPage'
 import { LabPage } from '@/features/lab/LabPage'
 import { LabModulePage } from '@/features/lab/LabModulePage'
 import { ConfusionsPage } from '@/features/confusions/ConfusionsPage'
@@ -136,6 +138,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/experiments': <ExperimentsPage />,
   '/research': <ResearchRoomPage />,
   '/learn': <LearnPage />,
+  '/sheets': <SheetsPage />,
   '/lab': <LabPage />,
   '/confusions': <ConfusionsPage />,
   '/spot': <SpotPage />,
@@ -169,6 +172,7 @@ export function AppRoutes() {
           <Route path="learn/:code" element={<SubtopicPage />} />
           <Route path="learn/:code/level/:level" element={<LevelPage />} />
           <Route path="learn/:code/skip" element={<LevelPage skip />} />
+          <Route path="sheets/:code" element={<SheetPage />} />
           <Route path="lab/:moduleId" element={<LabModulePage />} />
           <Route path="confusions/:pairId" element={<ConfusionPairPage />} />
           <Route path="practice/:setId" element={<PracticeSetPage />} />

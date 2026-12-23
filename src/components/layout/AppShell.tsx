@@ -66,7 +66,7 @@ export function AppShell() {
       <Sidebar collapsed={collapsed} onToggleCollapsed={toggle} mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
         {mode === 'local' && !embedded && (
-          <div className="border-b border-accent/30 bg-accent-soft px-4 py-2 text-center text-xs text-ink sm:px-6">
+          <div className="print:hidden border-b border-accent/30 bg-accent-soft px-4 py-2 text-center text-xs text-ink sm:px-6">
             <strong>Local mode:</strong> data is saved only in this browser and is not synced or backed up.{' '}
             <Link to="/settings#integrations" className="font-medium text-accent underline underline-offset-2">
               Connect Supabase
