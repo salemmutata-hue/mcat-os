@@ -12,7 +12,7 @@ const Ball = ({ x, y, r = 22, t, c }: { x: number; y: number; r?: number; t: str
 /** Water with its O toward `deg` = 0 (right). */
 const Water = ({ x, y, deg, k = 1 }: { x: number; y: number; deg: number; k?: number }) => <g transform={`translate(${x} ${y}) rotate(${deg}) scale(${k})`}><circle cx="-13" cy="-9" r="7" className="fill-tint-12" /><circle cx="-13" cy="9" r="7" className="fill-tint-12" /><circle r="12" className="fill-tint-7" /></g>
 /** Six waters around an ion; toward a cation with O, toward an anion with H. */
-const Shell = ({ x, y, d, anion, k = 1 }: { x: number; y: number; d: number; anion?: boolean; k?: number }) => <g className="learn-in">{[0, 60, 120, 180, 240, 300].map((a) => <Water key={a} x={x + d * Math.cos((a * Math.PI) / 180)} y={y + d * Math.sin((a * Math.PI) / 180)} deg={anion ? a : a + 180} k={k} />)}</g>
+const Shell = ({ x, y, d, anion, k = 1, four }: { x: number; y: number; d: number; anion?: boolean; k?: number; four?: boolean }) => <g className="learn-in">{(four ? [0, 90, 180, 270] : [0, 60, 120, 180, 240, 300]).map((a) => <Water key={a} x={x + d * Math.cos((a * Math.PI) / 180)} y={y + d * Math.sin((a * Math.PI) / 180)} deg={anion ? a : a + 180} k={k} />)}</g>
 
 export function LadderLab() {
   const [i, setI] = useState('3')
@@ -65,11 +65,11 @@ export function ShellLab() {
   return (
     <div className="space-y-3">
       <Chips label="Ion" value={f} onChange={setF} options={SHELL.map((x) => ({ id: x.f, label: x.f, color: [0, 2, 4, 7][x.q] }))} />
-      <svg viewBox="0 0 520 210" className={SVG} role="img" aria-label={`${f} with six water molecules`}>
-        <Shell key={f} x={140} y={104} d={r + 16 + 8 / s.q} k={1.1} /><circle cx="140" cy="104" r={r} className={['', 'fill-tint-2', 'fill-tint-4', 'fill-tint-7'][s.q]} /><text x="140" y="109" textAnchor="middle" className="fill-surface text-[13px] font-bold">{f}</text>
+      <svg viewBox="0 0 520 210" className={SVG} role="img" aria-label={`${f} with its water molecules`}>
+        <Shell key={f} x={140} y={104} d={r + 16 + 8 / s.q} k={1.1} four={f === 'Li⁺'} /><circle cx="140" cy="104" r={r} className={['', 'fill-tint-2', 'fill-tint-4', 'fill-tint-7'][s.q]} /><text x="140" y="109" textAnchor="middle" className="fill-surface text-[13px] font-bold">{f}</text>
         <text x="270" y="54" className={small}>radius {s.r} pm, charge {s.q}+</text><text x="270" y="92" className={label}>heat set free with water</text><rect x="270" y="104" width="220" height="24" rx="8" className="fill-surface" /><rect x="270" y="104" width={(-s.h / 4660) * 220} height="24" rx="8" className="learn-move fill-tint-4" /><text x="270" y="154" className={label}>{(-s.h).toLocaleString('en-US')} kJ/mol</text>
       </svg>
-      <p className={note}>{s.q > 1 ? 'Small and highly charged: it holds its water extremely tightly.' : 'Compare Li⁺, Na⁺ and K⁺: the smaller the ion, the closer the water, the tighter the hold.'} (Rounded reference values.)</p>
+      <p className={note}>{s.q > 1 ? 'Small and highly charged: it holds its water extremely tightly.' : 'Compare Li⁺, Na⁺ and K⁺: the smaller the ion, the closer the water, the tighter the hold.'} Li⁺ usually has room for four waters, the others for about six. (Rounded reference values.)</p>
     </div>
   )
 }

@@ -52,6 +52,8 @@ import * as acidbase from '@/features/learn/content/acidbase/models'
 import * as ions from '@/features/learn/content/ions/models'
 import * as solu from '@/features/learn/content/solubility/models'
 import * as titr from '@/features/learn/content/titration/models'
+import * as bio from '@/features/learn/content/biobehavior/models'
+import * as pers from '@/features/learn/content/personality/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -832,6 +834,30 @@ describe('learn: solubility and titration in 5A.3 and 5A.4', () => {
     expect(titr.unknownPH(10)).toBeCloseTo(4.2, 1)
     expect(titr.unknownPH(20)).toBeCloseTo(8.4, 1)
     expect(titr.unknownPH(0)).toBeCloseTo(2.65, 1)
+  })
+})
+
+describe('learn: 7A behavior and personality models', () => {
+  it('twins: the estimate gives back the share of genes', () => {
+    const t = bio.twins(50, 10)
+    expect(t).toMatchObject({ identical: 0.6, fraternal: 0.35, apart: 0.5, adopted: 0.1 })
+    expect(bio.estimate(t.identical, t.fraternal)).toBeCloseTo(0.5)
+    expect(bio.twins(80, 50).identical).toBeCloseTo(1)
+    expect(bio.estimate(bio.SHY[0].r, bio.SHY[2].r)).toBeCloseTo(0.52)
+  })
+  it('PKU harms only when gene and usual diet meet', () => {
+    expect([bio.pku(true, false), bio.pku(true, true), bio.pku(false, false), bio.pku(false, true)]).toEqual(['harm', 'fine', 'fine', 'fine'])
+  })
+  it('the limbic system matures before the prefrontal cortex', () => {
+    expect(bio.limbic(15)).toBeGreaterThan(90)
+    expect(bio.prefrontal(15)).toBeLessThan(40)
+    expect(bio.prefrontal(25)).toBeGreaterThan(90)
+  })
+  it('introverts peak at less noise, and averages predict better than single acts', () => {
+    expect(pers.noiseScore(3, false)).toBeGreaterThan(pers.noiseScore(3, true))
+    expect(pers.noiseScore(7, false)).toBeLessThan(pers.noiseScore(7, true))
+    expect(pers.consistency(1)).toBeCloseTo(0.25)
+    expect(pers.consistency(30)).toBeGreaterThan(0.9)
   })
 })
 

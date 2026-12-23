@@ -69,7 +69,7 @@ export function IndicatorLab() {
   const c = CASES.find((x) => x.id === id)!
   const k = INDICATORS.find((x) => x.id === ind)!
   const [a, b] = [volumeAt(id, k.lo), volumeAt(id, k.hi)].sort((x, y) => x - y)
-  const good = Math.abs(a - 25) < 0.6 && Math.abs(b - 25) < 0.6
+  const good = Math.abs(a - 25) < 0.5 && Math.abs(b - 25) < 0.5
   return (
     <div className="space-y-3">
       <Chips label="Titration" value={id} onChange={setId} options={CASES.map((x) => ({ id: x.id, label: x.name, color: x.tint }))} />
