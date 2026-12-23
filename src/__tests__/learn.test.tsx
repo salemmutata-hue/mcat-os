@@ -133,6 +133,9 @@ import * as mus from '@/features/learn/content/muscle/models'
 import * as sar from '@/features/learn/content/sarcomere/models'
 import * as bon from '@/features/learn/content/bone/models'
 import * as ski from '@/features/learn/content/skin/models'
+import * as atr from '@/features/learn/content/attribution/models'
+import * as prj from '@/features/learn/content/prejudice/models'
+import * as ste from '@/features/learn/content/stereotypes/models'
 import { SortLab } from '@/features/learn/SortLab'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
@@ -1761,6 +1764,25 @@ describe('learn: 3B organ systems', () => {
     expect(ski.wide(0)).toBeLessThan(0.05)
     expect(ski.shiver(-5)).toBeGreaterThan(0.9)
     expect(ski.ROOM.map((r) => Math.round(ski.cooled(r.sweat, r.drip)))).toEqual([1080, 600, 960])
+  })
+})
+
+describe('learn: 8B judging others', () => {
+  it('reads the three clues, the order of words, and the loops', () => {
+    expect(atr.kelley(true, false, false).who).toBe('Mia')
+    expect(atr.kelley(true, true, true).who).toBe('the film')
+    expect(atr.kelley(false, true, true).who).toMatch(/circumstances/)
+    expect(atr.impression(true, 0)).toBeGreaterThan(60)
+    expect(atr.impression(true, 14)).toBeLessThan(40)
+    const c = atr.CRASH, lead = (i: number) => c[i].p - c[i].s
+    expect(+(lead(3) - lead(2)).toFixed(1)).toBe(4.3)
+    expect(prj.iat(0, false)).toBe(prj.iat(0, true))
+    expect((100 * (prj.WORK[2].a - prj.WORK[2].b)) / prj.WORK[2].a).toBe(32)
+    expect(ste.strength(5, -1)).toBeGreaterThan(ste.strength(1, -1))
+    expect(ste.strength(5, 0)).toBe(0)
+    expect(ste.score(3, true)).toBeLessThan(ste.score(0, true))
+    expect(ste.score(3, false)).toBe(ste.score(0, false))
+    expect(Math.round((100 * (ste.TEST[1].x - ste.TEST[0].x)) / ste.TEST[1].x)).toBe(22)
   })
 })
 
