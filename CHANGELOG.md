@@ -185,6 +185,9 @@ versions follow [SemVer](https://semver.org/).
 - **Learn 1C, heredity and evolution:** 18 lessons and 97 questions on the proof that genes are DNA, Mendel,
   meiosis and mutation, gene maps and Hardy-Weinberg, and evolution, with Griffith's mice, the blender
   experiment, Punnett squares, family trees, an X-linked calculator, chance on five islands and a DNA clock.
+- **Learn 5E, energy, heat and speed:** 15 lessons and 81 questions on enzymes in review, energy in the cell,
+  thermodynamics, and kinetics with equilibrium, with a cold tile, a PV diagram, a heating curve, a map of
+  states, an order detective game, a two-product hill and a syringe of brown gas. Small corrections to 1C.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
