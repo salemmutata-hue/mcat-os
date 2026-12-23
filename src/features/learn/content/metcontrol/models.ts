@@ -5,7 +5,7 @@ export function pfk(f: { atp: number; amp: number; f26: number; citrate: number 
   return 100 / (1 + Math.exp(-(push - 10) / 28))
 }
 /** The opposite enzyme gets the opposite orders. */
-export const fbpase = (f: { amp: number; f26: number }) => 100 / (1 + Math.exp((1.4 * f.amp + 1.8 * f.f26 - 90) / 28))
+export const fbpase = (f: { amp: number; f26: number; citrate: number }) => 100 / (1 + Math.exp((1.4 * f.amp + 1.8 * f.f26 - 0.7 * f.citrate - 69) / 28))
 /** Three pipes in a row, each with a width: the flow through all. */
 export const flow = (w: number[]) => 100 / w.reduce((s, x) => s + 1 / x, 0)
 /** How much the flow rises (%) when one pipe is made twice as wide. */

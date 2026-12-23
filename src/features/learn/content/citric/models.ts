@@ -35,4 +35,4 @@ export const BLOCKS: Record<string, { at: number; up: string; down: string; why:
   oxygen: { at: 2, up: 'isocitrate and citrate', down: 'α-ketoglutarate', why: 'No O₂: nobody empties NADH. Without NAD⁺ all the dehydrogenases stop, though none of them uses O₂ itself.' },
 }
 /** The passage: minced muscle in the style of the 1930s. Practice data. */
-export const MINCE = [{ id: 'nothing', o2: 20, suc: 0 }, { id: '1 µmol fumarate', o2: 58, suc: 0 }, { id: 'malonate', o2: 4, suc: 2 }, { id: 'malonate + 1 µmol fumarate', o2: 7, suc: 3 }, { id: 'malonate + 10 µmol fumarate', o2: 31, suc: 12 }]
+export const MINCE = [{ id: 'nothing', o2: 20, suc: 0 }, { id: '1 µmol fumarate', o2: 58, suc: 0 }, { id: 'malonate', o2: 4, suc: 2 }, { id: 'malonate + 1 µmol fumarate', o2: 6, suc: 3 }, { id: 'malonate + 10 µmol fumarate', o2: 28, suc: 12 }]

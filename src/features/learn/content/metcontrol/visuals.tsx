@@ -35,7 +35,7 @@ export function ValveLab() {
       <Slider label="AMP" value={s.amp} min={0} max={100} step={10} onChange={up('amp')} color={7} />
       <Slider label="Fructose 2,6-bisphosphate" value={s.f26} min={0} max={100} step={10} onChange={up('f26')} color={2} />
       <Slider label="Citrate" value={s.citrate} min={0} max={100} step={10} onChange={up('citrate')} color={4} />
-      <p className={note}>{s.f26 >= 70 ? 'Insulin’s signal. The liver burns sugar even though ATP is plentiful, to turn it into fat.' : p > 60 ? 'Glycolysis runs, the way back is closed.' : f > 60 ? 'The way back is open, glycolysis is braked.' : 'Neither runs at full speed.'} <span className="text-muted">Model with made-up units.</span></p>
+      <p className={note}>{s.f26 >= 70 && p > 60 ? 'Insulin’s signal. The liver burns sugar even though ATP is plentiful, to turn it into fat.' : p > 60 ? 'Glycolysis runs, the way back is closed.' : f > 60 ? 'The way back is open, glycolysis is braked.' : 'Neither runs at full speed.'} <span className="text-muted">Model with made-up units.</span></p>
     </div>
   )
 }

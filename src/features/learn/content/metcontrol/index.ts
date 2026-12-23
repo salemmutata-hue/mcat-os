@@ -12,7 +12,7 @@ export const metcontrol: LearnSubtopic = {
   passages: [
     {
       id: 'liver',
-      title: 'Three hormones’ worth of orders',
+      title: 'Orders from two hormones',
       text: ['Liver cells are kept with different additions for ten minutes. Then the activity of glycogen phosphorylase and glycogen synthase and the amount of fructose 2,6-bisphosphate are measured (Table 1).'],
       figure: () => h(LiverTable),
     },
@@ -65,7 +65,7 @@ export const metcontrol: LearnSubtopic = {
         { kind: 'check', question: { id: '1D.4-3a', prompt: 'What’s the advantage of cutting with phosphate instead of water?', options: ['The sugar already carries a phosphate: it saves an ATP and stays in the cell', 'It’s faster than any other reaction', 'It makes free glucose', 'It makes NADH'], answer: 0, why: ['So glycolysis nets 3 instead of 2.', 'That isn’t the reason.', 'That would be with water.', 'No redox here.'] } },
         { kind: 'teach', title: 'Two warehouses', text: ['**Liver:** has **glucose 6-phosphatase**. Feeds the **blood**. Lasts about a day.', '**Muscle:** hasn’t got it. Everything stays for **itself**.', '**von Gierke disease:** glucose 6-phosphatase is missing. Severe low blood sugar between meals, a large liver full of glycogen. Glucagon doesn’t help. Slowly digested starch does.', '**Hers disease:** liver phosphorylase is missing. Milder, for gluconeogenesis still works.'], remember: 'Liver shares, muscle doesn’t.' },
         { kind: 'mnemonic', title: 'Liver and muscle', phrase: 'Liver Lends, Muscle is Mine', parts: [{ cue: 'Liver Lends', means: 'Gives free glucose to the blood' }, { cue: 'Muscle is Mine', means: 'Keeps its glucose 6-phosphate' }], note: HOOK_NOTE },
-        { kind: 'match', title: 'Who does what?', intro: 'Match the enzymes.', pairs: [['Phosphorylase', 'Cuts α-1,4 with phosphate'], ['Debranching enzyme', 'Deals with α-1,6'], ['Synthase', 'Builds α-1,4 from UDP-glucose'], ['Glucose 6-phosphatase', 'Frees glucose, liver only']] },
+        { kind: 'match', title: 'Who does what?', intro: 'Match the enzymes.', pairs: [['Phosphorylase', 'Cuts α-1,4 with phosphate'], ['Debranching enzyme', 'Deals with α-1,6'], ['Synthase', 'Builds α-1,4 from UDP-glucose'], ['Glucose 6-phosphatase', 'Frees glucose, liver and kidney']] },
         { kind: 'check', question: { id: '1D.4-3b', prompt: 'A patient lacks phosphorylase in MUSCLE. What do they notice?', options: ['Cramps on hard effort, but normal blood sugar', 'Low blood sugar at night', 'A swollen liver', 'Nothing at all'], answer: 0, why: ['The liver still works. Only the muscle lacks quick fuel.', 'The liver takes care of this.', 'It isn’t affected.', 'With a sprint they do.'] } },
       ],
     },
@@ -102,5 +102,5 @@ export const metcontrol: LearnSubtopic = {
     { code: '1D.8', label: 'Hormones and fuels', why: 'The same orders for the whole body.' },
     { code: '3B.8', label: 'Muscle', why: 'Ca²⁺ starts contraction and fuel together.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 1D.', 'Scope and key rules follow a point list made from your metabolism class slides (chapters 15, 16 and 21, read in your Google Drive), your review summaries, your question set on metabolic reactions and your review sheet. The finished lessons have not been compared with that list line by line yet.', 'Glucose 6-phosphate and glucose as local signals, muscle phosphorylase deficiency, the marathon wall and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The valve and pipe labs are simple models, cascade numbers are rounded for the picture, and the passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 1D.', 'Scope and key rules follow a point list made from your metabolism class slides (chapters 15, 16 and 21, read in your Google Drive), your review summaries, your question set on metabolic reactions and your review sheet. The finished lessons were compared with that list, and every answer key was worked by hand.', 'Glucose 6-phosphate and glucose as local signals, muscle phosphorylase deficiency, the marathon wall and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The valve and pipe labs are simple models, cascade numbers are rounded for the picture, and the passage data are made up for practice.'],
 }

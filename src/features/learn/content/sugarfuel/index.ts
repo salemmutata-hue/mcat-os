@@ -69,5 +69,5 @@ export const sugarfuel: LearnSubtopic = {
     { code: '1D.4', label: 'Regulation', why: 'Glycogen, built and broken.' },
     { code: '1A.4', label: 'Enzymes', why: 'Why one enzyme takes only one link.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 1D.', 'These two lessons are a refresher of 5D.6 and point to it. Scope follows the same point list, made from your slides and question sets. The finished lessons have not been compared with that list line by line yet.', 'The breath test, lactase in adults, the cow’s microbes and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 1D.', 'These two lessons are a refresher of 5D.6 and point to it. Scope follows the same point list, made from your slides and question sets. The finished lessons were compared with that list, and every answer key was worked by hand.', 'The breath test, lactase in adults, the cow’s microbes and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
 }

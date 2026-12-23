@@ -1298,6 +1298,7 @@ describe('learn: 1D fuel models', () => {
     expect(met.pfk(work)).toBeGreaterThan(met.pfk(rest) + 40)
     expect(met.pfk(fed)).toBeGreaterThan(met.pfk(rest) + 40)
     expect(met.fbpase(rest)).toBeGreaterThan(met.fbpase(work) + 40)
+    expect(met.fbpase({ ...rest, citrate: 100 })).toBeGreaterThan(met.fbpase(rest))
     expect(met.fbpase(rest)).toBeGreaterThan(met.fbpase(fed) + 40)
     expect(met.flow([10, 10])).toBeCloseTo(500)
     expect(met.doubling([10, 1, 10], 1)).toBeGreaterThan(10 * met.doubling([10, 1, 10], 0) - 5)
