@@ -93,6 +93,11 @@ versions follow [SemVer](https://semver.org/).
   lessons, 32 questions with two passages, and labs for acidity, electron flow,
   aromatic rings and basic nitrogens. 5D.9 and 5D.10 corrected after a check
   against Salem's books, with nylon, Grignard on esters and more added.
+- 📖 Learn: 1A.1 Amino acids, 1A.2 Protein structure and 1A.3 Nonenzymatic
+  protein function. Nine lessons that refresh 5D.2 to 5D.4 and add the biology
+  side: mutations and sickle cells, digest puzzles, gels, rivals for a binding
+  site, clonal selection and the sarcomere; 48 questions with three passages.
+  5D.11 and 5D.12 corrected after a check against Salem's books.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

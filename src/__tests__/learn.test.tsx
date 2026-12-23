@@ -21,6 +21,10 @@ import * as acid from '@/features/learn/content/acids/models'
 import * as derivative from '@/features/learn/content/derivatives/models'
 import * as phenol from '@/features/learn/content/phenols/models'
 import * as hetero from '@/features/learn/content/heterocycles/models'
+import * as amino1a from '@/features/learn/content/amino1a/models'
+import * as structure1a from '@/features/learn/content/structure1a/models'
+import * as function1a from '@/features/learn/content/function1a/models'
+import { peptideCharge } from '@/features/learn/content/aminoacids/models'
 import * as covalent from '@/features/learn/content/covalent/models'
 import * as forces from '@/features/learn/content/forces/models'
 import * as nucleic from '@/features/learn/content/nucleotides/models'
@@ -416,6 +420,26 @@ describe('learn: phenols in 5D.11 and aromatic rings in 5D.12', () => {
   })
 })
 
+describe('learn: proteins in 1A.1 to 1A.3', () => {
+  it('digests, swaps and charges', () => {
+    const { digest, FROG, PUZZLE, swap } = amino1a
+    expect(digest(FROG, 'trypsin')).toEqual(['GFK', 'CAYR', 'E'])
+    expect(digest(FROG, 'chymotrypsin')).toEqual(['GF', 'KCAY', 'RE'])
+    expect([digest(PUZZLE, 'trypsin').length, digest(PUZZLE, 'chymotrypsin').length, digest(PUZZLE, 'cnbr').length, digest('AKPGRS', 'trypsin').length]).toEqual([4, 4, 2, 2])
+    expect([FROG, 'KAD', 'RGDK'].map((x) => Math.round(peptideCharge(x, 7)) + 0)).toEqual([1, 0, 1])
+    expect([swap('E', 'V'), swap('L', 'I'), swap('S', 'P'), swap('S', 'I'), swap('E', 'D')]).toEqual(['charge', 'mild', 'special', 'greasy', 'mild'])
+  })
+  it('poles, rough mass, rivals and the sarcomere', () => {
+    expect([structure1a.pole(5, 8), structure1a.pole(6, 4), structure1a.pole(6, 6)]).toEqual(['anode (+)', 'cathode (−)', 'no movement'])
+    expect(structure1a.roughMass(300)).toBe(33)
+    const { sarcomere, shared } = function1a
+    expect([shared(15, 5, 0, 1), shared(18, 2, 0, 1), shared(8, 800, 0, 1)].map((x) => x.toFixed(2))).toEqual(['0.75', '0.90', '0.01'])
+    expect(shared(10, 1, 10, 1)).toBeCloseTo(10 / 21)
+    expect(sarcomere(2.6)).toMatchObject({ a: 1.6, h: expect.closeTo(0.6) })
+    expect(sarcomere(2.2)).toMatchObject({ a: 1.6, i: expect.closeTo(0.6), h: expect.closeTo(0.2) })
+  })
+})
+
 describe('learn: progress', () => {
   it('walks the path: lessons in order, then levels', () => {
     let r = EMPTY_LEARN
@@ -523,7 +547,7 @@ describe('learn: pages', () => {
   }, 20000)
 
   it('says plainly when a subtopic has no lessons yet, and draws every slide', async () => {
-    open('/learn/1A.1')
+    open('/learn/1D.7')
     expect(await screen.findByText(/These lessons aren’t built yet/)).toBeInTheDocument()
     cleanup()
     open('/learn/concept/4')
