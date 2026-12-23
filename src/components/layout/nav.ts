@@ -1,6 +1,7 @@
 import {
   Armchair,
   Factory,
+  ScrollText,
   ShieldAlert,
   Atom,
   GitCompareArrows,
@@ -172,6 +173,14 @@ const PAGE_LIST: { label: string; items: NavItem[] }[] = [
         status: 'ready',
         phase: 5,
         summary: 'Spaced repetition with an evidence-based scheduler (FSRS), Anki import and export, and cards from missed questions.',
+      },
+      {
+        path: '/sheets',
+        label: 'Summary Sheets',
+        icon: ScrollText,
+        status: 'ready',
+        summary: 'A one-page review sheet for every topic and subtopic you have lessons for: tables, formulas, traps, pictures and mnemonics. Cover the answers or print it.',
+        keywords: ['cheat sheet', 'quicksheet', 'review sheet', 'print', 'pdf', 'overview'],
       },
       {
         path: '/mnemonics',
@@ -521,7 +530,7 @@ const GROUP_SPECS: GroupSpec[] = [
     sections: [
       ['Study path', ['/learn', '/content-map', '/subjects', '/knowledge-map']],
       ['Read, watch, ask', ['/notebooks', '/library', '/videos', '/tutor', '/notes']],
-      ['Remember', ['/flashcards', '/mnemonics', '/recall']],
+      ['Remember', ['/sheets', '/flashcards', '/mnemonics', '/recall']],
       ['See it', ['/lab', '/confusions', '/spot']],
     ],
   },

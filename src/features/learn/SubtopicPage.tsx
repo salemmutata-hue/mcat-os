@@ -45,6 +45,7 @@ export function SubtopicPage() {
           </div>
           <h1 className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-4xl">{entry.name}</h1>
           {sub && <p className="mt-2 max-w-2xl text-ink">{sub.hook}</p>}
+          {sub && <Link to={`/sheets/${sub.code}`} className="mt-3 inline-block text-sm font-medium text-primary hover:underline">📄 Summary sheet</Link>}
         </div>
       </section>
       {error && <Alert tone="error">{error}</Alert>}

@@ -67,7 +67,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
       <aside
         aria-label="Main navigation"
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex flex-col border-r border-line bg-surface transition-[width,transform] duration-200',
+          'print:hidden fixed inset-y-0 left-0 z-40 flex flex-col border-r border-line bg-surface transition-[width,transform] duration-200',
           'w-72 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:translate-x-0',
           collapsed && 'lg:w-[4.25rem]',
           mobileOpen ? 'translate-x-0' : '-translate-x-full',

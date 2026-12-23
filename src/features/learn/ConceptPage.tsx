@@ -32,6 +32,10 @@ export function ConceptPage() {
         <div className="p-5 sm:p-6">
           <p className={cn('text-sm font-bold', T.text)}>Foundational concept {concept.number} · {world.name}</p>
           <h1 className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl">{concept.title}</h1>
+          <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <span className="text-muted">📄 Summary sheets:</span>
+            {CONTENT_CATEGORIES.filter((c) => c.concept === concept.number).map((c) => <Link key={c.code} to={`/sheets/${c.code}`} className="font-medium text-primary hover:underline">{c.code}</Link>)}
+          </p>
         </div>
       </section>
       {error && <Alert tone="error">{error}</Alert>}
