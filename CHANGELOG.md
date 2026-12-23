@@ -30,10 +30,14 @@ versions follow [SemVer](https://semver.org/).
   only realistic charges in the configuration builder).
 - 📖 Learn: 4E.5 Stoichiometry, which completes category 4E. Six lessons (units
   and density, the mole, formulas from percentages, balancing equations,
-  limiting reactants and yield, redox), 19 questions with an aspirin synthesis
+  limiting reactants and yield, redox), 20 questions with an aspirin synthesis
   passage, and hands-on tools: a prefix ladder, a density tank, a mole scale, an
   equation balancer, an ammonia limiting-reactant lab and an oxidation-number
   explorer.
+- 📖 Learn: 4E.4 and 4E.5 compared with Salem's books. Fixed: H with F is no
+  longer labelled ionic, and Kr and Xe show their electronegativity. Added:
+  molarity and ions, leftover reactant, balancing redox in base, ion size across
+  a row.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
