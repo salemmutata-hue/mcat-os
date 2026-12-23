@@ -14,6 +14,11 @@ versions follow [SemVer](https://semver.org/).
   4E.1 Atomic Nucleus (5 lessons, 19 questions). First answers go to the
   Question Bank and Brain Model (Level 1 counts as Recall); finished lessons
   tick the Content Map. Test out of what you know. No AI, no migration.
+- 📖 Learn: 4E.2 Electronic Structure. Six lessons (Bohr ladder, line spectra,
+  orbitals and uncertainty, electron configurations and magnets, effective
+  nuclear charge, photoelectric effect), 20 questions with a light-sensor
+  passage, and simulations: any hydrogen jump, an orbital explorer, an electron
+  configuration builder up to krypton with ions, and a photoelectric lab.
 - 🩺 Setup health check (Settings, top): checks every database update the app
   needs (tables, columns, "kind" rules, functions, file storage) and whether the
   `ai` and `notify` functions are the expected versions, then lists exactly

@@ -8,6 +8,7 @@ import { LocalRepository } from '@/data/localRepository'
 import { observations } from '@/features/brain/brain'
 import { entryByCode, MAP_ENTRIES } from '@/features/content-map/contentMap'
 import { COURSE, SUBTOPICS } from '@/features/learn/content'
+import * as electrons from '@/features/learn/content/electrons/models'
 import { averageMass, decay, decayConstant, effectiveHalfLife, helium4, relativeRadius, remaining } from '@/features/learn/content/nucleus/models'
 import { answerQuestion, cleanLearn, countsForLog, EMPTY_LEARN, finishLesson, levelState, nextStep, skipSubtopic, skipTest, subtopicState, xpOf } from '@/features/learn/progress'
 import { learnSource } from '@/features/learn/source'
@@ -86,6 +87,47 @@ describe('learn: the numbers in 4E.1', () => {
     expect(decayConstant(20)).toBeGreaterThan(decayConstant(110))
     expect(effectiveHalfLife(110, 110)).toBeCloseTo(55)
     expect(relativeRadius(50) / relativeRadius(100)).toBeCloseTo(1 / Math.SQRT2)
+  })
+})
+
+describe('learn: the numbers in 4E.2', () => {
+  const { bandOf, BALMER, boxes, configuration, jump, levelEnergy, maxInShell, photoelectron, photonEnergy, shorthand, speedSpread, thresholdWavelength, unpaired, wavelength, written, zeff } = electrons
+  it('match the Bohr model and the photoelectric equation', () => {
+    expect(levelEnergy(2)).toBeCloseTo(-3.4)
+    expect(levelEnergy(3)).toBeCloseTo(-1.51, 2)
+    expect(jump(1, 3)).toBeCloseTo(12.1, 1)
+    expect(jump(1, 2)).toBeCloseTo(10.2, 1)
+    expect(jump(2, 3)).toBeCloseTo(1.9, 1)
+    expect(jump(3, 6)).toBeCloseTo(1.1, 1)
+    expect(BALMER.map((b) => Math.round(b.nm / 2) * 2)).toEqual([656, 486, 434, 410])
+    expect(wavelength(jump(2, 1))).toBeCloseTo(121.6, 0)
+    expect([wavelength(jump(4, 1)), wavelength(jump(6, 3))].map(bandOf)).toEqual(['ultraviolet', 'infrared'])
+    expect(photonEnergy(620)).toBeCloseTo(2)
+    expect(photonEnergy(486)).toBeGreaterThan(2.3)
+    expect(photonEnergy(656)).toBeLessThan(2.3)
+    expect(photoelectron(5, 3.2)).toBeCloseTo(1.8)
+    expect(photoelectron(8, 4 - 1.5)).toBeCloseTo(5.5)
+    expect(photoelectron(3, 4.3)).toBeNull()
+    expect(thresholdWavelength(4.3)).toBeCloseTo(288, 0)
+    expect(speedSpread(0.1) / 1000).toBeCloseTo(579, 0)
+    expect(maxInShell(3)).toBe(18)
+    expect([11, 12, 16, 17].map((z) => zeff(z, 10))).toEqual([1, 2, 6, 7])
+  })
+
+  it('fill orbitals by the rules, with chromium, copper and ions', () => {
+    expect(written(configuration(8))).toBe('1s² 2s² 2p⁴')
+    expect(shorthand(26)).toBe('[Ar] 3d⁶ 4s²')
+    expect(shorthand(26, 2)).toBe('[Ar] 3d⁶')
+    expect(shorthand(26, 3)).toBe('[Ar] 3d⁵')
+    expect(shorthand(24)).toBe('[Ar] 3d⁵ 4s¹')
+    expect(shorthand(29)).toBe('[Ar] 3d¹⁰ 4s¹')
+    expect(written(configuration(20, 2))).toBe('1s² 2s² 2p⁶ 3s² 3p⁶')
+    expect(written(configuration(17, -1))).toBe(written(configuration(18)))
+    for (let z = 1; z <= 36; z++) expect(configuration(z).reduce((s, x) => s + x.e, 0)).toBe(z)
+    expect(boxes(1, 4)).toEqual([2, 1, 1])
+    expect([8, 7, 26, 11, 6].every((z) => unpaired(configuration(z)) > 0)).toBe(true)
+    expect([10, 12, 30, 2].every((z) => unpaired(configuration(z)) === 0)).toBe(true)
+    expect([configuration(8), configuration(30, 2), configuration(25, 2), configuration(26, 2)].map(unpaired)).toEqual([2, 0, 5, 4])
   })
 })
 
@@ -202,7 +244,7 @@ describe('learn: pages', () => {
     open('/learn/concept/4')
     expect(await screen.findByText(/Motion Mountain/)).toBeInTheDocument()
     cleanup()
-    for (const l of sub.lessons) for (const s of l.slides) {
+    for (const l of SUBTOPICS.flatMap((x) => x.lessons)) for (const s of l.slides) {
       const steps = s.kind === 'animate' ? s.steps.map((_, step) => <s.visual key={step} step={step} />) : s.kind === 'teach' || s.kind === 'explore' ? [s.visual?.()] : []
       const { unmount } = render(<>{steps}</>)
       unmount()
