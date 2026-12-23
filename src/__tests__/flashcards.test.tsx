@@ -159,6 +159,8 @@ describe('Flashcards page', () => {
     ;[saved] = await repo.listFlashcards()
     expect(saved.state).toBe(0)
     expect(await repo.listFlashcardReviews()).toHaveLength(0)
+    // Keys are ignored until the undo has finished saving.
+    await waitFor(() => expect(screen.getByRole('button', { name: /Pause card/ })).toBeEnabled())
     fireEvent.keyDown(window, { key: '3' })
     await waitFor(async () => expect((await repo.listFlashcards())[0].state).toBe(1))
   })
