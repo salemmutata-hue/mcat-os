@@ -6,7 +6,7 @@ export const WHICH: SortCard[] = [
   { say: 'Before a chess game a red is told: “Reds are strong at chess.” They play better.', pick: 'Boost', why: 'A positive stereotype can help. It can also put on pressure.' },
   { say: '“Nobody will talk to me at the party.” So you stand in the corner with your phone, and nobody does.', pick: 'Prophecy', why: 'Works with beliefs about yourself, too.' },
   { say: 'Rumor says that a bank is failing. Everyone withdraws their money, and it fails.', pick: 'Prophecy', why: 'False at first, true because people believed it.' },
-  { say: 'An older person is told that a test is about “memory loss in old age”, and recalls less than usual.', pick: 'Threat', why: 'A stereotype about one’s own age group.' },
+  { say: 'Blues know that “blues can’t sing”. In front of a jury of reds one of them loses their voice.', pick: 'Threat', why: 'Fear of confirming what’s said about one’s own group.' },
 ]
 /** The loop: 0 belief, 1 my behavior, 2 their behavior, 3 “proof”. `cut` = where it's broken (-1: not at all). */
 export const LOOP = ['I believe it', 'I act that way', 'they react to it', '“See? I knew it!”'] as const

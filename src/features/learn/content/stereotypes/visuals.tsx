@@ -51,7 +51,7 @@ export function WorryLab() {
       <Chips label="Task" value={k} onChange={setK} options={[{ id: 'hard', label: 'hard task', color: 7 }, { id: 'easy', label: 'easy task', color: 5 }]} />
       <svg viewBox="0 0 520 170" className={SVG} role="img" aria-label={`Score ${x}`}>{[0, 1, 2, 3].map((i) => { const bad = i >= 4 - w, used = !bad && (k === 'hard' || i === 0); return <g key={i}><rect x={20 + i * 88} y="30" width="78" height="78" rx="18" className={bad ? 'fill-tint-7' : used ? 'fill-tint-5' : 'fill-tint-12-soft'} /><text x={59 + i * 88} y="80" textAnchor="middle" style={{ fontSize: 34 }}>{bad ? '😟' : used ? '🧮' : ''}</text></g> })}<text x="194" y="142" textAnchor="middle" className={small}>places in working memory</text><text x="444" y="84" textAnchor="middle" className="fill-ink text-[34px] font-bold">{x}</text><text x="444" y="108" textAnchor="middle" className={small}>score</text></svg>
       <Slider label="“What if I confirm it?”" value={w} min={0} max={3} step={1} onChange={setW} color={7} />
-      <p className={note}>{w === 0 ? 'All places are free for the task.' : k === 'hard' ? 'Worry takes up places that the task needs. Ability is the same, performance falls.' : 'An easy task still fits. That’s why the threat shows mainly with hard ones.'} <span className="text-muted">A simple model, not measured values.</span></p>
+      <p className={note}>{w === 0 ? 'All places are free for the task.' : k === 'hard' ? 'Worry takes up places that the task needs. Ability is the same, performance falls.' : 'An easy task still fits. That’s why the threat shows mainly with hard ones.'} <span className="text-muted">A simplified drawing: working memory holds more than four small things (6B.4), but a hard task uses up its room.</span></p>
     </div>
   )
 }

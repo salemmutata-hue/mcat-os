@@ -8,7 +8,7 @@ const HOOK_NOTE = 'Original memory hook, written for MCAT OS.'
 /** 8B.1 Attributing behavior to persons or situations: three lessons, in teaching order. */
 export const attribution: LearnSubtopic = {
   code: '8B.1',
-  hook: 'You’re a detective all day long: “Why did they do that?” And you nearly always arrest the wrong one.',
+  hook: 'You’re a detective all day long: “Why did they do that?” And you often arrest the wrong one.',
   passages: [
     {
       id: 'crash',
@@ -41,7 +41,7 @@ export const attribution: LearnSubtopic = {
       covers: [0],
       slides: [
         { kind: 'story', title: 'The honker', emoji: '🚗', text: ['Someone cuts you off. “**Idiot!**” Two days later you cut someone off yourself. “**Sorry, I’m on the way to the hospital!**”', 'Funny: other people have a bad character. You’ve only ever had a bad day.'] },
-        { kind: 'animate', title: 'Who tripped?', visual: TripSteps, steps: ['Ben trips.', 'From outside you see Ben, not the rug: **fundamental attribution error**.', 'Now it’s you. You’re looking at the rug!', 'Both together: **actor-observer bias**. You know your own circumstances. Of others you don’t.', 'First ask for the situation, then judge.'] },
+        { kind: 'animate', title: 'Who tripped?', visual: TripSteps, steps: ['Ben trips.', 'From outside you see Ben, not the rug: **fundamental attribution error**.', 'Now it’s you. You’re looking at the rug!', 'That’s the **actor-observer bias**: you know your own circumstances. Of others you don’t.', 'So with Ben, too: first ask for the situation, then judge.'] },
         { kind: 'explore', title: 'Which mistake?', text: 'Five cases.', visual: () => h(BiasLab) },
         { kind: 'teach', title: 'What does culture change?', text: ['**Individualist** cultures stress the single person: the attribution error is stronger.', '**Collectivist** cultures stress relationships and circumstances: they see the situation more often.', 'Self-serving bias is weaker there as well: success is shared with others, and failure is looked for in oneself.', 'It’s a **tendency**. It doesn’t tell you about any one person.'], remember: 'Culture hands you the glasses.' },
         { kind: 'match', title: 'Tell them apart', intro: 'Pair them.', pairs: [['Attribution error', 'OTHERS: the person, not the situation'], ['Actor-observer', 'ME the situation, YOU the character'], ['Self-serving', 'SUCCESS me, FAILURE outside'], ['Just-world', 'Everyone gets what they deserve']] },
@@ -58,9 +58,9 @@ export const attribution: LearnSubtopic = {
       slides: [
         { kind: 'story', title: 'Blind date', emoji: '☕', text: ['You’ve heard that your date is “warm”. They’re quiet. “**How shy, how sweet.**”', 'Your friend heard “cold”. The same person, equally quiet: “**How arrogant.**”'] },
         { kind: 'explore', title: 'Same four words', text: 'Change the order.', visual: () => h(OrderLab) },
-        { kind: 'teach', title: 'The self as a yardstick', text: ['**Projection bias:** we assume that others think and feel like us.', '**False consensus:** we overestimate how many share our opinion. “Everybody does that!”', 'Traits that matter to **you** are the ones you notice in others. Punctual people see the late ones.', 'Somebody who thinks badly of themselves also expects rejection from others.'], remember: 'You see others through yourself.' },
+        { kind: 'teach', title: 'The self as a yardstick', text: ['**Projection bias:** we assume that others think and feel like us.', '**False consensus:** we overestimate how many share our opinion. “Everybody does that!”', 'Traits that matter to **you** are the ones you notice in others. Punctual people see the late ones.', '**Optimism bias:** “Bad things happen to others.”', 'Somebody who thinks badly of themselves also expects rejection from others.'], remember: 'You see others through yourself.' },
         { kind: 'explore', title: 'Same person, other place', text: 'Change the background.', visual: () => h(RoomLab) },
-        { kind: 'teach', title: 'One trait colors all', text: ['**Halo effect:** one good impression shines on everything. Attractive people are thought to be kinder and smarter.', '**Primacy:** the first impression sticks. **Recency:** the last one, after a pause.', '**Confirmation bias:** then you look for what fits.', '**Surroundings:** a tidy or messy, safe or dark place changes what you believe about people in it.'], remember: 'The first impression writes the script.' },
+        { kind: 'teach', title: 'One trait colors all', text: ['**Halo effect:** one good impression shines on everything. Attractive people are thought to be kinder and smarter.', '**Primacy:** the first impression sticks. **Recency:** the last one, after a pause. Words such as **warm** and **cold** weigh most (central traits).', '**Confirmation bias:** then you look for what fits.', '**Surroundings:** a tidy or messy, safe or dark place changes what you believe about people in it.'], remember: 'The first impression writes the script.' },
         { kind: 'mnemonic', title: 'Two ways of taking yourself as a yardstick', phrase: 'Projection: “you feel like me”. Consensus: “everyone is like me”', parts: [{ cue: 'you feel like me', means: 'Projection bias' }, { cue: 'everyone is like me', means: 'False consensus effect' }], note: HOOK_NOTE },
         { kind: 'check', question: { id: '8B.1-3a', prompt: 'Someone who sometimes lies thinks: “Everybody lies on applications.” What is this?', options: ['False consensus', 'High consensus in Kelley’s sense', 'Halo effect', 'Just-world belief'], answer: 0, why: ['One’s own behavior is taken to be common.', 'There you REALLY look at what others do.', 'No.', 'No.'] } },
       ],
@@ -81,5 +81,5 @@ export const attribution: LearnSubtopic = {
     { code: '9A.3', label: 'Culture', why: 'Where the glasses come from.' },
     { code: '6B.2', label: 'Cognition', why: 'Shortcuts such as confirmation bias.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 8B.', 'Written with a point list from your Khan notes, identity and social interaction answers, McGraw-Hill Behavioral and your social psychology class guide. The finished lessons have not been compared with that list line by line yet.', 'Kelley’s exact combinations, the pause between words, the effect of places and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 8B.', 'Written with a point list from your Khan notes, identity and social interaction answers, McGraw-Hill Behavioral and your social psychology class guide. The finished lessons were compared with that list, and every answer key was worked by hand.', 'Kelley’s exact combinations, the pause between words, the effect of places and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
 }

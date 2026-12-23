@@ -35,15 +35,15 @@ export function KelleyLab() {
 }
 
 export function TripSteps({ step }: { step: number }) {
-  const own = step === 2, both = step >= 3
+  const own = step === 2 || step === 3, both = step >= 3
   return (
     <Frame say={['Ben trips over a rug', 'you think: “how clumsy!”', 'then YOU trip: “that stupid rug!”', 'you see: yourself no, the room yes', 'the fix: ask what was around them'][step]} h={270}>
       <path d="M150 214 q20 -16 40 0 t40 0 t40 0" fill="none" strokeWidth={step >= 2 ? 14 : 7} className="learn-move stroke-tint-2" /><text x="214" y="238" textAnchor="middle" className={small}>rug</text>
-      <g className="learn-move" style={{ transform: `rotate(${step === 0 || own ? 28 : 0}deg)`, transformOrigin: '210px 190px' }}><Person x={210} y={176} c={own || both ? 'fill-tint-1' : 'fill-tint-4'} s={1.6} /></g><text x="150" y="150" textAnchor="end" className={label}>{own || both ? 'you' : 'Ben'}</text>
+      <g className="learn-move" style={{ transform: `rotate(${step === 0 || step === 2 ? 28 : 0}deg)`, transformOrigin: '210px 190px' }}><Person x={210} y={176} c={own ? 'fill-tint-1' : 'fill-tint-4'} s={1.6} /></g><text x="150" y="150" textAnchor="end" className={label}>{own ? 'you' : 'Ben'}</text>
       {!own && !both && <><Person x={420} y={176} c="fill-tint-1" s={1.6} /><text x="420" y="238" textAnchor="middle" className={small}>you, watching</text></>}
       {step === 1 && <g className="learn-in"><path d="M390 122 L250 122 m14 -9 l-14 9 l14 9" fill="none" strokeWidth="5" className="stroke-tint-7" /><text x="320" y="106" textAnchor="middle" className={label}>the person</text></g>}
       {step === 2 && <g className="learn-in"><path d="M330 130 L276 200 m2 -16 l-2 16 l16 -5" fill="none" strokeWidth="5" className="stroke-tint-2" /><text x="372" y="114" textAnchor="middle" className={label}>the room stands out</text></g>}
-      {both && <g className="learn-in"><rect x="318" y="66" width="188" height="118" rx="18" className="fill-tint-6-soft" /><text x="412" y="96" textAnchor="middle" className={label}>rug? light?</text><text x="412" y="124" textAnchor="middle" className={label}>tired? in a hurry?</text><text x="412" y="152" textAnchor="middle" className={label}>{step === 4 ? 'ask for both' : 'you know that'}</text></g>}
+      {both && <g className="learn-in"><rect x="318" y="66" width="188" height="118" rx="18" className="fill-tint-6-soft" /><text x="412" y="96" textAnchor="middle" className={label}>rug? light?</text><text x="412" y="124" textAnchor="middle" className={label}>tired? in a hurry?</text><text x="412" y="152" textAnchor="middle" className={label}>{step === 4 ? 'ask Ben!' : 'you know that'}</text></g>}
     </Frame>
   )
 }
@@ -56,7 +56,7 @@ export function OrderLab() {
       <Chips label="Order" value={o} onChange={setO} options={[{ id: 'good', label: 'good things first', color: 5 }, { id: 'bad', label: 'bad things first', color: 7 }]} />
       <svg viewBox="0 0 520 180" className={SVG} role="img" aria-label={`Impression ${Math.round(x)} of 100`}>{W.map((w, i) => <g key={w + i} className="learn-in"><rect x={10 + i * 127} y="20" width="118" height="46" rx="14" className={w === 'clever' || w === 'hard-working' ? 'fill-tint-5' : 'fill-tint-7'} /><text x={69 + i * 127} y="49" textAnchor="middle" className="fill-surface text-[15px] font-bold">{w}</text></g>)}<rect x="60" y="96" width="400" height="28" rx="12" className="fill-tint-12-soft" /><rect x="60" y="96" width={x * 4} height="28" rx="12" className="learn-move fill-tint-4" /><text x="260" y="156" textAnchor="middle" className={label}>how much you like the person: {Math.round(x)}</text></svg>
       <Slider label="Days between the second and third word" value={d} min={0} max={14} step={1} onChange={setD} color={4} />
-      <p className={note}>{d < 5 ? 'The same four words! But the first ones color the rest: primacy effect.' : d < 9 ? 'With a pause the first impression pales. Both count about the same.' : 'After a long pause the LAST words weigh more: recency effect.'} <span className="text-muted">Typical direction, not measured values.</span></p>
+      <p className={note}>{d < 6 ? 'The same four words! But the first ones color the rest: primacy effect.' : d < 9 ? 'With a pause the first impression pales. Both count about the same.' : 'After a long pause the LAST words weigh more: recency effect.'} <span className="text-muted">Typical direction, not measured values.</span></p>
     </div>
   )
 }
