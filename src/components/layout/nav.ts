@@ -1,6 +1,7 @@
 import {
   Armchair,
   Factory,
+  ScrollText,
   ShieldAlert,
   Atom,
   GitCompareArrows,
@@ -50,6 +51,7 @@ import {
   Timer,
   TriangleAlert,
   Trophy,
+  Zap,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -174,6 +176,14 @@ const PAGE_LIST: { label: string; items: NavItem[] }[] = [
         summary: 'Spaced repetition with an evidence-based scheduler (FSRS), Anki import and export, and cards from missed questions.',
       },
       {
+        path: '/sheets',
+        label: 'Summary Sheets',
+        icon: ScrollText,
+        status: 'ready',
+        summary: 'A one-page review sheet for every topic and subtopic you have lessons for: tables, formulas, traps, pictures and mnemonics. Cover the answers or print it.',
+        keywords: ['cheat sheet', 'quicksheet', 'review sheet', 'print', 'pdf', 'overview'],
+      },
+      {
         path: '/mnemonics',
         label: 'Mnemonics',
         icon: Lightbulb,
@@ -193,6 +203,14 @@ const PAGE_LIST: { label: string; items: NavItem[] }[] = [
         icon: GitCompareArrows,
         status: 'ready',
         summary: 'Look-alike concepts side by side, with examples, traps, a sorting challenge and suggestions from your mistakes.',
+      },
+      {
+        path: '/quick-recall',
+        label: 'Quick Recall',
+        icon: Zap,
+        status: 'ready',
+        summary: 'A fast quiz game of basic facts for every AAMC subtopic: pick the subtopics, tap the answer, see what you still miss.',
+        keywords: ['game', 'quiz', 'amino acid', 'facts', 'terms', 'symbols', 'units', 'memorize'],
       },
       {
         path: '/spot',
@@ -521,7 +539,7 @@ const GROUP_SPECS: GroupSpec[] = [
     sections: [
       ['Study path', ['/learn', '/content-map', '/subjects', '/knowledge-map']],
       ['Read, watch, ask', ['/notebooks', '/library', '/videos', '/tutor', '/notes']],
-      ['Remember', ['/flashcards', '/mnemonics', '/recall']],
+      ['Remember', ['/quick-recall', '/sheets', '/flashcards', '/mnemonics', '/recall']],
       ['See it', ['/lab', '/confusions', '/spot']],
     ],
   },

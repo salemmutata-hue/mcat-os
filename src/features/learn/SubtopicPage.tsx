@@ -48,6 +48,7 @@ export function SubtopicPage() {
           </div>
           <h1 className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-4xl">{entry.name}</h1>
           {sub && <p className="mt-2 max-w-2xl text-ink">{sub.hook}</p>}
+          {sub && <Link to={`/sheets/${sub.code}`} className="mt-3 inline-block text-sm font-medium text-primary hover:underline">📄 Summary sheet</Link>}
         </div>
       </section>
       {error && <Alert tone="error">{error}</Alert>}
@@ -117,6 +118,15 @@ export function SubtopicPage() {
               })}
             </ol>
           </section>
+
+          <Link to={`/quick-recall?pick=${sub.code}`} className="flex items-center gap-4 rounded-3xl border-2 border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+            <span className="text-3xl" aria-hidden>⚡</span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-ink">Quick Recall: {sub.code}</span>
+              <span className="block text-sm text-muted">The basic facts as a fast tapping game, until they stick.</span>
+            </span>
+            <ArrowRight className="size-5 shrink-0 text-muted" />
+          </Link>
 
           <Card>
             <CardHeader title="🗺️ The whole subtopic on one map" description="Tap a box to see what it means and to open its branch." />

@@ -76,7 +76,7 @@ export function ImageLab({ mirror = false }: { mirror?: boolean }) {
         {im && Math.abs(im.i) < 900 && <g opacity={im.real ? 1 : 0.6}><Line d={`M${X0 + side * im.i} ${Y} v${-hi} m${-head} ${hi > 0 ? head : -head} l${head} ${hi > 0 ? -head : head} l${head} ${hi > 0 ? head : -head}`} c="stroke-tint-7" w={7} /></g>}
       </g></svg>
       <Slider label="Object distance ÷ f" value={o} min={0.3} max={mirror ? 4.6 : 3.8} step={0.1} onChange={setO} color={4} />
-      <p className={note}><b>{word}</b> {im && <>i = {(im.i / F).toFixed(1)} f, m = {im.m.toFixed(1)}. </>}<span className="text-muted">Orange: object. Red: image.{im && Math.abs(im.i) > (im.real === !mirror ? 260 : 330) ? ' It lies outside the picture.' : ''}</span></p>
+      <p className={note}><b>{word}</b> {im && <>i = {(im.i / F).toFixed(1)} f, m = {im.m.toFixed(1)}. </>}<span className="text-muted">Orange: object. Red: image.{im && (Math.abs(X0 + side * im.i - 260) > 250 || Math.abs(hi) > 105) ? ' It lies outside the picture.' : ''}</span></p>
     </div>
   )
 }
@@ -99,7 +99,7 @@ export function EyeLab() {
 export function ScopeSteps({ step }: { step: number }) {
   const say = ['two lenses in a row', 'the first makes a real, bigger image', 'that image is the object for the second', 'the second works as a magnifying glass'][step]
   const lens = (x: number, r: number) => <path d={`M${x} ${104 - r} Q${x + 18} 104 ${x} ${104 + r} Q${x - 18} 104 ${x} ${104 - r}`} className="fill-tint-1" opacity=".6" />
-  return <Frame say={say} h={256}><path d="M20 104 H500" strokeWidth="2" className="stroke-tint-12" /><Line d="M70 104 v-16 m-6 7 l6 -7 l6 7" c="stroke-tint-4" w={5} />{lens(120, 44)}{lens(390, 66)}<text x="120" y="172" textAnchor="middle" className={small}>objective</text><text x="390" y="190" textAnchor="middle" className={small}>eyepiece</text>{step >= 1 && <g className="learn-in"><path d="M70 88 L120 88 L330 146 M70 88 L330 146" fill="none" strokeWidth="3" className="stroke-tint-6" /><Line d="M330 104 v42 m-8 -10 l8 10 l8 -10" c="stroke-tint-7" w={6} /></g>}{step >= 2 && <path d="M330 146 L390 146 L480 104 M330 146 L390 104 L480 41" fill="none" strokeWidth="3" className="learn-in stroke-tint-5" />}{step === 3 && <g className="learn-in" opacity=".55"><Line d="M226 104 v104 m-9 -12 l9 12 l9 -12" c="stroke-tint-7" w={7} /></g>}</Frame>
+  return <Frame say={say} h={276}><path d="M20 104 H500" strokeWidth="2" className="stroke-tint-12" /><Line d="M70 104 v-10 m-5 5 l5 -5 l5 5" c="stroke-tint-4" w={5} />{lens(120, 44)}{lens(390, 66)}<text x="120" y="172" textAnchor="middle" className={small}>objective</text><text x="390" y="190" textAnchor="middle" className={small}>eyepiece</text>{step >= 1 && <g className="learn-in"><path d="M70 94 L120 94 L330 146 M70 94 L330 146" fill="none" strokeWidth="3" className="stroke-tint-6" /><Line d="M330 104 v42 m-8 -10 l8 10 l8 -10" c="stroke-tint-7" w={6} /></g>}{step >= 2 && <path d="M330 146 L390 146 L480 104 M330 146 L390 104 L480 41" fill="none" strokeWidth="3" className="learn-in stroke-tint-5" />}{step === 3 && <g className="learn-in" opacity=".55"><Line d="M210 104 v126 m-9 -12 l9 12 l9 -12" c="stroke-tint-7" w={7} /></g>}</Frame>
 }
 
 export function EyeTable() {

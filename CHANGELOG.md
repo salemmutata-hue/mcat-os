@@ -5,6 +5,24 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- ⚡ Quick Recall (/quick-recall): a fast tapping game, like an amino acid quiz,
+  with the basic facts of all 150 AAMC subtopics. Pick subtopics on colored
+  tiles, answer from up to six look-alike choices, asked in both directions.
+  Misses come back a few cards later and first in the next round. Also: play
+  only shaky facts, pick what you started in Learn, read a deck before playing.
+  Linked from Learn. Your latest answer to each fact counts as Recall in the
+  Brain Model, which sends weak recall back to the game. No AI, no migration.
+- 📄 Summary Sheets (/sheets): a review sheet for every topic (4E) and every
+  subtopic that has lessons (4E.1), put together from the lessons: big picture,
+  lines to remember, key points, finished drawings, match pairs, mnemonics and
+  the formulas of the equation sheet. 4E also has hand-made comparison tables,
+  formula lists and common traps. Cover the answers and tap to check, short or
+  full version, search across sheets, print or save as PDF (always in light
+  colours). Linked from the lesson pages. New lessons get a sheet on their own.
+- 📄 Summary Sheets: comparison tables for every subtopic after 4E that has
+  lessons, and on each topic sheet. Table columns no longer cut words in half,
+  and words between single asterisks show in italics in lessons and sheets.
+  No AI, no migration.
 - 📖 Learn step by step (/learn): a storybook course inside MCAT OS. Ten
   illustrated worlds (one per AAMC foundational concept), a path through all
   150 subtopics in Knowledge Map order (4E first), subtopic pages, and lessons

@@ -37,7 +37,7 @@ export function BrainPage() {
     <>
       <PageHeader
         title="🧠 Brain Model"
-        description="A learning profile for every AAMC concept, built only from what you did: answers, card reviews and explain-it-back checks. Every percentage shows how many observations it rests on, and nothing is shown until there is enough evidence."
+        description="A learning profile for every AAMC concept, built only from what you did: answers, card reviews, Quick Recall and explain-it-back checks. Every percentage shows how many observations it rests on, and nothing is shown until there is enough evidence."
       />
       <BrainModel input={q.data!} />
     </>
@@ -57,7 +57,7 @@ export function BrainModel({ input, today = todayKey() }: { input: BrainInput; t
       <Card>
         <CardBody className="pt-5">
           <EmptyState icon={<Brain className="size-6" />} title="No evidence yet" action={<Link to="/practice" className="text-primary hover:underline">Go to Practice Sets</Link>}>
-            Your brain model fills in from practice answers, logged questions and flashcard reviews that are tagged with an AAMC area, plus Explain it back checks. Answer some questions and it starts here.
+            Your brain model fills in from practice answers, logged questions, Quick Recall facts and flashcard reviews that are tagged with an AAMC area, plus Explain it back checks. Answer some questions and it starts here.
           </EmptyState>
         </CardBody>
       </Card>
@@ -269,7 +269,7 @@ function Cell({ p, label }: { p: Proportion; label: string }) {
   )
 }
 
-const SOURCE_LABEL: Record<keyof ConceptProfile['sources'], string> = { practice: 'practice answers', logged: 'logged questions', card: 'card reviews', explain: 'explain-it-back checks' }
+const SOURCE_LABEL: Record<keyof ConceptProfile['sources'], string> = { practice: 'practice answers', logged: 'logged questions', card: 'card reviews', explain: 'explain-it-back checks', game: 'Quick Recall facts' }
 
 function ConceptDetail({ p, compact }: { p: ConceptProfile; compact?: boolean }) {
   const sources = (Object.keys(p.sources) as (keyof ConceptProfile['sources'])[]).filter((k) => p.sources[k] > 0)
