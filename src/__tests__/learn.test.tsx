@@ -60,6 +60,9 @@ import * as att from '@/features/learn/content/attitudes/models'
 import * as dna from '@/features/learn/content/dna/models'
 import * as repl from '@/features/learn/content/replication/models'
 import * as rep from '@/features/learn/content/repair/models'
+import * as gcode from '@/features/learn/content/code/models'
+import * as trx from '@/features/learn/content/transcription/models'
+import * as trl from '@/features/learn/content/translation/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -924,6 +927,38 @@ describe('learn: 1B DNA models', () => {
     expect(repl.telomere(60, true)).toBe(10)
     expect(rep.typos(true, true)).toBeCloseTo(0.6)
     expect(rep.typos(true, false)).toBeCloseTo(600)
+  })
+})
+
+describe('learn: 1B code, transcription and translation models', () => {
+  it('reads the standard code', () => {
+    const all = gcode.ORDER.flatMap((a) => gcode.ORDER.flatMap((b) => gcode.ORDER.map((c) => a + b + c)))
+    expect(all.filter((c) => gcode.codon(c) === '*').sort()).toEqual(['UAA', 'UAG', 'UGA'])
+    expect(gcode.translate('AUGCAUUGGUAAGGG').join('')).toBe('MHW*')
+    expect(gcode.synonyms('CUU')).toHaveLength(6)
+    expect(gcode.synonyms('AUG')).toEqual(['AUG'])
+    expect(gcode.anticodon('CAU')).toBe('AUG')
+    expect(['UCU', 'CUC', 'UUC', 'CUU'].map(gcode.codon).join('')).toBe('SLFL')
+  })
+  it('sorts mutations', () => {
+    const w = 'AUGGAGUACCCAAAAUGA'
+    expect(gcode.classify(w, 'AUGGAAUACCCAAAAUGA')).toBe('silent')
+    expect(gcode.classify(w, 'AUGGUGUACCCAAAAUGA')).toBe('missense')
+    expect(gcode.classify(w, 'AUGGAGUAGCCAAAAUGA')).toBe('nonsense')
+    expect(gcode.classify(w, w.slice(0, 4) + w.slice(5))).toBe('frameshift')
+    expect(gcode.classify(w, w.slice(0, 3) + w.slice(6))).toBe('in frame')
+  })
+  it('transcribes the template and adds up the gene', () => {
+    expect(trx.transcribe('AGGAGAATCACTTGA')).toBe('UCAAGUGAUUCUCCU')
+    expect(trx.codingToRna('TCAAGTGATTCTCCT')).toBe('UCAAGUGAUUCUCCU')
+    expect(trx.PRE).toBe(2550)
+    expect(trx.MATURE).toBe(1200)
+    expect(trx.spliced([1, 2, 3, 4]) % 3).toBe(0)
+  })
+  it('the first tRNA starts in P and each amino acid costs four bonds', () => {
+    expect(trl.CYCLE[0]).toMatchObject({ P: 1, chain: 1 })
+    expect(trl.CYCLE[0].A).toBeUndefined()
+    expect(trl.cost(100)).toBe(400)
   })
 })
 

@@ -167,6 +167,9 @@ versions follow [SemVer](https://semver.org/).
 - Learning dashboard: 1B.1 Nucleic Acid Structure (3 lessons, 16 questions), 1B.2 DNA Replication
   (3 lessons, 16 questions) and 1B.3 Repair of DNA (2 lessons, 16 questions). Corrections to 7A.3,
   7A.4 and 7A.5 after the comparison with the books.
+- Learning dashboard: 1B.4 Genetic Code (2 lessons, 16 questions), 1B.5 Transcription (3 lessons,
+  16 questions) and 1B.6 Translation (3 lessons, 16 questions), with a gene to break and a ribosome
+  to drive. Corrections to 1B.1 to 1B.3 after the comparison with the books.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

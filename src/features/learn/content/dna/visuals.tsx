@@ -56,7 +56,7 @@ export function HelixLab() {
   const [on, setOn] = useState(wantsMotion)
   const t = useClock(on)
   const n = 21
-  const row = Array.from({ length: n }, (_, i) => { const a = i * ((36 * Math.PI) / 180) + t * 0.8; return { x: 30 + i * 23, y: 58 * Math.sin(a), z: Math.cos(a), b: 'ATGCCGTAAGCTTCGGATCCA'[i] } })
+  const row = Array.from({ length: n }, (_, i) => { const a = i * ((36 * Math.PI) / 180) + t * 0.8; return { x: 30 + i * 23, y: 58 * Math.sin(a), z: -Math.cos(a), b: 'ATGCCGTAAGCTTCGGATCCA'[i] } })
   return (
     <div className="space-y-3">
       <button type="button" onClick={() => setOn(!on)} className="block w-full"><svg viewBox="0 0 520 210" className={SVG} role="img" aria-label="Turning double helix: ten base pairs per turn">
