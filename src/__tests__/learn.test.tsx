@@ -10,6 +10,7 @@ import { entryByCode, MAP_ENTRIES } from '@/features/content-map/contentMap'
 import { COURSE, SUBTOPICS } from '@/features/learn/content'
 import * as electrons from '@/features/learn/content/electrons/models'
 import * as groups from '@/features/learn/content/groups/models'
+import * as covalent from '@/features/learn/content/covalent/models'
 import * as stoich from '@/features/learn/content/stoichiometry/models'
 import * as trends from '@/features/learn/content/trends/models'
 import { averageMass, decay, decayConstant, effectiveHalfLife, helium4, relativeRadius, remaining } from '@/features/learn/content/nucleus/models'
@@ -206,6 +207,32 @@ describe('learn: the numbers in 4E.5', () => {
     expect((2 / 3) * MASS.Fe).toBeCloseTo(37.2, 1)
     expect((0.5 - 1 / 3) * 160).toBeCloseTo(26.7, 1)
     for (const c of OXIDATION) expect(Object.entries(atomsOf(c.formula)).reduce((t, [el, n]) => t + n * c.numbers[el], 0), c.id).toBe(c.charge)
+  })
+})
+
+describe('learn: the bonds in 5B.1', () => {
+  const { around, BONDS, butane, ezOf, formalCharge, LEWIS, observed, POLAR, RESONANCE, sigmaPi } = covalent
+  it('every drawing has the right charge, octets and electron count', () => {
+    const forms = RESONANCE.flatMap((r) => r.forms)
+    for (const m of [...LEWIS, ...forms]) {
+      expect(m.atoms.reduce((s, _, i) => s + formalCharge(m, i), 0), m.id).toBe(m.charge)
+      m.atoms.forEach((a, i) => expect(around(m, i), `${m.id} ${a.el}`).toBe(a.el === 'H' ? 2 : a.el === 'B' ? 6 : 8))
+    }
+    for (const r of RESONANCE) for (const f of r.forms) expect(f.atoms.map((a) => a.el)).toEqual(r.forms[0].atoms.map((a) => a.el))
+    const cyanate = RESONANCE.find((r) => r.id === 'cyanate')!.forms
+    expect(cyanate.map((f) => [formalCharge(f, 0), formalCharge(f, 2)])).toEqual([[0, -1], [-1, 0], [-2, 1]])
+  })
+  it('polarity, bond numbers, energies, E/Z and rotation', () => {
+    for (const m of POLAR) expect(m.net === null, m.id).toBe(m.debye === 0)
+    for (const b of Object.values(BONDS)) for (let i = 1; i < 3; i++) { expect(b[i].pm).toBeLessThan(b[i - 1].pm); expect(b[i].kj).toBeGreaterThan(b[i - 1].kj) }
+    expect(sigmaPi([1, 1, 1, 1, 1, 3])).toEqual({ sigma: 6, pi: 2 })
+    expect([180, 60, 120, 0].map((d) => Math.round(butane(d) * 10) / 10)).toEqual([0, 3.8, 16, 19])
+    expect(ezOf('CH₃', 'H', 'CH₃', 'H')).toBe('Z')
+    expect(ezOf('Br', 'Cl', 'H', 'CH₃')).toBe('E')
+    expect(ezOf('CH₃', 'H', 'H', 'H')).toBeNull()
+    expect(observed(55, 0.1, 1)).toBeCloseTo(5.5)
+    expect(observed(55, 0.1, 1, 0.7)).toBeCloseTo(2.2)
+    expect(observed(30, 0.2, 2)).toBeCloseTo(12)
   })
 })
 
