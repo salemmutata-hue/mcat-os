@@ -50,6 +50,8 @@ import * as glands from '@/features/learn/content/glands/models'
 import * as hormones from '@/features/learn/content/hormones/models'
 import * as acidbase from '@/features/learn/content/acidbase/models'
 import * as ions from '@/features/learn/content/ions/models'
+import * as solu from '@/features/learn/content/solubility/models'
+import * as titr from '@/features/learn/content/titration/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -795,6 +797,42 @@ describe('learn: acids, bases and ions in 5A.1 and 5A.2', () => {
     expect(acidbase.BEAKERS.find((b) => b.id === 'B')!.after).toBeLessThan(3.5)
   })
   it('counts ions', () => { expect(ions.ionsMM('MgCl₂', 10)).toBe(30); expect(ions.ionsMM('sugar', 10)).toBe(0) })
+})
+
+describe('learn: solubility and titration in 5A.3 and 5A.4', () => {
+  it('solubility matches the values worked by hand', () => {
+    expect(solu.solubility('PbCl₂')).toBeCloseTo(0.0162, 3)
+    expect(solu.solubility('PbCl₂', 0.1)).toBeCloseTo(0.0017, 3)
+    expect(solu.solubility('AgCl') * 1e5).toBeCloseTo(1.34, 1)
+    expect(solu.solubility('AgCl', 0.1) * 1e9).toBeCloseTo(1.8, 1)
+    expect(solu.solubility('Mg(OH)₂') * 1e4).toBeCloseTo(1.1, 1)
+    expect(solu.atPH('Mg(OH)₂', 9)).toBeCloseTo(0.056, 3)
+    expect(solu.atPH('CaF₂', 3) * 1e4).toBeCloseTo(3.9, 1)
+    expect(solu.inAmmonia(1)).toBeCloseTo(0.05, 3)
+    expect(solu.inAmmonia(0) * 1e5).toBeCloseTo(1.34, 1)
+  })
+  it('saline in every unit', () => {
+    const u = solu.units(9, 58.44, 1000)
+    expect(u.molarity).toBeCloseTo(0.154, 3)
+    expect(u.ppm).toBeCloseTo(9000)
+  })
+  it('titration landmarks', () => {
+    expect(titr.curve('ss', 25)).toBeCloseTo(7, 1)
+    expect(titr.curve('ss', 22.5)).toBeCloseTo(2.28, 1)
+    expect(titr.curve('ws', 12.5)).toBeCloseTo(4.76, 1)
+    expect(titr.curve('ws', 25)).toBeCloseTo(8.73, 1)
+    expect(titr.curve('wb', 25)).toBeCloseTo(5.27, 1)
+    expect(titr.volumeAt('ws', 9)).toBeCloseTo(25, 0)
+  })
+  it('polyprotic, redox and the unknown acid', () => {
+    expect(titr.polyPH('gly', 25)).toBeCloseTo(5.97, 1)
+    expect(titr.polyPH('h3po4', 37.5)).toBeCloseTo(7.2, 1)
+    expect(titr.redoxE(12.5)).toBeCloseTo(0.77, 2)
+    expect(titr.redoxE(25)).toBeCloseTo(1.19, 2)
+    expect(titr.unknownPH(10)).toBeCloseTo(4.2, 1)
+    expect(titr.unknownPH(20)).toBeCloseTo(8.4, 1)
+    expect(titr.unknownPH(0)).toBeCloseTo(2.65, 1)
+  })
 })
 
 describe('learn: progress', () => {

@@ -154,6 +154,10 @@ versions follow [SemVer](https://semver.org/).
   weak acids, a seesaw of salts, water against buffer, the buffer of the blood,
   16 ion cards, water coats, hot and cold packs, a lamp for electrolytes. 3A.5
   and 3A.6 corrected after a check (prolactin, growth hormone, endorphins).
+- 📖 Learn: 5A.3 Solubility (four lessons, 16 questions) and 5A.4 Titration
+  (three lessons, 16 questions): one salt solution in five units, Ksp traps, a
+  common ion, silver separated from lead, acid and ammonia as ion thieves,
+  titration curves, indicators and a redox titration. This completes 5A.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
