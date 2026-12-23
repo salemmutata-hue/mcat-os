@@ -75,8 +75,8 @@ export function RodSteps({ step }: { step: number }) {
 }
 
 const CUTS: { id: Cut; label: string; at?: string; say: string }[] = [
-  { id: 'none', label: 'no cut', say: 'Each half of the world goes to the opposite half of the brain, from BOTH eyes.' }, { id: 'nerveL', label: 'left optic nerve', at: 'M138 116 h58', say: 'Before the crossing: the left eye is blind. The right one sees all.' },
-  { id: 'chiasm', label: 'middle of the crossing', at: 'M260 128 v50', say: 'Only the crossing fibers are lost, those from the nose sides. They see the OUTER fields: tunnel vision. Typical of a pituitary tumor.' }, { id: 'tractL', label: 'left tract', at: 'M140 214 h60', say: 'After the crossing: BOTH eyes lose the RIGHT field.' }, { id: 'tractR', label: 'right tract', at: 'M320 214 h60', say: 'Both eyes lose the LEFT field.' },
+  { id: 'none', label: 'no cut', say: 'Each half of the world goes to the opposite half of the brain, from BOTH eyes.' }, { id: 'nerveL', label: 'left optic nerve', at: 'M138 116 h78', say: 'Before the crossing: the left eye is blind. The right one sees all.' },
+  { id: 'chiasm', label: 'middle of the crossing', at: 'M260 128 v50', say: 'Only the crossing fibers are lost, those from the nose sides. They see the OUTER fields, so both outer sides are gone. Typical of a pituitary tumor.' }, { id: 'tractL', label: 'left tract', at: 'M140 214 h60', say: 'After the crossing: BOTH eyes lose the RIGHT field.' }, { id: 'tractR', label: 'right tract', at: 'M320 214 h60', say: 'Both eyes lose the LEFT field.' },
 ]
 export function CrossLab() {
   const [c, setC] = useState<Cut>('none')

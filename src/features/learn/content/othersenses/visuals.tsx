@@ -53,7 +53,7 @@ export function WireLab() {
     <div className="space-y-3">
       <div className="space-y-1.5"><p className={q}>This cell has its line to “SWEET”. Build in a receptor for</p><Chips label="Receptor" value={r} onChange={setR} options={TASTES.map((i) => ({ id: i.id, label: i.id, color: i.c }))} /></div>
       <svg viewBox="0 0 520 170" className={SVG} role="img" aria-label={`${r} on the tongue tastes sweet`}><text x="64" y="66" textAnchor="middle" className={label}>{r} food</text><path d="M34 86 H112 m-12 -10 l12 10 l-12 10" fill="none" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" className="stroke-tint-12" /><path d="M176 40 Q224 86 176 132 Q124 86 176 40 Z" className="fill-tint-3" /><rect x="164" y="30" width="24" height="18" rx="5" className="fill-ink" /><path d="M200 88 H360" strokeWidth="7" strokeLinecap="round" className="stroke-tint-3" /><rect x="366" y="54" width="124" height="66" rx="18" className="fill-tint-3" /><text x="428" y="92" textAnchor="middle" className={mark}>“SWEET!”</text><text x="176" y="156" textAnchor="middle" className={small}>taste cell</text></svg>
-      <p className={note}>{r === 'sweet' ? 'The normal case.' : `${r[0].toUpperCase()}${r.slice(1)} food now tastes SWEET! The LINE decides, not the receptor.`} {x.t} Works through {x.r === 'GPCR' ? 'a GPCR' : 'an ion channel'}.</p>
+      <p className={note}>{r === 'sweet' ? 'The normal case.' : `${r[0].toUpperCase()}${r.slice(1)} food makes this cell report SWEET! The LINE decides, not the receptor.`} {x.t} Works through {x.r === 'GPCR' ? 'a GPCR' : 'an ion channel'}.</p>
     </div>
   )
 }

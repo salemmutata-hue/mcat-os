@@ -50,7 +50,7 @@ export const othersenses: LearnSubtopic = {
         { kind: 'check', question: { id: '6A.4-2a', prompt: 'A drug blocks the G proteins in taste cells. What can you still taste?', options: ['Salty and sour', 'Sweet and bitter', 'Umami only', 'Nothing'], answer: 0, why: ['They need only ion channels.', 'Both need them.', 'It needs them.', 'Two are left.'] } },
         { kind: 'mnemonic', title: 'Channel or GPCR', phrase: 'S-U-B rides a G train. Salt and sour swim', parts: [{ cue: 'S-U-B', means: 'Sweet, umami, bitter: G protein' }, { cue: 'swim', means: 'Salty and sour: ions through channels' }], note: HOOK_NOTE },
         { kind: 'match', title: 'What does it report?', intro: 'Match taste and message.', pairs: [['Sweet', 'Energy'], ['Umami', 'Protein'], ['Bitter', 'Maybe poison'], ['Sour', 'Acid'], ['Salty', 'Minerals']] },
-        { kind: 'check', question: { id: '6A.4-2b', prompt: 'Put a sweet receptor in a bitter cell. The mouse licks sugar. It tastes', options: ['bitter', 'sweet', 'nothing', 'salty'], answer: 0, why: ['The line of this cell says “bitter”.', 'The receptor doesn’t decide.', 'The cell does fire.', 'That line isn’t involved.'] } },
+        { kind: 'check', question: { id: '6A.4-2b', prompt: 'A bitter cell is given a sweet receptor. The mouse licks sugar. What does THIS cell report?', options: ['bitter', 'sweet', 'nothing', 'salty'], answer: 0, why: ['The line of this cell says “bitter”.', 'The receptor doesn’t decide.', 'The cell does fire.', 'That line isn’t involved.'] } },
       ],
     },
     {
@@ -108,5 +108,5 @@ export const othersenses: LearnSubtopic = {
     { code: '6B.4', label: 'Memory', why: 'The hippocampus.' },
     { code: '3B.8', label: 'Muscle', why: 'Muscle spindles.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 6A.', 'Scope and key rules follow a point list made from UWorld Behavioral Sciences (chapter 12), your Khan Academy notes, your question set on sensation and perception, and your review sheet. The finished lessons have not been compared with that list line by line yet.', 'Two-point values, fiber speeds, the number of smell receptors, the origin of the tongue map, the silk moth and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The gate and the spinning chair are simple models, and the passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 6A.', 'Scope and key rules follow a point list made from UWorld Behavioral Sciences (chapter 12), your Khan Academy notes, your question set on sensation and perception, and your review sheet. The finished lessons were compared with that list, and every answer key was worked by hand.', 'Two-point values, fiber speeds, the number of smell receptors, the origin of the tongue map, the silk moth and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The gate and the spinning chair are simple models, and the passage data are made up for practice.'],
 }
