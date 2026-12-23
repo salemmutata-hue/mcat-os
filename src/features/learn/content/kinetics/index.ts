@@ -1,0 +1,135 @@
+import { createElement as h } from 'react'
+import { inhibition, lineweaverModule, michaelis } from '@/features/lab/biochem/enzymes'
+import type { LearnSubtopic } from '../../types'
+import { AllostericLab, CeilingSteps, FeedbackLab, RivalTable, SiteSteps, SwitchSteps, ZymogenSteps } from './visuals'
+import { questions } from './questions'
+
+const HOOK_NOTE = 'Original memory hook, written for MCAT OS.'
+
+/** 1A.5 Control of enzyme activity: five lessons, in teaching order. */
+export const kinetics: LearnSubtopic = {
+  code: '1A.5',
+  hook: 'A cell is a city with thousands of machines. If all ran at full speed, it would burn down. Here are the dials and switches.',
+  passages: [
+    {
+      id: 'rivals',
+      title: 'Four molecules, one enzyme',
+      text: ['A company looks for a drug against an enzyme with KM = 5 µM. Four molecules, A to D, slow it down. For each one, researchers measured the rate at two substrate levels and with very much substrate.', 'In the last column, they washed the enzyme for a day to remove everything that was loosely bound, and measured again at 5 µM (Table 1).'],
+      figure: () => h(RivalTable),
+    },
+  ],
+  lessons: [
+    {
+      id: '1A.5-1',
+      title: 'Speed has a ceiling',
+      emoji: '🏪',
+      blurb: 'Michaelis-Menten, KM, Vmax and kcat.',
+      covers: [0, 1, 2],
+      slides: [
+        { kind: 'story', title: 'Five checkouts', emoji: '🛒', text: ['A supermarket has five checkouts. With one customer, four cashiers are bored. With more customers, more is sold per hour.', 'At some point all five are busy. Now it doesn’t matter if ten or a hundred people wait in line. The shop is at its **ceiling**.'] },
+        { kind: 'animate', title: 'From bored to busy', visual: CeilingSteps, steps: ['Little substrate: the rate grows in step with [S]. Nearly **first order**.', 'More substrate: more enzymes are filled.', '**Saturation:** every enzyme is busy. The rate is **Vmax**.', 'More substrate brings nothing. **Zero order.** Only more enzyme would help.'] },
+        { kind: 'teach', title: 'The equation', text: ['E + S ⇌ ES → E + P', '**v₀ = Vmax × [S] ÷ (KM + [S])**', '• [S] = KM: **½** of Vmax', '• [S] = 2 KM: **⅔**', '• [S] = 3 KM: **¾**', '• [S] = 9 KM: **9⁄10**', '**It assumes:** the level of ES stays steady, there is much more S than E, and we measure at the start (v₀), when there is no product yet.'], remember: 'KM is a level of substrate. Vmax is a speed.' },
+        { kind: 'explore', title: 'Turn the dials', text: 'Change Vmax and KM. Where is the half point?', visual: () => h(michaelis.Explore), lab: { id: 'michaelis-menten', label: 'Michaelis–Menten' } },
+        { kind: 'teach', title: 'What the numbers tell', text: ['**KM:** low means the enzyme works well with **little** substrate. It is often read as **affinity**. Strictly, this holds only if S leaves much faster than it reacts.', '**kcat:** how many molecules **one** enzyme turns over per second. **Vmax = kcat × [E]**.', '**kcat ÷ KM:** the **efficiency**, which counts when substrate is scarce. The limit is how fast molecules meet by diffusion, above about 10⁸ per M and second.', '**More enzyme:** Vmax up, KM the same.'], remember: 'Vmax needs a crowd. KM needs no crowd.' },
+        { kind: 'check', question: { id: '1A.5-1a', prompt: 'At which substrate level does an enzyme run at 90% of Vmax?', options: ['9 × KM', '90 × KM', '2 × KM', '1.9 × KM'], answer: 0, why: ['9 ÷ 10.', 'That is close to 99%.', 'That is 67%.', 'That is about 66%.'] } },
+        { kind: 'teach', title: 'Two enzymes for sugar', text: ['**Hexokinase** (most cells): low KM, about 0.1 mM. It takes glucose even when blood sugar is low.', '**Glucokinase** (liver, pancreas): high half point, about 8 mM. It only speeds up **after a meal**. So the liver stores sugar when there is plenty, and leaves it to the brain when there is little.'], remember: 'Low KM: always hungry. High KM: eats only at a feast.' },
+        { kind: 'mnemonic', title: 'Where to read KM', phrase: 'KM = “Kilometers to the MIDDLE”: how far you go on the x-axis to reach half', parts: [{ cue: 'Far', means: 'High KM: needs much substrate' }, { cue: 'Near', means: 'Low KM: needs little' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '1A.5-1b', prompt: 'An enzyme works at 0.01 × KM. You double the substrate. What does the rate do?', options: ['It nearly doubles', 'It stays the same', 'It rises by 10%', 'It reaches Vmax'], answer: 0, why: ['Far below KM, the curve is almost a straight line.', 'That is far above KM.', 'That is somewhere above KM.', 'That is far away.'] } },
+      ],
+    },
+    {
+      id: '1A.5-2',
+      title: 'Straighten the curve',
+      emoji: '📐',
+      blurb: 'Lineweaver-Burk without fear.',
+      covers: [2],
+      slides: [
+        { kind: 'story', title: 'A ruler from 1934', emoji: '📏', text: ['Try to guess where a curve becomes flat. It is hard, because Vmax is never quite reached.', 'In 1934 there were no computers. Hans Lineweaver and Dean Burk had a trick: turn everything upside down. **1 ÷ rate** against **1 ÷ substrate** gives a **straight line**, and a line can be drawn with a ruler.'] },
+        { kind: 'teach', title: 'Three places to read', text: ['1/v = (KM ÷ Vmax) × 1/[S] + 1/Vmax', '• **y-axis:** **1 ÷ Vmax**', '• **x-axis:** **−1 ÷ KM**', '• **slope:** **KM ÷ Vmax**', '**Upside down means:** higher on the y-axis is a **lower** Vmax. Farther **left** on the x-axis is a **lower** KM.', 'The right side of the plot is **little** substrate, the left side **much**.'], remember: 'Up is slower. Left is tighter.' },
+        { kind: 'explore', title: 'Play with the line', text: 'Add each inhibitor and watch where the lines meet.', visual: () => h(lineweaverModule.Explore), lab: { id: 'lineweaver-burk', label: 'Lineweaver–Burk' } },
+        { kind: 'check', question: { id: '1A.5-2a', prompt: 'A line crosses the y-axis at 0.05 (µM/min)⁻¹. What is Vmax?', options: ['20 µM/min', '0.05 µM/min', '5 µM/min', '200 µM/min'], answer: 0, why: ['1 ÷ 0.05.', 'That is 1 ÷ Vmax.', 'Check: 1 ÷ 5 = 0.2.', 'Check: 1 ÷ 200 = 0.005.'] } },
+        { kind: 'teach', title: 'Other lines', text: ['**Eadie-Hofstee:** v against v/[S]. The y-axis gives Vmax, the slope is −KM.', '**Hanes-Woolf:** [S]/v against [S]. The slope is 1/Vmax, the x-axis gives −KM.', 'You don’t need to learn them by heart. A question will give you the axes. Put them into y = slope × x + intercept.', '**A weak point of Lineweaver-Burk:** small rates at little substrate have large errors, and exactly these points pull the line most.'] },
+        { kind: 'match', title: 'Read the line', intro: 'Match each part of the plot with its meaning.', pairs: [['y-axis', '1 ÷ Vmax'], ['x-axis', '−1 ÷ KM'], ['Slope', 'KM ÷ Vmax'], ['Far right', 'Little substrate']] },
+        { kind: 'mnemonic', title: 'Which axis?', phrase: 'V stands up on the Y (they look alike). K lies on the X (both have crossing legs)', parts: [{ cue: 'V and Y', means: '1 ÷ Vmax on the y-axis' }, { cue: 'K and X', means: '−1 ÷ KM on the x-axis' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '1A.5-2b', prompt: 'A mutant has the same y-axis crossing, but its x-axis crossing moves toward zero. What has changed?', options: ['KM has gone up', 'KM has gone down', 'Vmax has gone up', 'Vmax has gone down'], answer: 0, why: ['−1 ÷ KM closer to zero means a larger KM.', 'Then the crossing would move left.', 'The y-axis crossing is the same.', 'The y-axis crossing is the same.'] } },
+      ],
+    },
+    {
+      id: '1A.5-3',
+      title: 'Four ways to get in the way',
+      emoji: '🚧',
+      blurb: 'Competitive, uncompetitive, noncompetitive, mixed, and forever.',
+      covers: [5, 6, 7, 8, 9],
+      slides: [
+        { kind: 'story', title: 'A poison with a pleasant cure', emoji: '🍸', text: ['Someone drinks methanol by mistake. An enzyme turns it into formic acid, which can blind and kill.', 'An old treatment is **ethanol**. It fits the same enzyme and takes the seat, so the methanol leaves the body unchanged. Today a stronger rival, fomepizole, is used. One enzyme, two rivals: **competitive inhibition**.'] },
+        { kind: 'animate', title: 'Where do they sit?', visual: SiteSteps, steps: ['**Competitive:** in the **active site**. S or I, never both. Much substrate wins.', '**Uncompetitive:** only on **ES**. Its site appears after the substrate has bound. It locks the substrate in.', '**Noncompetitive:** at **another site**, on E and ES **equally** well. Substrate doesn’t help.', '**Mixed:** also another site, but with a **preference** for E or for ES. Noncompetitive is the special case without a preference.'] },
+        { kind: 'teach', title: 'What it does to the numbers', text: ['**Competitive:** KM **up**, Vmax **same**', '**Uncompetitive:** KM **down**, Vmax **down**, by the same factor', '**Noncompetitive:** KM **same**, Vmax **down**', '**Mixed:** Vmax **down**. KM **up** if it prefers E, **down** if it prefers ES.', '**Why does KM fall with an uncompetitive one?** It takes ES away, so more E and S join to replace it. It looks as if the enzyme bound better. But it is a trap.'], remember: 'Only the competitive one leaves Vmax alone.' },
+        { kind: 'explore', title: 'See all four', text: 'Switch between the types and raise the inhibitor.', visual: () => h(inhibition.Explore), lab: { id: 'enzyme-inhibition', label: 'Enzyme inhibition' } },
+        { kind: 'check', question: { id: '1A.5-3a', prompt: 'With an inhibitor, KM rises from 4 to 12 and Vmax stays at 80. What is it?', options: ['Competitive', 'Uncompetitive', 'Noncompetitive', 'Irreversible'], answer: 0, why: ['Enough substrate brings back full speed.', 'Both would fall.', 'KM would stay, Vmax would fall.', 'Vmax would fall.'] } },
+        { kind: 'teach', title: 'In the double reciprocal plot', text: ['• **Competitive:** the lines meet **on the y-axis**', '• **Noncompetitive:** they meet **on the x-axis**', '• **Uncompetitive:** **parallel**', '• **Mixed:** they meet left of the y-axis, **above** the x-axis if it prefers E, **below** if it prefers ES'], remember: 'C on Y, N on X, U parallel, M in between.' },
+        { kind: 'teach', title: 'Forever: irreversible inhibitors', text: ['Some bind **covalently**, or so tightly that they never leave. It is as if you had **less enzyme**: **Vmax falls, KM stays**. On paper it looks noncompetitive.', '**How to tell:** washing or diluting doesn’t help, and it gets worse the longer you wait before adding substrate.', '**Suicide inhibitors** are harmless until the enzyme itself makes them reactive.', '**Examples:** aspirin (COX), penicillin (5D.10), nerve gases (acetylcholinesterase). The body must make new enzyme.'], remember: 'Wash it: does it come back?' },
+        { kind: 'mnemonic', title: 'All in one', phrase: 'COMpetitors COMe to the same seat. UNcompetitive: UNder both. NONcompetitive: KM says NON (no change)', parts: [{ cue: 'Com', means: 'KM up, Vmax same' }, { cue: 'Un', means: 'KM down, Vmax down' }, { cue: 'Non', means: 'KM same, Vmax down' }], note: HOOK_NOTE },
+        { kind: 'match', title: 'Type and effect', intro: 'Match each type with its effect.', pairs: [['Competitive', 'KM up, Vmax same'], ['Uncompetitive', 'KM and Vmax down'], ['Noncompetitive', 'KM same, Vmax down'], ['Irreversible', 'Washing doesn’t help']] },
+        { kind: 'check', question: { id: '1A.5-3b', prompt: 'Which inhibitor works better the more substrate there is?', options: ['Uncompetitive', 'Competitive', 'Noncompetitive', 'None'], answer: 0, why: ['It needs ES, and much substrate makes much ES.', 'It works worse.', 'Its effect in percent stays the same.', 'There is one.'] } },
+      ],
+    },
+    {
+      id: '1A.5-4',
+      title: 'Team enzymes',
+      emoji: '🚣',
+      blurb: 'Cooperativity and allosteric control.',
+      covers: [3, 10, 11],
+      slides: [
+        { kind: 'story', title: 'A dimmer or a light switch', emoji: '💡', text: ['A dimmer gets brighter bit by bit. A switch is off, and with a small push it is on.', 'A normal enzyme is a dimmer. To go from 10% to 90% it needs **81 times** more substrate. Some enzymes must react faster than that. They work as **teams** and behave almost like switches.'] },
+        { kind: 'teach', title: 'Cooperativity', text: ['Such enzymes have several **subunits**. When one binds substrate, the others change to the better shape: from **T** (tense, weak) to **R** (relaxed, strong). You know this from hemoglobin (5D.4).', 'The curve is **S-shaped**, not a hyperbola. **Michaelis-Menten doesn’t hold.** The half point is called **K₀.₅** instead of KM.', '**Hill coefficient:** above 1 is positive teamwork, 1 is none, below 1 is negative (each one makes it harder for the next).'], remember: 'S-curve: several seats that talk.' },
+        { kind: 'explore', title: 'Push the curve', text: 'Set the substrate to 4. Then add an activator and an inhibitor.', visual: () => h(AllostericLab) },
+        { kind: 'teach', title: 'Allosteric control', text: ['*Allosteric* means “other place”. An **effector** binds away from the active site and changes the shape.', '• **Activator:** holds the R form. Curve to the **left**.', '• **Inhibitor:** holds the T form. Curve to the **right**.', '• Some change **Vmax** instead of the half point.', '**Homotropic:** the substrate itself is the effector. **Heterotropic:** another molecule is.', 'These enzymes sit at the **important steps**: usually far from equilibrium, with a large negative ΔG, and early in a pathway.'] },
+        { kind: 'check', question: { id: '1A.5-4a', prompt: 'An allosteric inhibitor of an S-curve enzyme moves the half point from 5 to 10 µM. Vmax is the same. Is it a competitive inhibitor?', options: ['Not necessarily: it can sit elsewhere and hold the T form', 'Yes, always', 'Yes, because Vmax is the same', 'No, because it is an activator'], answer: 0, why: ['With team enzymes the numbers alone don’t show the place.', 'The place was not shown.', 'This rule is for Michaelis-Menten enzymes.', 'It makes the enzyme slower at the same substrate.'] } },
+        { kind: 'teach', title: 'PFK-1, the gatekeeper', text: ['**Phosphofructokinase-1** decides about glycolysis:', '• **ATP** much: slow down, there is energy', '• **citrate** much: slow down, the citric acid cycle is full', '• **AMP** much: speed up, energy is low', '• **fructose 2,6-bisphosphate:** speed up. Insulin raises it in the liver.', 'ATP has **two** places here: the active site, as a substrate, and a control site, which fills only at high levels.'], remember: 'AMP says “go”, ATP and citrate say “stop”.' },
+        { kind: 'mnemonic', title: 'T and R', phrase: 'T is Tense and Tight-fisted. R is Relaxed and Ready', parts: [{ cue: 'T', means: 'Weak binding, held by inhibitors' }, { cue: 'R', means: 'Strong binding, held by activators' }], note: 'A classic, in our own words.' },
+        { kind: 'check', question: { id: '1A.5-4b', prompt: 'What is the advantage of an S-shaped curve?', options: ['A small change of substrate or effector gives a large change of rate', 'Vmax is higher', 'ΔG is lower', 'It needs no substrate'], answer: 0, why: ['So the enzyme can work as a switch.', 'The shape doesn’t raise the ceiling.', 'Enzymes don’t change ΔG.', 'It does.'] } },
+      ],
+    },
+    {
+      id: '1A.5-5',
+      title: 'Switches of the cell',
+      emoji: '🎛️',
+      blurb: 'Feedback, phosphate and zymogens.',
+      covers: [4, 12, 13],
+      slides: [
+        { kind: 'story', title: 'The thermostat', emoji: '🌡️', text: ['When the room is warm enough, the heater turns off by itself. When it gets cold, it starts again. The **result** controls the **machine**.', 'Cells have used this for billions of years. The product of a pathway goes back to its first enzyme and says: enough.'] },
+        { kind: 'explore', title: 'With and without feedback', text: 'Let the cell use much or little D. Then turn the feedback off.', visual: () => h(FeedbackLab) },
+        { kind: 'teach', title: 'Feedback', text: ['**Negative feedback:** the **end product** slows an **early** enzyme, usually at the **committed step**, the first one that belongs only to this pathway. So nothing is wasted.', 'Most often the product binds to an **allosteric** site.', '**Feedforward:** something from **early** in the pathway speeds up a **later** enzyme. Fructose 1,6-bisphosphate speeds up pyruvate kinase.', '**Positive feedback** is rare. It drives things to the end, such as blood clotting.'], remember: 'Stop at the start, not at the end.' },
+        { kind: 'check', question: { id: '1A.5-5a', prompt: 'A → B → C → D. B is also needed for another pathway. Which step should D slow to save material without harming the other pathway?', options: ['B → C', 'A → B', 'C → D', 'All steps'], answer: 0, why: ['It is the first step that leads only to D.', 'Then the other pathway would lack B.', 'Then C would pile up.', 'That would harm the other pathway.'] } },
+        { kind: 'animate', title: 'The phosphate switch', visual: SwitchSteps, steps: ['Many enzymes have a **serine, threonine or tyrosine** as a switch.', 'A **kinase** hangs on a phosphate from ATP. This is a **covalent modification**.', 'Its two minus charges pull on the protein and change its shape. Here it turns **on**. Other enzymes are turned **off** the same way.', 'A **phosphatase** removes it with water. So the switch goes **both ways**.'] },
+        { kind: 'teach', title: 'Same mark, two answers', text: ['**Glucagon** or adrenaline says “we need sugar”. A chain of kinases adds phosphate:', '• **glycogen phosphorylase:** **on**. Glycogen is broken down.', '• **glycogen synthase:** **off**. None is made.', '**Insulin** has the phosphates removed, and both turn around.', '**Why a chain?** Each kinase switches on many others. If each does a hundred, three steps make **a million**. A few hormone molecules move a whole cell.', '**Other marks:** acetyl, methyl, ubiquitin (for the shredder), sugar chains.'] },
+        { kind: 'animate', title: 'The switch without a way back', visual: ZymogenSteps, steps: ['Enzymes that cut proteins are dangerous for the cell that makes them. The pancreas makes them as **zymogens**: inactive, with a safety catch.', 'Only in the gut does **enteropeptidase** cut a small piece off trypsinogen.', 'The fold snaps into place: **trypsin**. The cut **can’t be undone**.', 'Trypsin switches on more trypsinogen and the other digestive zymogens.'] },
+        { kind: 'teach', title: 'Zymogens you should know', text: ['• **Pepsinogen:** cut in the acid of the stomach, by itself and by pepsin', '• **Trypsinogen, chymotrypsinogen, proelastase, procarboxypeptidase:** pancreas', '• **Clotting factors** such as prothrombin: ready in the blood at all times', '• **Procaspases:** programmed cell death', 'The names have **-ogen** or **pro-**.', '**If it goes wrong:** when trypsin turns on inside the pancreas, the organ digests itself: **pancreatitis**. As a safeguard, it also makes a **trypsin inhibitor**.'], remember: 'Phosphate: on and off. Zymogen: on, once.' },
+        { kind: 'match', title: 'Which control?', intro: 'Match each example with its kind of control.', pairs: [['End product slows enzyme 1', 'Feedback'], ['AMP on PFK-1', 'Allosteric'], ['Phosphate on glycogen synthase', 'Covalent, reversible'], ['Trypsinogen to trypsin', 'Zymogen, for good']] },
+        { kind: 'mnemonic', title: 'Kinase and phosphatase', phrase: 'KINase is KIND: it gives a phosphate. PhosphatASE erASEs it', parts: [{ cue: 'Kind', means: 'Adds phosphate from ATP' }, { cue: 'Erase', means: 'Removes it with water' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '1A.5-5b', prompt: 'Why does the body use zymogens for clotting instead of making the enzymes when needed?', options: ['They are ready and can be switched on in seconds', 'They can be switched off by a phosphatase', 'They need no cofactors', 'They are cheaper to make'], answer: 0, why: ['Making a protein takes far too long when you bleed.', 'The cut can’t be undone.', 'Clotting needs Ca²⁺.', 'They are even a bit longer.'] } },
+      ],
+    },
+  ],
+  questions,
+  mindMap: [
+    { id: 0, parent: -1, label: 'Control of enzymes', sources: [], note: 'Dials and switches.' },
+    { id: 1, parent: 0, label: 'Kinetics', sources: [], note: 'v = Vmax[S] ÷ (KM + [S]).' },
+    { id: 2, parent: 1, label: 'Lineweaver-Burk', sources: [], note: 'y: 1/Vmax. x: −1/KM.' },
+    { id: 3, parent: 0, label: 'Inhibitors', sources: [], note: 'Competitive, uncompetitive, noncompetitive, mixed.' },
+    { id: 4, parent: 3, label: 'Irreversible', sources: [], note: 'Like less enzyme. Washing doesn’t help.' },
+    { id: 5, parent: 0, label: 'Teams', sources: [], note: 'S-curve, T and R, effectors.' },
+    { id: 6, parent: 0, label: 'Feedback', sources: [], note: 'The product slows the committed step.' },
+    { id: 7, parent: 0, label: 'Phosphate', sources: [], note: 'Kinase on, phosphatase off. Goes both ways.' },
+    { id: 8, parent: 0, label: 'Zymogens', sources: [], note: 'Switched on by cutting, for good.' },
+  ],
+  connections: [
+    { code: '1A.4', label: 'Enzyme function', why: 'What the machine does before you control it.' },
+    { code: '5D.4', label: 'Binding', why: 'Kd, S-curves and hemoglobin.' },
+    { code: '1D.4', label: 'Metabolic regulation', why: 'These switches at work in the whole cell.' },
+    { code: '1D.3', label: 'Glycolysis', why: 'PFK-1 as the gatekeeper.' },
+    { code: '5E.4', label: 'Kinetics', why: 'Order of reactions and rate laws.' },
+    { code: '3A.6', label: 'Hormones', why: 'Glucagon and insulin give the orders.' },
+  ],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 1A.', 'Scope and key rules follow a point list made from your books: UWorld Biochemistry pp. 199–267, Examkrackers Biology pp. 11–14 and your Enzymes question set. The finished lessons have not been compared with the books line by line yet.', 'Methanol poisoning, glucokinase, pancreatitis and the plots of Eadie-Hofstee and Hanes-Woolf are general reference knowledge. The feedback and allosteric tools are simple models.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice. The numbers are checked by automated tests.'],
+}

@@ -29,6 +29,7 @@ const VERDICT: Record<Verdict, { t: string; c: string; why: string }> = {
   mild: { t: 'Often mild', c: 'bg-tint-5', why: 'Similar character: a conservative swap. In an active site it can still matter.' },
   charge: { t: 'Charge changes', c: 'bg-tint-7', why: 'Salt bridges can break, the pI shifts, and the protein runs differently in a native gel.' },
   greasy: { t: 'Water behavior flips', c: 'bg-tint-4', why: 'A greasy side chain on the surface makes proteins stick together. A polar one inside upsets the core.' },
+  both: { t: 'Charge and water behavior change', c: 'bg-tint-7', why: 'Two changes at once. A charged spot turns greasy, so proteins may stick together, or a charge lands in the greasy core.' },
   special: { t: 'Special case', c: 'bg-tint-2', why: 'Pro breaks helices, Gly makes the chain floppy, and Cys can hold a disulfide bond. Swaps with these often disturb the fold.' },
 }
 const FROM = ['E', 'L', 'K', 'S']

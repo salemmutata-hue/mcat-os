@@ -1,0 +1,143 @@
+import { createElement as h } from 'react'
+import type { LearnSubtopic } from '../../types'
+import { ClassGame, FitSteps, HelperSteps, HillLab, OrderSteps, SpringTables, TriadSteps, WeatherLab } from './visuals'
+import { questions } from './questions'
+
+const HOOK_NOTE = 'Original memory hook, written for MCAT OS.'
+
+/** 1A.4 Enzyme structure and function: six lessons, in teaching order. */
+export const enzymes: LearnSubtopic = {
+  code: '1A.4',
+  hook: 'Without enzymes, digesting one meal would take longer than your life. Meet the workers that make you possible.',
+  passages: [
+    {
+      id: 'spring',
+      title: 'A cutter from a hot spring',
+      text: ['Bacteria that live in a hot spring at 75 °C release an enzyme that cuts proteins. Washing powder makers are interested in it. Researchers changed single amino acids and also added EDTA, which takes up metal ions such as Ca²⁺ (Table 1).', 'Then they measured the activity of the normal enzyme between pH 6 and pH 8. The enzyme stayed folded in this range (Table 2).'],
+      figure: () => h(SpringTables),
+    },
+  ],
+  lessons: [
+    {
+      id: '1A.4-1',
+      title: 'A tunnel through the mountain',
+      emoji: '⛰️',
+      blurb: 'What enzymes change, and what they never change.',
+      covers: [0, 2],
+      slides: [
+        { kind: 'story', title: 'Two valleys', emoji: '🚇', text: ['Two villages lie in two valleys. Between them stands a mountain. People could walk down to the lower village, but few make it over the top.', 'Someone builds a **tunnel**. Now many go, in **both** directions. The villages are where they were. Only the mountain has lost its power. That is an enzyme.'] },
+        { kind: 'explore', title: 'Lower the hill', text: 'Move the slider. What stays in place?', visual: () => h(HillLab) },
+        { kind: 'teach', title: 'Changed and not changed', text: ['An enzyme is a **catalyst**. It lowers the **activation energy (Ea)** by offering another path. So it speeds up the way there **and** the way back.', '**It never changes:**', '• **ΔG** and ΔH', '• **Keq**, the mix at equilibrium', '• the direction', '**It isn’t used up.** One molecule can work thousands of times per second.'], remember: 'Enzymes change the speed, not the goal.' },
+        { kind: 'check', question: { id: '1A.4-1a', prompt: 'A reaction reaches 80% product after ten years. With an enzyme it reaches equilibrium in one second. How much product is there then?', options: ['80%, the same as at equilibrium without it', '100%', 'More than 80% but less than 100%', '50%'], answer: 0, why: ['It only gets there sooner.', 'The mix is set by ΔG°.', 'The enzyme can’t move the balance.', 'Nothing points to that.'] } },
+        { kind: 'teach', title: 'Uphill reactions', text: ['A reaction with a **positive ΔG** doesn’t run, enzyme or not. Cells get around this by **coupling**:', 'uphill step **+** splitting of **ATP** = downhill in sum.', 'The enzyme makes the two steps depend on each other, often by moving the phosphate onto the substrate first.', '**Fast and favorable are different things.** Paper and oxygen: very favorable, but without a spark nothing happens. Thermodynamics asks **whether**, kinetics asks **how fast**.'], remember: 'ΔG: will it? Ea: how fast?' },
+        { kind: 'match', title: 'Changed or not?', intro: 'Match each quantity with its meaning.', pairs: [['ΔG', 'Whether it runs by itself'], ['Ea', 'Height of the hill'], ['Keq', 'Mix at the end'], ['Transition state', 'Top of the hill']] },
+        { kind: 'mnemonic', title: 'What stays', phrase: 'Enzymes are bikes: you get there faster, but the town is still where it was', parts: [{ cue: 'Faster', means: 'Lower Ea' }, { cue: 'Same town', means: 'Same ΔG and Keq' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '1A.4-1b', prompt: 'An enzyme speeds up A → B a million times. By how much does it speed up B → A?', options: ['A million times', 'Not at all', 'A thousand times', 'It slows it down'], answer: 0, why: ['Same hill, lower from both sides.', 'Then the equilibrium would shift.', 'The factor is the same.', 'Then the equilibrium would shift.'] } },
+      ],
+    },
+    {
+      id: '1A.4-2',
+      title: 'The right pocket',
+      emoji: '🧤',
+      blurb: 'Active site, specificity and induced fit.',
+      covers: [3, 4, 5],
+      slides: [
+        { kind: 'story', title: 'A glove, not a lock', emoji: '🧤', text: ['In 1894 Emil Fischer wrote that enzyme and substrate must fit like **lock and key**. A good picture, but too stiff.', 'A **glove** is better. Empty, it lies flat. It has the shape of a hand, but only when you put your hand in does it really fit. And a left hand doesn’t go into a right glove.'] },
+        { kind: 'teach', title: 'The active site', text: ['The **active site** is a small pocket, usually a few percent of the whole enzyme. Its amino acids may be far apart in the sequence. The **fold** brings them together.', 'It does two things: it **binds** the substrate with weak contacts, and it **reacts** with it.', 'Water is mostly shut out, so charges act more strongly there.', '**Specificity** comes from shape, charge and greasy areas. Enzymes can tell **D from L**, because three contact points are enough to tell a left hand from a right one.'], remember: 'The rest of the protein holds the pocket in shape.' },
+        { kind: 'animate', title: 'Three models in one film', visual: FitSteps, steps: ['**Lock and key** says: it fits at once. In truth the pocket often fits only **nearly**.', '**Induced fit:** binding bends both. The right groups come close to the right bonds. (**Conformational selection:** the enzyme moves all the time, and the substrate catches the fitting shape. Both happen.)', 'The enzyme holds the **transition state** more tightly than the substrate. That is what lowers the hill.', 'The products no longer fit well. They leave, and the enzyme is ready again.'] },
+        { kind: 'check', question: { id: '1A.4-2a', prompt: 'What would happen if an enzyme bound its substrate extremely tightly, but not the transition state?', options: ['The hill would become higher, and the reaction slower', 'The reaction would be perfect', 'ΔG would fall', 'The substrate would turn into product at once'], answer: 0, why: ['The substrate would sit in a deep hole.', 'Tight binding alone is a trap.', 'ΔG between free substrate and product is the same.', 'Nothing helps it over the top.'] } },
+        { kind: 'teach', title: 'Used as drugs', text: ['Molecules that look like the transition state bind extremely tightly. Such **transition state analogs** are among the best **inhibitors**. Several drugs against HIV and flu are built on this idea.', '**How picky?** Glucokinase takes few sugars. Trypsin takes any protein, but cuts only after Lys and Arg, because at the bottom of its pocket sits a negative **Asp**. Chymotrypsin has a wide, greasy pocket for rings.'] },
+        { kind: 'mnemonic', title: 'What it loves most', phrase: 'An enzyme loves the MIDDLE of the story', parts: [{ cue: 'Middle', means: 'The transition state is bound most tightly' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '1A.4-2b', prompt: 'You replace the Asp in the pocket of trypsin with Lys. What happens?', options: ['It no longer holds Lys and Arg well', 'It cuts after Lys even better', 'It turns into chymotrypsin', 'Nothing'], answer: 0, why: ['Two plus charges push each other away.', 'The attraction is gone.', 'For that the pocket would have to be wide and greasy.', 'The pocket decides the choice.'] } },
+      ],
+    },
+    {
+      id: '1A.4-3',
+      title: 'How the trick is done',
+      emoji: '🎩',
+      blurb: 'Five tools and a famous trio.',
+      covers: [6],
+      slides: [
+        { kind: 'story', title: 'A good matchmaker', emoji: '💘', text: ['A matchmaker brings two people into one room, sits them face to face, dims the light and says the right word at the right moment.', 'Alone, the two might never have met. An enzyme does the same with molecules.'] },
+        { kind: 'teach', title: 'Five tools', text: ['**1. Closeness and position.** Both partners are held side by side, turned the right way.', '**2. Strain.** The substrate is bent toward the transition state.', '**3. Acid-base.** A side chain gives or takes **H⁺** at the right moment. **Histidine** is the champion (pKa near 7).', '**4. Covalent.** The enzyme is **bound to the substrate for a while**: Ser, Cys, Lys.', '**5. Metal ions.** Zn²⁺, Mg²⁺ or Fe hold charges, calm an O⁻ or make water more acidic.', 'Most enzymes use several at once.'], remember: 'Close, bent, H⁺, bound, metal.' },
+        { kind: 'animate', title: 'The catalytic triad', intro: 'Asp, His and Ser in trypsin and its relatives. The tetrahedral steps between are left out (see 5D.10).', visual: TriadSteps, steps: ['**Asp** holds **His** in place. His takes the H⁺ from **Ser**, and the O of Ser attacks the peptide bond.', 'The first half leaves. The other hangs on Ser: the **acyl-enzyme**, an ester.', 'Now His takes an H⁺ from **water**, and water attacks.', 'The second half leaves. All three are as before. Ready for the next.'] },
+        { kind: 'check', question: { id: '1A.4-3a', prompt: 'In a serine protease, Ser is replaced by Ala. Binding of the substrate is normal. What is lost?', options: ['The attack that makes the acyl-enzyme', 'The pocket for the side chain', 'The peptide bond of the substrate', 'The H⁺ of water'], answer: 0, why: ['Ala has no OH.', 'Binding is normal.', 'It stays, because nothing cuts it.', 'It is still there.'] } },
+        { kind: 'animate', title: 'Two substrates, two ways', visual: OrderSteps, steps: ['**Ternary complex:** both substrates sit on the enzyme at the same time, in fixed or random order.', 'They react, and both products leave.', '**Ping-pong:** A comes and leaves a **group on the enzyme**. The first product goes **before** the second substrate comes.', 'B takes the group along. The enzyme is back to normal. Aminotransferases work like this.'] },
+        { kind: 'teach', title: 'How to tell them apart', text: ['Give the enzyme **only A**.', '• **Ping-pong:** a little product P appears, as much as there is enzyme. Then it stops.', '• **Ternary:** nothing happens until B is there.', 'In a plot of 1/v against 1/[A] at several levels of B, ping-pong gives **parallel** lines, a ternary complex gives lines that **cross**.'], remember: 'Ping, product, pong, product.' },
+        { kind: 'match', title: 'Which tool?', intro: 'Match each description with its tool.', pairs: [['Zn²⁺ makes water more acidic', 'Metal ion'], ['His takes an H⁺', 'Acid-base'], ['Ser bound to half of the substrate', 'Covalent'], ['Two partners side by side', 'Closeness']] },
+        { kind: 'mnemonic', title: 'The trio', phrase: 'As His Servant: ASp helps HIS, HIS helps SERvant Ser', parts: [{ cue: 'As', means: 'Asp steadies His' }, { cue: 'His', means: 'His takes the H⁺' }, { cue: 'Ser', means: 'Ser attacks' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '1A.4-3b', prompt: 'Which amino acid can best take and give H⁺ at pH 7?', options: ['Histidine', 'Arginine', 'Phenylalanine', 'Aspartate'], answer: 0, why: ['Its pKa of 6 to 7 lies closest.', 'pKa 12.5: it never lets go.', 'It has no H⁺ to give.', 'pKa about 4: it is empty already, unless its surroundings shift it.'] } },
+      ],
+    },
+    {
+      id: '1A.4-4',
+      title: 'Seven families',
+      emoji: '🗂️',
+      blurb: 'Name the class from the reaction.',
+      covers: [1],
+      slides: [
+        { kind: 'story', title: 'What the name tells', emoji: '🏷️', text: ['Baker, Smith, Taylor: old family names tell what someone did. Enzyme names do too. Most end in **-ase**, and in front stands the job or the substrate.', 'If you can read the name, you know the reaction, even if you have never seen the enzyme.'] },
+        { kind: 'teach', title: 'The seven classes', text: ['**1. Oxidoreductases:** move electrons (dehydrogenases, oxidases, reductases)', '**2. Transferases:** move a group (kinases, aminotransferases)', '**3. Hydrolases:** cut with water (proteases, lipases, phosphatases)', '**4. Lyases:** cut without water, or add to a double bond', '**5. Isomerases:** rearrange', '**6. Ligases:** join, with ATP', '**7. Translocases:** move through a membrane. New since 2018, so older books count six. ATP synthase belongs here.'], remember: 'Ask first: what happens to the bonds?' },
+        { kind: 'mnemonic', title: 'In order', phrase: 'Over The HILL, Tired', parts: [{ cue: 'O, T, H', means: 'Oxidoreductase, transferase, hydrolase' }, { cue: 'L, I, L', means: 'Lyase, isomerase, ligase' }, { cue: 'T', means: 'Translocase' }], note: '“Over the HILL” is a classic. The last T was added for class 7. Mind the order: L, I, L.' },
+        { kind: 'explore', title: 'Sort the enzymes', text: 'Read the reaction, not just the name.', visual: () => h(ClassGame) },
+        { kind: 'teach', title: 'Names that sound alike', text: ['• **Kinase:** adds phosphate **from ATP**. Transferase.', '• **Phosphatase:** takes phosphate off **with water**. Hydrolase.', '• **Phosphorylase:** cuts a bond **with free phosphate** and leaves it on. Transferase.', '• **Synthetase:** joins **with ATP**. Ligase.', '• **Synthase:** makes something **without** paying with ATP. Usually another class.', '• **Dehydrogenase:** takes H with its electrons. Oxidoreductase.'] },
+        { kind: 'match', title: 'Who does what?', intro: 'Match each name with its action.', pairs: [['Kinase', 'Adds phosphate from ATP'], ['Phosphatase', 'Removes phosphate with water'], ['Phosphorylase', 'Cuts with free phosphate'], ['Synthetase', 'Joins and pays with ATP']] },
+        { kind: 'check', question: { id: '1A.4-4a', prompt: 'Fumarase adds water to the double bond of fumarate and makes malate. Which class?', options: ['Lyase', 'Hydrolase', 'Ligase', 'Isomerase'], answer: 0, why: ['Water is added, but nothing is cut. Adding to a double bond is a lyase, run backward.', 'A hydrolase cuts a bond with water.', 'No ATP is used.', 'The formula changes by H₂O.'] } },
+        { kind: 'check', question: { id: '1A.4-4b', prompt: 'Pyruvate carboxylase joins CO₂ to pyruvate and splits ATP. Which class?', options: ['Ligase', 'Lyase', 'Transferase', 'Oxidoreductase'], answer: 0, why: ['Two molecules are joined, and ATP pays.', 'Lyases don’t need ATP.', 'No group moves from one molecule to another as the main point.', 'No electrons move.'] } },
+      ],
+    },
+    {
+      id: '1A.4-5',
+      title: 'Helpers from your plate',
+      emoji: '🥦',
+      blurb: 'Cofactors, coenzymes and B vitamins.',
+      covers: [7, 8, 9],
+      slides: [
+        { kind: 'story', title: 'Lemons on a ship', emoji: '🍋', text: ['On long voyages, sailors fell ill. Their gums bled, old scars opened. In 1747 the ship’s doctor James Lind gave some of them oranges and lemons. They recovered in days.', 'They lacked **vitamin C**. The enzymes that make collagen strong stood still without it. Many vitamins are exactly this: **tools for enzymes**.'] },
+        { kind: 'animate', title: 'With and without the helper', visual: HelperSteps, steps: ['Twenty side chains can’t do everything. They are poor at moving electrons, for example. An enzyme without its helper is an **apoenzyme**: inactive.', 'With its **cofactor** it is a **holoenzyme**. A helper that stays bound tightly is a **prosthetic group**, such as heme.', 'Now the reaction runs.'] },
+        { kind: 'teach', title: 'Two kinds of cofactor', text: ['**Metal ions:** Mg²⁺ (with ATP), Zn²⁺ (carbonic anhydrase), Fe, Cu, Mn. In food they are minerals.', '**Coenzymes:** small **organic** molecules, often made from **vitamins**. Some come and go like a second substrate (NAD⁺, coenzyme A). They are recycled, so you need little.', '**Water-soluble vitamins:** the **B** group and **C**. They are not stored well (B₁₂ is an exception), so you need them often. A, D, E and K are fat-soluble (5D.5).'], remember: 'Apo: apart. Holo: whole.' },
+        { kind: 'teach', title: 'Who makes what?', text: ['• **B₁ thiamine:** TPP. Splits off CO₂ (pyruvate dehydrogenase).', '• **B₂ riboflavin:** FAD. Electrons.', '• **B₃ niacin:** NAD⁺, NADP⁺. Electrons.', '• **B₅ pantothenic acid:** coenzyme A. Carries acyl groups.', '• **B₆ pyridoxal:** PLP. Moves amino groups.', '• **B₇ biotin:** carries CO₂ (carboxylases).', '• **B₉ folate:** carries single carbons, for DNA.', '• **B₁₂ cobalamin:** contains cobalt. Methyl groups.', '• **C:** keeps iron reduced, for collagen.'] },
+        { kind: 'mnemonic', title: 'B vitamins in order', phrase: 'The Rhythm Nearly Proved Contagious', parts: [{ cue: 'The, Rhythm', means: 'Thiamine (1), Riboflavin (2)' }, { cue: 'Nearly, Proved', means: 'Niacin (3), Pantothenic acid (5), Pyridoxine (6) both start with P' }, { cue: 'Contagious', means: 'Cobalamin (12)' }], note: 'A classic. Biotin (7) and folate (9) come between.' },
+        { kind: 'match', title: 'Vitamin and coenzyme', intro: 'Match each vitamin with what it becomes.', pairs: [['B₁', 'TPP'], ['B₂', 'FAD'], ['B₃', 'NAD⁺'], ['B₅', 'Coenzyme A'], ['B₆', 'PLP']] },
+        { kind: 'check', question: { id: '1A.4-5a', prompt: 'An enzyme that moves the amino group of alanine to another molecule needs which vitamin?', options: ['B₆', 'B₃', 'C', 'B₇'], answer: 0, why: ['PLP holds the amino group for a while: ping-pong.', 'That is for electrons.', 'That is for collagen.', 'That is for CO₂.'] } },
+        { kind: 'check', question: { id: '1A.4-5b', prompt: 'You remove Zn²⁺ from carbonic anhydrase. It is still folded but doesn’t work. What is it now?', options: ['An apoenzyme', 'A holoenzyme', 'A zymogen', 'A coenzyme'], answer: 0, why: ['Its cofactor is missing.', 'That would be with Zn²⁺.', 'A zymogen must be cut to become active.', 'That is a small organic helper.'] } },
+      ],
+    },
+    {
+      id: '1A.4-6',
+      title: 'The right weather',
+      emoji: '🌡️',
+      blurb: 'pH, temperature and salt.',
+      covers: [10],
+      slides: [
+        { kind: 'story', title: 'Fever', emoji: '🤒', text: ['At 37 °C you feel fine. At 39 °C you lie in bed. At 42 °C your life is in danger. Only five degrees lie between.', 'Your enzymes are fast at 37 °C, but some stand close to the edge. A few degrees more, and they begin to unfold.'] },
+        { kind: 'explore', title: 'Change the weather', text: 'First pH, then temperature. Which side of the temperature curve is steeper?', visual: () => h(WeatherLab) },
+        { kind: 'teach', title: 'Temperature', text: ['**Warmer:** more molecules get over the hill. The rate about **doubles** every 10 °C.', '**Too warm:** the enzyme **unfolds**, and the rate **falls off a cliff**. This often can’t be undone.', '**Cold:** slow, but **not** denatured. Warm it, and it works again. That is why your fridge works, and only for a while.'], remember: 'Cold sleeps. Heat kills.' },
+        { kind: 'teach', title: 'pH and salt', text: ['pH changes the charges of the **active site**, of the **substrate** and, far from the best pH, the whole **fold**.', 'The curve is a **bell**: often one group must have lost its H⁺ and another must still have it. Halfway up each side lies a **pKa**.', '**Pepsin** about 2 (stomach), **salivary amylase** about 7, **trypsin** about 8 (small intestine).', '**Salt** covers charges and weakens salt bridges. Too much changes the fold.'], remember: 'Best pH = the place where it works.' },
+        { kind: 'check', question: { id: '1A.4-6a', prompt: 'An enzyme works only if a His (pKa 6) is free of H⁺ and a Lys (pKa 10) carries its H⁺. Where is it best?', options: ['About pH 8', 'About pH 5', 'About pH 11', 'At any pH'], answer: 0, why: ['Halfway between the two values.', 'His still carries H⁺ there.', 'Lys has lost its H⁺ there.', 'Both conditions must hold.'] } },
+        { kind: 'mnemonic', title: 'Three places', phrase: 'PEPsin likes it hot and sour: 2. MOUTH is neutral: 7. TRYpsin TRIES at 8', parts: [{ cue: 'Pepsin', means: 'About 2' }, { cue: 'Mouth', means: 'Amylase, about 7' }, { cue: 'Trypsin', means: 'About 8' }], note: HOOK_NOTE },
+        { kind: 'bubbles', title: 'Pop what slows it for good', rounds: [{ target: 'can destroy an enzyme for good', hits: ['Boiling', 'pH 1 for trypsin', 'Strong urea with heat'], misses: ['An ice bath', 'Less substrate', 'A few degrees cooler'], lesson: 'Cold and lack of substrate only slow it down.' }] },
+        { kind: 'check', question: { id: '1A.4-6b', prompt: 'An enzyme sample was kept at 4 °C and shows little activity. At 37 °C it is fully active. What does this tell you?', options: ['Cold only slowed it', 'Cold had denatured it for good', 'It is a zymogen', 'It lost its cofactor'], answer: 0, why: ['It was folded all the time.', 'Then it would not recover.', 'It would need to be cut.', 'Warming doesn’t bring a cofactor.'] } },
+      ],
+    },
+  ],
+  questions,
+  mindMap: [
+    { id: 0, parent: -1, label: 'Enzymes', sources: [], note: 'Catalysts that choose.' },
+    { id: 1, parent: 0, label: 'Lower Ea', sources: [], note: 'Never ΔG, never Keq.' },
+    { id: 2, parent: 0, label: 'Active site', sources: [], note: 'Induced fit. Loves the transition state.' },
+    { id: 3, parent: 0, label: 'Mechanism', sources: [], note: 'Close, bent, H⁺, bound, metal.' },
+    { id: 4, parent: 3, label: 'Catalytic triad', sources: [], note: 'Asp, His, Ser.' },
+    { id: 5, parent: 0, label: 'Seven classes', sources: [], note: 'O, T, H, L, I, L, T.' },
+    { id: 6, parent: 0, label: 'Helpers', sources: [], note: 'Metal ions and coenzymes from B vitamins.' },
+    { id: 7, parent: 0, label: 'Conditions', sources: [], note: 'pH bell, temperature cliff.' },
+  ],
+  connections: [
+    { code: '1A.5', label: 'Control of enzymes', why: 'Speed, inhibitors and switches.' },
+    { code: '5E.4', label: 'Kinetics and equilibrium', why: 'Activation energy from the chemistry side.' },
+    { code: '5D.10', label: 'Acid derivatives', why: 'The two rounds of the serine proteases.' },
+    { code: '5D.12', label: 'Aromatic heterocycles', why: 'Histidine and the rings of NAD⁺ and FAD.' },
+    { code: '1D.3', label: 'Glycolysis', why: 'Ten enzymes in a row.' },
+  ],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 1A.', 'Scope and key rules follow a point list made from your books: UWorld Biochemistry pp. 87–88 and 127–198, Examkrackers Biology pp. 11–16 and your Enzymes question set. The finished lessons have not been compared with the books line by line yet.', 'Lind, Fischer, the drug examples and the full list of B vitamins are general reference knowledge. The curves for pH and temperature are simple models, and the speed-up is calculated from the change in activation energy.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS, except where a mnemonic is marked as a classic. The passage data are made up for practice. The numbers are checked by automated tests.'],
+}

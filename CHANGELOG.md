@@ -98,6 +98,11 @@ versions follow [SemVer](https://semver.org/).
   side: mutations and sickle cells, digest puzzles, gels, rivals for a binding
   site, clonal selection and the sarcomere; 48 questions with three passages.
   5D.11 and 5D.12 corrected after a check against Salem's books.
+- 📖 Learn: 1A.4 Enzyme structure and function and 1A.5 Control of enzyme
+  activity, which completes 1A. Eleven lessons, 35 questions with two passages,
+  an energy hill, a sorting game for the seven enzyme classes, pH and heat
+  curves, a feedback model and an allosteric lab. 1A.1 to 1A.3 corrected after
+  a check against Salem's books.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

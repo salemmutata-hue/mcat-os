@@ -7,13 +7,14 @@ export const HYDROPATHY: Record<string, number> = { I: 4.5, V: 4.2, L: 3.8, F: 2
 /** Side chain charge near pH 7. Histidine is mostly neutral there. */
 export const charge7 = (r: Residue) => (r.family === 'acidic' ? -1 : r.code === 'K' || r.code === 'R' ? 1 : 0)
 
-export type Verdict = 'same' | 'mild' | 'charge' | 'greasy' | 'special'
+export type Verdict = 'same' | 'mild' | 'charge' | 'greasy' | 'both' | 'special'
 /** A rule of thumb for how much a swap of one amino acid disturbs a protein. */
 export function swap(from: string, to: string): Verdict {
   if (from === to) return 'same'
   if ([from, to].some((c) => 'PGC'.includes(c))) return 'special'
-  if (charge7(byCode(from)) !== charge7(byCode(to))) return 'charge'
-  return Math.abs(HYDROPATHY[from] - HYDROPATHY[to]) > 3 ? 'greasy' : 'mild'
+  const flips = Math.abs(HYDROPATHY[from] - HYDROPATHY[to]) > 3
+  if (charge7(byCode(from)) !== charge7(byCode(to))) return flips ? 'both' : 'charge'
+  return flips ? 'greasy' : 'mild'
 }
 
 export type Cutter = 'trypsin' | 'chymotrypsin' | 'cnbr'
