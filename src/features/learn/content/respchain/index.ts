@@ -101,7 +101,7 @@ export const respchain: LearnSubtopic = {
     { code: '1D.5', label: 'Citric acid cycle', why: 'Delivers NADH and FADH₂.' },
     { code: '4C.4', label: 'Electrochemistry', why: 'ΔG = −nFE, as in a battery.' },
     { code: '2A.2', label: 'Organelles', why: 'The folded inner membrane.' },
-    { code: '2C.1', label: 'Mitosis', why: 'Apoptosis and cell control.' },
+    { code: '2C.2', label: 'Apoptosis', why: 'Cytochrome c that leaks out starts it.' },
     { code: '3B.1', label: 'Respiratory system', why: 'Brings the O₂.' },
   ],
   sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 1D.', 'Written from your class slides on oxidative phosphorylation (18.3) and your metabolism summary 2, read in your Google Drive, with a point list from your other files (18.1 and 18.2). The finished lessons were compared with that list, and every answer key was worked by hand.', 'Peter Mitchell’s story, the history of DNP, heavy oxygen, the millivolt numbers of the dam and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The poison lab uses rough values, and the passage data are made up for practice.'],

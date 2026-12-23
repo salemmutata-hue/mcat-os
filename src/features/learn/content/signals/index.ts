@@ -93,7 +93,7 @@ export const signals: LearnSubtopic = {
     { code: '3A.7', label: 'Hormone action', why: 'The same doorbells, used by hormones.' },
     { code: '3A.2', label: 'Nerve cell', why: 'Channels at the synapse.' },
     { code: '1A.5', label: 'Control of enzymes', why: 'Phosphates, agonist and antagonist.' },
-    { code: '2C.1', label: 'Mitosis', why: 'Ras and cancer.' },
+    { code: '2C.2', label: 'Oncogenes and apoptosis', why: 'Ras and cancer.' },
     { code: '2A.1', label: 'Plasma membrane', why: 'Where the doorbells sit.' },
   ],
   sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 3A.', 'Scope and key rules follow a point list made from your class slides on signaling (14.1 to 14.4), UWorld Biochemistry pp. 103–125 and your Endocrine and Nervous question set. The finished lessons were compared with them, and every answer key was worked by hand.', 'The insulin receptor as a pair before insulin binds, cholera toxin, the share of cancers with a Ras mutation, Gi and Gq examples and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data and the numbers of the avalanche are examples made for practice.'],
