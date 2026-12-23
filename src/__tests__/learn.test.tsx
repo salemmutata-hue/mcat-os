@@ -102,6 +102,12 @@ import * as ray from '@/features/learn/content/rays/models'
 import * as spe from '@/features/learn/content/spectra/models'
 import * as slf from '@/features/learn/content/selfconcept/models'
 import * as idn from '@/features/learn/content/identity/models'
+import * as cth from '@/features/learn/content/celltheory/models'
+import * as pro from '@/features/learn/content/prokaryotes/models'
+import * as gro from '@/features/learn/content/growth/models'
+import * as bge from '@/features/learn/content/bacgenes/models'
+import * as vir from '@/features/learn/content/virus/models'
+import * as vcy from '@/features/learn/content/viruscycle/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -1437,6 +1443,47 @@ describe('learn: 8A self and identity', () => {
     expect([1, 2, 3, 4, 5, 6].map(idn.levelOf)).toEqual([0, 0, 1, 1, 2, 2])
     expect(idn.feeling(5, -3)).toBe(-3)
     expect(idn.ERIKSON).toHaveLength(8)
+  })
+})
+
+describe('learn: 2B bacteria and viruses', () => {
+  it('keeps the swan-neck broth clear and stains cells the way Gram did', () => {
+    expect(cth.cloudy(true, 'swan', 30)).toBe(false)
+    expect(cth.cloudy(true, 'open', 3)).toBe(true)
+    expect(cth.cloudy(false, 'swan', 3)).toBe(true)
+    const all = { violet: true, iodine: true, alcohol: true, safranin: true }
+    expect(pro.gram('thick', all)).toBe('purple')
+    expect(pro.gram('thin', all)).toBe('red')
+    expect(pro.gram('thick', { ...all, iodine: false })).toBe('red')
+    expect(pro.gram('thin', { ...all, alcohol: false })).toBe('purple')
+    expect(pro.gram('thin', { ...all, safranin: false })).toBe('colorless')
+  })
+  it('grows bacteria: lag, doubling, phases, swimming and resistance', () => {
+    expect(gro.cells(5, 180, 40, 20)).toBe(80)
+    expect(gro.cells(10, 180, 20)).toBe(5120)
+    expect(gro.cells(100, 10, 30, 20)).toBe(100)
+    expect([1, 6, 15, 30].map((t) => gro.flask(t, 3, 0.5).phase)).toEqual(['lag', 'log', 'stationary', 'death'])
+    expect(gro.swim('stuck', 50)).toHaveLength(1)
+    const end = (k: 'normal' | 'blind') => gro.swim(k, 90).at(-1)![0]
+    expect(end('normal')).toBeGreaterThan(end('blind'))
+    expect(gro.survivors(5).share).toBeGreaterThan(gro.survivors(2).share)
+    expect(gro.survivors(8).easy + gro.survivors(8).tough).toBe(0)
+  })
+  it('moves genes between bacteria and sorts viruses', () => {
+    expect(bge.efficiency(150, 0.01, 1000, 100)).toBeCloseTo(1.5e5)
+    expect(bge.arrives('transformation', 'DNase')).toBe(false)
+    expect(bge.arrives('conjugation', 'filter')).toBe(false)
+    expect(bge.arrives('transduction', 'DNase')).toBe(true)
+    expect(bge.arrives('transduction', 'antibody')).toBe(false)
+    expect(bge.arrived(20)).toEqual(['leu', 'pro', 'lac'])
+    expect(vir.tool(0.1)).toBe('electron microscope')
+    expect(vir.nearest(2).name).toBe('E. coli')
+    expect(vir.survives('enveloped')).toBe(false)
+    expect(vcy.lysogen(3, false)).toEqual({ cells: 8, phages: 0 })
+    expect(vcy.lysogen(3, true)).toEqual({ cells: 0, phages: 800 })
+    expect(vcy.STAGES.filter((_, i) => vcy.runs(3, i))).toEqual(['docks', 'gets in', 'RNA → DNA'])
+    expect(vcy.prions(0)).toBe(1)
+    expect(vcy.prions(15)).toBe(60)
   })
 })
 

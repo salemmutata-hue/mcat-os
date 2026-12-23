@@ -235,6 +235,10 @@ versions follow [SemVer](https://semver.org/).
   and social identity) and how identity forms (Freud, Erikson, Marcia, Vygotsky,
   Kohlberg, Cooley, Mead, reference groups, culture and gender). With eight doors
   through a life, six reasons for the same act, and a real mirror study to read.
+- 🦠 Learn, 2B complete: cell theory, bacteria (structure, Gram stain, growth, genes,
+  resistance) and viruses (structure, life cycles, HIV, prions and viroids). With a
+  swan-neck flask, a staining bench where you can skip steps, a flagellar motor,
+  a sleeping phage to wake up, and HIV drugs matched to the step they stop.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
