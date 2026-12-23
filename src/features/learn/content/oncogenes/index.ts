@@ -68,5 +68,5 @@ export const oncogenes: LearnSubtopic = {
     { code: '3A.4', label: 'Biosignaling', why: 'RAS and receptors.' },
     { code: '1D.7', label: 'Oxidative phosphorylation', why: 'Cytochrome c’s day job.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 2C.', 'Written with a point list from your Kaplan, UWorld, Examkrackers, McGraw-Hill and Princeton biology books. The finished lessons have not been compared with that list line by line yet.', 'The name E6, Bcl-2, BRCA, caspase numbers, the share of cancers with changed p53 and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 2C.', 'Written with a point list from your Kaplan, UWorld, Examkrackers, McGraw-Hill and Princeton biology books. The finished lessons were compared with that list, and every answer key was worked by hand.', 'The name E6, Bcl-2, BRCA, caspase numbers, the share of cancers with changed p53 and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
 }

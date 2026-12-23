@@ -112,5 +112,5 @@ export const mitosis: LearnSubtopic = {
     { code: '1B.2', label: 'Replication', why: 'What happens in S.' },
     { code: '2C.2', label: 'Oncogenes and apoptosis', why: 'Gas, brake and emergency exit.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 2C.', 'Written with a point list from your Kaplan, UWorld, Examkrackers, McGraw-Hill and Princeton biology books. The finished lessons have not been compared with that list line by line yet.', 'Cohesin, lamins, p21, Rb with E2F, the drug examples and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks (except the classic lines) and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 2C.', 'Written with a point list from your Kaplan, UWorld, Examkrackers, McGraw-Hill and Princeton biology books. The finished lessons were compared with that list, and every answer key was worked by hand.', 'Cohesin, lamins, p21, Rb with E2F, the drug examples and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks (except the classic lines) and questions are original, written for MCAT OS. The passage data are made up for practice.'],
 }

@@ -30,7 +30,7 @@ export function CycleLab() {
         <circle cx={x} cy={y} r="13" strokeWidth="5" className="learn-move fill-surface stroke-ink" />
         <Chr x={170} y={130} h={30} c={A} two={two} />
         <text x="400" y="56" textAnchor="middle" className="fill-ink text-[24px] font-bold">hour {h}</text>
-        <text x="400" y="98" textAnchor="middle" className={label}>46 chromosomes</text><text x="400" y="126" textAnchor="middle" className={label}>{chromatids(h)} chromatids</text>
+        <text x="400" y="98" textAnchor="middle" className={label}>46 chromosomes</text><text x="400" y="126" textAnchor="middle" className={label}>{h > 11 && h < 19 ? 'being copied: 46 to 92' : `${chromatids(h)} chromatids`}</text>
         <rect x="320" y="150" width="160" height="18" rx="9" className="fill-tint-12-soft" /><rect x="320" y="150" width={dna(h) * 40} height="18" rx="9" className="learn-move fill-tint-4" /><text x="400" y="188" textAnchor="middle" className={small}>DNA: {dna(h).toFixed(1)} (sperm = 1)</text>
         <path d="M400 206 v14 m-7 -7 l7 7 l7 -7" fill="none" strokeWidth="3" className="stroke-tint-12" /><text x="400" y="240" textAnchor="middle" className={small}>side road from G1: G0, at rest</text>
       </svg>

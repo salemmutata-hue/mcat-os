@@ -13,7 +13,7 @@ export const LAYERS: SortCard[] = [
   L('Brain and spinal cord', 'Ectoderm', 'Folded in from the outer layer.'),
   L('Liver and pancreas', 'Endoderm', 'Budded off the gut.'),
   L('Kidneys and gonads', 'Mesoderm', 'The middle.'),
-  L('The muscle layer of the stomach', 'Mesoderm', 'Only the LINING is endoderm. Muscle is always the middle layer.'),
+  L('The muscle layer of the stomach', 'Mesoderm', 'Only the LINING is endoderm. The gut’s muscle wall is the middle layer.'),
   L('Adrenal cortex', 'Mesoderm', 'The boss question, part 1.'),
   L('Adrenal medulla', 'Ectoderm', 'Part 2: from the neural crest.'),
 ]
