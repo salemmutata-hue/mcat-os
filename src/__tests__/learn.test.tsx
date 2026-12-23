@@ -79,6 +79,10 @@ import * as men from '@/features/learn/content/mendel/models'
 import * as mei from '@/features/learn/content/meiosis/models'
 import * as gmap from '@/features/learn/content/genemaps/models'
 import * as evo from '@/features/learn/content/evolution/models'
+import * as erev from '@/features/learn/content/enzymereview/models'
+import * as bioe from '@/features/learn/content/bioenergetics/models'
+import * as therm from '@/features/learn/content/thermo/models'
+import * as rates from '@/features/learn/content/rates/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -1148,6 +1152,61 @@ describe('learn: heredity and evolution models', () => {
     expect(100 - evo.track(0.95, evo.sickle(0.15), 400).at(-1)![1]).toBeCloseTo(evo.balance(0.15), 3)
     expect(evo.selfing(5) / 2).toBeCloseTo(1.5625, 6)
     expect(evo.clock(10, 3)).toBe(60)
+  })
+})
+
+describe('learn: 5E energy and speed', () => {
+  it('blocks enzymes the way each inhibitor does', () => {
+    expect(erev.velocity(4, 'none')).toBeCloseTo(50, 6)
+    expect(erev.velocity(12, 'competitive')).toBeCloseTo(50, 6)
+    expect(erev.velocity(4, 'noncompetitive')).toBeCloseTo(25, 6)
+    expect(erev.velocity(2, 'uncompetitive')).toBeCloseTo(25, 6)
+    expect(erev.CLASSES.map((c) => c.name[0]).join('')).toBe('OTHLIL')
+  })
+  it('balances the books of the cell', () => {
+    expect(bioe.keq(bioe.standard(10))).toBeCloseTo(10, 6)
+    expect(bioe.standard(0.1)).toBeCloseTo(5.7, 1)
+    expect(bioe.atpEnergy(5, 0.5, 5)).toBeLessThan(-45)
+    expect(bioe.energyCharge(1, 0, 0)).toBe(1)
+    expect(bioe.transfer('PEP', 'ATP')).toBeCloseTo(-31.4, 1)
+    expect(bioe.electronEnergy(0, 5)).toBeCloseTo(-220, 0)
+  })
+  it('counts heat and work', () => {
+    expect(therm.workBy('isobaric', 4)).toBeGreaterThan(therm.workBy('isothermal', 4))
+    expect(therm.workBy('isothermal', 4)).toBeGreaterThan(therm.workBy('adiabatic', 4))
+    expect(therm.workBy('isochoric', 4)).toBe(0)
+    expect(therm.mix(100, 4.2, 80, 300, 4.2, 20)).toBeCloseTo(35, 6)
+    expect(therm.heated(200)).toEqual({ T: 0, name: 'ice melts' })
+    expect(therm.heated(therm.TOTAL).T).toBe(140)
+    expect(therm.molar(0.1, 19)).toBeCloseTo(25.2, 6)
+    expect(therm.molar(0.05, 30)).toBeCloseTo(-42, 6)
+    expect(therm.stretch(12, 10, 50)).toBeCloseTo(6, 6)
+  })
+  it('melts ice under pressure, but not the others', () => {
+    expect(therm.phase(33, 26, true)).toBe('solid')
+    expect(therm.phase(33, 60, true)).toBe('liquid')
+    expect(therm.phase(37, 26, false)).toBe('liquid')
+    expect(therm.phase(37, 60, false)).toBe('solid')
+    expect(therm.phase(95, 95, true)).toBe('supercritical')
+    expect(therm.phase(60, 5, true)).toBe('gas')
+  })
+  it('times reactions', () => {
+    for (const o of [0, 1, 2]) expect(rates.left(o, 0.1, rates.halfLife(o, 0.1, 1))).toBeCloseTo(0.5, 6)
+    expect(rates.halfLife(1, 0.2, 1)).toBe(rates.halfLife(1, 0.2, 0.5))
+    const [a, b, c, d] = rates.TRIALS
+    expect(b.r / a.r).toBe(rates.rate(1, 2, 2, 1, 0))
+    expect(c.r).toBe(a.r)
+    expect(rates.eaFrom(d.r / a.r, 300, 320)).toBeCloseTo(55.3, 1)
+    expect(rates.speedUp(80, 298, 308)).toBeGreaterThan(rates.speedUp(40, 298, 308))
+    expect(rates.speedUp(55.33, 300, 320)).toBeCloseTo(4, 1)
+  })
+  it('settles at the same balance from both sides', () => {
+    expect(rates.ballsA(0.3, 0.1, 100, 60)).toBeCloseTo(25, 6)
+    expect(rates.ballsA(0.3, 0.1, 0, 60)).toBeCloseTo(25, 6)
+    expect(rates.hill(0.5, 80, -30)).toBeCloseTo(80, 6)
+    expect(rates.hill(1, 80, -30)).toBeCloseTo(-30, 6)
+    expect(rates.shareF(220, false)).toBeGreaterThan(95)
+    expect(rates.shareF(350, true)).toBeLessThan(5)
   })
 })
 

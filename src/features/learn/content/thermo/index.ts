@@ -1,0 +1,133 @@
+import { createElement as h } from 'react'
+import type { LearnSubtopic } from '../../types'
+import { BondSteps, BooksLab, CurveLab, FloorLab, HessSteps, MixLab, PhaseLab, PotSteps, PvLab, RodLab, RoomLab, SaltTable, SignLab } from './visuals'
+import { questions } from './questions'
+
+const HOOK_NOTE = 'Original memory hook, written for MCAT OS.'
+
+/** 5E.3 Thermochemistry and thermodynamics: five lessons, in teaching order. */
+export const thermo: LearnSubtopic = {
+  code: '5E.3',
+  hook: 'You can’t win, you can’t even break even, and you can’t leave the game. These are the laws of heat.',
+  passages: [
+    {
+      id: 'salts',
+      title: 'Hot and cold packs',
+      text: ['Three salts are each dissolved in 100 g of water in a foam cup. The temperature is read before and after (Table 1). Take 4.2 J/(g·°C) for the solution, and count only the mass of the water.'],
+      figure: () => h(SaltTable),
+    },
+  ],
+  lessons: [
+    {
+      id: '5E.3-1',
+      title: 'Why the tile is cold',
+      emoji: '🦶',
+      blurb: 'System, state functions, zeroth law, heat transfer, expansion.',
+      covers: [0, 1, 8, 15],
+      slides: [
+        { kind: 'story', title: 'Barefoot in the morning', emoji: '🦶', text: ['One foot on the bath rug: pleasant. The other on the tile: **brr!**', 'You’d bet the tile is colder. A thermometer says: **both 22 °C**.', 'So what does your foot feel, if not the temperature?'] },
+        { kind: 'explore', title: 'Rug or tile', text: 'Watch the skin, not the floor.', visual: () => h(FloorLab) },
+        { kind: 'teach', title: 'Temperature is not heat', text: ['**Temperature:** the average motion of the particles.', '**Heat (q):** energy that **flows** because of a temperature difference, always from **warm to cold**.', '**Zeroth law:** if A is as warm as B, and B as warm as C, then A is as warm as C. Then **nothing flows**. That’s why **thermometers** work.'], remember: 'Heat is on its way. Temperature is a state.' },
+        { kind: 'animate', title: 'Three ways for heat', visual: PotSteps, steps: ['**Conduction:** by touch. Metals are good at it, air is bad.', '**Convection:** the matter itself moves. Wind, sea currents, your blood.', '**Radiation:** light, mostly **infrared**. Needs no matter. You glow too!'] },
+        { kind: 'check', question: { id: '5E.3-1a', prompt: 'A thermos has a vacuum in its wall and a mirror on it. What does the vacuum stop?', options: ['Conduction and convection', 'Radiation', 'All three', 'Nothing'], answer: 0, why: ['Without matter, neither works. The mirror is for radiation.', 'It goes through a vacuum. The mirror helps.', 'The mirror is needed for the third.', 'Then there’d be no point.'] } },
+        { kind: 'teach', title: 'System and state', text: ['**System:** what we look at. **Surroundings:** all the rest.', '**Open:** matter and energy cross (you). **Closed:** only energy (sealed bottle). **Isolated:** nothing (ideal thermos).', '**State function:** only the state counts, not the way there: **T, P, V, U, H, S, G**.', '**Path function:** **heat and work**.', 'Height on a mountain is a state. The kilometers walked aren’t.'], remember: 'q and w: path. Everything with a capital letter: state.' },
+        { kind: 'explore', title: 'Warm things grow', text: 'How much longer does a bridge get in summer?', visual: () => h(RodLab) },
+        { kind: 'mnemonic', title: 'State functions', phrase: 'Capital letters stand still, small ones travel', parts: [{ cue: 'Capital letters', means: 'T, P, V, U, H, S, G: state functions' }, { cue: 'small ones', means: 'q and w: depend on the path' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '5E.3-1b', prompt: 'A lid won’t come off a jar. Hot water over the metal lid helps, because', options: ['metal expands more than glass', 'glass expands more than metal', 'the jar becomes slippery', 'the pressure inside falls'], answer: 0, why: ['α of metals is usually larger. The lid gets wider.', 'Then it would get tighter.', 'That isn’t why.', 'It would rather rise.'] } },
+      ],
+    },
+    {
+      id: '5E.3-2',
+      title: 'The account book',
+      emoji: '📒',
+      blurb: 'First law and PV diagrams.',
+      covers: [2, 3],
+      slides: [
+        { kind: 'story', title: 'The hot pump', emoji: '🚲', text: ['You pump up a bicycle tire, and the pump gets **hot**. But you held no flame to it!', 'You did **work** on the air. And energy that goes in must show up **somewhere**.'] },
+        { kind: 'teach', title: 'The first law', text: ['**ΔU = q + w**', '**U:** all the inner energy of the system.', '**q > 0:** heat goes **in**. **w > 0:** work is done **on** the system.', 'If a gas expands, **it** does work: **w = −PΔV** is **negative**.', 'Some books (often in physics) write ΔU = Q − W, with W as work **by** the gas. That’s the same. Always check **who** does the work.'], remember: 'What goes in counts plus. What goes out, minus.' },
+        { kind: 'explore', title: 'Keep the books', text: 'Heat from the left, work from above.', visual: () => h(BooksLab) },
+        { kind: 'check', question: { id: '5E.3-2a', prompt: 'A gas is compressed (300 J of work) and gives off 100 J of heat. ΔU?', options: ['+200 J', '−200 J', '+400 J', '−400 J'], answer: 0, why: ['−100 + 300.', 'More goes in than out.', 'The heat goes OUT.', 'Both signs wrong.'] } },
+        { kind: 'explore', title: 'The PV diagram', text: 'The area under the curve is the work.', visual: () => h(PvLab) },
+        { kind: 'teach', title: 'Four paths', text: ['**Isobaric** (P constant): a rectangle. w = −PΔV.', '**Isochoric** (V constant): no area, **w = 0**, ΔU = q.', '**Isothermal** (T constant): ideal gas **ΔU = 0**, so q = −w.', '**Adiabatic** (**q = 0**): ΔU = w. Expands: **colder**.', '**Closed loop:** ends where it began, so **ΔU = 0**. The **enclosed** area is the net work. Clockwise: an **engine**.'], remember: 'Bar: pressure. Chor: volume. Therm: temperature. Adia: no heat.' },
+        { kind: 'match', title: 'What’s zero?', intro: 'Match path and zero (ideal gas).', pairs: [['Adiabatic', 'q = 0'], ['Isochoric', 'w = 0'], ['Isothermal', 'ΔU = 0'], ['Isobaric', 'ΔP = 0']] },
+        { kind: 'mnemonic', title: 'Adiabatic', phrase: 'A-DIA-batic: A Door Is Always shut', parts: [{ cue: 'A Door Is Always shut', means: 'No heat goes in or out' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '5E.3-2b', prompt: 'Air rises up a mountain, the pressure falls, and it expands without taking in heat. It', options: ['cools, and clouds may form', 'warms up', 'stays as warm', 'loses no energy'], answer: 0, why: ['Adiabatic expansion. That’s why it often rains on mountains.', 'That is when it sinks.', 'For that heat would have to flow in.', 'It pays for work.'] } },
+      ],
+    },
+    {
+      id: '5E.3-3',
+      title: 'Counting heat',
+      emoji: '🌡️',
+      blurb: 'Calorimetry, heat capacity, melting, boiling, phase diagrams.',
+      covers: [7, 16, 17],
+      slides: [
+        { kind: 'story', title: 'The hot cheese', emoji: '🍕', text: ['Pizza from the oven. The crust: fine. The **cheese**: burned tongue. Both had the **same temperature**!', 'Cheese holds much **water**. And water stores more heat per degree than almost anything else.'] },
+        { kind: 'teach', title: 'Specific heat', text: ['**q = m · c · ΔT**', '**c** (specific heat): how many joules warm **1 gram** by **1 degree**.', 'Water: **4.18 J/(g·°C)** = 1 cal. Metals: 0.1 to 0.9.', '**Heat capacity C** = m·c holds for the **whole** thing.', 'Large c: warms slowly, cools slowly. That’s why the sea evens out the weather and your blood your temperature.'], remember: 'High c: hard to move, up or down.' },
+        { kind: 'explore', title: 'Drop it in', text: 'Which metal warms the water most?', visual: () => h(MixLab) },
+        { kind: 'teach', title: 'Two calorimeters', text: ['**Coffee cup:** open, constant **pressure**. Measures **ΔH**.', '**Bomb calorimeter:** closed steel vessel, constant **volume**. No work, so it measures **ΔU**. For burning. The whole vessel warms, so **q = C(calorimeter) × ΔT**.', '**What the reaction gives, the water takes:** q(reaction) = −q(water).', 'Last step: divide by the **moles**.'], remember: 'Water warmer: reaction exothermic, minus sign.' },
+        { kind: 'check', question: { id: '5E.3-3a', prompt: '0.50 mol of a substance reacts, 200 g of water warm by 5.0 °C (c ≈ 4.2). ΔH per mole?', options: ['−8.4 kJ/mol', '+8.4 kJ/mol', '−4.2 kJ/mol', '−2.1 kJ/mol'], answer: 0, why: ['200 × 4.2 × 5 = 4,200 J, divided by 0.50.', 'Water got warmer, so minus.', 'Not yet divided by moles.', 'Multiplied instead of divided.'] } },
+        { kind: 'explore', title: 'From ice to steam', text: 'Walk along the curve. Where does it stand still?', visual: () => h(CurveLab) },
+        { kind: 'teach', title: 'Flat stretches', text: ['On a slope: **q = mcΔT**. On a flat stretch: **q = m·L** (L: heat of fusion or vaporization).', '**Never both at once.** Calculate piece by piece and add.', 'Vaporizing costs **far more** than melting: when melting, molecules stay close together, when boiling, they part.', 'That’s why **sweating** cools you so well.'], remember: 'Slope: c. Flat: L.' },
+        { kind: 'explore', title: 'The map of states', text: 'Drive the red dot across the borders.', visual: () => h(PhaseLab) },
+        { kind: 'teach', title: 'Reading the map', text: ['**Lines:** two states in equilibrium.', '**Triple point:** all three.', '**Critical point:** above it, liquid and gas can’t be told apart (**supercritical fluid**). CO₂ in this state takes caffeine out of coffee.', 'Below the triple point: solid goes **directly** to gas (**sublimation**, dry ice).', 'A dissolved **solute** widens the liquid field: freezes **lower**, boils **higher**.'], remember: 'Water leans left, nearly all others right.' },
+        { kind: 'mnemonic', title: 'Changes of state', phrase: 'Up costs, down pays', parts: [{ cue: 'Up costs', means: 'Melting, boiling, sublimation take in heat' }, { cue: 'down pays', means: 'Freezing, condensing, deposition give it off' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '5E.3-3b', prompt: 'On a high mountain, water boils at 90 °C. Why?', options: ['The air pressure is lower', 'Water is lighter there', 'Fire is colder', 'There’s more oxygen'], answer: 0, why: ['It boils when its vapor pressure equals the air pressure.', 'That isn’t why.', 'It isn’t.', 'There’s less.'] } },
+      ],
+    },
+    {
+      id: '5E.3-4',
+      title: 'Hot and cold reactions',
+      emoji: '🔥',
+      blurb: 'Enthalpy, heats of formation, Hess and bond energies.',
+      covers: [9, 10, 11, 12],
+      slides: [
+        { kind: 'story', title: 'Ice without a freezer', emoji: '🧊', text: ['Sprained ankle on the soccer field. Someone kneads a bag, something pops inside, and it’s **ice cold**.', 'No freezer, no power. A salt dissolves and takes its heat **from your ankle**.'] },
+        { kind: 'teach', title: 'Enthalpy', text: ['**ΔH** = heat at constant pressure.', '**Exothermic: ΔH < 0**, gives off heat (burning, freezing, hand warmer).', '**Endothermic: ΔH > 0**, takes in heat (melting, cold pack).', '**Standard heat of formation ΔH°f:** to make 1 mole from the **elements** as they normally are. For the elements themselves (O₂, N₂, graphite): **0**.', '**ΔH° = Σ ΔH°f(products) − Σ ΔH°f(reactants)**'], remember: 'Products minus reactants.' },
+        { kind: 'check', question: { id: '5E.3-4a', prompt: 'Which has a ΔH°f of exactly 0?', options: ['O₂(g)', 'H₂O(l)', 'CO₂(g)', 'O₃(g)'], answer: 0, why: ['The element in its usual form.', 'Made from H₂ and O₂: −286.', 'Made from C and O₂: −394.', 'An element, but not its usual form.'] } },
+        { kind: 'animate', title: 'Hess: a detour is allowed', visual: HessSteps, steps: ['If you burn carbon, you always get some CO₂ as well.', 'Measured: **−394 kJ/mol**.', 'Measured: **−283 kJ/mol**.', '**Hess’s law:** ΔH is a **state function**. The path doesn’t matter, so one can add and subtract. −394 + 283 = **−111**.'] },
+        { kind: 'teach', title: 'Rules for Hess', text: ['**Turn around** a reaction → **flip the sign**.', '**Multiply** a reaction → multiply ΔH too.', '**Cross out** what stands on both sides, then **add**.', 'So with a few measured values you get thousands of others.'], remember: 'Turn: sign. Scale: number. Then add.' },
+        { kind: 'animate', title: 'Bond energies', visual: BondSteps, steps: ['H₂ + Cl₂ → 2 HCl.', '**Breaking** always **costs**: 436 + 242.', '**Forming** always **gives**: 2 × 431.', '**ΔH ≈ broken − formed.** An estimate, because bond energies are averages.'] },
+        { kind: 'bubbles', title: 'Hot or cold?', rounds: [{ target: 'Tap what is EXOTHERMIC', hits: ['Burning wood', 'Water freezing', 'Steam condensing', 'Acid plus base'], misses: ['Ice melting', 'Sweat evaporating', 'Breaking a bond'], lesson: 'Freezing gives off heat, even though it feels cold.' }] },
+        { kind: 'mnemonic', title: 'Two formulas, two directions', phrase: 'Formation: Finish first. Bonds: Break first', parts: [{ cue: 'Finish first', means: 'Heats of formation: products minus reactants' }, { cue: 'Break first', means: 'Bond energies: broken (reactants) minus formed (products)' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '5E.3-4b', prompt: 'A → 2 B has ΔH = −30 kJ. What is ΔH for 4 B → 2 A?', options: ['+60 kJ', '−60 kJ', '+30 kJ', '+15 kJ'], answer: 0, why: ['Turned around and doubled.', 'Turning flips the sign.', 'Not doubled.', 'Halved instead of doubled.'] } },
+      ],
+    },
+    {
+      id: '5E.3-5',
+      title: 'Why the egg stays broken',
+      emoji: '🥚',
+      blurb: 'Entropy, free energy and spontaneity.',
+      covers: [4, 5, 6, 13, 14],
+      slides: [
+        { kind: 'story', title: 'The film running backward', emoji: '🎞️', text: ['A film: shards jump together from the floor to form an egg, which flies up onto the table. You laugh **at once**.', 'Yet **no energy** law is broken. The first law would allow it.', 'So there must be a **second** one that knows a direction of time.'] },
+        { kind: 'explore', title: 'The gas and the empty half', text: 'All start on the left. Add more particles.', visual: () => h(RoomLab) },
+        { kind: 'teach', title: 'Entropy', text: ['**Entropy S:** in how many ways can particles and energy be arranged? “Disorder” is a rough picture of this.', '**Second law:** in everything that happens by itself, the **total** entropy (system + surroundings) **rises**.', '**Solid < liquid < gas**', 'Also higher: **more gas particles**, warmer, larger volume, mixed.', 'Quick test: count **moles of gas** on both sides.'], remember: 'More gas, more entropy.' },
+        { kind: 'check', question: { id: '5E.3-5a', prompt: 'A cell builds an ordered protein from loose amino acids. How does that fit the second law?', options: ['It gives off heat and small molecules, so total entropy rises', 'It doesn’t hold for life', 'A protein is more disordered', 'The entropy of the universe falls'], answer: 0, why: ['Order inside, paid for with more disorder outside.', 'It holds everywhere.', 'It is more ordered.', 'It never does.'] } },
+        { kind: 'teach', title: 'Free energy', text: ['**ΔG = ΔH − TΔS**', 'It weighs both drives: giving off heat (**ΔH < 0**) and more entropy (**ΔS > 0**).', '**ΔG < 0: spontaneous.** Not the same as **fast**, and not the same as exothermic. Ice melts at 20 °C although it takes in heat.', '**ΔG°:** all at standard conditions. Like enthalpy: products − reactants.', '**Watch the units:** ΔH in **kJ**, ΔS in **J**.'], remember: 'Spontaneous means ΔG < 0, nothing else.' },
+        { kind: 'explore', title: 'Four sign cases', text: 'Move the temperature. When does it tip?', visual: () => h(SignLab), lab: { id: 'thermodynamics', label: 'Thermodynamics lab' } },
+        { kind: 'match', title: 'When does it run?', intro: 'Match the signs.', pairs: [['ΔH −, ΔS +', 'Always'], ['ΔH +, ΔS −', 'Never'], ['ΔH +, ΔS +', 'When hot'], ['ΔH −, ΔS −', 'When cold']] },
+        { kind: 'mnemonic', title: 'Same signs', phrase: 'Both plus: Hot. Both minus: chill', parts: [{ cue: 'Both plus: Hot', means: 'Spontaneous above the tipping temperature' }, { cue: 'Both minus: chill', means: 'Spontaneous below it' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '5E.3-5b', prompt: 'At exactly 0 °C and 1 atm, ice and water are in equilibrium. ΔG for melting is', options: ['0', 'positive', 'negative', 'equal to ΔH'], answer: 0, why: ['So ΔS = ΔH/T there.', 'That is below 0 °C.', 'That is above 0 °C.', 'TΔS isn’t zero.'] } },
+      ],
+    },
+  ],
+  questions,
+  mindMap: [
+    { id: 0, parent: -1, label: 'Thermodynamics', sources: [], note: 'Heat, work and direction.' },
+    { id: 1, parent: 0, label: 'First law', sources: [], note: 'ΔU = q + w.' },
+    { id: 2, parent: 1, label: 'PV diagram', sources: [], note: 'Area is work.' },
+    { id: 3, parent: 0, label: 'Calorimetry', sources: [], note: 'q = mcΔT, flat: q = mL.' },
+    { id: 4, parent: 0, label: 'Enthalpy', sources: [], note: 'Hess, formation, bonds.' },
+    { id: 5, parent: 0, label: 'Entropy', sources: [], note: 'The total always rises.' },
+    { id: 6, parent: 0, label: 'Free energy', sources: [], note: 'ΔG = ΔH − TΔS.' },
+    { id: 7, parent: 0, label: 'Phase diagram', sources: [], note: 'Triple and critical point.' },
+  ],
+  connections: [
+    { code: '4B.3', label: 'Gases', why: 'Pressure, volume, Cv and Cp.' },
+    { code: '4A.4', label: 'Work', why: 'The same work, now by a gas.' },
+    { code: '5E.2', label: 'Bioenergetics', why: 'ΔG in the cell.' },
+    { code: '5E.4', label: 'Kinetics and equilibrium', why: 'ΔG° and K. And speed.' },
+    { code: '5B.2', label: 'Intermolecular forces', why: 'Why boiling costs so much.' },
+  ],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 5E.', 'Scope and key rules follow a point list made from your general chemistry slides and practice questions (chapter 6), your melting ice worksheet, your question sets on thermodynamics and physics, McGraw-Hill General Chemistry and your review sheets. The finished lessons were compared with that list, and every answer key was worked by hand.', 'Work as area, the slope of the water line, sublimation and supercritical CO₂, bond energy values and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. Gas paths are calculated for an ideal gas, the phase diagram is schematic, and the passage data are made up for practice.'],
+}
