@@ -280,6 +280,9 @@ versions follow [SemVer](https://semver.org/).
 - **Learn step by step: 8B judging others (attribution, prejudice, stereotypes).** 8 lessons and 48 level questions
   with three passages: three clues to turn, the same person in four places, how a scapegoat is made, two pairs of
   glasses for customs, a self-fulfilling prophecy to cut, and what worry does to working memory. Invented teams only.
+- **Learn step by step: 6C emotion and stress.** 6 lessons and 32 level questions with two passages: six faces and
+  what they're good for, one bear in five theories, two roads to the amygdala, an arousal curve, stress appraisal in
+  two questions, epinephrine and cortisol in two waves, and ways of coping.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
