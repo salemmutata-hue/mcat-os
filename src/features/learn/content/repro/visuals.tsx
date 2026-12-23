@@ -93,7 +93,7 @@ export function FetalLab() {
         <path d="M100 262 V140 H168" fill="none" strokeWidth="14" className="stroke-tint-1" /><text x="90" y="160" textAnchor="end" className={small}>vena cava</text><rect x="140" y="222" width="76" height="40" rx="14" className="fill-tint-4" /><text x="178" y="247" textAnchor="middle" className="fill-surface text-[15px] font-bold">liver</text>
         <g opacity={o(0)}><path d="M260 282 H100 V240" fill="none" strokeWidth={b ? 3 : 9} strokeDasharray={b ? '4 7' : undefined} className={gate} /></g><text x="272" y="287" className={small}>{b ? 'cord cut' : 'from the placenta'}</text>
       </svg>
-      <p className={note}><b>{s.id}:</b> {s.x}, {s.why} {b ? 'After the first breath the lungs open and pressure on the left rises. The shortcut closes, some within minutes, some over days.' : 'Open.'}</p>
+      <p className={note}><b>{s.id}:</b> {s.x}, {s.why} {b ? ['Without the cord no more blood comes from the placenta. It narrows and closes within days.', 'With the first breath the lungs open, more blood returns from them, and pressure on the left rises: the flap is pushed shut.', 'The first breaths bring more oxygen, and fewer prostaglandins hold it open: its muscle squeezes it shut within hours to days.'][+i] : 'Open.'}</p>
     </div>
   )
 }

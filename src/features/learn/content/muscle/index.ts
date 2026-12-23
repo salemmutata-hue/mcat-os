@@ -82,5 +82,5 @@ export const muscle: LearnSubtopic = {
     { code: '1D.7', label: 'Respiratory chain', why: 'Where the ATP comes from.' },
     { code: '3B.2', label: 'Circulatory system', why: 'The heart and the vein pump.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 3B.', 'Written with a point list from your musculoskeletal answers and your Princeton and UWorld biology books. The finished lessons have not been compared with that list line by line yet.', 'Fibers per neuron, chickens and ducks, botulinum toxin, the treatment of myasthenia and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 3B.', 'Written with a point list from your musculoskeletal answers and your Princeton and UWorld biology books. The finished lessons were compared with that list, and every answer key was worked by hand.', 'Fibers per neuron, chickens and ducks, botulinum toxin, the treatment of myasthenia and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
 }

@@ -52,7 +52,7 @@ export function TwitchLab() {
     <div className="space-y-3">
       <Chart title="One second of signals" xLabel="seconds" yLabel="force (relative)" x={[0, 1]} y={[0, 160]} series={[{ id: 'f', label: `${hz} signals a second`, tint: 7, points: sample((t) => force(t, hz), 0, 1, 300) }]} />
       <Slider label="Signals per second" value={hz} min={2} max={50} step={2} onChange={setHz} color={7} />
-      <p className={note}>{hz <= 6 ? 'Single twitches. Each is over before the next one comes.' : hz <= 24 ? 'They pile up: summation. Ca²⁺ isn’t fully gone when the next signal arrives.' : 'Smooth and strong: tetanus. That’s how you normally hold something. (The disease with that name locks muscles in this state.)'} <span className="text-muted">A typical shape.</span></p>
+      <p className={note}>{hz <= 4 ? 'Single twitches. Each is over before the next one comes.' : hz <= 24 ? 'They pile up: summation. Ca²⁺ isn’t fully gone when the next signal arrives.' : 'Smooth and strong: tetanus. That’s how you normally hold something. (The disease with that name locks muscles in this state.)'} <span className="text-muted">A typical shape.</span></p>
     </div>
   )
 }

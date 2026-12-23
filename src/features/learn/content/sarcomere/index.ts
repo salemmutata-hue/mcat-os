@@ -27,7 +27,7 @@ export const sarcomere: LearnSubtopic = {
       slides: [
         { kind: 'story', title: 'Two hairbrushes', emoji: '🪮', text: ['Push two **hairbrushes** into each other, bristles first. Together they get shorter. But no bristle has shrunk.', 'That’s the whole secret: **sliding filaments**.'] },
         { kind: 'explore', title: 'Pull it together', text: 'What stays, what shrinks?', visual: () => h(SlideLab) },
-        { kind: 'explore', title: 'Name the stretch', text: 'Four names.', visual: () => h(BandLab) },
+        { kind: 'explore', title: 'Name the stretch', text: 'Five names.', visual: () => h(BandLab) },
         { kind: 'explore', title: 'Not too short, not too long', text: 'Where is it strongest?', visual: () => h(TensionLab) },
         { kind: 'teach', title: 'A very special cell', text: ['A skeletal muscle fiber arises from **many cells** that fuse. So it has **many nuclei**, pushed to the edge.', 'Inside: **myofibrils**, side by side, each a chain of **sarcomeres**. The aligned bands make the **stripes**.', 'In between: **SR**, T tubules, glycogen, and in **red** fibers lots of **mitochondria** and **myoglobin**.'], remember: 'Sarcolemma, sarcoplasm, sarcomere: “sarco” is flesh.' },
         { kind: 'mnemonic', title: 'Bands', phrase: 'dArk A stays, lIght I shrinks, H is Halfway', parts: [{ cue: 'dArk', means: 'A band: thick filaments, constant' }, { cue: 'lIght', means: 'I band: only thin, shrinks' }, { cue: 'Halfway', means: 'H zone: in the middle, only thick, shrinks' }], note: HOOK_NOTE },
@@ -41,7 +41,7 @@ export const sarcomere: LearnSubtopic = {
       blurb: 'The cross-bridge cycle, step by step.',
       covers: [2],
       slides: [
-        { kind: 'story', title: 'Hand over hand', emoji: '🪢', text: ['You’re hauling in a rope: grab, pull, **let go**, reach forward, grab. If you never let go, you’d only get one pull.', 'A myosin head does that about five times a second. And the strange thing is: it needs energy to **let go**.'] },
+        { kind: 'story', title: 'Hand over hand', emoji: '🪢', text: ['You’re hauling in a rope: grab, pull, **let go**, reach forward, grab. If you never let go, you’d only get one pull.', 'A myosin head does that about five times a second. And the strange thing is: it needs a new **ATP** to **let go**. Splitting that ATP then cocks the head for the next pull.'] },
         { kind: 'animate', title: 'One stroke', visual: CrossSteps, steps: ['ATP has been **split**. ADP and phosphate are still sitting on the head. It’s **cocked**.', 'Sites open? The head binds: a **cross-bridge**.', '**Phosphate** leaves, the head tips over. Watch the arrow on actin.', '**ADP** leaves. Without new ATP it stays like this.', '**ATP binds**, the head lets go. Splitting it cocks the head again. Next round.'] },
         { kind: 'match', title: 'What triggers what?', intro: 'Pair them.', pairs: [['ATP binds', 'Head lets go'], ['ATP is split', 'Head is cocked'], ['Phosphate leaves', 'Power stroke'], ['No ATP at all', 'Rigor: stuck']] },
         { kind: 'teach', title: 'Three bills', text: ['A contraction costs ATP in three places:', '**Myosin** heads.', '**SERCA**, which pumps Ca²⁺ back.', 'The **Na⁺/K⁺ pump**, which gets the membrane ready again.'], remember: 'Pulling costs, and so does relaxing.' },
@@ -80,5 +80,5 @@ export const sarcomere: LearnSubtopic = {
     { code: '1A.3', label: 'Protein function', why: 'Myosin as a motor protein.' },
     { code: '3B.2', label: 'Circulatory system', why: 'Stretch and strength of the heart.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 3B.', 'Written with a point list from your musculoskeletal answers and your Princeton and UWorld biology books. The finished lessons have not been compared with that list line by line yet.', 'Filament lengths, strokes per second, the calcium curve, troponin after a heart attack and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 3B.', 'Written with a point list from your musculoskeletal answers and your Princeton and UWorld biology books. The finished lessons were compared with that list, and every answer key was worked by hand.', 'Filament lengths, strokes per second, the calcium curve, troponin after a heart attack and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
 }

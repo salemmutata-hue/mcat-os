@@ -10,7 +10,7 @@ const label = 'fill-ink text-[15px] font-semibold'
 const small = 'fill-muted text-[13px]'
 const Frame = ({ say, h = 280, children }: { say: string; h?: number; children: ReactNode }) => <svg viewBox={`0 0 520 ${h}`} className={SVG} role="img" aria-label={say}>{children}<text x="260" y={h - 12} textAnchor="middle" className={label}>{say}</text></svg>
 
-export const BandLab = () => <SortLab label="Stretch" cards={BANDS} options={['Sarcomere', 'A band', 'I band', 'H zone']} />
+export const BandLab = () => <SortLab label="Stretch" cards={BANDS} options={['Sarcomere', 'A band', 'I band', 'H zone', 'M line']} />
 export const WhoLab = () => <SortLab label="Part" cards={WHO} options={['Myosin', 'Actin', 'Tropomyosin', 'Troponin', 'Myoglobin', 'SERCA']} />
 
 export function SlideLab() {
@@ -23,11 +23,12 @@ export function SlideLab() {
         {[x0, x1].map((x, i) => <path key={i} d={`M${x} 20 l7 14 l-14 14 l14 14 l-14 14 l14 14 l-14 14 l7 14`} fill="none" strokeWidth="6" className="learn-move stroke-tint-2" />)}
         {[36, 68, 100].map((y) => <g key={y}><path d={`M${x0} ${y} H${x0 + THIN * u} M${x1} ${y} H${x1 - THIN * u}`} strokeWidth="5" className="stroke-tint-1" /></g>)}
         {[52, 84].map((y) => <g key={y}><path d={`M${a0} ${y} H${a1}`} strokeWidth="9" strokeLinecap="round" className="stroke-tint-7" />{[0, 1, 2, 3, 4].flatMap((i) => [a0 + 10 + i * 15, a1 - 10 - i * 15]).map((x) => <path key={x} d={`M${x} ${y - 11} V${y + 11}`} strokeWidth="4" className="stroke-tint-7" />)}</g>)}
+        <path d="M260 34 V102" strokeWidth="4" className="stroke-ink" /><text x="260" y="24" textAnchor="middle" className={small}>M</text>
         {mark(b.A, 260, 'stroke-tint-7', 'A', 148)}{mark(b.H, 260, 'stroke-tint-6', 'H', 184)}<path d={`M${x0} 220 H${a0} M${a1} 220 H${x1}`} strokeWidth="7" className="stroke-tint-1" /><text x="260" y="226" textAnchor="middle" className={label}>I (both halves) {b.I.toFixed(1)}</text>
         <text x={x0} y="14" textAnchor="middle" className={small}>Z</text><text x={x1} y="14" textAnchor="middle" className={small}>Z</text>
       </svg>
       <Slider label="Sarcomere length" value={len} min={2} max={3.6} step={0.1} unit=" µm" onChange={setLen} color={2} />
-      <p className={note}>{len === 2 ? 'Fully pulled in: the H zone is gone.' : len >= 3.5 ? 'Pulled so far apart that the filaments hardly overlap.' : 'Look: red and blue keep their length. They only slide.'} The <b>A</b> band stays, <b>H</b> and <b>I</b> get shorter.</p>
+      <p className={note}>{len === 2 ? 'The H zone is gone. It can still get a little shorter.' : len >= 3.5 ? 'Pulled so far apart that the filaments hardly overlap.' : 'Look: red and blue keep their length. They only slide.'} The <b>A</b> band stays, <b>H</b> and <b>I</b> get shorter. The <b>M</b> line holds the thick filaments in the middle, the <b>Z</b> lines hold the thin ones.</p>
     </div>
   )
 }
@@ -62,12 +63,12 @@ export function CalciumLab() {
     <div className="space-y-3">
       <Chips label="Muscle" value={m} onChange={setM} options={[{ id: '0', label: 'skeletal', color: 7 }, { id: '1', label: 'smooth', color: 4 }]} />
       {sm ? (
-        <svg viewBox="0 0 520 130" className={SVG} role="img" aria-label="calcium, calmodulin, kinase, myosin">{['Ca²⁺', 'calmodulin', 'kinase (MLCK)', 'myosin + P'].map((t, i) => <g key={t} opacity={o > 50 || i === 0 ? 1 : 0.3}><rect x={8 + i * 129} y="40" width="116" height="46" rx="14" className={['fill-tint-4', 'fill-tint-5', 'fill-tint-2', 'fill-tint-7'][i]} /><text x={66 + i * 129} y="68" textAnchor="middle" className="fill-surface text-[14px] font-bold">{t}</text>{i > 0 && <path d={`M${i * 129 - 4} 63 h11`} strokeWidth="5" className="stroke-ink" />}</g>)}<text x="260" y="118" textAnchor="middle" className={small}>{o > 50 ? 'heads may grab' : 'too little calcium'}</text></svg>
+        <svg viewBox="0 0 520 130" className={SVG} role="img" aria-label="calcium, calmodulin, kinase, myosin">{['Ca²⁺', 'calmodulin', 'kinase (MLCK)', 'myosin + P'].map((t, i) => <g key={t} opacity={o >= 50 || i === 0 ? 1 : 0.3}><rect x={8 + i * 129} y="40" width="116" height="46" rx="14" className={['fill-tint-4', 'fill-tint-5', 'fill-tint-2', 'fill-tint-7'][i]} /><text x={66 + i * 129} y="68" textAnchor="middle" className="fill-surface text-[14px] font-bold">{t}</text>{i > 0 && <path d={`M${i * 129 - 4} 63 h11`} strokeWidth="5" className="stroke-ink" />}</g>)}<text x="260" y="118" textAnchor="middle" className={small}>{o >= 50 ? 'heads may grab' : 'too little calcium'}</text></svg>
       ) : (
-        <svg viewBox="0 0 520 150" className={SVG} role="img" aria-label={`${o.toFixed(0)} percent of sites open`}>{Array.from({ length: 13 }, (_, i) => <g key={i}><circle cx={20 + i * 40} cy="76" r="21" className="fill-tint-1" /><circle cx={20 + i * 40} cy="66" r="6" className="fill-surface" /></g>)}<path style={{ transform: `translate(0, ${o > 50 ? 26 : 0}px)` }} d="M0 66 q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" fill="none" strokeWidth="13" className="learn-move stroke-tint-6" />{[60, 220, 380].map((x) => <g key={x}><circle cx={x} cy="40" r="15" className="fill-tint-5" />{o > 50 && <circle cx={x} cy="40" r="7" className="learn-in fill-tint-4" />}</g>)}<text x="82" y="26" className={small}>troponin</text><text x="260" y="136" textAnchor="middle" className={label}>{o.toFixed(0)}% of the sites open</text></svg>
+        <svg viewBox="0 0 520 150" className={SVG} role="img" aria-label={`${o.toFixed(0)} percent of sites open`}>{Array.from({ length: 13 }, (_, i) => <g key={i}><circle cx={20 + i * 40} cy="76" r="21" className="fill-tint-1" /><circle cx={20 + i * 40} cy="66" r="6" className="fill-surface" /></g>)}<path style={{ transform: `translate(0, ${o >= 50 ? 26 : 0}px)` }} d="M0 66 q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" fill="none" strokeWidth="13" className="learn-move stroke-tint-6" />{[60, 220, 380].map((x) => <g key={x}><circle cx={x} cy="40" r="15" className="fill-tint-5" />{o >= 50 && <circle cx={x} cy="40" r="7" className="learn-in fill-tint-4" />}</g>)}<text x="82" y="26" className={small}>troponin</text><text x="260" y="136" textAnchor="middle" className={label}>{o.toFixed(0)}% of the sites open</text></svg>
       )}
       <Slider label="Ca²⁺ in the cell" value={c} min={0.1} max={3} step={0.1} unit=" µM" onChange={setC} color={4} />
-      <p className={note}>{sm ? 'Smooth muscle has no troponin. Ca²⁺ (also from OUTSIDE) binds calmodulin, a kinase puts phosphate on MYOSIN. Slow, but it lasts.' : o > 50 ? 'Ca²⁺ on troponin: tropomyosin (yellow) is pulled off the white docking sites.' : 'At rest Ca²⁺ sits in the SR. Tropomyosin covers the sites.'} <span className="text-muted">Typical shape.</span></p>
+      <p className={note}>{sm ? 'Smooth muscle has no troponin. Ca²⁺ (also from OUTSIDE) binds calmodulin, a kinase puts phosphate on MYOSIN. Slow, but it lasts.' : o >= 50 ? 'Ca²⁺ on troponin: tropomyosin (yellow) is pulled off the white docking sites.' : 'At rest Ca²⁺ sits in the SR. Tropomyosin covers the sites.'} <span className="text-muted">Typical shape.</span></p>
     </div>
   )
 }

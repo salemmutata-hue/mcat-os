@@ -11,6 +11,7 @@ export const BANDS: SortCard[] = [
   { say: 'The whole length of the thick filaments', pick: 'A band', why: 'DArk. Always the same length.' },
   { say: 'Only thin filaments', pick: 'I band', why: 'LIght. Gets shorter.' },
   { say: 'Only thick ones, in the middle', pick: 'H zone', why: 'Gets shorter, and can vanish.' },
+  { say: 'The line in the very middle that holds the thick filaments together', pick: 'M line', why: 'M for Middle and Myosin. The Z lines do that for the thin ones.' },
 ]
 export const WHO: SortCard[] = [
   { say: 'Thick filament with heads', pick: 'Myosin', why: 'The motor. Splits ATP.' },
