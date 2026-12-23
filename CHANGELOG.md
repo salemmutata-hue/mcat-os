@@ -117,6 +117,10 @@ versions follow [SemVer](https://semver.org/).
   of metals, concentration cells, plating, lead and nickel-cadmium batteries,
   a spike simulation (Hodgkin-Huxley equations) and a race of nerve fibers.
   4C is complete. 4C.2 and 4C.3 corrected after a check against Salem's books.
+- 📖 Learn: 2A.1 Plasma membrane (seven lessons, 17 questions): a wall that
+  builds itself, a fluidity thermostat, who gets through the fat, the pump step
+  by step, osmosis, vesicles and cell junctions. 4C.4 and 4C.5 corrected after
+  a check against Salem's books.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

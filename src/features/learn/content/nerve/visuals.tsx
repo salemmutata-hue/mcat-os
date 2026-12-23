@@ -38,7 +38,8 @@ export function BalanceLab() {
   const [na, setNa] = useState(145)
   const isK = ion === 'K'
   const [out, inn] = isK ? [k, 140] : [na, 12]
-  const e = nernstIon(1, out, inn)
+  const raw = nernstIon(1, out, inn)
+  const e = Math.abs(raw) < 0.5 ? 0 : raw
   const count = (c: number) => Math.max(1, Math.round(c / 8))
   const dots = (c: number, y0: number) => Array.from({ length: count(c) }, (_, i) => <circle key={i} cx={30 + ((i * 97) % 331)} cy={y0 + ((i * 37) % 61)} r="7" className={isK ? 'fill-tint-2' : 'fill-tint-4'} />)
   return (
@@ -83,7 +84,7 @@ export function SpikeSteps({ step }: { step: number }) {
 }
 
 export function FireLab() {
-  const [I, setI] = useState(3)
+  const [I, setI] = useState(0)
   const trace = useMemo(() => hodgkinHuxley(I), [I])
   const n = spikes(trace)
   return (
@@ -124,7 +125,7 @@ export function RaceLab() {
   return (
     <div className="space-y-3">
       <svg viewBox="0 0 520 210" className={SVG} role="img" aria-label={`After ${t} milliseconds on a one meter axon`}>{row(65, true)}{row(155, false)}<text x="20" y="200" className={small}>toe</text><text x="500" y="200" textAnchor="end" className={small}>spinal cord, 1 m</text></svg>
-      <Slider label="Time" value={t} min={0} max={100} step={1} unit="ms" onChange={setT} color={2} />
+      <Slider label="Time" value={t} min={0} max={720} step={5} unit="ms" onChange={setT} color={2} />
       <Slider label="Thickness of the axon" value={d} min={2} max={20} step={1} unit="µm" onChange={setD} color={1} />
       <p className={note}>To be as fast without myelin, the bare axon would have to be <strong>{((speed(d, true) ** 2) / 1000).toFixed(1)} mm</strong> thick. Speeds are rules of thumb: bare with the square root of the thickness, wrapped about 6 m/s per µm.</p>
     </div>
