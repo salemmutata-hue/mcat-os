@@ -262,6 +262,9 @@ versions follow [SemVer](https://semver.org/).
 - **Learn step by step: 3B.1 breathing and 3B.2 heart and blood.** 11 lessons and 32 level questions: a
   chest you can pull open, two connected alveoli, breathing against pH, one heartbeat in slow motion with
   its valves, the tug of war at a capillary, blood types, and the oxygen curve at work.
+- **Learn step by step: 3B.3 lymph and 3B.4 the immune system.** 7 lessons and 32 level questions: a drain you
+  can clog, a splinter step by step, who shows what on which MHC, one B cell growing into a clone, first and
+  second contact, and an antibody taken apart.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
