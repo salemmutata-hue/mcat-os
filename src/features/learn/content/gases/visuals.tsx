@@ -95,7 +95,7 @@ export function RaceLab() {
   const G = [{ n: 'H₂', M: 2, c: 'fill-tint-4' }, { n: 'CH₄', M: 16, c: 'fill-tint-5' }, { n: 'SO₂', M: 64, c: 'fill-tint-7' }]
   return (
     <div className="space-y-3">
-      <svg viewBox="0 0 520 210" className={SVG} role="img" aria-label="Three gases leaking at different speeds">{G.map((g, i) => { const r = graham(g.M, 64); return <g key={g.n}><text x="22" y={52 + i * 62} className={label}>{g.n}</text><text x="22" y={70 + i * 62} className={small}>{g.M} g/mol</text><path d={`M110 ${50 + i * 62} H500`} strokeWidth="3" className="stroke-line" /><rect x="110" y={38 + i * 62} width={r * t * 13.5} height="24" rx="8" className={`learn-move ${g.c}`} /><text x={122 + r * t * 13.5} y={56 + i * 62} className={small}>{f1(r)} ×</text></g> })}</svg>
+      <svg viewBox="0 0 520 210" className={SVG} role="img" aria-label="Three gases leaking at different speeds">{G.map((g, i) => { const r = graham(g.M, 64); return <g key={g.n}><text x="22" y={52 + i * 62} className={label}>{g.n}</text><text x="22" y={70 + i * 62} className={small}>{g.M} g/mol</text><path d={`M110 ${50 + i * 62} H500`} strokeWidth="3" className="stroke-line" /><rect x="110" y={38 + i * 62} width={r * t * 12} height="24" rx="8" className={`learn-move ${g.c}`} /><text x={122 + r * t * 12} y={56 + i * 62} className={small}>{f1(r)} ×</text></g> })}</svg>
       <Slider label="Time" value={t} min={0} max={5} step={0.5} unit=" min" onChange={setT} color={4} />
       <p className={note}>Graham: speed goes with 1/√M. CH₄ is 4 times lighter than SO₂ and only TWICE as fast. H₂ is 32 times lighter: 5.7 times.</p>
     </div>
@@ -132,7 +132,7 @@ export function RealLab() {
       <Chips label="Gas" value={g} onChange={setG} options={GASES.map((x) => ({ id: x.id, label: x.name, color: x.tint }))} />
       <Chart title="How far from ideal? (van der Waals)" x={[0, 800]} y={[0, 2.4]} xLabel="pressure (atm)" yLabel="real / ideal volume" series={[{ id: 'g', label: G.name, points: squeeze(T, G.a, G.b), tint: G.tint as 1 }]} hLines={[{ at: 1, label: 'ideal', tint: 12 }]} />
       <Slider label="Temperature" value={T} min={320} max={900} step={10} unit=" K" onChange={setT} color={7} />
-      <p className={note}>Below 1: the particles pull on each other and the gas is smaller than expected. Above 1: they have no more room, their own size counts. On the far left (low pressure) every gas is almost ideal, and heat helps too.</p>
+      <p className={note}>Below 1: the particles pull on each other and the gas is smaller than expected. Above 1: they have no more room, their own size counts. On the far left (low pressure) every gas is almost ideal, and heat helps too.{g === 'He' && ' Helium hardly attracts at all, so only its size shows.'}</p>
     </div>
   )
 }
