@@ -93,6 +93,9 @@ import * as suf from '@/features/learn/content/sugarfuel/models'
 import * as gly from '@/features/learn/content/glycolysis/models'
 import * as met from '@/features/learn/content/metcontrol/models'
 import * as cit from '@/features/learn/content/citric/models'
+import * as fat from '@/features/learn/content/fatfuel/models'
+import * as res from '@/features/learn/content/respchain/models'
+import * as fus from '@/features/learn/content/fuelswitch/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -1319,6 +1322,51 @@ describe('learn: 1D fuel models', () => {
   })
 })
 
+describe('learn: 1D fat, respiration and whole-body models', () => {
+  it('counts the ATP from fatty acids', () => {
+    expect(fat.burn(16)).toEqual({ rounds: 7, acetyl: 8, propionyl: 0, atp: 106 })
+    expect(fat.burn(16, true).atp).toBe(104.5)
+    expect(fat.burn(18).atp).toBe(120)
+    expect(fat.burn(17)).toMatchObject({ rounds: 7, acetyl: 7, propionyl: 1 })
+    expect(fat.build(16)).toEqual({ acetyl: 8, atp: 7, nadph: 14 })
+  })
+  it('never builds and burns fat at full speed together', () => {
+    for (let i = 0; i <= 100; i += 10) { const f = fat.fatSwitch(i); expect(f.building + f.burning).toBeCloseTo(100) }
+    expect(fat.fatSwitch(90).burning).toBeLessThan(10)
+    expect(fat.brainKetones(0)).toBe(0)
+    expect(fat.brainKetones(40)).toBeCloseTo(2 / 3, 2)
+  })
+  it('turns falling electrons into protons and ATP', () => {
+    expect(res.fall(-0.32, 0.82)).toBeCloseTo(-220, 0)
+    expect(res.pumped('NADH')).toBe(10)
+    expect(res.pumped('FADH₂')).toBe(6)
+    expect(res.atpPer('NADH')).toBe(2.5)
+    expect(res.atpPer('FADH₂')).toBe(1.5)
+    expect(res.bill('glycerol').total).toBe(30)
+    expect(res.bill('malate').total).toBe(32)
+  })
+  it('knows what poisons do', () => {
+    const n = res.mito('none')
+    expect(res.mito('uncoupler').o2).toBeGreaterThan(n.o2)
+    expect(res.mito('uncoupler').atp).toBeLessThan(n.atp)
+    expect(res.mito('oligomycin').gradient).toBeGreaterThan(n.gradient)
+    expect(res.mito('oligomycin').o2).toBeLessThan(n.o2)
+    expect(res.mito('rotenone', 'succinate')).toEqual(n)
+    expect(res.mito('antimycin', 'succinate').atp).toBe(0)
+  })
+  it('switches fuels through a fast', () => {
+    for (const h of [0, 2, 10, 30]) { const s = fus.supply(h); expect(s.food + s.glycogen + s.gluconeogenesis).toBeCloseTo(100) }
+    expect(fus.supply(1).food).toBeGreaterThan(80)
+    expect(fus.supply(36).gluconeogenesis).toBeGreaterThan(95)
+    expect(fus.hormones(0.5).insulin).toBeGreaterThan(fus.hormones(8).insulin)
+    expect(fus.rq(6, 12, 6)).toBe(1)
+    expect(fus.rq(16, 32, 2)).toBeCloseTo(0.696, 2)
+    expect(fus.bmi(81, 1.8)).toBeCloseTo(25)
+    expect(fus.mass(0, 2100)).toBe(80)
+    expect(fus.mass(5000, 2100)).toBeCloseTo(70, 0)
+  })
+})
+
 describe('learn: progress', () => {
   it('walks the path: lessons in order, then levels', () => {
     let r = EMPTY_LEARN
@@ -1426,7 +1474,7 @@ describe('learn: pages', () => {
   }, 20000)
 
   it('says plainly when a subtopic has no lessons yet, and draws every slide', async () => {
-    open('/learn/1D.7')
+    open('/learn/10A.1')
     expect(await screen.findByText(/These lessons aren’t built yet/)).toBeInTheDocument()
     cleanup()
     open('/learn/concept/4')

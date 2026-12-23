@@ -196,6 +196,11 @@ versions follow [SemVer](https://semver.org/).
   questions, written from Salem's class slides in Google Drive. New things to try:
   the ten steps with a coin counter, a carbon to paint and follow, the PFK-1 valve
   with four sliders, a gate opened by messages and the cycle turn by turn.
+- Learn 1D.6 to 1D.8 (fats and proteins, oxidative phosphorylation, hormones and
+  the whole body): 12 lessons with 50 questions, written from Salem's class slides
+  in Google Drive. New things to try: an ATP counter for any fatty acid, a harbor of
+  lipoproteins, a poison cabinet for the respiratory chain, the ATP bill with both
+  shuttles, two days without food and what each organ eats. This completes 1D.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
