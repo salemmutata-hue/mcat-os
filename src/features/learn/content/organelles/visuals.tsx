@@ -84,9 +84,9 @@ export function MitoSteps({ step }: { step: number }) {
 export function RouteLab() {
   const [id, setId] = useState('out')
   const r = ROUTES[id]
-  const at: Record<string, [number, number]> = { ribosome: [70, 60], rer: [150, 170], golgi: [280, 170], membrane: [446, 170], lyso: [380, 80], nucleus: [200, 60], mito: [290, 60] }
+  const at: Record<string, [number, number]> = { ribosome: [70, 60], rer: [150, 170], golgi: [280, 170], membrane: [446, 170], lyso: [380, 80], nucleus: [200, 60], mito: [290, 60], perox: [466, 60] }
   const on = (k: string) => (r.stops.includes(k) ? 1 : 0.25)
-  const name: Record<string, string> = { ribosome: 'ribosome', rer: 'rough ER', golgi: 'Golgi', membrane: 'membrane', lyso: 'lysosome', nucleus: 'nucleus', mito: 'mitochondrion' }
+  const name: Record<string, string> = { ribosome: 'ribosome', rer: 'rough ER', golgi: 'Golgi', membrane: 'membrane', lyso: 'lysosome', nucleus: 'nucleus', perox: 'peroxisome', mito: 'mitochondrion' }
   return (
     <div className="space-y-3">
       <Chips label="Where should the protein go?" value={id} onChange={setId} options={Object.entries(ROUTES).map(([k, v]) => ({ id: k, label: v.label, color: 5 }))} />
@@ -95,9 +95,10 @@ export function RouteLab() {
         <g opacity={on('ribosome')}><ellipse cx="70" cy="52" rx="24" ry="14" className="fill-ink" /><ellipse cx="70" cy="72" rx="17" ry="9" className="fill-ink" /></g>
         <g opacity={on('rer')}><path d="M112 156 Q150 140 188 156 M112 172 Q150 156 188 172 M112 188 Q150 172 188 188" fill="none" strokeWidth="9" strokeLinecap="round" className="stroke-tint-5" /></g>
         <g opacity={on('golgi')}><path d="M262 140 Q290 170 262 200 M278 136 Q312 170 278 204 M294 132 Q334 170 294 208" fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-tint-6" /></g>
-        <g opacity={on('membrane')}><path d="M446 124 V216" strokeWidth="14" strokeLinecap="round" className="stroke-tint-1" /></g>
+        <g opacity={on('membrane')}><path d="M446 132 V216" strokeWidth="14" strokeLinecap="round" className="stroke-tint-1" /></g>
         <g opacity={on('lyso')}><circle cx="380" cy="80" r="24" className="fill-tint-12" /></g>
         <g opacity={on('nucleus')}><circle cx="200" cy="60" r="30" className="fill-tint-2" /></g>
+        <g opacity={on('perox')}><circle cx="466" cy="60" r="20" className="fill-tint-1" /></g>
         <g opacity={on('mito')}><Mito x={290} y={60} s={0.45} /></g>
         {Object.entries(at).map(([k, [x, y]]) => <text key={k} x={x} y={['rer', 'golgi', 'membrane'].includes(k) ? 230 : y + (k === 'mito' ? 34 : 44)} textAnchor="middle" opacity={on(k)} className="fill-ink text-[13px] font-semibold">{name[k]}</text>)}
       </svg>

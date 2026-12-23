@@ -126,6 +126,11 @@ versions follow [SemVer](https://semver.org/).
   a cell to tap, a parcel route for proteins, motors on rails, a cilium cut
   open, an epithelium builder. 2A is complete. 2A.1 corrected after a check
   against Salem's books and now teaches all colligative properties.
+- 📖 Learn: 4A.1 Translational motion (four lessons, 17 questions), 4A.2 Force
+  (four lessons, 17 questions), 4A.3 Equilibrium (three lessons, 16 questions)
+  and 4A.4 Work (four lessons, 16 questions): motion graphs, throws, ramps,
+  ropes, a wrench, a seesaw, the arm as a lever, pulleys. 2A.2 to 2A.4
+  corrected after a check against Salem's books.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
