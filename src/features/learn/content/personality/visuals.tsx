@@ -19,8 +19,8 @@ export function IcebergSteps({ step }: { step: number }) {
       <path d="M260 20 L310 66 L330 96 H196 L222 58 Z" className="fill-surface stroke-tint-1" strokeWidth="3" /><path d="M196 96 H330 L410 160 L384 236 L290 286 L190 270 L118 200 L134 140 Z" className="fill-surface stroke-tint-1" strokeWidth="3" opacity=".88" />
       <text x="470" y="80" textAnchor="middle" className={small}>conscious</text><text x="462" y="124" textAnchor="middle" className={small}>unconscious</text>
       {step >= 1 && <g className="learn-in"><circle cx="262" cy="236" r="38" className="fill-tint-7" /><text x="262" y="241" textAnchor="middle" className={mark}>id</text></g>}
-      {step >= 2 && <g className="learn-in"><circle cx="336" cy="158" r="42" className="fill-tint-2" /><text x="336" y="163" textAnchor="middle" className={mark}>superego</text></g>}
-      {step >= 3 && <g className="learn-in"><ellipse cx="232" cy="122" rx="36" ry="54" className="fill-tint-5" /><text x="232" y="127" textAnchor="middle" className={mark}>ego</text></g>}
+      {step >= 2 && <g className="learn-in"><circle cx="310" cy="124" r="42" className="fill-tint-2" /><text x="310" y="129" textAnchor="middle" className={mark}>superego</text></g>}
+      {step >= 3 && <g className="learn-in"><ellipse cx="226" cy="122" rx="36" ry="54" className="fill-tint-5" /><text x="232" y="127" textAnchor="middle" className={mark}>ego</text></g>}
     </Frame>
   )
 }

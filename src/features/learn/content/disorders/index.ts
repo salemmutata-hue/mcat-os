@@ -1,0 +1,131 @@
+import { createElement as h } from 'react'
+import type { LearnSubtopic } from '../../types'
+import { AlzSteps, ClusterLab, DopamineLab, LoopSteps, ModelSteps, MoodLab, PsychosisLab, RateLab, SomaLab, StemSteps, StressLab, TrialTable, WorryLab } from './visuals'
+import { questions } from './questions'
+
+const HOOK_NOTE = 'Original memory hook, written for MCAT OS.'
+
+/** 7A.3 Psychological disorders: five lessons, in teaching order. */
+export const disorders: LearnSubtopic = {
+  code: '7A.3',
+  hook: 'They touch about one in four or five adults every year. Learn to tell them apart, with care for the people behind them.',
+  passages: [
+    {
+      id: 'trial',
+      title: 'Three ways to help',
+      text: ['People with obsessive-compulsive disorder are assigned at random to three groups. The first gets exposure with response prevention: they face what frightens them and leave out the compulsive act. The second gets a serotonin reuptake blocker. The third gets a pill without active substance.', 'The rater doesn’t know who is in which group. Before and after 12 weeks they score the symptoms (Table 1).'],
+      figure: () => h(TrialTable),
+    },
+  ],
+  lessons: [
+    {
+      id: '7A.3-1',
+      title: 'What counts as a disorder?',
+      emoji: '🧭',
+      blurb: 'Two approaches, one handbook, and how common it is.',
+      covers: [0, 1, 2, 3],
+      slides: [
+        { kind: 'story', title: 'Unusual isn’t ill', emoji: '🎩', text: ['A man walks through town every day in a top hat and greets the pigeons. He is cheerful, has friends and goes to work. **Unusual**? Yes. **Ill**? No.', 'His neighbor looks like everyone else. But she hasn’t left the house for months, because the fear is too great. She needs help. What makes the difference?', '**A word before we start:** if you recognize yourself here and it weighs on you, that’s no diagnosis, but a good reason to talk to a doctor or your campus counseling. In the US you can call or text **988** at any hour.'] },
+        { kind: 'teach', title: 'When is it a disorder?', text: ['Three questions help:', '• Does the person **suffer**?', '• Does it **get in the way** of work, relationships, everyday life?', '• Does it **stray from what is expected in their culture**? Hearing the voice of a dead grandmother is normal grief in some cultures.', 'Being unusual alone is never enough.'], remember: 'Distress or a life that no longer works, not just different.' },
+        { kind: 'animate', title: 'One circle or three', visual: ModelSteps, steps: ['The **biomedical** approach looks at the body: genes, transmitters, brain. Treatment: medicine.', 'But **thoughts** and **habits** count too…', '…and so do **family, money, culture**. The **biopsychosocial** approach looks at all three.'] },
+        { kind: 'explore', title: 'Vulnerability plus stress', text: 'The diathesis-stress model. Leave the stress the same and change the rest.', visual: () => h(StressLab) },
+        { kind: 'teach', title: 'The handbook: DSM-5', text: ['The **DSM-5** lists disorders with **criteria**: which signs, how many, how long. It describes and **doesn’t explain the cause**.', '**Good:** doctors everywhere mean the same thing.', '**Difficult:** the borders are drawn by people, many have several at once, and a **label** can stick: **stigma**.', 'So say “a person **with** schizophrenia”, not “a schizophrenic”. By the way: people with mental illness are far more often **victims** of violence than its cause.'], remember: 'DSM: what and how long, not why.' },
+        { kind: 'explore', title: 'How common?', text: 'Each dot is one of 100 adults.', visual: () => h(RateLab) },
+        { kind: 'mnemonic', title: 'When is it a disorder?', phrase: 'Three Ds: Distress, Dysfunction, Deviance', parts: [{ cue: 'Distress', means: 'The person suffers' }, { cue: 'Dysfunction', means: 'Everyday life breaks down' }, { cue: 'Deviance', means: 'Away from what the culture expects (never enough alone)' }], note: 'A classic student mnemonic.' },
+        { kind: 'check', question: { id: '7A.3-1a', prompt: 'Which treatment plan is biopsychosocial for depression?', options: ['Medicine, talking therapy, and help with the debts', 'Only medicine', 'Only a brain scan', 'Only waiting'], answer: 0, why: ['Body, mind, social world.', 'That is biomedical.', 'That is no treatment.', 'That is none.'] } },
+        { kind: 'check', question: { id: '7A.3-1b', prompt: 'What does the DSM-5 NOT give?', options: ['The cause of each disorder', 'The signs', 'How long they must last', 'The groups'], answer: 0, why: ['It describes, because causes are mostly mixed and unsettled.', 'It does.', 'It does.', 'It does.'] } },
+      ],
+    },
+    {
+      id: '7A.3-2',
+      title: 'Fear, thoughts, trauma, body',
+      emoji: '🌫️',
+      blurb: 'Anxiety disorders, OCD, trauma and somatic symptoms.',
+      covers: [4, 5, 6, 7, 8],
+      slides: [
+        { kind: 'story', title: 'An alarm that won’t stop', emoji: '🚨', text: ['A smoke detector saves lives. But one that howls whenever you make toast makes life impossible.', '**Fear** is our smoke detector. In an anxiety disorder there’s nothing wrong with the owner. The detector is set **too fine**.'] },
+        { kind: 'explore', title: 'Six patterns', text: 'Read each and look for the clue word. Mind which GROUP each belongs to.', visual: () => h(WorryLab) },
+        { kind: 'teach', title: 'Three groups, not one', text: ['In the DSM-5 these are **separate** chapters:', '• **Anxiety disorders:** generalized (6 months, many topics), panic, phobias, social anxiety, agoraphobia (fear of places you can’t easily leave).', '• **Obsessive-compulsive and related:** OCD, hoarding, body dysmorphic disorder.', '• **Trauma- and stressor-related:** PTSD (over a month), acute stress disorder (3 days to a month), adjustment disorder.'], remember: 'OCD and PTSD each have a chapter of their own.' },
+        { kind: 'animate', title: 'The OCD loop', visual: LoopSteps, steps: ['**Obsession:** a thought that forces itself in. Unwanted!', 'It brings strong **anxiety**.', '**Compulsion:** an act (washing, checking, counting) against the anxiety.', 'It works, briefly.', 'Because relief follows, the act is learned: **negative reinforcement**. Therapy leaves out the act until the anxiety falls on its own.'] },
+        { kind: 'teach', title: 'PTSD: four groups of signs', text: ['After a severe trauma, for **more than a month**:', '• **Intrusion:** flashbacks, nightmares', '• **Avoidance:** places, people, thoughts', '• **Negative mood and thoughts:** guilt, feeling numb', '• **High arousal:** jumpy, on guard, bad sleep', 'Most people who live through something terrible do **not** develop PTSD. Support afterward helps.'], remember: 'Trauma, then: it comes back, I avoid it, I feel numb, I’m on guard.' },
+        { kind: 'check', question: { id: '7A.3-2a', prompt: 'Someone fears trembling in front of others at lunch and eats alone. Alone, all is well. What fits?', options: ['Social anxiety disorder', 'Generalized anxiety', 'Panic disorder', 'OCD'], answer: 0, why: ['It’s about the judgment of others.', 'Then the worry would be about everything.', 'Then attacks would come out of the blue.', 'There is no compulsive act.'] } },
+        { kind: 'explore', title: 'When the body speaks', text: 'Answer the questions as a doctor would. Which name comes out?', visual: () => h(SomaLab) },
+        { kind: 'teach', title: 'Somatic symptom and related', text: ['• **Somatic symptom disorder:** real symptom, too much worry.', '• **Illness anxiety disorder:** hardly a symptom, great fear.', '• **Conversion disorder:** function lost, no matching neurological cause. The person **doesn’t fake it**.', '• **Factitious disorder:** deceives, for the role of the sick person.', 'Lying for money (**malingering**) is no disorder.'], remember: 'Symptom, fear, loss, role.' },
+        { kind: 'mnemonic', title: 'Which is which?', phrase: 'OBsession OBstructs the mind, COMpulsion COMmands the hands', parts: [{ cue: 'Mind', means: 'Obsession: thought' }, { cue: 'Hands', means: 'Compulsion: act' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '7A.3-2b', prompt: 'A person suddenly can’t move an arm after a shock. Reflexes and scans are normal, and they aren’t pretending. What is it?', options: ['Conversion disorder', 'Malingering', 'Illness anxiety', 'Factitious disorder'], answer: 0, why: ['A lost function with no matching neurological finding.', 'They aren’t pretending.', 'There it is fear without loss.', 'They aren’t pretending.'] } },
+      ],
+    },
+    {
+      id: '7A.3-3',
+      title: 'Low and high: disorders of mood',
+      emoji: '🌗',
+      blurb: 'Depression, the bipolar disorders, and what the brain has to do with it.',
+      covers: [9, 12],
+      slides: [
+        { kind: 'story', title: 'More than sad', emoji: '🌧️', text: ['Sadness has a reason, and lets in a laugh now and then. **Depression** is different. Someone described it like this: the food tastes of cardboard, music is noise, and getting up feels like lifting a car.', 'It isn’t weakness and isn’t laziness. It is an illness, and it **can be treated**. If you ever think about not wanting to live, call or text **988** (US) or your local emergency number. Someone is there.'] },
+        { kind: 'explore', title: 'Read the curve', text: 'Five courses. Which touch the upper line, which only the lower one?', visual: () => h(MoodLab) },
+        { kind: 'teach', title: 'Major depression', text: ['**At least 5 signs for at least 2 weeks**, one of them **low mood** or **loss of interest**:', 'sleep (too little or too much), interest gone, guilt, no energy, poor concentration, appetite changed, slowed down or restless, thoughts of death.', '**Persistent depressive disorder:** milder, but **2 years**.', 'With a seasonal pattern it returns each winter; bright light helps many.'], remember: 'Five signs, two weeks, one of them mood or interest.' },
+        { kind: 'teach', title: 'The bipolar group', text: ['**Mania:** a week or longer of abnormally high or irritable mood, hardly any need for sleep, racing thoughts, risky spending, huge plans. It harms work and life, sometimes with psychosis.', '**Hypomania:** the same in small, 4 days, without a breakdown.', '• **Bipolar I:** mania', '• **Bipolar II:** hypomania **and** major depression', '• **Cyclothymic:** 2 years of small waves'], remember: 'I: one mania is enough. II: two parts, hypo and depression.' },
+        { kind: 'check', question: { id: '7A.3-3a', prompt: 'A person sleeps 2 hours for ten days, feels chosen, spends all savings and ends up in hospital. Never depressed. What is it?', options: ['Bipolar I', 'Bipolar II', 'Major depression', 'Cyclothymic disorder'], answer: 0, why: ['One mania is enough.', 'It would need depression, and no full mania.', 'There is no low.', 'The high is too severe.'] } },
+        { kind: 'teach', title: 'What happens in the brain', text: ['**Depression:**', '• paths of **serotonin, norepinephrine and dopamine** are changed', '• the **stress axis** runs hot: often high cortisol', '• **amygdala** (limbic) more active, **frontal** areas less', '• the **hippocampus** is often a bit smaller', '**But:** the old sentence “it is just a lack of serotonin” is too simple. The cause isn’t settled, and genes explain only a part.', 'Bipolar disorders are among the most heritable. **Lithium** evens out the waves.'], remember: 'Limbic up, frontal down, stress axis hot.' },
+        { kind: 'mnemonic', title: 'Signs of depression', phrase: 'SIG E CAPS', parts: [{ cue: 'S I G', means: 'Sleep, Interest, Guilt' }, { cue: 'E', means: 'Energy' }, { cue: 'C A P S', means: 'Concentration, Appetite, Psychomotor, Suicidal thoughts' }], note: 'A classic medical mnemonic.' },
+        { kind: 'check', question: { id: '7A.3-3b', prompt: 'Which pair tells bipolar I from bipolar II?', options: ['Mania against hypomania', 'Two weeks against two years', 'Hallucinations against delusions', 'Young against old'], answer: 0, why: ['That is the line between them.', 'That is major against persistent depression.', 'Both belong to psychosis.', 'Both often begin young.'] } },
+      ],
+    },
+    {
+      id: '7A.3-4',
+      title: 'Schizophrenia and two more groups',
+      emoji: '🧩',
+      blurb: 'Positive, negative, cognitive; personality and dissociative disorders.',
+      covers: [10, 11],
+      slides: [
+        { kind: 'story', title: 'A Nobel Prize and voices', emoji: '🏅', text: ['The mathematician **John Nash** had brilliant ideas at 21. Around 30 he began to believe that newspapers carried secret messages for him. He spent years in and out of hospitals.', 'Later he learned to reject the voices, taught again, and received the **Nobel Prize** in 1994. An illness is a part of a person, not the whole.'] },
+        { kind: 'explore', title: 'Three groups of signs', text: 'Positive doesn’t mean good. It means: added.', visual: () => h(PsychosisLab) },
+        { kind: 'teach', title: 'What is known', text: ['**How long:** at least **6 months** with signs. Often begins around 20. Fewer than 1 in 100 people.', '**Not** a split personality!', '**Genes:** if one identical twin has it, the other gets it in roughly **40 to 50%** of cases. Much, but not all: the environment counts (stress, heavy cannabis use when young, complications at birth).', '**Dopamine hypothesis:** too much activity in one path (limbic), perhaps too little in another (frontal). **Glutamate** seems to take part.', '**Brain:** enlarged ventricles on average.'], remember: 'More dopamine in the limbic path: voices.' },
+        { kind: 'check', question: { id: '7A.3-4a', prompt: 'Why do identical twins NOT always share schizophrenia, though they share their genes?', options: ['Environment takes part', 'They have different genes', 'It is contagious', 'Only one gene decides'], answer: 0, why: ['Diathesis-stress again.', 'They have as good as the same.', 'It isn’t.', 'Then they would always share it.'] } },
+        { kind: 'explore', title: 'Personality disorders', text: 'Ten patterns in three clusters.', visual: () => h(ClusterLab) },
+        { kind: 'mnemonic', title: 'Three clusters', phrase: 'Weird, Wild, Worried', parts: [{ cue: 'Weird', means: 'A: odd' }, { cue: 'Wild', means: 'B: dramatic' }, { cue: 'Worried', means: 'C: anxious' }], note: 'A classic student mnemonic. Handy for exams, but never a word for a person.' },
+        { kind: 'teach', title: 'Dissociative disorders', text: ['Here the thread between memory, self and perception breaks, often after severe trauma:', '• **Dissociative amnesia:** important things about oneself are gone, more than ordinary forgetting. With a sudden journey (**fugue**) it is a special form.', '• **Dissociative identity disorder:** two or more states of identity. Rare and debated.', '• **Depersonalization/derealization:** “I watch myself from outside”, “the world is like behind glass”. The person **knows** it isn’t real.'], remember: 'Dissociative: the thread to oneself. Schizophrenia: the thread to reality.' },
+        { kind: 'match', title: 'Which group?', intro: 'Match the clue with the group.', pairs: [['Hears voices, half a year', 'Schizophrenia'], ['Doesn’t know who they are after a trauma', 'Dissociative amnesia'], ['Distrusts everyone, always has', 'Cluster A'], ['Wants closeness, fears rejection', 'Cluster C']] },
+        { kind: 'check', question: { id: '7A.3-4b', prompt: 'What is the difference between a hallucination and a delusion?', options: ['A hallucination is perceived, a delusion is believed', 'None', 'A delusion is always seen', 'Hallucinations are lies'], answer: 0, why: ['Hearing a voice against being sure of being followed.', 'They are two things.', 'It is a thought.', 'The person really hears them.'] } },
+      ],
+    },
+    {
+      id: '7A.3-5',
+      title: 'When neurons are lost',
+      emoji: '🕰️',
+      blurb: 'Alzheimer’s, Parkinson’s and the hope placed in stem cells.',
+      covers: [13, 14, 15],
+      slides: [
+        { kind: 'story', title: 'Grandma and the song', emoji: '🎶', text: ['She no longer knows whether she has eaten. She asks three times what day it is. But when the old song comes on, she sings **every verse**.', 'Why does the breakfast go first and the song last? The illness has a **path** through the brain, and it starts where new memories are made.'] },
+        { kind: 'animate', title: 'Alzheimer’s disease', visual: AlzSteps, steps: ['In a healthy axon, cargo runs on rails (microtubules). The protein **tau** holds them together.', '**Amyloid-β** clumps **between** the neurons: plaques.', '**Tau** comes off the rails and clumps **inside**: tangles. Transport stops.', 'Synapses and cells die, and the brain shrinks.'] },
+        { kind: 'teach', title: 'The path of forgetting', text: ['It begins in the **temporal lobe**, around the **hippocampus**. So **new** memories go first, old ones and skills last.', 'Early on, cells that make **acetylcholine** are lost. Medicines that keep it from being broken down ease the signs for a while.', 'The biggest risk is **age**. One gene variant (**APOE4**) raises the risk; rare mutations cause it early.', 'It is the most common form of **dementia**. It is **not** a normal part of aging.'], remember: 'Amyloid outside, tau inside, new memories first.' },
+        { kind: 'check', question: { id: '7A.3-5a', prompt: 'Why do people with early Alzheimer’s forget the conversation of this morning but not their wedding?', options: ['The hippocampus, which stores new things, is hit first', 'The wedding was longer', 'They don’t listen', 'Old memories lie in the cerebellum'], answer: 0, why: ['Old memories have long been spread over the cortex.', 'It isn’t about length.', 'They do listen.', 'It is for movement.'] } },
+        { kind: 'explore', title: 'Parkinson’s disease', text: 'Take away dopamine cells. When does anyone notice?', visual: () => h(DopamineLab) },
+        { kind: 'teach', title: 'Parkinson’s in short', text: ['Lost: **dopamine** cells of the **substantia nigra** (midbrain). In the cells: **Lewy bodies** of the protein **alpha-synuclein**.', 'Signs: **tremor** at rest, **stiffness**, **slowness**, unsteady stance.', '**L-DOPA**, not dopamine: only L-DOPA crosses the **blood-brain barrier**.', '**Schizophrenia as a mirror:** there too much dopamine activity is braked. Overdo it, and signs like Parkinson’s appear.'], remember: 'TRAP: Tremor, Rigidity, Akinesia, Posture.' },
+        { kind: 'animate', title: 'New cells for old?', visual: StemSteps, steps: ['A **stem cell** can divide and become other cells.', 'With the right signals it turns into a young **dopamine neuron**.', 'It is placed in the brain.', 'The hope: it grows in and makes dopamine. This is **research**, tested in studies, not yet routine care.'] },
+        { kind: 'teach', title: 'Why it is hard', text: ['Neurons hardly divide, so the brain can hardly mend itself. New ones form at best in a few places.', '**Hurdles:** the cells must become the **right** type, **survive**, **connect** correctly, not be **rejected**, and not grow into a **tumor**.', '**iPS cells** come from the patient’s own skin or blood cells, set back to the start. That gets around embryos and lowers the risk of rejection.'], remember: 'Right type, right place, no tumor.' },
+        { kind: 'mnemonic', title: 'Two diseases, two proteins', phrase: 'AlzheiMer: Memory. ParKinson: Kinetics', parts: [{ cue: 'M for memory', means: 'Amyloid, tau, acetylcholine, hippocampus' }, { cue: 'K for movement', means: 'Lewy bodies, dopamine, substantia nigra' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '7A.3-5b', prompt: 'Why is L-DOPA given and not dopamine itself?', options: ['Dopamine doesn’t cross the blood-brain barrier', 'Dopamine is more expensive', 'L-DOPA is a stem cell', 'L-DOPA blocks dopamine'], answer: 0, why: ['L-DOPA is let through and turned into dopamine inside.', 'That isn’t the reason.', 'It is a small molecule.', 'It becomes dopamine.'] } },
+      ],
+    },
+  ],
+  questions,
+  mindMap: [
+    { id: 0, parent: -1, label: 'Disorders', sources: [], note: 'Distress, dysfunction. DSM-5.' },
+    { id: 1, parent: 0, label: 'Models', sources: [], note: 'Biomedical, biopsychosocial, diathesis-stress.' },
+    { id: 2, parent: 0, label: 'Anxiety', sources: [], note: 'GAD, panic, phobia, social.' },
+    { id: 3, parent: 0, label: 'OCD and trauma', sources: [], note: 'Thought plus act. PTSD over a month.' },
+    { id: 4, parent: 0, label: 'Somatic', sources: [], note: 'Symptom, fear, loss, role.' },
+    { id: 5, parent: 0, label: 'Mood', sources: [], note: 'MDD 2 weeks. BP I mania. BP II hypo + MDD.' },
+    { id: 6, parent: 0, label: 'Schizophrenia', sources: [], note: 'Positive, negative, cognitive. Dopamine.' },
+    { id: 7, parent: 0, label: 'Neurons lost', sources: [], note: 'Alzheimer’s: amyloid, tau. Parkinson’s: dopamine.' },
+    { id: 8, parent: 7, label: 'Stem cells', sources: [], note: 'Research.' },
+  ],
+  connections: [
+    { code: '7A.1', label: 'Biological bases of behavior', why: 'Transmitters, brain regions, twin studies.' },
+    { code: '7C.2', label: 'Associative learning', why: 'How fear is learned, and unlearned.' },
+    { code: '1A.4', label: 'Protein structure', why: 'Proteins that fold wrongly and clump.' },
+  ],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 7A.', 'Scope and key rules follow a point list made from your books: your psychology class guide (chapter 14), your Khan Academy psychology notes, the MCAT Review Sheets and your question set on motivation, personality and stress. The finished lessons have not been compared with the books line by line yet.', 'Rounded yearly rates, twin rates of schizophrenia, time limits of the DSM-5 not named in your books, L-DOPA, APOE4, iPS cells, John Nash and the everyday stories are general reference knowledge. The lessons are for studying, not for diagnosis.', 'Explanations, drawings, memory hooks (except where noted) and questions are original, written for MCAT OS. The passage data and the schematic curves are made up for practice.'],
+}

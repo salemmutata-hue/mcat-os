@@ -162,6 +162,8 @@ versions follow [SemVer](https://semver.org/).
   Personality (4 lessons, 16 questions): tappable brain, split-brain test, twin studies, gene and
   diet, teenage brain, defense mechanisms, Big Five and seven schools explaining one student.
   Corrections to 5A after the comparison with the books.
+- Learning dashboard: 7A.3 Psychological Disorders (5 lessons, 20 questions), 7A.4 Motivation
+  (3 lessons, 16 questions) and 7A.5 Attitudes (3 lessons, 16 questions). This completes 7A.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
