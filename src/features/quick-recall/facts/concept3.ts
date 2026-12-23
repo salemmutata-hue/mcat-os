@@ -464,7 +464,7 @@ Stratum basale | Stem cells at the bottom
 Keratinocyte | Makes keratin
 Melanocyte | Makes pigment
 Langerhans cell | Immune guard
-Merkel cell | Light touch
+Merkel cell | Steady pressure and texture
 @> Hot or cold response?
 Sweating | Against heat
 Vessels in the skin widen | Against heat

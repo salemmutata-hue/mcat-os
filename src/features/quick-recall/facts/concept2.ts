@@ -44,8 +44,8 @@ Mitochondrion | Makes most ATP
 @ Mitochondrion map
 Outer membrane | Leaky, with porins
 Intermembrane space | Fills with H⁺
-Inner membrane | Holds the electron transport chain
-Cristae | Folds that add area
+Inner membrane, folded into cristae | Holds the electron transport chain
+Cardiolipin | Special lipid of the inner membrane
 Matrix | Citric acid cycle
 Own circular DNA | Came from a bacterium
 @ Address labels
@@ -152,8 +152,8 @@ Transduction | Carried by a phage
 Transposon | Jumps within the genome
 @ Plasmid words
 F factor | Lets a cell build a sex pilus
-F⁺ | Donor cell
-F⁻ | Recipient cell
+F⁺ | Has the F factor as a free ring
+F⁻ | Has no F factor, receives
 Hfr | F factor sits in the chromosome
 R plasmid | Carries antibiotic resistance
 Episome | Plasmid that can join the chromosome
@@ -279,6 +279,8 @@ Muscle | Mesoderm
 Heart and blood | Mesoderm
 Kidneys | Mesoderm
 Bone | Mesoderm
+Adrenal cortex | Mesoderm
+Adrenal medulla | Ectoderm
 Lining of gut | Endoderm
 Lining of lungs | Endoderm
 Liver and pancreas | Endoderm

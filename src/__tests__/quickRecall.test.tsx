@@ -36,6 +36,8 @@ describe('Quick Recall facts', () => {
         if (fronts.size < s.facts.length) problems.push(`${where}: same left side twice`)
         // A repeated right side is only fine when sorting into groups.
         if (!s.oneWay && backs.size < s.facts.length) problems.push(`${where}: same right side twice`)
+        // A chain like A → B, B → C reads wrong backwards.
+        if (!s.oneWay && s.facts.some((f) => backs.has(f.front))) problems.push(`${where}: a step chain must be one-way`)
         for (const f of s.facts) if (Math.max(f.front.length, f.back.length) > 60) problems.push(`${where}: too long for a tile: ${f.front}`)
       }
     expect(problems).toEqual([])

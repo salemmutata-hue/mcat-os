@@ -10,6 +10,7 @@ Same Z, different N | Isotopes
 Electrons ≠ protons | Ion
 Average mass of all natural isotopes | Atomic weight
 Missing mass × c² | Binding energy
+N₀ × (½)ⁿ | Nuclei left after n half-lives
 @ Which particle or ray?
 α (alpha) | 2 protons + 2 neutrons, a helium-4 nucleus
 β⁻ (beta minus) | A fast electron
@@ -61,23 +62,31 @@ f subshell | 14
 Shell n = 2 | 8
 Shell n = 3 | 18
 Shell n = 4 | 32
+@ Formulas for seats
+Orbitals in shell n | n²
+Electrons in shell n | 2n²
+Orbitals in subshell l | 2l + 1
+Electrons in subshell l | 4l + 2
 @ Rules with names
 Pauli | No two electrons share all four quantum numbers
 Hund | One electron in each orbital before pairing
 Heisenberg | Position and momentum can’t both be known exactly
 Aufbau | Lowest energy orbitals fill first
 Bohr | Electrons sit on fixed energy levels (works for H)
-@ Light and electrons
-Electron absorbs a photon | It jumps up a level
-Electron emits a photon | It falls to a lower level
+@ What happens to the electron?
+Absorbs a photon of the right energy | Jumps up a level
+Emits a photon | Falls to a lower level
+Absorbs more than the ionization energy | Leaves the atom
+Is in the ground state | Sits as low as it can
+@ Line series of hydrogen
 Lyman series | Falls to n = 1, ultraviolet
 Balmer series | Falls to n = 2, partly visible
 Paschen series | Falls to n = 3, infrared
 @ Symbols of the photoelectric effect
-E = hf | Energy of one photon
+E = hf | Photon energy from its frequency
 E = hc/λ | Photon energy from its wavelength
 Φ = hf₀ | Work function: least energy to free an electron
-KE = hf − Φ | Kinetic energy of the freed electron
+KE = hf − Φ | Greatest kinetic energy of a freed electron
 c = λf | Speed of light
 @ Magnets and pull
 Paramagnetic | Has unpaired electrons, pulled into a magnet
@@ -211,12 +220,11 @@ AB → A + B | Decomposition
 A + BC → AC + B | Single displacement
 AB + CD → AD + CB | Double displacement
 Fuel + O₂ → CO₂ + H₂O | Combustion
-Acid + base → salt + water | Neutralization
 @ Redox words
-Oxidation | Loses electrons
-Reduction | Gains electrons
-Oxidizing agent | Is itself reduced
-Reducing agent | Is itself oxidized
+Oxidation | The loss of electrons
+Reduction | The gain of electrons
+Oxidizing agent | The reactant that gets reduced
+Reducing agent | The reactant that gets oxidized
 Disproportionation | One element is both oxidized and reduced
 @> Usual oxidation number
 A pure element, like O₂ or Fe | 0
@@ -281,6 +289,7 @@ Normal force | Push of a surface, at a right angle to it
 Static friction | Grip before anything slides
 Kinetic friction | Grip while sliding
 Center of mass | The point where the weight balances
+Terminal velocity | Drag equals weight, speed stays constant
 @> What happens to gravity between two bodies?
 Distance × 2 | ÷ 4
 Distance × 3 | ÷ 9
@@ -294,7 +303,6 @@ Rotational equilibrium | Torques add up to zero
 Torque | r F sin θ
 Lever arm | Shortest distance from pivot to line of force
 Fulcrum | The point a lever turns about
-Terminal velocity | Drag equals weight, speed stays constant
 @> How much torque?
 Force at 90° to the lever | The full r × F
 Force along the lever | Zero
@@ -308,7 +316,7 @@ Acceleration | m/s²
 ## 4A.4
 @ Work and power
 W = F d cos θ | Work by a constant force
-P = W ÷ t | Power
+P = W ÷ t | Power from work and time
 P = F v | Power from force and speed
 W = ΔKE | Work-energy theorem
 W = P ΔV | Work of a gas at constant pressure
@@ -327,7 +335,7 @@ Ramp 5 times as long as high | Effort is a fifth
 Effort a third as big | Rope pulled three times as far
 @ Area on a graph
 Under force against distance | Work done by the force
-Under pressure against volume | Work of a gas
+Under one P–V curve | Work of the gas in one step
 Inside a closed P–V loop | Net work of one cycle
 Under a power against time curve | Energy delivered
 ## 4A.5
@@ -542,7 +550,7 @@ Ferromagnetic | Can become a permanent magnet
 Charge at rest | Nothing: no speed, no force
 Charge moving along the field | Goes on straight ahead
 Charge moving across the field | Bends into a circle
-Work done on a moving charge | Zero, the speed stays the same
+Work done by the magnetic force | Always 0 joules
 ## 4C.4
 @ Electrodes
 Anode | Oxidation happens here
@@ -637,6 +645,7 @@ Microwaves | Between radio and infrared
 Infrared | Just longer than red light
 Visible light | About 400 to 700 nm
 Ultraviolet | Just shorter than violet light
+X-rays | Between ultraviolet and gamma
 Gamma rays | Shortest wavelength
 @ Light behavior
 Diffraction | Wave spreads out at a slit
@@ -667,6 +676,7 @@ Mass spectrometry | Mass of the molecule and pieces
 @ IR peaks (cm⁻¹)
 O–H of an alcohol | Broad, 3200 to 3600
 O–H of a carboxylic acid | Very broad, 2500 to 3300
+N–H | 3300 to 3500, NH₂ shows two teeth
 C=O | Sharp and strong, about 1700
 C≡N or C≡C | About 2100 to 2260
 @ ¹H NMR shifts (ppm)
@@ -678,7 +688,7 @@ Aldehyde H | About 9 to 10
 Carboxylic acid H | About 11 to 12
 TMS | 0, the reference
 @ Reading an NMR
-Number of signals | Kinds of different hydrogens
+Number of signals | How many kinds of hydrogen
 Area under a signal | How many hydrogens
 Splitting | n + 1 lines for n neighbors
 Shift to the left | Less shielding, near O, N or a ring
@@ -714,8 +724,8 @@ Diverging lens | Corrects nearsightedness
 Converging lens | Corrects farsightedness
 Astigmatism | Cornea curved unevenly
 @ Bending light
-Into a denser medium (higher n) | Bends toward the normal
-Into a thinner medium (lower n) | Bends away from the normal
+Into higher n (slower light) | Bends toward the normal
+Into lower n (faster light) | Bends away from the normal
 Beyond the critical angle | Total internal reflection
 Chromatic aberration | Colors focus at different points
 Spherical aberration | Edge rays focus at a different point

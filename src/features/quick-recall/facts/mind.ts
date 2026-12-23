@@ -218,12 +218,12 @@ Decay | Fades with time
 Source monitoring error | Right fact, wrong origin
 Anterograde amnesia | No new memories
 Retrograde amnesia | Old memories gone
-Korsakoff | Lack of thiamine, made-up stories
 @ Brain and memory
 Hippocampus | Forms new long-term memories
 Cerebellum | Learns movements
 Amygdala | Adds emotion
 Long-term potentiation | Synapse gets stronger with use
+Lack of thiamine (B1) | Korsakoff syndrome, made-up stories
 Pruning | Unused links are removed
 @ Getting it back
 Recall | No clues, like an essay
@@ -355,7 +355,7 @@ Rogers | Unconditional positive regard
 Bandura | Person, behavior and setting shape each other
 Skinner | Personality is learned behavior
 ## 7A.3
-@ Name the anxiety
+@ Anxiety and OCD
 Generalized anxiety | Worries about everything, 6 months or more
 Panic disorder | Sudden attacks out of nowhere
 Social anxiety | Fear of being judged
@@ -514,7 +514,7 @@ Diffusion | Custom spreads to another culture
 Habituation | Responds less to a repeated stimulus
 Dishabituation | Old response returns after something new
 Sensitization | Responds more and more
-Desensitization | Fades after strong or repeated exposure
+Desensitization | A strong feeling dulls, as with violence on TV
 @ Learning without links
 Nonassociative learning | One stimulus, no pairing
 Associative learning | Links two things
