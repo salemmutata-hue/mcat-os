@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- ⚡ Quick Recall (/quick-recall): a fast tapping game, like an amino acid quiz,
+  with the basic facts of all 150 AAMC subtopics. Pick subtopics on colored
+  tiles, answer from up to six look-alike choices, asked in both directions.
+  Misses come back a few cards later and first in the next round. Also: play
+  only shaky facts, pick what you started in Learn, read a deck before playing.
+  Linked from Learn. No AI, no migration.
 - 📄 Summary Sheets (/sheets): a review sheet for every topic (4E) and every
   subtopic that has lessons (4E.1), put together from the lessons: big picture,
   lines to remember, key points, finished drawings, match pairs, mnemonics and

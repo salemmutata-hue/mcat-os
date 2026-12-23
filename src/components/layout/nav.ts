@@ -51,6 +51,7 @@ import {
   Timer,
   TriangleAlert,
   Trophy,
+  Zap,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -202,6 +203,14 @@ const PAGE_LIST: { label: string; items: NavItem[] }[] = [
         icon: GitCompareArrows,
         status: 'ready',
         summary: 'Look-alike concepts side by side, with examples, traps, a sorting challenge and suggestions from your mistakes.',
+      },
+      {
+        path: '/quick-recall',
+        label: 'Quick Recall',
+        icon: Zap,
+        status: 'ready',
+        summary: 'A fast quiz game of basic facts for every AAMC subtopic: pick the subtopics, tap the answer, see what you still miss.',
+        keywords: ['game', 'quiz', 'amino acid', 'facts', 'terms', 'symbols', 'units', 'memorize'],
       },
       {
         path: '/spot',
@@ -530,7 +539,7 @@ const GROUP_SPECS: GroupSpec[] = [
     sections: [
       ['Study path', ['/learn', '/content-map', '/subjects', '/knowledge-map']],
       ['Read, watch, ask', ['/notebooks', '/library', '/videos', '/tutor', '/notes']],
-      ['Remember', ['/sheets', '/flashcards', '/mnemonics', '/recall']],
+      ['Remember', ['/quick-recall', '/sheets', '/flashcards', '/mnemonics', '/recall']],
       ['See it', ['/lab', '/confusions', '/spot']],
     ],
   },
