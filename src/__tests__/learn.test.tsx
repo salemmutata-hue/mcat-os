@@ -54,6 +54,9 @@ import * as solu from '@/features/learn/content/solubility/models'
 import * as titr from '@/features/learn/content/titration/models'
 import * as bio from '@/features/learn/content/biobehavior/models'
 import * as pers from '@/features/learn/content/personality/models'
+import * as dis from '@/features/learn/content/disorders/models'
+import * as mot from '@/features/learn/content/motivation/models'
+import * as att from '@/features/learn/content/attitudes/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -858,6 +861,38 @@ describe('learn: 7A behavior and personality models', () => {
     expect(pers.noiseScore(7, false)).toBeLessThan(pers.noiseScore(7, true))
     expect(pers.consistency(1)).toBeCloseTo(0.25)
     expect(pers.consistency(30)).toBeGreaterThan(0.9)
+  })
+})
+
+describe('learn: 7A disorders, motivation and attitudes models', () => {
+  it('only full mania crosses the mania line', () => {
+    const top = (id: string) => Math.max(...Array.from({ length: 121 }, (_, i) => dis.MOODS.find((m) => m.id === id)!.mood(i / 10)))
+    expect(top('bp1')).toBeGreaterThan(7)
+    for (const id of ['mdd', 'pdd', 'bp2', 'cyc']) expect(top(id)).toBeLessThan(7)
+  })
+  it('names the somatic group and keeps malingering apart', () => {
+    expect(dis.somatic('no', 'loss', 'no')).toBe('conversion')
+    expect(dis.somatic('yes', 'symptom', 'no')).toBe('factitious')
+    expect(dis.somatic('yes', 'symptom', 'yes')).toBe('malingering')
+    expect(dis.load(6, 7, 0)).toBeGreaterThan(dis.LIMIT)
+    expect(dis.load(6, 7, 10)).toBeLessThan(dis.LIMIT)
+    expect(dis.drop(26, 13)).toBe(50)
+    expect(dis.movement(60)).toBe(100)
+    expect(dis.movement(20)).toBeLessThan(75)
+  })
+  it('hard tasks peak at lower arousal and one zero ends expectancy', () => {
+    expect(mot.performance(3.2, 'hard')).toBe(100)
+    expect(mot.performance(3.2, 'easy')).toBeLessThan(50)
+    expect(mot.drive3(10, 0, 10)).toBe(0)
+    expect(mot.drive3(10, 10, 10)).toBe(100)
+  })
+  it('repeated use shrinks the high and deepens the low', () => {
+    expect(mot.feeling(9, 20)).toBeLessThan(mot.feeling(9, 1) / 3)
+    expect(mot.feeling(12, 20)).toBeLessThan(mot.feeling(12, 1) * 2)
+  })
+  it('without control there is no planned act, and one dollar beats twenty', () => {
+    expect(att.intention(10, 10, 0)).toBe(0)
+    expect(att.FESTINGER[1].rating).toBeGreaterThan(att.FESTINGER[2].rating)
   })
 })
 
