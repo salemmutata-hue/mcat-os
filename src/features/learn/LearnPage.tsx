@@ -6,6 +6,7 @@ import { entryByCode } from '@/features/content-map/contentMap'
 import { tint } from '@/features/lab/tints'
 import { cn } from '@/lib/cn'
 import { COURSE, learnSubtopic, SUBTOPICS } from './content'
+import { LookSwitch } from './LookSwitch'
 import { crowns, lessonOf, nextStep, subtopicState, xpOf } from './progress'
 import { Crowns, Scene } from './Scene'
 import { LEVELS } from './types'
@@ -14,7 +15,8 @@ import { WORLDS, worldOf } from './worlds'
 
 /** /learn — the map of the course: what's next, the ten worlds and the path through them. */
 export function LearnPage() {
-  const { rec, ready, error } = useLearnRecord()
+  const learn = useLearnRecord()
+  const { rec, ready, error } = learn
   const [all, setAll] = useState(false)
   const next = nextStep(rec, SUBTOPICS)
   const xp = xpOf(rec, SUBTOPICS)
@@ -60,6 +62,7 @@ export function LearnPage() {
         )}
       </section>
       {error && <Alert tone="error">{error}</Alert>}
+      {ready && <LookSwitch learn={learn} />}
 
       <section aria-labelledby="worlds">
         <h2 id="worlds" className="font-serif text-2xl font-semibold text-ink">Ten worlds</h2>

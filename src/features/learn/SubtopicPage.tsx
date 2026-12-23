@@ -8,7 +8,9 @@ import { WhereToRead } from '@/features/reading/WhereToRead'
 import { SeeItPanel } from '@/features/seeit/SeeItPanel'
 import { cn } from '@/lib/cn'
 import { COURSE, learnSubtopic } from './content'
+import { LookSwitch } from './LookSwitch'
 import { crowns, lessonOf, levelState, subtopicState } from './progress'
+import { ResetBox } from './ResetBox'
 import { Crowns, Scene } from './Scene'
 import { LEVELS } from './types'
 import { useLearnRecord } from './useLearnRecord'
@@ -19,7 +21,8 @@ export function SubtopicPage() {
   const { code = '' } = useParams()
   const entry = entryByCode(code)
   const sub = learnSubtopic(code)
-  const { rec, error } = useLearnRecord()
+  const learn = useLearnRecord()
+  const { rec, error } = learn
   if (!entry)
     return (
       <EmptyState icon={<span className="text-2xl">🧭</span>} title="No such subtopic" action={<Link to="/learn" className="text-sm font-medium text-primary">Back to the learning map</Link>}>
@@ -48,6 +51,7 @@ export function SubtopicPage() {
         </div>
       </section>
       {error && <Alert tone="error">{error}</Alert>}
+      {sub && learn.ready && <LookSwitch learn={learn} />}
 
       {!sub ? (
         <>
@@ -89,6 +93,7 @@ export function SubtopicPage() {
                 )
               })}
             </ol>
+            <ResetBox learn={learn} subs={[sub]} what={`${sub.code} ${entry.name}`} lessons />
           </section>
 
           <section aria-labelledby="ladder">

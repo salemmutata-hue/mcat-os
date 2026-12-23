@@ -7,6 +7,7 @@ import { confetti } from '@/features/fun/confetti'
 import { tint } from '@/features/lab/tints'
 import { cn } from '@/lib/cn'
 import { findLesson } from './content'
+import { LookSwitch } from './LookSwitch'
 import { atSlide, finishLesson, lessonOf, XP } from './progress'
 import { needsDoing, SlideView } from './SlideView'
 import type { Lesson, LearnSubtopic } from './types'
@@ -33,13 +34,14 @@ function Player({ sub, lesson, index, learn }: { sub: LearnSubtopic; lesson: Les
   const world = worldOf(entry.concept)
   const T = tint(world.tint)
   const total = lesson.slides.length
-  const [i, setI] = useState(() => Math.min(lessonOf(learn.rec, lesson.id).slide, total - 1))
+  const looking = !!learn.rec.look
+  const [i, setI] = useState(() => looking ? 0 : Math.min(lessonOf(learn.rec, lesson.id).slide, total - 1))
   /** Slides finished in this visit; checks also remember whether they were right. */
   const [done, setDone] = useState<Record<number, boolean>>({})
   const [end, setEnd] = useState(false)
   const top = useRef<HTMLDivElement>(null)
   const slide = lesson.slides[i]
-  const blocked = needsDoing(slide) && !(i in done)
+  const blocked = needsDoing(slide) && !(i in done) && !looking
   const isGame = slide.kind === 'bubbles' || slide.kind === 'match'
   const checks = lesson.slides.map((s, k) => (s.kind === 'check' ? k : -1)).filter((k) => k >= 0)
   const right = checks.filter((k) => done[k]).length
@@ -49,7 +51,7 @@ function Player({ sub, lesson, index, learn }: { sub: LearnSubtopic; lesson: Les
   function go(n: number) {
     if (n >= total) {
       setEnd(true)
-      confetti(90)
+      if (!looking) confetti(90)
       // A resumed visit only has the checks answered since then, so it doesn't replace the score with a partial one.
       learn.update((r) => finishLesson(r, lesson.id, answered === checks.length ? [right, checks.length] : [0, 0]))
       const allDone = sub.lessons.every((l) => l.id === lesson.id || lessonOf(learn.rec, l.id).done)
@@ -85,15 +87,16 @@ function Player({ sub, lesson, index, learn }: { sub: LearnSubtopic; lesson: Les
       <h1 className="text-sm font-medium text-muted">
         <span aria-hidden>{lesson.emoji}</span> {sub.code} · Lesson {index + 1}: {lesson.title}
       </h1>
+      {looking && <LookSwitch learn={learn} />}
       {learn.error && <Alert tone="error">{learn.error}</Alert>}
 
       {end ? (
         <div className={cn('learn-in space-y-5 rounded-3xl p-6 text-center sm:p-10', T.soft)}>
           <div className="learn-drift text-7xl" aria-hidden>🏆</div>
-          <h2 className="font-serif text-3xl font-semibold text-ink">Lesson finished!</h2>
+          <h2 className="font-serif text-3xl font-semibold text-ink">{looking ? 'That was the whole lesson' : 'Lesson finished!'}</h2>
           {answered > 0 && <p className="text-ink">Quick checks right the first time: <strong>{right} of {answered}</strong></p>}
           <p className="text-sm text-muted">
-            +{XP.lesson} XP for finishing and {XP.check} for each check. The points you covered are ticked on your Content Map.
+            {looking ? 'You were just looking around, so nothing was recorded.' : `+${XP.lesson} XP for finishing and ${XP.check} for each check. The points you covered are ticked on your Content Map.`}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             {next ? (

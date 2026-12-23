@@ -6,7 +6,9 @@ import { MAP_ENTRIES } from '@/features/content-map/contentMap'
 import { tint } from '@/features/lab/tints'
 import { cn } from '@/lib/cn'
 import { learnSubtopic } from './content'
+import { LookSwitch } from './LookSwitch'
 import { crowns } from './progress'
+import { ResetBox } from './ResetBox'
 import { Crowns, Scene } from './Scene'
 import { useLearnRecord } from './useLearnRecord'
 import { worldOf } from './worlds'
@@ -15,7 +17,8 @@ import { worldOf } from './worlds'
 export function ConceptPage() {
   const { n } = useParams()
   const concept = FOUNDATIONAL_CONCEPTS.find((c) => String(c.number) === n)
-  const { rec, error } = useLearnRecord()
+  const learn = useLearnRecord()
+  const { rec, error } = learn
   if (!concept)
     return (
       <EmptyState icon={<span className="text-2xl">🧭</span>} title="No such concept" action={<Link to="/learn" className="text-sm font-medium text-primary">Back to the learning map</Link>}>
@@ -35,6 +38,7 @@ export function ConceptPage() {
         </div>
       </section>
       {error && <Alert tone="error">{error}</Alert>}
+      {learn.ready && <LookSwitch learn={learn} />}
       {CONTENT_CATEGORIES.filter((c) => c.concept === concept.number).map((c) => (
         <section key={c.code}>
           <h2 className="mb-3 flex items-baseline gap-2 font-semibold text-ink"><span className={cn('rounded-lg px-2 py-0.5 text-sm font-bold', T.soft, T.text)}>{c.code}</span> <span className="min-w-0">{c.title}</span></h2>
@@ -56,6 +60,7 @@ export function ConceptPage() {
           </div>
         </section>
       ))}
+      {learn.ready && <ResetBox learn={learn} subs={MAP_ENTRIES.filter((e) => e.concept === concept.number).flatMap((e) => learnSubtopic(e.code) ?? [])} what={`Concept ${concept.number}`} />}
     </div>
   )
 }
