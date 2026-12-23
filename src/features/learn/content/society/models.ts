@@ -29,7 +29,7 @@ export const RULES = [
   { id: 'division of labor', icon: '🧩', good: 'Everyone gets good at one thing.', bad: '“Not my department.”' },
   { id: 'written rules', icon: '📜', good: 'Predictable, checkable.', bad: 'Red tape: the rule becomes more important than the goal (goal displacement).' },
   { id: 'impersonality', icon: '⚖️', good: 'The same for all, no favors.', bad: 'You feel like a number.' },
-  { id: 'hiring on skill', icon: '🎓', good: 'Not by birth or friendship.', bad: 'Some rise until the job is too big for them.' },
+  { id: 'hiring on skill', icon: '🎓', good: 'Not by birth or friendship.', bad: 'Whoever does well is promoted, until the job is too big for them: the Peter principle.' },
 ] as const
 export const ORGS: SortCard[] = [
   { say: 'A company that pays wages', pick: 'Utilitarian', why: 'You’re there for the pay (or the diploma).' },

@@ -81,5 +81,5 @@ export const stage: LearnSubtopic = {
     { code: '9A.3', label: 'Culture', why: 'Where display rules come from.' },
     { code: '8C.3', label: 'Social behavior', why: 'What animals say it for.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 8C.', 'Written with a point list from your identity and social interaction answers, Khan notes and motivation answers. The finished lessons have not been compared with that list line by line yet.', 'Display rules, kinds of impression management, the bee dance, honest signals and mimicry and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 8C.', 'Written with a point list from your identity and social interaction answers, Khan notes and motivation answers. The finished lessons were compared with that list, and every answer key was worked by hand.', 'Display rules, kinds of impression management, the bee dance, honest signals and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
 }

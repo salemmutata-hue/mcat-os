@@ -66,5 +66,5 @@ export const discrimination: LearnSubtopic = {
     { code: '10A.2', label: 'Social class', why: 'How a lead is passed on.' },
     { code: '10A.4', label: 'Health care disparities', why: 'What it does to patients.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 8C.', 'Written with a point list from your identity and social interaction answers and Khan notes. The finished lessons have not been compared with that list line by line yet.', 'Merton’s four types, the letter method, the question “would it remain if the people changed?” and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. Groups and passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 8C.', 'Written with a point list from your identity and social interaction answers and Khan notes. The finished lessons were compared with that list, and every answer key was worked by hand.', 'Merton’s four types, the letter method, the question “would it remain if the people changed?” and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. Groups and passage data are made up for practice.'],
 }
