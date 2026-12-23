@@ -3,7 +3,7 @@ import type { SortCard } from '../../SortLab'
 export const STOMACH: SortCard[] = [
   { say: 'Releases HCl. Also intrinsic factor for vitamin B12.', pick: 'Parietal cell', why: 'pH about 2. Without intrinsic factor B12 can’t be taken up: anemia.' },
   { say: 'Releases pepsinogen, harmless for now.', pick: 'Chief cell', why: 'Only acid turns it into pepsin.' },
-  { say: 'Sends the hormone gastrin into the blood.', pick: 'G cell', why: 'More acid, more churning.' },
+  { say: 'Sends the hormone gastrin into the blood.', pick: 'G cell', why: 'More acid, more churning. Histamine from neighboring cells helps it.' },
   { say: 'Covers the wall with slime and bicarbonate.', pick: 'Mucous cell', why: 'If this layer fails, often because of H. pylori, an ulcer forms.' },
 ]
 /** Relative activity of an enzyme by pH (percent). */
