@@ -1,0 +1,138 @@
+import { createElement as h } from 'react'
+import type { LearnSubtopic } from '../../types'
+import { AcetalSteps, AldolMixer, AldolSteps, AmineSteps, CarbonylFace, EnolateChoice, EnolSteps, HydrateLab, HydrideSteps, KetoneTable, ReactionMachine } from './visuals'
+import { questions } from './questions'
+
+const HOOK_NOTE = 'Original memory hook, written for MCAT OS.'
+
+/** 5D.7 Aldehydes and ketones: five lessons, in teaching order. */
+export const carbonyls: LearnSubtopic = {
+  code: '5D.7',
+  hook: 'Cinnamon, vanilla, nail polish remover and blood sugar share one group: C=O. Learn its two habits, and half of organic chemistry opens up.',
+  passages: [
+    {
+      id: 'deuterium',
+      title: 'Marking the α-carbon',
+      text: [
+        'Three chiral ketones, A, B and C, were each made as a single enantiomer. Chemists dissolved them in heavy water (D₂O) with a little NaOD, a base. Whenever an acidic H leaves, a D from the solvent can take its place.',
+        'After a day, they counted the D atoms in each ketone and measured the optical rotation (Table 1).',
+      ],
+      figure: () => h(KetoneTable),
+    },
+  ],
+  lessons: [
+    {
+      id: '5D.7-1',
+      title: 'The hungry carbon',
+      emoji: '😋',
+      blurb: 'Names, properties and what makes a C=O reactive.',
+      covers: [0, 1, 2, 14, 15],
+      slides: [
+        { kind: 'story', title: 'A tug-of-war', emoji: '🪢', text: ['Oxygen and carbon pull on the same rope of electrons. Oxygen is much stronger, so carbon is left with too little. It is hungry.', 'Anything with a spare pair of electrons looks like dinner. That is the first habit of a C=O: **its carbon gets attacked**. The second habit comes later: **its neighbor gives away an H⁺**.'] },
+        { kind: 'animate', title: 'Look at the group', visual: CarbonylFace, steps: ['The carbon of a **carbonyl group** is **sp²**: flat, with angles of about 120°. In an **aldehyde**, at least one neighbor is H. In a **ketone**, both are carbon.', 'Oxygen draws the electrons. Carbon is **δ+**, an **electrophile**. Oxygen is **δ−**.', 'A **nucleophile** attacks the carbon, and the π electrons move up to oxygen. It can come from above or below the plane.'] },
+        { kind: 'teach', title: 'Names', text: ['**Aldehydes** end in **-al**. The C=O carbon is always number 1: propan**al**.', '**Ketones** end in **-one**, with a number: 2-butan**one**. Count from the end that is nearer to the C=O.', 'On a ring, the aldehyde is called **-carbaldehyde**: cyclohexanecarbaldehyde. If another group has priority, C=O is called **oxo**.', '**Old names to know:** formaldehyde (methanal), acetaldehyde (ethanal), benzaldehyde, acetone (propanone).'], remember: '-al at the end, -one inside.' },
+        { kind: 'teach', title: 'Physical properties', text: ['The group has a strong **dipole**, so the molecules attract each other: **higher boiling points than alkanes**.', 'They have no O–H, so they can’t form hydrogen bonds with **each other**: **lower boiling points than alcohols**.', 'But they can **accept** hydrogen bonds from water. Small ones such as acetone mix with water completely.'], remember: 'Alkane < aldehyde or ketone < alcohol.' },
+        { kind: 'teach', title: 'Which one is hungrier?', text: ['**Aldehydes react faster than ketones.** Two reasons:', '• **Crowding (sterics):** H is small. Two carbon groups block the way.', '• **Electrons (electronics):** carbon groups **give** a little electron density and calm the δ+.', '**Groups that pull** electrons, such as Cl or CF₃ next to the C=O, make it **more** reactive.', 'A benzene ring next to the C=O shares its electrons with it and makes it **less** reactive.'], remember: 'Small and electron-poor is fast.' },
+        { kind: 'explore', title: 'The water test', text: 'Water itself is a nucleophile. See how much of each compound it has already attacked.', visual: () => h(HydrateLab) },
+        { kind: 'mnemonic', title: 'Aldehyde before ketone', phrase: 'ALdehydes are ALways ALert. KeTONEs weigh a TON', parts: [{ cue: 'Alert', means: 'Aldehydes react faster' }, { cue: 'A ton', means: 'Ketones carry two bulky groups' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '5D.7-1a', prompt: 'Trifluoroacetone, CF₃–CO–CH₃, reacts much faster with water than acetone. Why?', options: ['Fluorine pulls electrons and makes the carbon more δ+', 'Fluorine gives electrons to the carbon', 'CF₃ is smaller than H', 'It forms hydrogen bonds with itself'], answer: 0, why: ['A hungrier carbon is attacked faster.', 'That would calm it.', 'CF₃ is larger, but the electronic effect wins.', 'It has no O–H.'] } },
+      ],
+    },
+    {
+      id: '5D.7-2',
+      title: 'Attack!',
+      emoji: '🏹',
+      blurb: 'Hydride, cyanide and oxidation.',
+      covers: [3, 4, 7, 8, 9],
+      slides: [
+        { kind: 'story', title: 'Musical chairs', emoji: '🪑', text: ['Carbon has four chairs. In a C=O, oxygen sits on two of them. When a guest arrives, oxygen has to give one chair back. It keeps one, and it now has an extra pair of electrons in its lap.', 'It then picks up an H⁺ to feel better. That is **nucleophilic addition**: guest in, H⁺ on.'] },
+        { kind: 'animate', title: 'The pattern, with hydride', visual: HydrideSteps, steps: ['**NaBH₄** brings **H⁻** (hydride) with its two electrons. It attacks the carbon, and the π electrons go to oxygen.', 'Now the carbon has four single bonds: a **tetrahedral** intermediate with O⁻, an **alkoxide**.', 'Water or acid gives an **H⁺**. The C=O has become an **alcohol**. An aldehyde gives a primary, a ketone a secondary alcohol.'] },
+        { kind: 'teach', title: 'Mild or strong hydride', text: ['**NaBH₄** is mild. It reduces **aldehydes and ketones** and works even in alcohol or water.', '**LiAlH₄** is strong. It also reduces **esters, carboxylic acids and amides**. It reacts violently with water, so water comes only at the end.', 'In cells, **NADH and NADPH** do this job. They bring a hydride too.', '**Grignard reagents** (R–MgBr) work by the same pattern with a carbon nucleophile. They make a new C–C bond.'], remember: 'B is for Basic job. Al does it ALl.' },
+        { kind: 'teach', title: 'Cyanohydrins', text: ['**Cyanide**, ⁻C≡N, attacks, and the oxygen takes an H⁺. The product has **OH and CN on the same carbon**: a **cyanohydrin**.', 'This makes a **new C–C bond**, and the chain gets one carbon longer. With water and acid, the CN can become COOH later.', 'You need both HCN and a little CN⁻: CN⁻ does the attack, HCN brings the H⁺.', 'Some plants, such as bitter almonds and cassava, store cyanohydrins as poison.'], remember: 'Cyanohydrin: CN + OH on one carbon.' },
+        { kind: 'explore', title: 'The reaction machine', text: 'Try the first two reagents and the oxidant now. The others belong to the next lesson.', visual: () => h(ReactionMachine) },
+        { kind: 'teach', title: 'Oxidation: only aldehydes', text: ['An aldehyde has an **H on the C=O carbon**. Oxidants replace it with OH: a **carboxylic acid**. This works even with mild ones:', '• **Tollens’** reagent (Ag⁺): a **silver mirror** on the glass', '• **Benedict’s** or Fehling’s reagent (Cu²⁺): a red solid', '• also chromic acid and KMnO₄', '**Ketones** have no such H and stay as they are. So these tests tell the two apart.'], remember: 'Silver mirror: an aldehyde looks back at you.' },
+        { kind: 'check', question: { id: '5D.7-2a', prompt: 'Butanone is treated with NaBH₄ and then water. The product is:', options: ['a racemic mixture of 2-butanol', 'pure (R)-2-butanol', '1-butanol', 'butanoic acid'], answer: 0, why: ['H⁻ attacks the flat C=O from both sides equally.', 'That would need a chiral helper, such as an enzyme.', 'That comes from butanal.', 'That would be an oxidation.'] } },
+        { kind: 'check', question: { id: '5D.7-2b', prompt: 'A compound C₃H₆O gives no silver mirror, but NaBH₄ turns it into an alcohol. What is it?', options: ['Acetone', 'Propanal', '1-propanol', 'Propanoic acid'], answer: 0, why: ['A ketone: reduced, but not oxidized by Ag⁺.', 'It would give the mirror.', 'It has two more H and no C=O.', 'NaBH₄ doesn’t reduce acids.'] } },
+      ],
+    },
+    {
+      id: '5D.7-3',
+      title: 'Two guests, one leaves',
+      emoji: '🚪',
+      blurb: 'Hemiacetals, acetals, imines and enamines.',
+      covers: [5, 6],
+      slides: [
+        { kind: 'story', title: 'The raincoat', emoji: '🧥', text: ['You have to paint a room, but the armchair must stay clean. So you put a plastic cover over it, paint, and take the cover off.', 'Chemists do the same with a C=O that must not react. The cover is called an **acetal**. It holds against base, and acid with water takes it off.'] },
+        { kind: 'animate', title: 'Hemiacetal, then acetal', visual: AcetalSteps, steps: ['Alcohols are weak nucleophiles, so **acid** helps: H⁺ on oxygen makes the carbon hungrier.', 'After the loss of an H⁺ we have a **hemiacetal**: one OH and one OR on the same carbon. It is usually unstable. Sugars are the exception, because their ring holds it.', 'Acid turns the OH into **water, a good leaving group**. It leaves, and the other oxygen helps with its lone pair.', 'A second alcohol attacks and loses H⁺: an **acetal**, two OR on one carbon.'] },
+        { kind: 'teach', title: 'Both ways', text: ['Every step is **reversible**.', '• **To make** the acetal: much alcohol, acid, and **take the water away**', '• **To open** it: much **water** and **acid**', 'In **base** the acetal is **stable**, because OR⁻ is a poor leaving group and nothing puts H⁺ on it.', 'With a **diol** such as ethylene glycol, both OR groups come from one molecule, and a ring forms. This is the usual **protecting group**.'], remember: 'Acetals fear acid and water, not base.' },
+        { kind: 'animate', title: 'With amines', visual: AmineSteps, steps: ['The **nitrogen** of an amine attacks in the same way. A pH of about 5 is best: enough acid to help water leave, but not so much that all amine is NH₃⁺.', 'OH and nitrogen sit on one carbon. Acid helps the **water leave**.', '**Primary amine (R–NH₂):** nitrogen gives its second H and forms C=N, an **imine** (also called a Schiff base).', '**Secondary amine (R₂NH):** nitrogen has no second H. The **α-carbon** gives one instead, and C=C forms: an **enamine**.'] },
+        { kind: 'explore', title: 'The machine again', text: 'Now try the alcohols and amines on both starting compounds.', visual: () => h(ReactionMachine) },
+        { kind: 'teach', title: 'Imines in your body', text: ['• **Vision:** retinal (an aldehyde) is held in the eye by an imine with a lysine.', '• **Vitamin B₆** moves amino groups between molecules through imines.', '• **Collagen** gets its cross-links from lysine aldehydes.', '• **Aldolase** in glycolysis holds its sugar by an imine.', 'Imines open again with water, so enzymes use them as a handle: grab, change, let go.'] },
+        { kind: 'match', title: 'Name the product', intro: 'Match each partner of an aldehyde with the product.', pairs: [['1 alcohol', 'Hemiacetal'], ['2 alcohols', 'Acetal'], ['Primary amine', 'Imine'], ['Secondary amine', 'Enamine']] },
+        { kind: 'mnemonic', title: 'Imine or enamine', phrase: 'Primary gives Imine (P–I, like the number pi). Secondary gives ENamine, with an alkENe', parts: [{ cue: 'Imine', means: 'C=N' }, { cue: 'EN-amine', means: 'C=C next to N' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '5D.7-3a', prompt: 'An acetal stands in aqueous NaOH for a day. What happens?', options: ['Nothing', 'It turns into the aldehyde', 'It turns into a carboxylic acid', 'It becomes an imine'], answer: 0, why: ['Without acid, no OR can leave.', 'That needs acid and water.', 'That would be an oxidation.', 'There is no amine.'] } },
+      ],
+    },
+    {
+      id: '5D.7-4',
+      title: 'The neighbor’s secret',
+      emoji: '🤫',
+      blurb: 'α-hydrogens, enols, racemization and two kinds of enolates.',
+      covers: [10, 11, 13, 16],
+      slides: [
+        { kind: 'story', title: 'A rich friend next door', emoji: '🏘️', text: ['Giving away an H⁺ leaves you with a negative charge. Most carbons can’t afford that. But a carbon that lives **next to a C=O** has a rich friend: oxygen carries most of the charge for it.', 'This neighbor is the **α-carbon**. Its H is about 10³⁰ times more acidic than that of an alkane.'] },
+        { kind: 'animate', title: 'From ketone to enol', visual: EnolSteps, steps: ['A base takes an **α-H**. The electrons move toward the C=O.', 'The **enolate** has two resonance forms, with the minus on carbon or on oxygen. It is a **carbanion with help**, and its carbon is a good nucleophile.', 'If oxygen takes the H⁺, we get the **enol** (alk**en**e + alcoh**ol**). If carbon takes it, we are back at the ketone.'] },
+        { kind: 'teach', title: 'How acidic?', text: ['**pKa of the H (rounded):**', '• alkane: **50**', '• ester, α-H: **25**', '• ketone, α-H: **20**', '• aldehyde, α-H: **17**', '• between two C=O groups: **9 to 13**', 'Two C=O groups share the charge better than one. That is why malonic esters (see Gabriel in 5D.2) react so easily.', 'The H **on** the C=O carbon of an aldehyde is **not** acidic.'], remember: 'More friends to share the charge: more acidic.' },
+        { kind: 'teach', title: 'Tautomers', text: ['Ketone and enol are **tautomers**: two **different molecules** in equilibrium. An H and a double bond have moved.', 'They are **not** resonance forms. In resonance no atom moves.', 'Usually the **keto form** wins clearly. In acetone, only about one molecule in a hundred million is an enol. The enol wins if the ring becomes **aromatic**, as in phenol, and it does well if it can form an internal hydrogen bond.', 'Acid and base both speed up the change.'], remember: 'Atoms moved? Tautomers. Only electrons? Resonance.' },
+        { kind: 'teach', title: 'α-Racemization', text: ['Suppose the α-carbon is **chiral** and has an H. In the enolate or enol it is **flat**. The H⁺ comes back **from either side**.', 'So one enantiomer slowly turns into a **racemic mixture**. Even traces of acid or base are enough.', 'No α-H, or a chiral center farther away: **no racemization**.'], remember: 'Flat in the middle, both hands at the end.' },
+        { kind: 'explore', title: 'Two sides to choose', text: 'A ketone with different sides can form two enolates. Choose the conditions.', visual: () => h(EnolateChoice) },
+        { kind: 'mnemonic', title: 'Kinetic or thermodynamic', phrase: 'Kinetic: Kold, Kwick, less Krowded. THERMOdynamic: THERMOs of hot tea and time', parts: [{ cue: 'Kold, kwick', means: 'LDA, −78 °C, not reversible' }, { cue: 'Less krowded', means: 'The α-carbon with fewer groups' }, { cue: 'Hot tea and time', means: 'Weaker base, warm, reversible, more groups on C=C' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '5D.7-4a', prompt: '(R)-3-phenyl-2-butanone, CH₃–CO–CH(CH₃)–C₆H₅, stands in weak base. What happens to its optical rotation?', options: ['It falls to zero', 'It doubles', 'It stays the same', 'It changes its sign and stays there'], answer: 0, why: ['The chiral carbon is an α-carbon with an H.', 'It can only shrink.', 'The enolate forms and becomes flat.', 'Both enantiomers form equally.'] } },
+        { kind: 'check', question: { id: '5D.7-4b', prompt: 'Which pair are tautomers?', options: ['Acetone and CH₂=C(OH)–CH₃', 'The two drawings of an enolate', 'Acetone and propanal', 'D- and L-glucose'], answer: 0, why: ['An H moved from carbon to oxygen, with the double bond.', 'These are resonance forms.', 'These are isomers that don’t turn into each other by moving one H.', 'These are enantiomers.'] } },
+      ],
+    },
+    {
+      id: '5D.7-5',
+      title: 'Aldol, the chain builder',
+      emoji: '⛓️',
+      blurb: 'Two carbonyls join, and come apart again.',
+      covers: [12],
+      slides: [
+        { kind: 'story', title: 'Both habits at once', emoji: '🧲', text: ['You know two habits of a C=O: its carbon is hungry, and its neighbor can turn into a nucleophile. Now put two such molecules into one flask with some base.', 'One becomes the attacker, the other the target. They snap together like magnets. Nature builds and breaks sugars this way.'] },
+        { kind: 'animate', title: 'The aldol reaction', intro: 'Two molecules of acetaldehyde with a little NaOH.', visual: AldolSteps, steps: ['Base makes some **enolate**. Its carbon attacks the **C=O carbon** of a second molecule.', 'After an H⁺ we have an **ald**ehyde and an alcoh**ol** in one molecule: an **aldol**, a **β-hydroxy carbonyl** compound. The new bond joins the **α- and β-carbon**.', 'With **heat**, water leaves (**condensation**). The product is **α,β-unsaturated**. Its C=C and C=O are **conjugated**, and this makes it stable.'] },
+        { kind: 'teach', title: 'Take it apart: retro-aldol', text: ['All steps before the loss of water are **reversible**. Going backward is the **retro-aldol**: the bond between the **α- and β-carbon** breaks, and two carbonyl compounds appear.', '**How to spot it:** find a C=O, go two carbons on, and look for an **OH** there. Cut between the two.', '**In glycolysis**, aldolase cuts fructose 1,6-bisphosphate (6 carbons) into two pieces of 3 carbons. In gluconeogenesis the same enzyme joins them.'], remember: 'C=O, α, β–OH: cut between α and β.' },
+        { kind: 'check', question: { id: '5D.7-5a', prompt: 'Which two compounds come from a retro-aldol of CH₃–CH(OH)–CH₂–CO–CH₃?', options: ['Acetaldehyde and acetone', 'Two molecules of acetone', 'Ethanol and acetic acid', 'Formaldehyde and butanone'], answer: 0, why: ['Cut between CH(OH) and CH₂: CH₃CHO and CH₃–CO–CH₃.', 'Count the carbons: 5, not 6.', 'No water is added to an ester here.', 'The cut is at another bond.'] } },
+        { kind: 'explore', title: 'Mix two partners', text: 'Which mixtures give a clean reaction, and which end in chaos?', visual: () => h(AldolMixer) },
+        { kind: 'teach', title: 'Crossed aldols', text: ['If two **different** carbonyls with α-H meet, up to **four** products form.', '**Two ways to keep order:**', '• One partner has **no α-H** (benzaldehyde, formaldehyde). It can only be the target.', '• Make **one enolate completely** first with LDA, then add the other partner.', 'An aldehyde is the better **target**, because it is more reactive than a ketone.', 'If the molecule has **both** groups, it can bite itself. Rings of **five or six** atoms are favored.'], deeper: { title: 'Attack at the far end', text: 'In an α,β-unsaturated carbonyl, the β-carbon is δ+ too, because of resonance. Some nucleophiles, such as enolates of 1,3-dicarbonyls and thiols, attack there instead of at the C=O. This is called a Michael addition or 1,4-addition. The antioxidant glutathione catches poisons this way with its SH group.' } },
+        { kind: 'mnemonic', title: 'Aldol in five beats', phrase: 'Base, Enolate, Attack, Take H⁺, Heat off water: BEATH', parts: [{ cue: 'B, E', means: 'Base makes the enolate' }, { cue: 'A, T', means: 'Attack on the second C=O, take H⁺' }, { cue: 'H', means: 'Heat removes water' }], note: HOOK_NOTE },
+        { kind: 'bubbles', title: 'Who can attack?', rounds: [{ target: 'has an α-H', hits: ['Acetone', 'Propanal', 'Acetaldehyde', 'Cyclohexanone'], misses: ['Benzaldehyde', 'Formaldehyde', '(CH₃)₃C–CHO'], lesson: 'Without an α-H there is no enolate. These can only be attacked.' }] },
+        { kind: 'check', question: { id: '5D.7-5b', prompt: 'Acetaldehyde reacts with itself, and water is lost on heating. The product is:', options: ['CH₃–CH=CH–CHO', 'CH₃–CO–CO–CH₃', 'CH₃–CH₂–CH₂–COOH', 'CH₂=CH–CH=CH₂'], answer: 0, why: ['Crotonaldehyde, with conjugated C=C and C=O.', 'An aldol doesn’t join two C=O carbons.', 'Nothing is oxidized.', 'The oxygen of the C=O stays.'] } },
+      ],
+    },
+  ],
+  questions,
+  mindMap: [
+    { id: 0, parent: -1, label: 'Aldehydes and ketones', sources: [], note: 'Hungry carbon, generous neighbor.' },
+    { id: 1, parent: 0, label: 'The C=O', sources: [], note: 'Flat, carbon δ+, oxygen δ−.' },
+    { id: 2, parent: 1, label: 'Reactivity', sources: [], note: 'Aldehyde before ketone: less crowded, less electron-rich.' },
+    { id: 3, parent: 0, label: 'Attack on carbon', sources: [], note: 'Nucleophile in, H⁺ on.' },
+    { id: 4, parent: 3, label: 'Hydride', sources: [], note: 'NaBH₄ for aldehydes and ketones, LiAlH₄ for nearly all.' },
+    { id: 5, parent: 3, label: 'Acetals', sources: [], note: 'Two OR. Made in acid, stable in base.' },
+    { id: 6, parent: 3, label: 'Imines, enamines', sources: [], note: 'Primary amine C=N, secondary amine C=C–N.' },
+    { id: 7, parent: 3, label: 'Cyanohydrin', sources: [], note: 'OH and CN on one carbon.' },
+    { id: 8, parent: 0, label: 'Oxidation', sources: [], note: 'Only aldehydes. Silver mirror.' },
+    { id: 9, parent: 0, label: 'α-Hydrogen', sources: [], note: 'pKa about 20, thanks to the enolate.' },
+    { id: 10, parent: 9, label: 'Tautomers', sources: [], note: 'Keto wins. Chiral α-carbons racemize.' },
+    { id: 11, parent: 9, label: 'Two enolates', sources: [], note: 'Kinetic: cold, less crowded. Thermodynamic: warm, more groups.' },
+    { id: 12, parent: 9, label: 'Aldol', sources: [], note: 'β-hydroxy carbonyl. Heat removes water. Retro cuts α–β.' },
+  ],
+  connections: [
+    { code: '5D.6', label: 'Carbohydrates', why: 'Sugars are aldehydes and ketones that bite themselves.' },
+    { code: '5D.10', label: 'Acid derivatives', why: 'The same attack, but there a group can leave.' },
+    { code: '5D.8', label: 'Alcohols', why: 'What reduction gives, and what oxidation takes back.' },
+    { code: '1D.3', label: 'Glycolysis', why: 'Aldolase runs a retro-aldol in every cell.' },
+    { code: '5D.2', label: 'Amino acids', why: 'The Strecker synthesis goes through an imine.' },
+    { code: '5B.1', label: 'Covalent bond', why: 'sp², resonance and racemic mixtures.' },
+  ],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 5D.', 'Scope and key rules follow a point list made from your books: UWorld Organic Chemistry pp. 136–138, 231–255 and 307–310, Examkrackers Organic Chemistry pp. 55–61 and 70 and your Functional Groups question set. The finished lessons have not been compared with the books line by line yet.', 'α-Racemization, the examples from the body and from everyday life are general reference knowledge. The hydrate and pKa values are rounded textbook values.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice. The products and numbers are checked by automated tests.'],
+}
