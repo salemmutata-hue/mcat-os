@@ -48,7 +48,7 @@ export function MismatchSteps({ step }: { step: number }) {
     <Frame say={say} h={270}>
       <Bases s={top} y={96} bar="fill-tint-12" /><Bases s={bot} y={130} skip={step === 2 ? [4, 5] : []} bar="fill-tint-4" dy={1} />
       {step < 2 && <rect x="248" y="78" width="44" height="90" rx="10" fill="none" strokeWidth="4" className="learn-in stroke-tint-7" />}
-      {step >= 1 && <g className="learn-in">{[102, 396].map((x) => <g key={x}><path d={`M${x} 84 V64`} strokeWidth="4" className="stroke-tint-5" /><circle cx={x} cy="54" r="13" className="fill-tint-5" /><text x={x} y="58" textAnchor="middle" className="fill-surface text-[11px] font-bold">CH₃</text></g>)}<text x="250" y="50" textAnchor="middle" className={small}>old strand: tagged</text><text x="250" y="198" textAnchor="middle" className={small}>new strand: no tag yet</text></g>}
+      {step >= 1 && <g className="learn-in">{[60, 354].map((x) => <g key={x}><path d={`M${x} 84 V64`} strokeWidth="4" className="stroke-tint-5" /><circle cx={x} cy="54" r="13" className="fill-tint-5" /><text x={x} y="58" textAnchor="middle" className="fill-surface text-[11px] font-bold">CH₃</text></g>)}<text x="250" y="50" textAnchor="middle" className={small}>old strand: tagged</text><text x="250" y="198" textAnchor="middle" className={small}>new strand: no tag yet</text></g>}
       {step === 3 && <Tool x={420} y={214} t="ligase" c="fill-tint-5" />}
     </Frame>
   )
@@ -70,10 +70,10 @@ export function DimerSteps({ step }: { step: number }) {
   const bent = step < 2
   return (
     <Frame say={say} h={280}>
-      <g><Bases s="GACT" y={bent ? 112 : 112} bar="fill-tint-12" />{step >= 2 ? (step === 3 && <g className="learn-in"><Bases s="TCAG" y={112} x0={228} bar="fill-tint-1" /></g>) : <g>{['T', 'C', 'A', 'G'].map((b, i) => <g key={i} transform={i === 0 ? 'translate(0,-12)' : undefined}><rect x={228 + i * 42 - 21} y="100" width="42" height="10" className="fill-tint-12" /><rect x={228 + i * 42 - 17} y="112" width="34" height="30" rx="7" className={FILL[b]} /><text x={228 + i * 42} y="133" textAnchor="middle" className="fill-surface text-[16px] font-bold">{b}</text></g>)}</g>}<Bases s="CA" y={112} x0={396} bar="fill-tint-12" /></g>
+      <g><Bases s={bent ? 'GACT' : 'GAC'} y={112} bar="fill-tint-12" />{step >= 2 ? (step === 3 && <g className="learn-in"><Bases s="TTCAG" y={112} x0={186} bar="fill-tint-1" /></g>) : <g>{['T', 'C', 'A', 'G'].map((b, i) => <g key={i} transform={i === 0 ? 'translate(0,-12)' : undefined}><rect x={228 + i * 42 - 21} y="100" width="42" height="10" className="fill-tint-12" /><rect x={228 + i * 42 - 17} y="112" width="34" height="30" rx="7" className={FILL[b]} /><text x={228 + i * 42} y="133" textAnchor="middle" className="fill-surface text-[16px] font-bold">{b}</text></g>)}</g>}<Bases s="CA" y={112} x0={396} bar="fill-tint-12" /></g>
       <Bases s="CTGAAGTCGT" y={150} bar="fill-tint-12" dy={1} />
       {step < 2 && <g className="learn-in"><path d="M186 108 Q207 86 228 98" fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-tint-7" />{step === 0 && <path d="M150 20 l26 26 l-12 4 l30 32" fill="none" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" className="stroke-tint-2" />}</g>}
-      {step === 1 && <Tool x={340} y={64} t="scanner proteins" c="fill-tint-2" />}{step === 2 && <g className="learn-in"><g transform="translate(20,-74)"><Bases s="TCAG" y={112} x0={228} bar="fill-tint-7" /></g></g>}
+      {step === 1 && <Tool x={340} y={64} t="scanner proteins" c="fill-tint-2" />}{step === 2 && <g className="learn-in"><g transform="translate(20,-74)"><Bases s="TTCAG" y={112} x0={186} bar="fill-tint-7" /></g></g>}
     </Frame>
   )
 }
