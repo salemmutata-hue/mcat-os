@@ -108,6 +108,7 @@ import * as gro from '@/features/learn/content/growth/models'
 import * as bge from '@/features/learn/content/bacgenes/models'
 import * as vir from '@/features/learn/content/virus/models'
 import * as vcy from '@/features/learn/content/viruscycle/models'
+import * as sep from '@/features/learn/content/separate/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -1484,6 +1485,32 @@ describe('learn: 2B bacteria and viruses', () => {
     expect(vcy.STAGES.filter((_, i) => vcy.runs(3, i))).toEqual(['docks', 'gets in', 'RNA → DNA'])
     expect(vcy.prions(0)).toBe(1)
     expect(vcy.prions(15)).toBe(60)
+  })
+})
+
+describe('learn: 5C separations', () => {
+  it('moves charged molecules to the water and picks the distillation', () => {
+    expect(sep.ionized('carboxylic acid', 'NaHCO₃')).toBe(true)
+    expect(sep.ionized('phenol', 'NaHCO₃')).toBe(false)
+    expect(sep.ionized('phenol', 'NaOH')).toBe(true)
+    expect(sep.ionized('amine', 'HCl')).toBe(true)
+    expect(sep.ionized('neutral', 'NaOH')).toBe(false)
+    expect(sep.left(4, 100, 100, 1)).toBeCloseTo(0.2)
+    expect(sep.left(4, 100, 100, 2)).toBeCloseTo(1 / 9)
+    expect([sep.distillation(60, 100), sep.distillation(80, 95), sep.distillation(180, 230)]).toEqual(['simple', 'fractional', 'vacuum'])
+    expect(sep.rf(0.1, 0.4)).toBeGreaterThan(sep.rf(0.7, 0.4))
+    expect(sep.rf(0.7, 0.8)).toBeGreaterThan(sep.rf(0.7, 0.4))
+  })
+  it('sorts proteins by size, charge and fit, and adds up the purification', () => {
+    expect(sep.sizeOrder()).toEqual(['D', 'C', 'B', 'A'])
+    expect(sep.PROTEINS.filter((p) => sep.sticks(p, 'cation', 7)).map((p) => p.id)).toEqual(['A', 'D'])
+    expect(sep.PROTEINS.filter((p) => sep.sticks(p, 'affinity', 7)).map((p) => p.id)).toEqual(['B'])
+    expect(sep.bands(false, false)).toEqual([250])
+    expect(sep.bands(true, true)).toEqual([100, 50])
+    expect(sep.focused(9, 0)).toBe(7)
+    expect(sep.focused(9, 20)).toBeCloseTo(9, 2)
+    expect(sep.fold(4)).toBeCloseTo(75)
+    expect(sep.yieldOf(4)).toBeCloseTo(16.9, 1)
   })
 })
 
