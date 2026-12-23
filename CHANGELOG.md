@@ -28,6 +28,12 @@ versions follow [SemVer](https://semver.org/).
   channel passage, tappable trend tables and a bond tug of war. 4E.2 and 4E.3
   corrected after a check against Salem's books (heme color, copper's role, and
   only realistic charges in the configuration builder).
+- 📖 Learn: 4E.5 Stoichiometry, which completes category 4E. Six lessons (units
+  and density, the mole, formulas from percentages, balancing equations,
+  limiting reactants and yield, redox), 19 questions with an aspirin synthesis
+  passage, and hands-on tools: a prefix ladder, a density tank, a mole scale, an
+  equation balancer, an ammonia limiting-reactant lab and an oxidation-number
+  explorer.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
