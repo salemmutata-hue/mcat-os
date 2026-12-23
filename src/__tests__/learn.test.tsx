@@ -136,6 +136,8 @@ import * as ski from '@/features/learn/content/skin/models'
 import * as atr from '@/features/learn/content/attribution/models'
 import * as prj from '@/features/learn/content/prejudice/models'
 import * as ste from '@/features/learn/content/stereotypes/models'
+import * as emo from '@/features/learn/content/emotion/models'
+import * as str from '@/features/learn/content/stress/models'
 import { SortLab } from '@/features/learn/SortLab'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
@@ -1783,6 +1785,24 @@ describe('learn: 8B judging others', () => {
     expect(ste.score(3, true)).toBeLessThan(ste.score(0, true))
     expect(ste.score(3, false)).toBe(ste.score(0, false))
     expect(Math.round((100 * (ste.TEST[1].x - ste.TEST[0].x)) / ste.TEST[1].x)).toBe(22)
+  })
+})
+
+describe('learn: 6C emotion and stress', () => {
+  it('orders the theories, bends the arousal curve and runs two waves', () => {
+    const t = Object.fromEntries(emo.THEORIES.map((x) => [x.id, x]))
+    expect(t['James-Lange'].body).toBeLessThan(t['James-Lange'].fear)
+    expect(t['Cannon-Bard'].body).toBe(t['Cannon-Bard'].fear)
+    expect(t['Schachter-Singer'].mind).toBeLessThan(t['Schachter-Singer'].fear)
+    expect(t.Lazarus.mind).toBeLessThan(t.Lazarus.body)
+    const best = (hard: boolean) => Array.from({ length: 21 }, (_, i) => i / 2).reduce((a, b) => (emo.perform(b, hard) > emo.perform(a, hard) ? b : a))
+    expect(best(true)).toBeLessThan(best(false))
+    expect(Math.round(100 * (1 - emo.CORD[2].hr / emo.CORD[0].hr))).toBe(88)
+    expect(str.adrenaline(3)).toBeGreaterThan(str.adrenaline(60))
+    expect(str.cortisol(20)).toBeGreaterThan(str.cortisol(1))
+    expect([str.gas(0.5), str.gas(4), str.gas(10)]).toEqual(['alarm', 'resistance', 'exhaustion'])
+    expect(str.appraise(2, true).t).toBe('Challenge')
+    for (let m = -10; m <= 120; m += 5) expect(Math.max(str.adrenaline(m), str.cortisol(m))).toBeLessThanOrEqual(100)
   })
 })
 
