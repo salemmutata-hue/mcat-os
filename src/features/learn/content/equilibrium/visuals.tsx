@@ -52,9 +52,9 @@ export function SpinSteps({ step }: { step: number }) {
 // ---------- Lesson 2 ----------
 
 export function WrenchLab() {
-  const [r, setR] = useState(20)
+  const [r, setR] = useState(10)
   const [F, setF] = useState(20)
-  const [deg, setDeg] = useState(90)
+  const [deg, setDeg] = useState(30)
   const t = torque(r / 100, F, deg)
   const a = (deg * Math.PI) / 180
   const X = 90 + r * 10

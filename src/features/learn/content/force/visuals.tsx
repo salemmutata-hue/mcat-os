@@ -78,7 +78,7 @@ export function FallLab() {
   const drag = (v / vEnd) ** 2
   return (
     <div className="space-y-3">
-      <Chips label="Posture" value={id} onChange={setId} options={[{ id: 'head', label: 'Head down', color: 7 }, { id: 'belly', label: 'Belly down', color: 1 }, { id: 'chute', label: 'Parachute', color: 5 }]} />
+      <Chips label="Posture" value={id} onChange={setId} options={[{ id: 'head', label: 'Head down', color: 7 }, { id: 'belly', label: 'Belly down', color: 1 }, { id: 'chute', label: 'Parachute open', color: 5 }]} />
       <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
         <Chart title="Speed of the fall" x={[0, 25]} y={[0, 90]} xLabel="time (s)" yLabel="v (m/s)" series={[{ id: 'v', label: 'with air', points: sample((x) => fall(vEnd, x), 0, 25), tint: 1 }, { id: 'g', label: 'without air', points: [[0, 0], [9, 90]], tint: 12, dashed: true }]} markers={[{ x: t, y: v, tint: 7, label: `${v.toFixed(0)} m/s` }]} />
         <svg viewBox="0 0 200 250" className="mx-auto block w-full max-w-48 rounded-3xl bg-surface-2" role="img" aria-label={`Drag is ${Math.round(drag * 100)} percent of the weight`}><circle cx="100" cy="125" r="15" className="fill-tint-7" /><Arrow x1={100} y1={145} x2={100} y2={228} c="stroke-tint-4" /><Arrow x1={100} y1={105} x2={100} y2={105 - 83 * drag} c="stroke-tint-1" /><text x="114" y="200" className={small}>weight</text><text x="114" y="60" className={small}>air</text></svg>
@@ -115,15 +115,15 @@ export function RampLab() {
   const [muS, muK] = { ice: [0.05, 0.03], wood: [0.5, 0.3], rubber: [0.9, 0.7] }[s]!
   const r = ramp(10, deg, muS, muK)
   const a = (deg * Math.PI) / 180
-  const L = 400
-  const [x0, y0] = [80, 262]
+  const L = 360
+  const [x0, y0] = [90, 262]
   const d = r.slides ? 150 : 230
   const [bx, by] = [x0 + d * Math.cos(a) - 24 * Math.sin(a), y0 - d * Math.sin(a) - 24 * Math.cos(a)]
   const along = (n: number): [number, number] => [bx - n * Math.cos(a), by + n * Math.sin(a)]
-  const k = 1.1
+  const k = 0.95
   return (
     <div className="space-y-3">
-      <svg viewBox="0 0 520 290" className={SVG} role="img" aria-label={`Ramp of ${deg} degrees: ${r.slides ? 'it slides' : 'it stays'}`}>
+      <svg viewBox="0 0 520 330" className={SVG} role="img" aria-label={`Ramp of ${deg} degrees: ${r.slides ? 'it slides' : 'it stays'}`}>
         <path d={`M${x0} ${y0} H${x0 + L} L${x0 + L * Math.cos(a)} ${y0 - L * Math.sin(a)} Z`} className="fill-tint-12-soft" /><path d={`M${x0} ${y0} L${x0 + L * Math.cos(a)} ${y0 - L * Math.sin(a)}`} strokeWidth="5" className="stroke-tint-12" />
         <rect x="-28" y="-24" width="56" height="48" rx="5" transform={`translate(${bx} ${by}) rotate(${-deg})`} className="learn-move fill-tint-4" />
         <Arrow x1={bx} y1={by} x2={bx} y2={by + 100 * k} c="stroke-tint-2" /><Arrow x1={bx} y1={by} x2={bx - r.normal * k * Math.sin(a)} y2={by - r.normal * k * Math.cos(a)} c="stroke-tint-1" />

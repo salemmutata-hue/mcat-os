@@ -39,6 +39,8 @@ import * as motion from '@/features/learn/content/motion/models'
 import * as force from '@/features/learn/content/force/models'
 import * as balance from '@/features/learn/content/equilibrium/models'
 import * as labor from '@/features/learn/content/work/models'
+import * as energy from '@/features/learn/content/energy/models'
+import * as waves from '@/features/learn/content/waves/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -668,6 +670,31 @@ describe('learn: equilibrium and work in 4A.3 and 4A.4', () => {
     expect(speedAfter(1000, 10, 150000)).toBeCloseTo(20)
     expect(CRASH.map((c) => Math.round(stopForce(75, c.v, c.d) / 100) / 10)).toEqual([168.8, 16.9, 8.4, 33.8])
     expect(stopForce(50, 15, 1)).toBeCloseTo(5625)
+  })
+})
+
+describe('learn: energy and periodic motion in 4A.5 and 4A.6', () => {
+  it('energy, springs and power', () => {
+    expect(energy.kinetic(1000, 20)).toBe(200000)
+    expect(energy.fallHeight(40)).toBe(80)
+    expect(energy.spring(200, 0.05)).toBeCloseTo(0.25)
+    expect(energy.power(60, 7.5, 11.6)).toBeCloseTo(388, 0)
+    expect(energy.TENDON.map((t) => Math.round(t.energy * 100) / 100)).toEqual([9, 20.25, 36])
+    expect((0.9 * 36) / 0.12).toBeCloseTo(270)
+  })
+  it('the coaster keeps its energy and fails with too much friction', () => {
+    for (const x of [0, 25, 50, 80, 100]) for (const loss of [0, 0.5, 1]) { const c = energy.coaster(x, loss); expect(c.pe + c.ke + c.heat).toBeCloseTo(20) }
+    expect(energy.coaster(25, 0).v).toBeCloseTo(20)
+    expect(energy.coaster(100, 1).stopped).toBe(false)
+    expect(energy.coaster(100, 1.5).stopped).toBe(true)
+  })
+  it('beats and waves', () => {
+    const { pendulum, springPeriod, wavelength, together, LEGS } = waves
+    expect(LEGS.map((l) => pendulum(l.L).toFixed(2))).toEqual(['1.26', '1.88', '1.88', '2.51'])
+    expect(springPeriod(2, 200)).toBeCloseTo((2 * Math.PI) / 10)
+    expect(wavelength(344, 440)).toBeCloseTo(0.78, 2)
+    expect(together(6, 4, 180)).toBeCloseTo(2)
+    expect(together(5, 3, 0)).toBeCloseTo(8)
   })
 })
 
