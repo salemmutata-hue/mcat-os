@@ -33,7 +33,7 @@ export const COPE: SortCard[] = [
   { say: 'You ask your boss for a later deadline.', pick: 'Problem-focused', why: 'Changes the situation.' },
   { say: 'You tell a friend how sad you are.', pick: 'Emotion-focused', why: 'Support for the feeling.' },
   { say: '“Maybe there’s something good in it.”', pick: 'Emotion-focused', why: 'Reappraisal: another view of the same thing.' },
-  { say: 'You drink so as not to think about it.', pick: 'Avoidance', why: 'Helps for one evening, and brings a second problem.' },
+  { say: 'You drink so as not to think about it.', pick: 'Avoidance', why: 'Helps for one evening, and brings a second problem. (Your class guide counts avoiding as a kind of emotion-focused coping.)' },
 ]
-/** Passage: made-up data. Symptom score (0 to 100) after eight weeks; 60 at the start in all groups. */
-export const COPING = [{ s: 'can be changed', c: 'problem-focused', x: 33 }, { s: 'can be changed', c: 'emotion-focused', x: 48 }, { s: 'can’t be changed', c: 'problem-focused', x: 54 }, { s: 'can’t be changed', c: 'emotion-focused', x: 39 }] as const
+/** Passage: made-up data. Mistakes missed (%), cortisol rise (nmol/L), tries at an unsolvable puzzle. */
+export const NOISE = [{ id: 'quiet', miss: 11, cort: 1, tries: 24 }, { id: 'noise, no button', miss: 20, cort: 8, tries: 9 }, { id: 'noise, with a button (never pressed)', miss: 13, cort: 3, tries: 21 }] as const

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Chart, sample } from '@/features/lab/Chart'
 import { Chips, Slider } from '@/features/lab/Controls'
 import { SortLab } from '../../SortLab'
-import { adrenaline, appraise, COPE, COPING, cortisol, gas, resist, SPOTS, STRESSORS } from './models'
+import { adrenaline, appraise, COPE, cortisol, gas, NOISE, resist, SPOTS, STRESSORS } from './models'
 
 const note = 'rounded-2xl bg-tint-6-soft p-3 text-sm text-ink'
 const SVG = 'mx-auto block w-full max-w-2xl rounded-3xl bg-surface-2'
@@ -72,11 +72,11 @@ export function SpotLab() {
   )
 }
 
-export function CopingTable() {
+export function NoiseTable() {
   return (
     <figure>
-      <figcaption className="mb-2 text-xs font-semibold text-muted">Table 1. Symptoms after eight weeks, 0 to 100 (60 at the start everywhere). Made up for this passage.</figcaption>
-      <table className="w-full text-sm text-ink"><thead><tr className="border-b border-line">{['The burden', 'Training', 'Symptoms'].map((t) => <th key={t} scope="col" className="px-1 py-1.5 text-left">{t}</th>)}</tr></thead><tbody>{COPING.map((t) => <tr key={t.s + t.c} className="border-b border-line/60"><th scope="row" className="px-1 py-1.5 text-left">{t.s}</th><td className="px-1 py-1.5">{t.c}</td><td className="px-1 py-1.5">{t.x}</td></tr>)}</tbody></table>
+      <figcaption className="mb-2 text-xs font-semibold text-muted">Table 1. Means per group. Made up for this passage.</figcaption>
+      <table className="w-full text-sm text-ink"><thead><tr className="border-b border-line">{['Group', 'Mistakes missed (%)', 'Cortisol rise (nmol/L)', 'Tries at the puzzle'].map((t) => <th key={t} scope="col" className="px-1 py-1.5 text-left">{t}</th>)}</tr></thead><tbody>{NOISE.map((t) => <tr key={t.id} className="border-b border-line/60"><th scope="row" className="px-1 py-1.5 text-left">{t.id}</th><td className="px-1 py-1.5">{t.miss}</td><td className="px-1 py-1.5">{t.cort}</td><td className="px-1 py-1.5">{t.tries}</td></tr>)}</tbody></table>
     </figure>
   )
 }
