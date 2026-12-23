@@ -306,3 +306,33 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .wrapped-rise, .wrapped-pop, .wrapped-float { animation: none; }
 }
+
+/* Learning dashboard: storybook drawings that drift, pop and draw themselves in. */
+@keyframes learn-drift {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-7px) rotate(3deg); }
+}
+@keyframes learn-in {
+  0% { transform: translateX(22px); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes learn-pop {
+  0% { transform: scale(1); opacity: 1; }
+  40% { transform: scale(1.25); opacity: 0.7; }
+  100% { transform: scale(0); opacity: 0; }
+}
+@keyframes learn-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+.learn-drift { animation: learn-drift 4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.learn-in { animation: learn-in 0.35s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.learn-pop { animation: learn-pop 0.35s ease-in both; }
+.learn-pulse { animation: learn-pulse 1.6s ease-in-out infinite; }
+/* SVG parts that move between steps of an animated diagram. */
+.learn-move { transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.6s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .learn-drift, .learn-in, .learn-pop, .learn-pulse { animation: none; }
+  .learn-pop { opacity: 0; }
+  .learn-move { transition: none; }
+}

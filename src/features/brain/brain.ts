@@ -4,6 +4,7 @@ import { CONTENT_CATEGORIES, categoryTitle } from '@/data/curriculum'
 import type { Flashcard, FlashcardReview, NewStudyTask, NotebookItem, PracticeQuestion, QuestionAttempt, RecallCheck, Topic } from '@/data/types'
 import { timedSetIds } from '@/features/endurance/endurance'
 import { SCIENCE_SECONDS_PER_QUESTION } from '@/features/practice-sets/testMode'
+import { isLearnRecall } from '@/features/learn/source'
 import { questionKey } from '@/features/review/review'
 import { compare, proportion, type Proportion } from '@/lib/stats'
 
@@ -41,7 +42,7 @@ export interface DimensionInfo {
 }
 
 export const DIMENSIONS: DimensionInfo[] = [
-  { id: 'recall', label: 'Recall', short: 'Recall', emoji: '🧠', tint: 'bg-tint-1', how: 'Flashcard reviews you remembered (Hard, Good or Easy), plus right answers on knowledge questions (AAMC skill 1).' },
+  { id: 'recall', label: 'Recall', short: 'Recall', emoji: '🧠', tint: 'bg-tint-1', how: 'Flashcard reviews you remembered (Hard, Good or Easy), plus right answers on knowledge questions (AAMC skill 1, and Level 1 in the learning dashboard).' },
   { id: 'application', label: 'Application', short: 'Apply', emoji: '🛠️', tint: 'bg-tint-2', how: 'Right answers on questions that make you use the idea: reasoning and problem-solving (skill 2) and questions from your files with no skill tag.' },
   { id: 'evidence', label: 'Experimental evidence', short: 'Evidence', emoji: '🔬', tint: 'bg-tint-3', how: 'Right answers on research-design and data/graph questions (skills 3 and 4), and logged questions you marked experimental or data.' },
   { id: 'explain', label: 'Explaining it', short: 'Explain', emoji: '🗣️', tint: 'bg-tint-4', how: 'Explain it back checks the AI rated "Mostly there" or "Complete". Matched to a concept by the topic name you typed, so it is the AI\'s judgment, not a test score.' },
@@ -212,6 +213,7 @@ export function observations(input: BrainInput): Observation[] {
     const at = a.attempted_at
     ref = `a:${a.id}`
     if (a.question_type === 'experimental' || a.question_type === 'data') push('evidence', a.is_correct, codes, at, 'logged')
+    else if (isLearnRecall(a.source)) push('recall', a.is_correct, codes, at, 'logged')
     else push('application', a.is_correct, codes, at, 'logged')
     if (a.time_seconds && a.time_seconds > 0) push('speed', a.time_seconds <= PACE, codes, at, 'logged')
     if (a.is_correct && a.confidence) push('confidence', isConfident(a.confidence), codes, at, 'logged')

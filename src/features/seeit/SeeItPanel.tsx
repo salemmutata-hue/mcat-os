@@ -7,6 +7,8 @@ import { pageRange } from '@/features/reading/sections'
 import { OpenBeside } from '@/features/split/OpenBeside'
 import { videosForCodes } from '@/features/videos/videos'
 import { cn } from '@/lib/cn'
+import { entryByCode } from '@/features/content-map/contentMap'
+import { SUBTOPICS } from '@/features/learn/content'
 import { categoryOf, isEmpty, seeItFor } from './seeIt'
 
 interface Tile { key: string; to: string; emoji: string; kind: string; title: string; tint: number; beside?: boolean }
@@ -16,14 +18,16 @@ interface Tile { key: string; to: string; emoji: string; kind: string; title: st
  * comparison, mnemonic, video and Content Map topic for these AAMC codes.
  * Shows nothing when MCAT OS has nothing for them.
  */
-export function SeeItPanel({ codes, title = '👀 See it, then fix it', videos = true, topics = true, books = true }: { codes: string[]; title?: string; videos?: boolean; topics?: boolean; books?: boolean }) {
+export function SeeItPanel({ codes, title = '👀 See it, then fix it', videos = true, topics = true, books = true, lessons = true }: { codes: string[]; title?: string; videos?: boolean; topics?: boolean; books?: boolean; lessons?: boolean }) {
   const s = seeItFor(codes)
   const q = useRepoQuery('videos', (r) => r.listVideos())
   const cats = [...new Set(codes.map(categoryOf))]
   const vids = videos ? videosForCodes(q.data ?? [], cats).slice(0, 2) : []
   const reads = useBookPages(books ? cats : [])
-  if (isEmpty(s) && !vids.length && !reads.length) return null
+  const learn = lessons ? SUBTOPICS.filter((x) => codes.includes(x.code) || codes.includes(categoryOf(x.code))).slice(0, 2) : []
+  if (!learn.length && isEmpty(s) && !vids.length && !reads.length) return null
   const tiles: Tile[] = [
+    ...learn.map((x) => ({ key: `n${x.code}`, to: `/learn/${x.code}`, emoji: '📖', kind: 'Learn it step by step', title: entryByCode(x.code)?.name ?? x.code, tint: 6 })),
     ...reads,
     ...s.labs.map((m) => ({ key: `l${m.id}`, to: `/lab/${m.id}`, emoji: m.emoji, kind: 'Simulate it', title: m.title, tint: 5 })),
     ...s.confusions.map((p) => ({ key: `c${p.id}`, to: `/confusions/${p.id}`, emoji: p.emoji, kind: 'Tell them apart', title: p.title, tint: 4 })),

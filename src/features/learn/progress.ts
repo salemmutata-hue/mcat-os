@@ -1,0 +1,150 @@
+import type { LearnSubtopic, Level, LevelQuestion } from './types'
+
+/**
+ * Your place in the course, kept in profiles.preferences.learn (no table).
+ * XP is worked out from what is recorded, so it can't be farmed by replaying.
+ */
+export interface LessonRecord {
+  /** When you first finished it. */
+  done: string | null
+  /** The slide you were on, to pick up where you left off. */
+  slide: number
+  /** Best first-try score on the checks: [right, total]. */
+  best: [number, number]
+}
+
+export interface AnswerRecord {
+  /** Right the very first time. */
+  first: boolean
+  /** Right the latest time. */
+  last: boolean
+  tries: number
+  at: string
+}
+
+export interface LearnRecord {
+  v: 1
+  lessons: Record<string, LessonRecord>
+  answers: Record<string, AnswerRecord>
+  /** Subtopics skipped by passing the short test: code → when. */
+  skipped: Record<string, string>
+}
+
+export const EMPTY_LEARN: LearnRecord = { v: 1, lessons: {}, answers: {}, skipped: {} }
+export const EMPTY_LESSON: LessonRecord = { done: null, slide: 0, best: [0, 0] }
+
+const KEY = /^[A-Za-z0-9.-]{1,40}$/
+const int = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0)
+const obj = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {})
+const entries = (x: unknown) => Object.entries(obj(x)).filter(([k]) => KEY.test(k))
+
+/** Reads whatever is saved, dropping anything malformed. */
+export function cleanLearn(raw: unknown): LearnRecord {
+  const r = obj(raw)
+  const lessons: LearnRecord['lessons'] = {}
+  for (const [id, v] of entries(r.lessons)) {
+    const l = obj(v)
+    const b = Array.isArray(l.best) ? l.best : []
+    const total = int(b[1])
+    lessons[id] = { done: typeof l.done === 'string' ? l.done : null, slide: int(l.slide), best: [Math.min(int(b[0]), total), total] }
+  }
+  const answers: LearnRecord['answers'] = {}
+  for (const [id, v] of entries(r.answers)) {
+    const a = obj(v)
+    if (typeof a.at === 'string') answers[id] = { first: a.first === true, last: a.last === true, tries: Math.max(1, int(a.tries)), at: a.at }
+  }
+  const skipped: LearnRecord['skipped'] = {}
+  for (const [code, v] of entries(r.skipped)) if (typeof v === 'string') skipped[code] = v
+  return { v: 1, lessons, answers, skipped }
+}
+
+export const lessonOf = (r: LearnRecord, id: string): LessonRecord => r.lessons[id] ?? EMPTY_LESSON
+
+export const atSlide = (r: LearnRecord, id: string, slide: number): LearnRecord => ({ ...r, lessons: { ...r.lessons, [id]: { ...lessonOf(r, id), slide } } })
+
+/** Finishing a lesson keeps the first finish date and the best check score. */
+export function finishLesson(r: LearnRecord, id: string, score: [number, number], now = new Date()): LearnRecord {
+  const l = lessonOf(r, id)
+  const share = ([a, b]: [number, number]) => (b ? a / b : -1)
+  return { ...r, lessons: { ...r.lessons, [id]: { done: l.done ?? now.toISOString(), slide: 0, best: share(score) > share(l.best) ? score : l.best } } }
+}
+
+export function answerQuestion(r: LearnRecord, id: string, right: boolean, now = new Date()): LearnRecord {
+  const a = r.answers[id]
+  return { ...r, answers: { ...r.answers, [id]: { first: a ? a.first : right, last: right, tries: (a?.tries ?? 0) + 1, at: now.toISOString() } } }
+}
+
+export const skipSubtopic = (r: LearnRecord, code: string, now = new Date()): LearnRecord => ({ ...r, skipped: { ...r.skipped, [code]: r.skipped[code] ?? now.toISOString() } })
+
+/** Days after which meeting a question again says something new. */
+const FRESH_DAYS = 7
+/**
+ * Whether an answer goes to your question log (and so to the Brain Model):
+ * the first time you meet a question, and again after a week. An immediate
+ * retry only shows you read the explanation.
+ */
+export function countsForLog(r: LearnRecord, id: string, now = new Date()): boolean {
+  const a = r.answers[id]
+  return !a || now.getTime() - new Date(a.at).getTime() >= FRESH_DAYS * 86400000
+}
+
+export const XP = { check: 10, lesson: 20, question: { 1: 10, 2: 15, 3: 20, 4: 25 } as Record<Level, number> }
+
+export function xpOf(r: LearnRecord, subs: LearnSubtopic[]): number {
+  let xp = 0
+  for (const s of subs) {
+    for (const l of s.lessons) {
+      const rec = lessonOf(r, l.id)
+      if (rec.done) xp += XP.lesson + rec.best[0] * XP.check
+    }
+    for (const q of s.questions) if (r.answers[q.id]?.first) xp += XP.question[q.level]
+  }
+  return xp
+}
+
+/** A level is cleared when every question was tried and 80% are right the latest time. */
+export const LEVEL_PASS = 0.8
+export function levelState(r: LearnRecord, questions: LevelQuestion[], level: Level): { right: number; tried: number; total: number; cleared: boolean } {
+  const list = questions.filter((q) => q.level === level)
+  const tried = list.filter((q) => r.answers[q.id]).length
+  const right = list.filter((q) => r.answers[q.id]?.last).length
+  return { right, tried, total: list.length, cleared: list.length > 0 && tried === list.length && right / list.length >= LEVEL_PASS }
+}
+
+export type SubtopicState = 'done' | 'skipped' | 'started' | 'new'
+export function subtopicState(r: LearnRecord, s: LearnSubtopic): SubtopicState {
+  if (s.lessons.every((l) => lessonOf(r, l.id).done)) return 'done'
+  if (r.skipped[s.code]) return 'skipped'
+  const touched = s.lessons.some((l) => lessonOf(r, l.id).done || lessonOf(r, l.id).slide > 0) || s.questions.some((q) => r.answers[q.id])
+  return touched ? 'started' : 'new'
+}
+
+/** Crowns out of 5: one for the lessons and one for each level cleared. */
+export function crowns(r: LearnRecord, s: LearnSubtopic): number {
+  const lessons = s.lessons.every((l) => lessonOf(r, l.id).done) || r.skipped[s.code] ? 1 : 0
+  return lessons + ([1, 2, 3, 4] as Level[]).filter((l) => levelState(r, s.questions, l).cleared).length
+}
+
+/** The one clear next step on the path. */
+export type NextStep = { kind: 'lesson'; sub: LearnSubtopic; lesson: LearnSubtopic['lessons'][number]; resume: boolean } | { kind: 'level'; sub: LearnSubtopic; level: Level } | null
+
+export function nextStep(r: LearnRecord, subs: LearnSubtopic[]): NextStep {
+  for (const sub of subs) {
+    const state = subtopicState(r, sub)
+    if (state !== 'done' && state !== 'skipped') {
+      const lesson = sub.lessons.find((l) => !lessonOf(r, l.id).done)!
+      return { kind: 'lesson', sub, lesson, resume: lessonOf(r, lesson.id).slide > 0 }
+    }
+    if (state === 'done') {
+      const level = ([1, 2, 3, 4] as Level[]).find((l) => sub.questions.some((q) => q.level === l) && !levelState(r, sub.questions, l).cleared)
+      if (level) return { kind: 'level', sub, level }
+    }
+  }
+  return null
+}
+
+/** The skip-ahead test: two questions per level, at most one miss. */
+export const SKIP_MISSES = 1
+export function skipTest(questions: LevelQuestion[]): LevelQuestion[] {
+  return ([1, 2, 3, 4] as Level[]).flatMap((l) => questions.filter((q) => q.level === l).slice(0, 2))
+}

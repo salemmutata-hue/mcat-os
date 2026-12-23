@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 📖 Learn step by step (/learn): a storybook course inside MCAT OS. Ten
+  illustrated worlds (one per AAMC foundational concept), a path through all
+  150 subtopics in Knowledge Map order (4E first), subtopic pages, and lessons
+  made of stories, animated diagrams, things to try, mnemonics, games and quick
+  checks. Each subtopic ends with a mind map, links to related topics and
+  questions over four levels up to an MCAT-style passage. First subtopic built:
+  4E.1 Atomic Nucleus (5 lessons, 19 questions). First answers go to the
+  Question Bank and Brain Model (Level 1 counts as Recall); finished lessons
+  tick the Content Map. Test out of what you know. No AI, no migration.
 - 🩺 Setup health check (Settings, top): checks every database update the app
   needs (tables, columns, "kind" rules, functions, file storage) and whether the
   `ai` and `notify` functions are the expected versions, then lists exactly
