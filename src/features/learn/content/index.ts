@@ -1,0 +1,22 @@
+import { MAP_ENTRIES, type MapEntry } from '@/features/content-map/contentMap'
+import { CONTENT_CATEGORIES } from '@/data/curriculum'
+import { roadmapOrder } from '@/features/planner/schedule'
+import type { LearnSubtopic } from '../types'
+import { atomicNucleus } from './nucleus'
+
+/** Every AAMC science subtopic in the order the course teaches it: the Knowledge Map's roadmap, starting with 4E. */
+export const COURSE: MapEntry[] = roadmapOrder(CONTENT_CATEGORIES.map((c) => c.code)).flatMap((c) => MAP_ENTRIES.filter((e) => e.category === c))
+
+/** Subtopics that have lessons. Add a new one here; the pages pick it up. */
+const BUILT: LearnSubtopic[] = [atomicNucleus]
+
+const place = (code: string) => COURSE.findIndex((e) => e.code === code)
+export const SUBTOPICS: LearnSubtopic[] = [...BUILT].sort((a, b) => place(a.code) - place(b.code))
+export const learnSubtopic = (code: string | undefined) => SUBTOPICS.find((s) => s.code === code)
+export const findLesson = (id: string | undefined) => {
+  for (const sub of SUBTOPICS) {
+    const i = sub.lessons.findIndex((l) => l.id === id)
+    if (i >= 0) return { sub, lesson: sub.lessons[i], index: i }
+  }
+  return undefined
+}

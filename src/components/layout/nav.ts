@@ -30,6 +30,7 @@ import {
   Gift,
   Gauge,
   Puzzle,
+  Rocket,
   GraduationCap,
   Hourglass,
   Layers,
@@ -119,6 +120,14 @@ const PAGE_LIST: { label: string; items: NavItem[] }[] = [
   {
     label: 'Learn',
     items: [
+      {
+        path: '/learn',
+        label: 'Learn step by step',
+        icon: Rocket,
+        status: 'ready',
+        summary: 'The storybook course: lessons with animations, games, mnemonics and mind maps for each AAMC subtopic, then questions that climb to MCAT style.',
+        keywords: ['course', 'lessons', 'learning dashboard', 'teach', 'textbook', 'xp', 'worlds'],
+      },
       {
         path: '/content-map',
         label: 'AAMC Content Map',
@@ -510,7 +519,7 @@ const GROUP_SPECS: GroupSpec[] = [
     icon: GraduationCap,
     tint: 2,
     sections: [
-      ['Study path', ['/content-map', '/subjects', '/knowledge-map']],
+      ['Study path', ['/learn', '/content-map', '/subjects', '/knowledge-map']],
       ['Read, watch, ask', ['/notebooks', '/library', '/videos', '/tutor', '/notes']],
       ['Remember', ['/flashcards', '/mnemonics', '/recall']],
       ['See it', ['/lab', '/confusions', '/spot']],

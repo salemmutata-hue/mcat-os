@@ -1,0 +1,211 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { AppRoutes } from '@/App'
+import { AuthProvider } from '@/auth/AuthProvider'
+import { DataProvider } from '@/data/DataProvider'
+import { LocalRepository } from '@/data/localRepository'
+import { observations } from '@/features/brain/brain'
+import { entryByCode, MAP_ENTRIES } from '@/features/content-map/contentMap'
+import { COURSE, SUBTOPICS } from '@/features/learn/content'
+import { averageMass, decay, decayConstant, effectiveHalfLife, helium4, relativeRadius, remaining } from '@/features/learn/content/nucleus/models'
+import { answerQuestion, cleanLearn, countsForLog, EMPTY_LEARN, finishLesson, levelState, nextStep, skipSubtopic, skipTest, subtopicState, xpOf } from '@/features/learn/progress'
+import { learnSource } from '@/features/learn/source'
+import type { Question } from '@/features/learn/types'
+import { WORLDS } from '@/features/learn/worlds'
+import { ThemeProvider } from '@/theme/ThemeProvider'
+
+beforeEach(() => localStorage.clear())
+
+const open = (path: string) =>
+  render(
+    <ThemeProvider>
+      <AuthProvider>
+        <DataProvider>
+          <MemoryRouter initialEntries={[path]}>
+            <AppRoutes />
+          </MemoryRouter>
+        </DataProvider>
+      </AuthProvider>
+    </ThemeProvider>,
+  )
+
+const sub = SUBTOPICS[0]
+
+describe('learn: content is complete and well formed', () => {
+  it('covers every AAMC subtopic on the path once, starting with 4E', () => {
+    expect(COURSE).toHaveLength(MAP_ENTRIES.length)
+    expect(new Set(COURSE.map((e) => e.code)).size).toBe(COURSE.length)
+    expect(COURSE[0].code).toBe('4E.1')
+    expect(COURSE.map((e) => e.category)).toContain('10A')
+    expect(WORLDS.map((w) => w.concept)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  })
+
+  it.each(SUBTOPICS.map((s) => [s.code, s] as const))('%s teaches every outline point and has sound questions', (code, s) => {
+    const entry = entryByCode(code)!
+    const covered = new Set(s.lessons.flatMap((l) => l.covers))
+    expect([...covered].sort((a, b) => a - b)).toEqual(entry.items.map((_, i) => i))
+    const checks = s.lessons.flatMap((l) => l.slides.flatMap((x) => (x.kind === 'check' ? [x.question] : [])))
+    const all: Question[] = [...checks, ...s.questions]
+    expect(new Set(all.map((q) => q.id)).size).toBe(all.length)
+    for (const q of all) {
+      expect(q.options, q.id).toHaveLength(4)
+      expect(new Set(q.options).size, q.id).toBe(4)
+      expect(q.why, q.id).toHaveLength(4)
+      expect(q.answer).toBeGreaterThanOrEqual(0)
+      expect(q.answer).toBeLessThan(4)
+    }
+    for (const l of [1, 2, 3, 4]) expect(s.questions.filter((q) => q.level === l).length).toBeGreaterThanOrEqual(4)
+    for (const q of s.questions) {
+      expect(s.lessons.some((l) => l.id === q.lesson), q.id).toBe(true)
+      if (q.passage) expect(s.passages.some((p) => p.id === q.passage), q.id).toBe(true)
+    }
+    for (const c of s.connections) expect(entryByCode(c.code), c.code).toBeTruthy()
+    const ids = s.mindMap.map((n) => n.id)
+    for (const n of s.mindMap.slice(1)) expect(ids).toContain(n.parent)
+    for (const l of s.lessons) for (const x of l.slides) if (x.kind === 'bubbles') for (const r of x.rounds) expect(r.hits.filter((h) => r.misses.includes(h))).toEqual([])
+  })
+})
+
+describe('learn: the numbers in 4E.1', () => {
+  it('match the nuclear equations', () => {
+    expect(helium4().defect).toBeCloseTo(0.03038, 4)
+    expect(helium4().energy).toBeCloseTo(28.3, 1)
+    expect(helium4().perNucleon).toBeCloseTo(7.07, 1)
+    expect(averageMass([[34.97, 75.8], [36.97, 24.2]])).toBeCloseTo(35.45, 1)
+    expect(averageMass([[10, 20], [11, 80]])).toBeCloseTo(10.8)
+    expect(decay({ z: 84, a: 210 }, 'alpha')).toEqual({ z: 82, a: 206 })
+    expect(decay({ z: 53, a: 131 }, 'beta-minus')).toEqual({ z: 54, a: 131 })
+    expect(decay({ z: 9, a: 18 }, 'beta-plus')).toEqual({ z: 8, a: 18 })
+    expect(decay({ z: 7, a: 13 }, 'beta-plus')).toEqual({ z: 6, a: 13 })
+    expect(decay(decay(decay({ z: 92, a: 238 }, 'alpha'), 'beta-minus'), 'beta-minus')).toEqual({ z: 92, a: 234 })
+    expect(80 * remaining(24, 8)).toBeCloseTo(10)
+    expect(400 * remaining(330, 110)).toBeCloseTo(50)
+    expect(remaining(3.9, 1.3)).toBeCloseTo(1 / 8)
+    expect(Math.LN2 / 0.1).toBeCloseTo(7, 0)
+    expect(decayConstant(20)).toBeGreaterThan(decayConstant(110))
+    expect(effectiveHalfLife(110, 110)).toBeCloseTo(55)
+    expect(relativeRadius(50) / relativeRadius(100)).toBeCloseTo(1 / Math.SQRT2)
+  })
+})
+
+describe('learn: progress', () => {
+  it('walks the path: lessons in order, then levels', () => {
+    let r = EMPTY_LEARN
+    expect(nextStep(r, SUBTOPICS)).toMatchObject({ kind: 'lesson', lesson: { id: sub.lessons[0].id }, resume: false })
+    for (const l of sub.lessons) r = finishLesson(r, l.id, [2, 2])
+    expect(subtopicState(r, sub)).toBe('done')
+    expect(nextStep(r, SUBTOPICS)).toMatchObject({ kind: 'level', level: 1 })
+    for (const q of sub.questions.filter((x) => x.level === 1)) r = answerQuestion(r, q.id, true)
+    expect(levelState(r, sub.questions, 1).cleared).toBe(true)
+    expect(nextStep(r, SUBTOPICS)).toMatchObject({ kind: 'level', level: 2 })
+  })
+
+  it('gives XP once, for real first answers, and survives bad saved data', () => {
+    let r = finishLesson(EMPTY_LEARN, sub.lessons[0].id, [1, 2])
+    const once = xpOf(r, SUBTOPICS)
+    r = finishLesson(r, sub.lessons[0].id, [1, 2])
+    expect(xpOf(r, SUBTOPICS)).toBe(once)
+    const q = sub.questions[0].id
+    r = answerQuestion(answerQuestion(r, q, false), q, true)
+    expect(xpOf(r, SUBTOPICS)).toBe(once)
+    expect(r.answers[q]).toMatchObject({ first: false, last: true, tries: 2 })
+    expect(cleanLearn({ lessons: { x: { best: [9, 2], done: 5 } }, answers: [1], skipped: { '4E.1': 3 } })).toEqual({ v: 1, lessons: { x: { done: null, slide: 0, best: [2, 2] } }, answers: {}, skipped: {} })
+    expect(cleanLearn(JSON.parse(JSON.stringify(r)))).toEqual(r)
+  })
+
+  it('logs a question the first time and again only after a week', () => {
+    const t0 = new Date('2026-12-01T00:00:00Z')
+    const r = answerQuestion(EMPTY_LEARN, 'q', true, t0)
+    expect(countsForLog(EMPTY_LEARN, 'q')).toBe(true)
+    expect(countsForLog(r, 'q', new Date('2026-12-02T00:00:00Z'))).toBe(false)
+    expect(countsForLog(r, 'q', new Date('2026-12-09T00:00:00Z'))).toBe(true)
+  })
+
+  it('testing out moves the path on', () => {
+    expect(skipTest(sub.questions).map((q) => q.level)).toEqual([1, 1, 2, 2, 3, 3, 4, 4])
+    expect(subtopicState(skipSubtopic(EMPTY_LEARN, sub.code), sub)).toBe('skipped')
+  })
+})
+
+/** Answers the question on screen by its option text, right or wrong. */
+function choose(q: Question, right = true) {
+  const at = right ? q.answer : (q.answer + 1) % 4
+  const group = screen.getByRole('group', { name: 'Answer choices' })
+  const why = q.why
+  const buttons = [...group.querySelectorAll('button')]
+  // Only plain-text options are matched here.
+  const b = buttons.find((x) => x.textContent!.slice(1) === q.options[at])
+  expect(b, `${q.options[at]} / ${why[at]}`).toBeTruthy()
+  fireEvent.click(b!)
+}
+
+describe('learn: pages', () => {
+  it('map → subtopic → lesson: finishing ticks the Content Map and remembers it', async () => {
+    open('/learn')
+    expect(await screen.findByRole('heading', { name: 'Learn' })).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('link', { name: /Your next lesson/ }))
+    const lesson = sub.lessons[0]
+    for (const s of lesson.slides) {
+      if (s.kind === 'check') {
+        await screen.findByRole('group', { name: 'Answer choices' })
+        expect(screen.queryByRole('button', { name: /^(Next|Finish)$/ })).toBeNull()
+        choose(s.question)
+      } else {
+        await screen.findByRole('heading', { name: s.title })
+        if (s.kind === 'match' || s.kind === 'bubbles') {
+          fireEvent.click(screen.getByRole('button', { name: 'Skip the game' }))
+          continue
+        }
+      }
+      fireEvent.click(await screen.findByRole('button', { name: /^(Next|Finish)$/ }))
+    }
+    expect(await screen.findByText('Lesson finished!')).toBeInTheDocument()
+    expect(screen.getByText('2 of 2')).toBeInTheDocument()
+    const repo = new LocalRepository()
+    await waitFor(async () => {
+      const topic = (await repo.listTopics()).find((t) => t.outline_code === '4E.1')
+      expect(topic).toMatchObject({ covered_items: lesson.covers, study_status: 'learning' })
+    })
+    fireEvent.click(screen.getByRole('link', { name: /Back to Atomic Nucleus/ }))
+    expect(await screen.findByText(/checks 2\/2/)).toBeInTheDocument()
+  }, 20000)
+
+  it('level questions ask how sure you are, then feed the Brain Model as recall', async () => {
+    open('/learn/4E.1/level/1')
+    const qs = sub.questions.filter((q) => q.level === 1)
+    for (const [i, q] of qs.entries()) {
+      await screen.findByText(q.prompt)
+      choose(q, i > 0)
+      fireEvent.click(screen.getByRole('button', { name: /Sure/ }))
+      fireEvent.click(screen.getByRole('button', { name: /Next question|See how you did/ }))
+    }
+    expect(await screen.findByText('4 of 5 right')).toBeInTheDocument()
+    expect(screen.getByText(/Level cleared/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Relearn/ })).toBeInTheDocument()
+    const repo = new LocalRepository()
+    await waitFor(async () => expect(await repo.listAttempts()).toHaveLength(5))
+    const attempts = await repo.listAttempts()
+    expect(attempts.every((a) => a.source === learnSource(1) && a.confidence === 'certain')).toBe(true)
+    expect(attempts.filter((a) => a.needs_review)).toHaveLength(1)
+    const obs = observations({ answered: [], attempts, topics: await repo.listTopics(), cards: [], reviews: [], explains: [] })
+    const recall = obs.filter((o) => o.dim === 'recall')
+    expect(recall).toHaveLength(5)
+    expect(recall[0].codes).toContain('4E.1')
+    expect(obs.some((o) => o.dim === 'application')).toBe(false)
+  }, 20000)
+
+  it('says plainly when a subtopic has no lessons yet, and draws every slide', async () => {
+    open('/learn/1A.1')
+    expect(await screen.findByText(/These lessons aren’t built yet/)).toBeInTheDocument()
+    cleanup()
+    open('/learn/concept/4')
+    expect(await screen.findByText(/Motion Mountain/)).toBeInTheDocument()
+    cleanup()
+    for (const l of sub.lessons) for (const s of l.slides) {
+      const steps = s.kind === 'animate' ? s.steps.map((_, step) => <s.visual key={step} step={step} />) : s.kind === 'teach' || s.kind === 'explore' ? [s.visual?.()] : []
+      const { unmount } = render(<>{steps}</>)
+      unmount()
+    }
+  }, 20000)
+})
