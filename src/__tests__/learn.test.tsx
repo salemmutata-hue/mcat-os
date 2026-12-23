@@ -10,6 +10,7 @@ import { entryByCode, MAP_ENTRIES } from '@/features/content-map/contentMap'
 import { COURSE, SUBTOPICS } from '@/features/learn/content'
 import * as electrons from '@/features/learn/content/electrons/models'
 import * as groups from '@/features/learn/content/groups/models'
+import * as trends from '@/features/learn/content/trends/models'
 import { averageMass, decay, decayConstant, effectiveHalfLife, helium4, relativeRadius, remaining } from '@/features/learn/content/nucleus/models'
 import { answerQuestion, cleanLearn, countsForLog, EMPTY_LEARN, finishLesson, levelState, nextStep, skipSubtopic, skipTest, subtopicState, xpOf } from '@/features/learn/progress'
 import { learnSource } from '@/features/learn/source'
@@ -152,6 +153,26 @@ describe('learn: the table in 4E.3', () => {
     expect(HALOGENS.map((h) => stateAt(h, 25))).toEqual(['gas', 'gas', 'liquid', 'solid'])
     expect([displaces(17, 35), displaces(35, 17), displaces(53, 35)]).toEqual([true, false, false])
     for (const g of GIVERS) expect(g.ie[1] / g.ie[0] > 5).toBe(placeOf(g.z)!.group === 1)
+  })
+})
+
+describe('learn: the trends in 4E.4', () => {
+  const { beforeJump, bondOf, ELEMENTS, find, LADDERS, TEN } = trends
+  it('hold in the data the lessons use', () => {
+    for (const col of [1, 2]) {
+      const g = ELEMENTS.filter((x) => x.col === col && x.row > 1)
+      for (let i = 1; i < g.length; i++) expect(g[i].radius > g[i - 1].radius && g[i].ie < g[i - 1].ie).toBe(true)
+    }
+    expect(['Cl', 'Mg', 'Na', 'K'].map((s) => find(s).radius)).toEqual([102, 141, 166, 203])
+    expect(find('B').ie).toBeLessThan(find('Be').ie)
+    expect(find('O').ie).toBeLessThan(find('N').ie)
+    expect(ELEMENTS.reduce((a, b) => (b.ea > a.ea ? b : a)).symbol).toBe('Cl')
+    expect(ELEMENTS.reduce((a, b) => ((b.en ?? 0) > (a.en ?? 0) ? b : a)).symbol).toBe('F')
+    expect(Object.values(LADDERS).map(beforeJump)).toEqual([1, 2, 3, 4])
+    for (const l of Object.values(LADDERS)) expect([...l].sort((a, b) => a - b)).toEqual(l)
+    for (let i = 1; i < TEN.length; i++) expect(TEN[i].pm).toBeLessThan(TEN[i - 1].pm)
+    const pair = (a: string, b: string) => bondOf(find(a).en!, find(b).en!)
+    expect([pair('C', 'H'), pair('O', 'H'), pair('C', 'O'), pair('Na', 'Cl'), pair('K', 'F')]).toEqual(['nonpolar covalent', 'polar covalent', 'polar covalent', 'ionic', 'ionic'])
   })
 })
 

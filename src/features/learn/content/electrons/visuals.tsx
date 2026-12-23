@@ -255,8 +255,9 @@ export function SeatSteps({ step }: { step: number }) {
 export function ConfigBuilder() {
   const [z, setZ] = useState(26)
   const [ion, setIon] = useState('0')
-  const allowed = z >= 20 && z <= 30
-  const charge = allowed ? Number(ion) : 0
+  // Offer only charges these metals really show: no Sc²⁺, and 3+ from scandium to cobalt.
+  const charges = [z >= 20 && z <= 30 && z !== 21 ? '2' : '', z >= 21 && z <= 27 ? '3' : ''].filter(Boolean)
+  const charge = charges.includes(ion) ? Number(ion) : 0
   const c = configuration(z, charge)
   const u = unpaired(c)
   const rows = [...c].sort((a, b) => a.n - b.n || a.l - b.l)
@@ -279,7 +280,7 @@ export function ConfigBuilder() {
         </div>
       </div>
       <Slider label="Atomic number (Z)" value={z} min={1} max={36} step={1} onChange={setZ} color={7} />
-      {allowed && <Chips label="Charge" value={ion} onChange={setIon} options={[{ id: '0', label: 'neutral atom', color: 6 }, { id: '2', label: '2+ ion', color: 6 }, { id: '3', label: '3+ ion', color: 6 }]} />}
+      {charges.length > 0 && <Chips label="Charge" value={String(charge)} onChange={setIon} options={[{ id: '0', label: 'neutral atom', color: 6 }, ...charges.map((c) => ({ id: c, label: `${c}+ ion`, color: 6 }))]} />}
       <p className={note}>
         {u ? `🧲 ${u} unpaired electron${u > 1 ? 's' : ''}: paramagnetic, pulled toward a magnet.` : '🙅 Every electron is paired: diamagnetic, very weakly pushed away.'}
         {charge === 0 && (z === 24 || z === 29) ? ` One 4s electron moves to 3d, because a ${z === 24 ? 'half-full' : 'full'} d subshell is extra stable.` : ''}

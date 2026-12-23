@@ -23,6 +23,11 @@ versions follow [SemVer](https://semver.org/).
   alkaline earth metals, halogens and the oxygen group, noble gases, transition
   metals), 19 questions with an unknown-elements passage, a tappable periodic
   table, and simulations for halogen states, displacement and ion colors.
+- 📖 Learn: 4E.4 Periodic trends. Five lessons (atom size, ion size, ionization
+  energy, electron affinity, electronegativity), 19 questions with a potassium
+  channel passage, tappable trend tables and a bond tug of war. 4E.2 and 4E.3
+  corrected after a check against Salem's books (heme color, copper's role, and
+  only realistic charges in the configuration builder).
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
