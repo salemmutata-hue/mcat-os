@@ -51,7 +51,7 @@ function Run({ sub, questions, skip, title, color, level, learn }: { sub: LearnS
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-3xl space-y-5 max-sm:pr-5">
       <Link to={`/learn/${sub.code}`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
         <ArrowLeft className="size-4" /> {entry.name}
       </Link>

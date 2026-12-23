@@ -72,7 +72,7 @@ function Player({ sub, lesson, index, learn }: { sub: LearnSubtopic; lesson: Les
   })
 
   return (
-    <div ref={top} className="mx-auto max-w-3xl scroll-mt-20 space-y-5">
+    <div ref={top} className="mx-auto max-w-3xl scroll-mt-20 space-y-5 max-sm:pr-5">
       <div className="flex items-center gap-3">
         <Link to={`/learn/${sub.code}`} aria-label="Leave the lesson" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2 text-muted hover:text-ink">
           <X className="size-5" />
