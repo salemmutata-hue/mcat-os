@@ -9,6 +9,7 @@ import { observations } from '@/features/brain/brain'
 import { entryByCode, MAP_ENTRIES } from '@/features/content-map/contentMap'
 import { COURSE, SUBTOPICS } from '@/features/learn/content'
 import * as electrons from '@/features/learn/content/electrons/models'
+import * as groups from '@/features/learn/content/groups/models'
 import { averageMass, decay, decayConstant, effectiveHalfLife, helium4, relativeRadius, remaining } from '@/features/learn/content/nucleus/models'
 import { answerQuestion, cleanLearn, countsForLog, EMPTY_LEARN, finishLesson, levelState, nextStep, skipSubtopic, skipTest, subtopicState, xpOf } from '@/features/learn/progress'
 import { learnSource } from '@/features/learn/source'
@@ -128,6 +129,29 @@ describe('learn: the numbers in 4E.2', () => {
     expect([8, 7, 26, 11, 6].every((z) => unpaired(configuration(z)) > 0)).toBe(true)
     expect([10, 12, 30, 2].every((z) => unpaired(configuration(z)) === 0)).toBe(true)
     expect([configuration(8), configuration(30, 2), configuration(25, 2), configuration(26, 2)].map(unpaired)).toEqual([2, 0, 5, 4])
+  })
+})
+
+describe('learn: the table in 4E.3', () => {
+  const { blockOf, displaces, GIVERS, HALOGENS, isRepresentative, kindOf, placeOf, stateAt, symbol, usualCharge, valence } = groups
+  it('places and classifies elements', () => {
+    expect([1, 2, 8, 17, 19, 26, 35, 54, 56, 80, 82].map(symbol)).toEqual(['H', 'He', 'O', 'Cl', 'K', 'Fe', 'Br', 'Xe', 'Ba', 'Hg', 'Pb'])
+    expect(placeOf(15)).toEqual({ period: 3, group: 15 })
+    expect(placeOf(80)).toEqual({ period: 6, group: 12 })
+    expect(placeOf(86)).toEqual({ period: 6, group: 18 })
+    expect(placeOf(60)).toBeNull()
+    const seats = Array.from({ length: 86 }, (_, i) => placeOf(i + 1)).filter(Boolean).map((p) => `${p!.period}-${p!.group}`)
+    expect(new Set(seats).size).toBe(seats.length)
+    expect([1, 11, 20, 26, 13, 14, 16, 17, 18].map(kindOf)).toEqual(['nonmetal', 'alkali', 'alkaline', 'transition', 'metal', 'metalloid', 'nonmetal', 'halogen', 'noble'])
+    expect([2, 11, 26, 17].map(blockOf)).toEqual(['s', 's', 'd', 'p'])
+    expect([2, 11, 12, 16, 17, 26].map(valence)).toEqual([2, 1, 2, 6, 7, null])
+    expect([11, 20, 13, 16, 35, 18].map(usualCharge)).toEqual([1, 2, 3, -2, -1, 0])
+    expect(isRepresentative(12)).toBe(false)
+  })
+  it('halogen states, displacement and ionization jumps hold', () => {
+    expect(HALOGENS.map((h) => stateAt(h, 25))).toEqual(['gas', 'gas', 'liquid', 'solid'])
+    expect([displaces(17, 35), displaces(35, 17), displaces(53, 35)]).toEqual([true, false, false])
+    for (const g of GIVERS) expect(g.ie[1] / g.ie[0] > 5).toBe(placeOf(g.z)!.group === 1)
   })
 })
 

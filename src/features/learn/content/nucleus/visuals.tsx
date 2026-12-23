@@ -101,7 +101,7 @@ export function AtomZoom({ step }: { step: number }) {
 
 const NATURAL: Record<string, string> = {
   '1-1': 'protium, ordinary hydrogen', '1-2': 'deuterium, stable', '1-3': 'tritium, radioactive', '2-3': 'stable, very rare', '2-4': 'stable, also the alpha particle', '3-6': 'stable', '3-7': 'stable, the common one',
-  '4-9': 'the only stable beryllium', '5-10': 'stable', '5-11': 'stable, the common one', '6-11': 'radioactive, used in PET scans', '6-12': 'stable, 99% of carbon', '6-13': 'stable, seen in NMR', '6-14': 'radioactive, used for dating', '7-13': 'radioactive, used in PET scans', '7-14': 'stable, the common one', '7-15': 'stable, rare', '8-15': 'radioactive, used in PET scans', '8-16': 'stable, the common one', '8-17': 'stable, rare', '8-18': 'stable, rare',
+  '4-7': 'radioactive, traces in nature', '4-9': 'the only stable beryllium', '4-10': 'radioactive, traces in nature', '5-10': 'stable', '5-11': 'stable, the common one', '6-11': 'radioactive, used in PET scans', '6-12': 'stable, 99% of carbon', '6-13': 'stable, seen in NMR', '6-14': 'radioactive, used for dating', '7-13': 'radioactive, used in PET scans', '7-14': 'stable, the common one', '7-15': 'stable, rare', '8-15': 'radioactive, used in PET scans', '8-16': 'stable, the common one', '8-17': 'stable, rare', '8-18': 'stable, rare', '9-18': 'radioactive, used in PET scans', '9-19': 'the only stable fluorine', '10-20': 'stable, the common one', '10-21': 'stable, rare', '10-22': 'stable',
 }
 
 function Count({ name, value, min, max, onChange, color }: { name: string; value: number; min: number; max: number; onChange: (n: number) => void; color: number }) {
@@ -141,7 +141,7 @@ export function AtomBuilder() {
         <text x="358" y="118" className="fill-ink text-[64px] font-bold">{symbolOf(p)}</text>
         <text x={symbolOf(p).length > 1 ? 438 : 410} y="72" className="fill-tint-6 text-[22px] font-bold">{q === 0 ? '' : `${Math.abs(q) > 1 ? Math.abs(q) : ''}${q > 0 ? '+' : '−'}`}</text>
         <text x="410" y="164" textAnchor="middle" className={label}>{nameOf(p)}-{p + n}{q > 0 ? ' cation' : q < 0 ? ' anion' : ''}</text>
-        <text x="410" y="184" textAnchor="middle" className={small}>{known ?? 'not found in nature'}</text>
+        <text x="410" y="184" textAnchor="middle" className={small}>{known ?? 'unstable, or not on this list'}</text>
       </svg>
       <div className="grid gap-2 min-[420px]:grid-cols-3">
         <Count name="Protons" value={p} min={1} max={10} onChange={setP} color={7} />
