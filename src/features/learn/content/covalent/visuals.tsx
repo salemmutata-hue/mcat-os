@@ -75,6 +75,27 @@ export function LewisSteps({ step }: { step: number }) {
   )
 }
 
+// 2-Butanol drawn in three ways.
+const chainX = [110, 210, 310, 410]
+const BUTANOL: Mol = {
+  id: 'butanol', name: '2-butanol', charge: 0, note: '',
+  atoms: [...chainX.map((x) => ({ el: 'C', x, y: 120 })), { el: 'O', x: 210, y: 62, lp: [180, 0] }, { el: 'H', x: 210, y: 16 }, { el: 'H', x: 50, y: 120 }, { el: 'H', x: 470, y: 120 }, ...[110, 310, 410].map((x) => ({ el: 'H', x, y: 68 })), ...chainX.map((x) => ({ el: 'H', x, y: 172 }))],
+  bonds: [[0, 1, 1], [1, 2, 1], [2, 3, 1], [1, 4, 1], [4, 5, 1], [0, 6, 1], [3, 7, 1], [0, 8, 1], [2, 9, 1], [3, 10, 1], [0, 11, 1], [1, 12, 1], [2, 13, 1], [3, 14, 1]],
+}
+export function ThreeDrawings({ step }: { step: number }) {
+  return (
+    <svg viewBox="0 0 520 226" className={SVG} role="img" aria-label={['2-Butanol with every atom and bond', '2-Butanol as a condensed formula', '2-Butanol as a line drawing'][step]}>
+      {step === 0 && <Molecule m={BUTANOL} />}
+      {step === 1 && <text x="260" y="112" textAnchor="middle" className="fill-ink text-[30px] font-bold learn-in">CH₃CH(OH)CH₂CH₃</text>}
+      {step === 2 && <g className="learn-in"><path d="M130 140 L216 90 L302 140 L388 90" fill="none" className="stroke-ink" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" /><line x1="216" x2="216" y1="90" y2="46" className="stroke-ink" strokeWidth="5" /><text x="216" y="36" textAnchor="middle" className="fill-tint-7 text-[22px] font-bold">OH</text>{[[130, 140, 'CH₃', 0, 28], [216, 90, 'CH', 0, 30], [302, 140, 'CH₂', 0, 28], [388, 90, 'CH₃', 0, -16]].map(([x, y, t, dx, dy]) => <g key={x as number}><circle cx={x as number} cy={y as number} r="6" className="fill-tint-4" /><text x={(x as number) + (dx as number)} y={(y as number) + (dy as number)} textAnchor="middle" className="fill-tint-4 text-[14px] font-bold">{t}</text></g>)}</g>}
+      <text x="260" y="216" textAnchor="middle" className={label}>{['full: every atom, bond and lone pair', 'condensed: a branch goes in brackets', 'line: each corner and end is a carbon'][step]}</text>
+    </svg>
+  )
+}
+export function PentanoneLine() {
+  return <svg viewBox="0 0 520 170" className={SVG} role="img" aria-label="Line drawing: a zigzag with five carbons and a double-bonded O on the second"><path d="M100 128 L180 82 L260 128 L340 82 L420 128" fill="none" className="stroke-ink" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" /><line x1="175" x2="175" y1="82" y2="44" className="stroke-ink" strokeWidth="4" /><line x1="185" x2="185" y1="82" y2="44" className="stroke-ink" strokeWidth="4" /><text x="180" y="36" textAnchor="middle" className="fill-tint-7 text-[22px] font-bold">O</text></svg>
+}
+
 export function LewisAcid({ step }: { step: number }) {
   const joined = step > 0
   const dx = joined ? 0 : -46
@@ -85,7 +106,7 @@ export function LewisAcid({ step }: { step: number }) {
       {joined && <line x1="210" x2="310" y1="100" y2="100" className="stroke-tint-4 learn-in" strokeWidth="6" />}
       <Molecule m={m} /><Molecule m={b} />
       <text x={150 + dx} y="26" textAnchor="middle" className={small}>{joined ? '' : 'Lewis base: has a pair'}</text><text x={370 - dx} y="26" textAnchor="middle" className={small}>{joined ? '' : 'Lewis acid: needs a pair'}</text>
-      <text x="260" y="186" textAnchor="middle" className={label}>{joined ? 'both electrons came from nitrogen: a coordinate bond' : 'boron has only 6 electrons'}</text>
+      <text x="260" y="186" textAnchor="middle" className={label}>{joined ? 'both electrons came from nitrogen: now N is +1 and B is −1' : 'boron has only 6 electrons'}</text>
     </svg>
   )
 }
@@ -183,7 +204,7 @@ export function BondBars() {
       </svg>
       <Chips label="Atoms" value={kind} onChange={setKind} options={Object.keys(BONDS).map((k) => ({ id: k, label: `${k[0]} and ${k[2]}`, color: 1 }))} />
       <Chips label="Bond" value={String(n)} onChange={(v) => setN(Number(v))} options={['single', 'double', 'triple'].map((t, i) => ({ id: String(i + 1), label: t, color: 7 }))} />
-      <p className={note}>{n === 1 ? 'A single bond can spin like a wheel on an axle.' : 'A π bond locks it: turning would pull the side-by-side p orbitals apart.'} {kind === 'C–C' ? 'The second bond adds 267 kJ, less than the 347 of the first: one π is weaker than one σ.' : ''} Average values.</p>
+      <p className={note}>{n === 1 ? 'A single bond can spin like a wheel on an axle.' : 'A π bond locks it: turning would pull the side-by-side p orbitals apart.'} {kind === 'C–C' ? 'The second bond adds 267 kJ, less than the 347 of the first: one π is weaker than one σ.' : kind === 'N–N' ? 'Nitrogen is the odd one out: its single bond is weak, because the lone pairs of the two small atoms repel each other. That makes N₂ so stable by comparison.' : ''} Average values.</p>
     </div>
   )
 }
