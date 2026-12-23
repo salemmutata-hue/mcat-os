@@ -88,6 +88,11 @@ import * as vis from '@/features/learn/content/vision/models'
 import * as hear from '@/features/learn/content/hearing/models'
 import * as othr from '@/features/learn/content/othersenses/models'
 import * as perc from '@/features/learn/content/perception/models'
+import * as fub from '@/features/learn/content/fuelbasics/models'
+import * as suf from '@/features/learn/content/sugarfuel/models'
+import * as gly from '@/features/learn/content/glycolysis/models'
+import * as met from '@/features/learn/content/metcontrol/models'
+import * as cit from '@/features/learn/content/citric/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -1261,6 +1266,55 @@ describe('learn: 6A senses', () => {
     expect(perc.judged(perc.retinal(6, 12), 3)).toBe(1.5)
     expect(perc.slide(100, 1)).toBeGreaterThan(perc.slide(100, 10))
     expect(perc.phi(120)).toBe('one light that jumps')
+  })
+})
+
+describe('learn: 1D fuel models', () => {
+  it('drives a pathway like a river, not like a jar', () => {
+    const jar = fub.tanks(30, false), cell = fub.tanks(30, true)
+    expect(jar.a - jar.b).toBeCloseTo(0, 2)
+    expect(cell.a - cell.b).toBeGreaterThan(20)
+    expect(fub.drive(100, 1)).toBeLessThan(0)
+    expect(fub.gFromK(1)).toBeCloseTo(0)
+    expect(fub.joined(14)).toBeCloseTo(-16.5)
+    expect(fub.recharges()).toBe(1000)
+  })
+  it('compares the sugars correctly', () => {
+    expect(suf.differs('galactose')).toEqual([4])
+    expect(suf.differs('mannose')).toEqual([2])
+    expect(suf.differs('fructose')).toEqual([])
+    expect(suf.SUGARS.every((x) => suf.isD(x.id))).toBe(true)
+    expect(suf.LINKS.filter((x) => !x.human).map((x) => x.id)).toEqual(['cellulose'])
+  })
+  it('keeps the books of glycolysis', () => {
+    expect(gly.ledger(5)).toEqual({ atp: -2, nadh: 0 })
+    expect(gly.ledger(10)).toEqual({ atp: 2, nadh: 2 })
+    expect(gly.valves()).toEqual([1, 3, 10])
+    expect([1, 2, 3, 4, 5, 6].filter(gly.lostAtPdh)).toEqual([3, 4])
+    expect(gly.CORI.muscle + gly.CORI.liver).toBe(-4)
+  })
+  it('steers PFK-1 and the way back in opposite directions', () => {
+    const rest = { atp: 80, amp: 5, f26: 10, citrate: 50 }, work = { atp: 40, amp: 80, f26: 10, citrate: 10 }, fed = { ...rest, f26: 100 }
+    expect(met.pfk(work)).toBeGreaterThan(met.pfk(rest) + 40)
+    expect(met.pfk(fed)).toBeGreaterThan(met.pfk(rest) + 40)
+    expect(met.fbpase(rest)).toBeGreaterThan(met.fbpase(work) + 40)
+    expect(met.fbpase(rest)).toBeGreaterThan(met.fbpase(fed) + 40)
+    expect(met.flow([10, 10])).toBeCloseTo(500)
+    expect(met.doubling([10, 1, 10], 1)).toBeGreaterThan(10 * met.doubling([10, 1, 10], 0) - 5)
+    expect(met.fromStore(true) - met.fromStore(false)).toBe(1)
+  })
+  it('counts one turn of the citric acid cycle', () => {
+    expect(cit.tally(8)).toEqual({ nadh: 3, fadh2: 1, gtp: 1, co2: 2 })
+    expect(cit.worth(cit.tally(8))).toBe(10)
+    expect(cit.worth(cit.START.pyruvate)).toBe(12.5)
+    expect(cit.worth(cit.START.glucose)).toBe(25)
+    let c = 4
+    cit.CYCLE.forEach((x, i) => { c += (i === 0 ? 2 : 0) - (x.co2 ? 1 : 0); expect(x.carbons).toBe(c) })
+    expect(cit.kept('carbonyl', 1)).toBe(1)
+    expect(cit.kept('carbonyl', 2)).toBe(0)
+    expect([2, 3, 4].map((n) => cit.kept('methyl', n))).toEqual([1, 0.5, 0.25])
+    expect(cit.GATE.ca.open).toBe(true)
+    expect(cit.GATE.atp.open).toBe(false)
   })
 })
 

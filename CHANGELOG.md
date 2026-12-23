@@ -191,6 +191,11 @@ versions follow [SemVer](https://semver.org/).
 - **Learn 6A, the senses:** 17 lessons and 83 questions on thresholds and signal detection, vision, hearing,
   touch, taste, smell, balance and perception, with a real blind spot test, cuts in the visual pathway, an
   unrolled cochlea, a spinning chair, depth cues to switch on and the Gestalt principles to try.
+- Learn 1D.1 to 1D.5 (energy basics, carbohydrates as fuel, glycolysis and its
+  neighbors, regulation and glycogen, the citric acid cycle): 16 lessons with 84
+  questions, written from Salem's class slides in Google Drive. New things to try:
+  the ten steps with a coin counter, a carbon to paint and follow, the PFK-1 valve
+  with four sliders, a gate opened by messages and the cycle turn by turn.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
