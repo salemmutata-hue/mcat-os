@@ -136,6 +136,10 @@ versions follow [SemVer](https://semver.org/).
   launcher, a stairs test, and drawings that move by themselves with a play and
   pause button (springs, pendulums, waves). 4A is complete. 4A.1 to 4A.4
   corrected after a check against Salem's books.
+- 📖 Learn: 3A.1 Nervous system (four lessons, 16 questions) and 3A.2 Nerve cell
+  (four lessons, 16 questions): a slice of spinal cord with running reflexes, a
+  gas and brake for heart, eye, lungs and gut, a two-push axon, a synapse step by
+  step, votes at the axon hillock. 4A.5 and 4A.6 corrected after a check.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

@@ -61,7 +61,7 @@ export function BallSteps({ step }: { step: number }) {
       <path d="M150 22 H350" strokeWidth="8" className="stroke-tint-12" /><path d="M118 134 A170 170 0 0 0 382 134" fill="none" strokeWidth="2" strokeDasharray="4 6" className="stroke-muted" />
       <circle cx="68" cy="110" r="24" className="fill-tint-4-soft stroke-tint-4" strokeWidth="4" /><path d="M90 108 l10 8 l-10 5" className="fill-tint-4-soft stroke-tint-4" strokeWidth="4" strokeLinejoin="round" /><circle cx="78" cy="104" r="3" className="fill-ink" /><path d="M68 136 V206 M68 206 L52 252 M68 206 L84 252 M68 156 L46 190" fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-tint-4" />
       <path d={`M${px} ${py} L${x} ${y}`} strokeWidth="4" className="stroke-muted" /><circle cx={x} cy={y} r="20" className="fill-tint-2" />
-      {[['PE', [1, 0, 0.98, 0.96][step], 'fill-tint-1'], ['KE', [0, 0.99, 0, 0][step], 'fill-tint-7'], ['heat', [0, 0.01, 0.02, 0.04][step], 'fill-tint-6']].map(([t, v, c], i) => <g key={t as string}><rect x={418 + i * 32} y={214 - (v as number) * 130} width="22" height={(v as number) * 130} rx="4" className={`learn-move ${c}`} /><text x={429 + i * 32} y="232" textAnchor="middle" className={small}>{t}</text></g>)}
+      {[['PE', [1, 0, 0.94, 0.87][step], 'fill-tint-1'], ['KE', [0, 0.97, 0, 0][step], 'fill-tint-7'], ['heat', [0, 0.03, 0.06, 0.13][step], 'fill-tint-6']].map(([t, v, c], i) => <g key={t as string}><rect x={418 + i * 32} y={214 - (v as number) * 130} width="22" height={(v as number) * 130} rx="4" className={`learn-move ${c}`} /><text x={429 + i * 32} y="232" textAnchor="middle" className={small}>{t}</text></g>)}
     </Frame>
   )
 }
