@@ -27,6 +27,8 @@ import * as function1a from '@/features/learn/content/function1a/models'
 import * as enzyme from '@/features/learn/content/enzymes/models'
 import * as kinetic from '@/features/learn/content/kinetics/models'
 import * as statics from '@/features/learn/content/electrostatics/models'
+import * as circuit from '@/features/learn/content/circuits/models'
+import * as magnet from '@/features/learn/content/magnetism/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
 import * as covalent from '@/features/learn/content/covalent/models'
 import * as forces from '@/features/learn/content/forces/models'
@@ -492,6 +494,52 @@ describe('learn: electrostatics in 4C.1', () => {
     const { shift, DROPS } = statics
     expect(DROPS.map((d) => Number(shift(d.q, d.volts).toFixed(2)))).toEqual([2.5, 1.25, 0, 1.25, 1.25])
     expect(shift(0.4, 4000, 20)).toBeCloseTo(0.625)
+  })
+})
+
+describe('learn: circuits in 4C.2', () => {
+  it('real battery and passage table', () => {
+    const { realBattery, LOADS } = circuit
+    expect(LOADS.map((R) => realBattery(9, 1, R)).map((b) => [b.i, b.v])).toEqual([[1, 8], [2, 7], [3, 6], [4, 5]])
+    expect(realBattery(9, 1, 2).pLoad).toBeCloseTo(18)
+    expect(realBattery(9, 1, 4).v).toBeCloseTo(7.2)
+    expect(realBattery(9, 1, 0).pInside).toBeCloseTo(81)
+    expect(realBattery(12, 0.05, 0.15).v).toBeCloseTo(9)
+  })
+  it('wires, bulbs and capacitors', () => {
+    const { wireResistance, bulbPower, plates, capParallel, capSeries } = circuit
+    expect(wireResistance(1.7e-8, 20, 2) / wireResistance(1.7e-8, 10, 1)).toBeCloseTo(0.5)
+    expect([bulbPower(2, 'series'), bulbPower(2, 'parallel')]).toEqual([0.25, 1])
+    const start = plates(2, 100, 1, true)
+    expect(start.C * 1e12).toBeCloseTo(44.25)
+    expect(plates(2, 100, 3, true).Q / start.Q).toBeCloseTo(3)
+    expect(plates(2, 100, 1, false).V).toBeCloseTo(100)
+    expect(plates(4, 100, 1, false).U / start.U).toBeCloseTo(2)
+    expect(plates(4, 100, 1, false).E / start.E).toBeCloseTo(1)
+    expect(plates(4, 100, 1, true).U / start.U).toBeCloseTo(0.5)
+    expect([capParallel(2, 6), capSeries(2, 6)]).toEqual([8, expect.closeTo(1.5)])
+  })
+})
+
+describe('learn: magnetism in 4C.3', () => {
+  it('directions follow the right hand', () => {
+    const { forceDir } = magnet
+    expect(forceDir('right', 'in', 1)).toBe('up')
+    expect(forceDir('right', 'in', -1)).toBe('down')
+    expect(forceDir('up', 'out', 1)).toBe('right')
+    expect(forceDir('up', 'right', 1)).toBe('in')
+    expect(forceDir('right', 'right', 1)).toBeNull()
+  })
+  it('sizes, radii and the passage', () => {
+    const { magForce, radius, wireField, wireForce, IONS, specRadius, SPEC } = magnet
+    expect(magForce(2e-6, 500, 0.3, 90)).toBeCloseTo(3e-4)
+    expect(radius(4, 2, 1e6, 0.5) / radius(1, 1, 1e6, 0.5)).toBeCloseTo(2)
+    expect(wireField(10, 0.04) * 1e6).toBeCloseTo(50)
+    expect(wireForce(30, 0.4, 1e-3, 50)).toBeCloseTo(9.2e-3, 4)
+    expect(wireForce(4, 0.5, 0.1, 30)).toBeCloseTo(0.1)
+    expect(SPEC.E / SPEC.B1).toBeCloseTo(1e5)
+    expect(IONS.map((i) => (specRadius(i.u, i.z) * 100).toFixed(1))).toEqual(['4.2', '8.3', '4.2', '7.3'])
+    expect(specRadius(24, 1) * 100).toBeCloseTo(5, 1)
   })
 })
 
