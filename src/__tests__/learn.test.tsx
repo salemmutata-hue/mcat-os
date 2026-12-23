@@ -83,6 +83,11 @@ import * as erev from '@/features/learn/content/enzymereview/models'
 import * as bioe from '@/features/learn/content/bioenergetics/models'
 import * as therm from '@/features/learn/content/thermo/models'
 import * as rates from '@/features/learn/content/rates/models'
+import * as sens from '@/features/learn/content/senses/models'
+import * as vis from '@/features/learn/content/vision/models'
+import * as hear from '@/features/learn/content/hearing/models'
+import * as othr from '@/features/learn/content/othersenses/models'
+import * as perc from '@/features/learn/content/perception/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -1207,6 +1212,55 @@ describe('learn: 5E energy and speed', () => {
     expect(rates.hill(1, 80, -30)).toBeCloseTo(-30, 6)
     expect(rates.shareF(220, false)).toBeGreaterThan(95)
     expect(rates.shareF(350, true)).toBeLessThan(5)
+  })
+})
+
+describe('learn: 6A senses', () => {
+  it('puts the threshold at half and keeps Weber\'s ratio', () => {
+    expect(sens.notice(5, 5)).toBe(50)
+    expect(sens.jnd(0.2, 40)).toBeCloseTo(8, 6)
+    expect(sens.firing(9, 2, 10, false)).toBeLessThan(sens.firing(2, 2, 10, false) / 10)
+    expect(sens.firing(9, 2, 10, true)).toBeGreaterThan(40)
+  })
+  it('separates strength from strategy', () => {
+    expect(sens.phi(0)).toBeCloseTo(0.5, 6)
+    expect(sens.phi(1.96)).toBeCloseTo(0.975, 3)
+    const lib = sens.detect(1.5, 0), con = sens.detect(1.5, 2), loud = sens.detect(3, 0)
+    expect(lib.hit).toBeGreaterThan(con.hit)
+    expect(lib.falseAlarm).toBeGreaterThan(con.falseAlarm)
+    expect(loud.hit).toBeGreaterThan(lib.hit)
+    expect(loud.falseAlarm).toBe(lib.falseAlarm)
+    expect(lib.hit + lib.miss).toBeCloseTo(100, 6)
+  })
+  it('loses the right part of the view after each cut', () => {
+    expect(vis.sees('nerveL')).toEqual({ L: { left: false, right: false }, R: { left: true, right: true } })
+    expect(vis.sees('chiasm')).toEqual({ L: { left: false, right: true }, R: { left: true, right: false } })
+    expect(vis.sees('tractR')).toEqual({ L: { left: false, right: true }, R: { left: false, right: true } })
+    expect(vis.brainSide('left')).toBe('right')
+    expect(vis.seen(false, true)).toBe('nothing')
+    expect(vis.barCell(0)).toBe(100)
+  })
+  it('maps pitch on the cochlea and sound to a side', () => {
+    expect(hear.pitchAt(0)).toBeCloseTo(20, 0)
+    expect(hear.pitchAt(1)).toBeGreaterThan(20000)
+    expect(hear.placeOf(hear.pitchAt(0.5))).toBeCloseTo(0.5, 6)
+    expect(hear.earDelay(0)).toBe(0)
+    expect(hear.earDelay(90)).toBeGreaterThan(600)
+    expect(hear.gain()).toBeGreaterThan(20)
+  })
+  it('spins, stops and feels the wrong way', () => {
+    expect(othr.spin(4)).toBe(0)
+    expect(othr.spin(6)).toBeGreaterThan(0.8)
+    expect(Math.abs(othr.spin(24.9))).toBeLessThan(0.05)
+    expect(othr.spin(26)).toBeLessThan(-0.7)
+    expect(othr.gate(80, 100)).toBeLessThan(othr.gate(80, 0))
+    expect(othr.arrives(1)).toBe(1)
+  })
+  it('keeps a friend the same size when depth is known', () => {
+    expect(perc.judged(perc.retinal(6, 12), 12)).toBe(6)
+    expect(perc.judged(perc.retinal(6, 12), 3)).toBe(1.5)
+    expect(perc.slide(100, 1)).toBeGreaterThan(perc.slide(100, 10))
+    expect(perc.phi(120)).toBe('one light that jumps')
   })
 })
 

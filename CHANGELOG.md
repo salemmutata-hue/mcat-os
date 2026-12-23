@@ -188,6 +188,9 @@ versions follow [SemVer](https://semver.org/).
 - **Learn 5E, energy, heat and speed:** 15 lessons and 83 questions on enzymes in review, energy in the cell,
   thermodynamics, and kinetics with equilibrium, with a cold tile, a PV diagram, a heating curve, a map of
   states, an order detective game, a two-product hill and a syringe of brown gas. Small corrections to 1C.
+- **Learn 6A, the senses:** 17 lessons and 83 questions on thresholds and signal detection, vision, hearing,
+  touch, taste, smell, balance and perception, with a real blind spot test, cuts in the visual pathway, an
+  unrolled cochlea, a spinning chair, depth cues to switch on and the Gestalt principles to try.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
