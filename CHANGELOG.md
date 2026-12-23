@@ -7,7 +7,7 @@ versions follow [SemVer](https://semver.org/).
 ### Added
 - 🎨 Themed quizzes in Quick Recall: functional groups, organic reactions, amino
   acids, units and equations, lab techniques, strong acids and bases, lenses and
-  mirrors. Each has 3 to 6 quiz modes, such as structure → name, name →
+  mirrors, metabolism, hormones. Each has 3 to 8 quiz modes, such as structure → name, name →
   structure, structure → IUPAC, reactants → product and product → reactants.
   Structures and lens drawings are drawn by the app itself. Progress per mode;
   answers count as Recall in the Brain Model. No AI, no migration, no new package.

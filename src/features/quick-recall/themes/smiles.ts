@@ -2,7 +2,7 @@
  * Reads a small part of SMILES (a way to write molecules as text) and lays
  * the molecule out as a skeletal drawing. Supported: single, = and # bonds,
  * branches, rings (also two that share an edge) and labels in brackets such
- * as [O-], [NH3+] or [R']. Double bonds in rings are written out.
+ * as [O-], [NH3+], [R'], [SCoA] or [OPO₃²⁻]. Double bonds in rings are written out.
  */
 export interface Atom {
   /** Element or group shown, without its hydrogens. Carbon is '' and drawn as a corner. */
@@ -50,7 +50,7 @@ export function parseSmiles(text: string): Molecule {
       } else open[t] = { atom: prev, order }
       order = 1
     } else {
-      const m = t.startsWith('[') ? /^\[([A-Z][a-z]?['′″]*)(?:H(\d?))?([+-])?\]$/.exec(t) : null
+      const m = t.startsWith('[') ? /^\[(SCoA|OPO₃²⁻|[A-Z][a-z]?['′″]*)(?:H(\d?))?([+-])?\]$/.exec(t) : null
       if (t.startsWith('[') && !m) throw new Error(`Can't read ${t}`)
       names.push(m ? { label: m[1], h: m[2] === undefined ? 0 : Number(m[2] || 1), charge: m[3] === '+' ? '+' : m[3] === '-' ? '−' : '' } : { label: t, h: null, charge: '' })
       const at = names.length - 1
@@ -151,7 +151,8 @@ function layout({ atoms, bonds }: Molecule, mirror: 1 | -1) {
     for (const [i, cs] of centers) {
       const out = Math.atan2(atoms[i].y - cs.reduce((s, x) => s + x[1], 0) / cs.length, atoms[i].x - cs.reduce((s, x) => s + x[0], 0) / cs.length) / RAD
       const kids = near[i].filter((e) => !placed.has(e.to))
-      kids.forEach((e, k) => grow(i, e.to, kids.length === 1 ? out : out + (k ? 35 : -35), 1))
+      // Two groups on one ring atom lean the same way, away from a methyl on the next atom.
+      kids.forEach((e, k) => grow(i, e.to, kids.length === 1 ? out : out + (k ? 12 : -62), 1))
     }
   }
   const fused = () => rings.find((r) => !ringDone.has(r) && r.filter((i) => placed.has(i)).length >= 2)
@@ -179,5 +180,5 @@ function layout({ atoms, bonds }: Molecule, mirror: 1 | -1) {
   if (rings.some((r) => r.includes(0))) return ringSystem(0, 0)
   const kids = [...near[0]].reverse()
   const spread = kids.length === 4 ? [0, 90, 180, 270] : kids.length === 1 ? [-30] : [-30, 210, 90]
-  kids.forEach((e, k) => grow(0, e.to, spread[k], k === 1 ? -1 : 1))
+  kids.forEach((e, k) => grow(0, e.to, spread[k], k === (kids.length === 4 ? 2 : 1) ? -1 : 1))
 }

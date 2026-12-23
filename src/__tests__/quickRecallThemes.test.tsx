@@ -45,6 +45,15 @@ describe('structures', () => {
     expect(got).toEqual(want)
   })
 
+  it('has the right atoms for the drawn hormones', () => {
+    const want: Record<string, string> = {
+      Testosterone: 'C19 H28 O2', Estradiol: 'C18 H24 O2', Progesterone: 'C21 H30 O2', Cortisol: 'C21 H30 O5', Epinephrine: 'C9 H13 N1 O3', Norepinephrine: 'C8 H11 N1 O3',
+      Dopamine: 'C8 H11 N1 O2', 'T₄ (thyroxine)': 'C15 H11 I4 N1 O4', 'T₃': 'C15 H12 I3 N1 O4', Melatonin: 'C13 H16 N2 O2',
+    }
+    const drawn = themeById('hormones')!.modes.find((m) => m.id === 'draw')!.facts
+    expect(Object.fromEntries(drawn.map((f) => [f.back, formula(f.front.slice(1))]))).toEqual(want)
+  })
+
   it('draws every molecule without atoms on top of each other', () => {
     expect(molecules.length).toBeGreaterThan(100)
     const close: string[] = []
@@ -60,6 +69,26 @@ describe('structures', () => {
     const carbons = (s: string) => smilesOf(s).reduce((t, m) => t + m.n * parseSmiles(m.smiles).atoms.filter((a) => !a.label || a.label === 'C' || a.label.startsWith('R')).length, 0) + (s.match(/HCN|CN⁻|KCN|CO₂/g)?.length ?? 0)
     for (const id of ['groups', 'reactions'])
       for (const f of themeById(id)!.modes.find((m) => m.id === 'product')!.facts) expect(carbons(f.back), `${f.front} → ${f.back}`).toBe(carbons(f.front))
+  })
+
+  it('writes each molecule one way only, so the same product is always recognized', () => {
+    // Every atom is described by its neighbours, their neighbours and so on; the same list means the same molecule.
+    const signature = (smiles: string) => {
+      const { atoms, bonds } = parseSmiles(smiles)
+      let names = atoms.map((a) => `${a.label}${a.h}${a.charge}`)
+      for (let i = 0; i < 4; i++) names = names.map((n, at) => `${n}(${bonds.flatMap((x) => (x.a === at ? [x.order + names[x.b]] : x.b === at ? [x.order + names[x.a]] : [])).sort().join()})`)
+      return names.sort().join(' ')
+    }
+    for (const id of ['groups', 'reactions']) {
+      const written: Record<string, string> = {}
+      const twice: string[] = []
+      for (const m of themeById(id)!.modes.filter((x) => x.id === 'product'))
+        for (const { smiles } of m.facts.flatMap((f) => smilesOf(f.back))) {
+          const sig = signature(smiles)
+          if ((written[sig] ??= smiles) !== smiles) twice.push(`${written[sig]} = ${smiles}`)
+        }
+      expect(twice).toEqual([])
+    }
   })
 
   it('refuses text it cannot read', () => {

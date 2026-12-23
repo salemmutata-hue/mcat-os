@@ -7,7 +7,7 @@ import { parseSmiles, type Atom } from './smiles'
 
 const S = 34
 const COLOR: Record<string, string> = { O: 'fill-tint-7', N: 'fill-tint-1', S: 'fill-tint-6', P: 'fill-tint-4', F: 'fill-tint-5', Cl: 'fill-tint-5', Br: 'fill-tint-5', I: 'fill-tint-5' }
-const labelColor = (a: Atom) => COLOR[a.label] ?? (a.label.startsWith('R') || a.label === 'Ts' ? 'fill-tint-3' : 'fill-ink')
+const labelColor = (a: Atom) => COLOR[a.label] ?? (a.label.length > 3 ? COLOR[a.label[0]] : null) ?? (a.label.startsWith('R') || a.label === 'Ts' ? 'fill-tint-3' : 'fill-ink')
 
 /** A skeletal drawing. With a leading "!" the side chain of an amino acid is coloured. */
 export function MoleculeDrawing({ code, big }: { code: string; big: boolean }) {
@@ -18,7 +18,7 @@ export function MoleculeDrawing({ code, big }: { code: string; big: boolean }) {
   const xs = atoms.map((a) => a.x * S)
   const ys = atoms.map((a) => a.y * S)
   const [left, top] = [Math.min(...xs) - 36, Math.min(...ys) - 20]
-  const [w, h] = [Math.max(...xs) + 36 - left, Math.max(...ys) + 20 - top]
+  const [w, h] = [Math.max(...atoms.map((a) => a.x * S + (a.label.length > 3 ? 62 : 36))) - left, Math.max(...ys) + 20 - top]
   const scale = big ? 1.35 : 0.9
   return (
     <svg viewBox={`${left} ${top} ${w} ${h}`} style={{ width: w * scale }} className="h-auto max-w-full" role="img" aria-label={`Structure ${smiles}`}>
@@ -51,7 +51,8 @@ export function MoleculeDrawing({ code, big }: { code: string; big: boolean }) {
         const charge = a.charge && <tspan dy={a.h > 1 && pull <= 0.1 ? -11 : -7} className="text-[13px]">{a.charge}</tspan>
         return (
           <g key={i} className={cls}>
-            <text x={x} y={y} textAnchor="middle">{a.label}</text>
+            {/* SCoA and OPO₃²⁻ start at the atom that holds the bond. */}
+            <text x={a.label.length > 3 ? x - 6 : x} y={y} textAnchor={a.label.length > 3 ? 'start' : 'middle'}>{a.label}</text>
             {between ? <text x={x} y={y + (up ? -14 : 14)} textAnchor="middle">H</text> : pull > 0.1 ? (
               <>
                 {hs && <text x={x - half} y={y} textAnchor="end">{hs}</text>}
