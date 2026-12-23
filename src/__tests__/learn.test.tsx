@@ -96,6 +96,10 @@ import * as cit from '@/features/learn/content/citric/models'
 import * as fat from '@/features/learn/content/fatfuel/models'
 import * as res from '@/features/learn/content/respchain/models'
 import * as fus from '@/features/learn/content/fuelswitch/models'
+import * as snd from '@/features/learn/content/sound/models'
+import * as lig from '@/features/learn/content/light/models'
+import * as ray from '@/features/learn/content/rays/models'
+import * as spe from '@/features/learn/content/spectra/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -1364,6 +1368,54 @@ describe('learn: 1D fat, respiration and whole-body models', () => {
     expect(fus.bmi(81, 1.8)).toBeCloseTo(25)
     expect(fus.mass(0, 2100)).toBe(80)
     expect(fus.mass(5000, 2100)).toBeCloseTo(70, 0)
+  })
+})
+
+describe('learn: 4D sound, light, spectra and lenses', () => {
+  it('works out sound: decibels, Doppler, standing waves, echoes and shock cones', () => {
+    expect(snd.decibels(1e-3)).toBeCloseTo(90)
+    expect(snd.decibels(snd.fromDecibels(60))).toBeCloseTo(60)
+    expect(snd.spread(1, 1) / snd.spread(1, 2)).toBeCloseTo(4)
+    expect(snd.doppler(600, 40, 0)).toBeCloseTo(680)
+    expect(snd.doppler(600, -40, 0)).toBeLessThan(600)
+    expect(snd.echoShift(1000, 0, 340)).toBeCloseTo(0)
+    expect(snd.fits('closed', 1, 0.5, 340)).toEqual(expect.objectContaining({ f: 170 }))
+    expect(snd.depth(26)).toBeCloseTo(20.02)
+    expect(snd.cone(2)).toBeCloseTo(30)
+    expect(snd.cone(0.9)).toBeNull()
+  })
+  it('works out light: photons, fringes, films and polarizers', () => {
+    expect(lig.photon(620)).toBeCloseTo(2)
+    expect(lig.colorOf(300)).toBeNull()
+    expect(lig.spacing(550, 0.14, 0.7)).toBeCloseTo(2.75)
+    expect(lig.filters(60)).toBeCloseTo(12.5)
+    expect(lig.filters(90)).toBeCloseTo(0)
+  })
+  it('works out lenses, mirrors and glasses', () => {
+    expect(ray.refract(1.33, 1, 60)).toBeNull()
+    expect(ray.critical(1.33, 1)).toBeCloseTo(48.75, 1)
+    expect(ray.critical(1, 1.33)).toBeNull()
+    expect(ray.image(50, 200)!.i).toBeCloseTo(66.67, 1)
+    expect(ray.image(5, 6)).toEqual(expect.objectContaining({ real: true }))
+    expect(ray.image(5, 6)!.m).toBeCloseTo(-5)
+    expect(ray.image(-45, 15)!.i).toBeCloseTo(-11.25)
+    expect(ray.image(10, 10)).toBeNull()
+    expect(ray.forFar(0.5)).toBeCloseTo(-2)
+    expect(ray.forNear(1)).toBeCloseTo(3)
+    expect(ray.focus(3, -3)).toBeCloseTo(1)
+  })
+  it('works out how molecules answer light', () => {
+    expect(spe.vibration(1, 'H')).toBeGreaterThan(spe.vibration(3, 'C'))
+    expect(spe.vibration(3, 'C')).toBeGreaterThan(spe.vibration(2, 'C'))
+    expect(spe.vibration(2, 'O')).toBeCloseTo(1724, -1)
+    const acetone = spe.IR.find((m) => m.id === 'acetone')!
+    expect(spe.transmit(acetone.peaks, 1715)).toBeLessThan(0.1)
+    expect(spe.transmit(acetone.peaks, 3350)).toBeGreaterThan(0.9)
+    expect(spe.CHAIN.every((nm, i) => i === 0 || nm > spe.CHAIN[i - 1])).toBe(true)
+    expect(spe.seenFor(258)).toBeNull()
+    expect(spe.seenFor(450)!.seen).toBe('orange')
+    expect(spe.pascal(3)).toEqual([1, 3, 3, 1])
+    expect(spe.ppm(2000, 400)).toBe(5)
   })
 })
 

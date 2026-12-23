@@ -93,6 +93,10 @@ import { citric } from './citric'
 import { fatfuel } from './fatfuel'
 import { respchain } from './respchain'
 import { fuelswitch } from './fuelswitch'
+import { light } from './light'
+import { rays } from './rays'
+import { sound } from './sound'
+import { spectra } from './spectra'
 import { protein3d } from './protein3d'
 import { stoichiometry } from './stoichiometry'
 import { periodicTrends } from './trends'
@@ -101,7 +105,7 @@ import { periodicTrends } from './trends'
 export const COURSE: MapEntry[] = roadmapOrder(CONTENT_CATEGORIES.map((c) => c.code)).flatMap((c) => MAP_ENTRIES.filter((e) => e.category === c))
 
 /** Subtopics that have lessons. Add a new one here; the pages pick it up. */
-const BUILT: LearnSubtopic[] = [atomicNucleus, electronicStructure, periodicGroups, periodicTrends, stoichiometry, covalentBond, intermolecularForces, nucleotides, aminoAcids, protein3d, proteinFunction, lipids, sugars, carbonyls, alcohols, acids, derivatives, phenols, heterocycles, amino1a, structure1a, function1a, enzymes, kinetics, electrostatics, circuitElements, magnetism, electrochem, nerve, plasmaMembrane, organelles, cytoskeleton, tissues, motion, force, equilibrium, workTopic, energy, waves, nervous, neuron, ionBattery, signals, steroids, glands, hormones, acidbase, ions, solubilityTopic, titration, biobehavior, personality, disorders, motivation, attitudes, dna, replication, repair, geneticCode, transcription, translation, chromosomes, operons, eukcontrol, biotech, fluids, circulation, gases, presence, groupDecisions, norms, socialization, dnaProof, mendel, meiosis, geneMaps, evolution, enzymeReview, bioenergetics, thermo, rates, senses, vision, hearing, othersenses, perception, fuelbasics, sugarfuel, glycolysis, metcontrol, citric, fatfuel, respchain, fuelswitch]
+const BUILT: LearnSubtopic[] = [atomicNucleus, electronicStructure, periodicGroups, periodicTrends, stoichiometry, covalentBond, intermolecularForces, nucleotides, aminoAcids, protein3d, proteinFunction, lipids, sugars, carbonyls, alcohols, acids, derivatives, phenols, heterocycles, amino1a, structure1a, function1a, enzymes, kinetics, electrostatics, circuitElements, magnetism, electrochem, nerve, plasmaMembrane, organelles, cytoskeleton, tissues, motion, force, equilibrium, workTopic, energy, waves, nervous, neuron, ionBattery, signals, steroids, glands, hormones, acidbase, ions, solubilityTopic, titration, biobehavior, personality, disorders, motivation, attitudes, dna, replication, repair, geneticCode, transcription, translation, chromosomes, operons, eukcontrol, biotech, fluids, circulation, gases, presence, groupDecisions, norms, socialization, dnaProof, mendel, meiosis, geneMaps, evolution, enzymeReview, bioenergetics, thermo, rates, senses, vision, hearing, othersenses, perception, fuelbasics, sugarfuel, glycolysis, metcontrol, citric, fatfuel, respchain, fuelswitch, sound, light, spectra, rays]
 
 const place = (code: string) => COURSE.findIndex((e) => e.code === code)
 export const SUBTOPICS: LearnSubtopic[] = [...BUILT].sort((a, b) => place(a.code) - place(b.code))
