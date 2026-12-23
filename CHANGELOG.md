@@ -89,6 +89,10 @@ versions follow [SemVer](https://semver.org/).
   labs for acidity, ester balance, reactivity, crowding and ring strain. 5D.8
   corrected after a check against Salem's books, with elimination, the Lucas
   test, energy diagrams and the alcohol as attacker added.
+- 📖 Learn: 5D.11 Phenols and 5D.12 Aromatic rings, which completes 5D. Five
+  lessons, 32 questions with two passages, and labs for acidity, electron flow,
+  aromatic rings and basic nitrogens. 5D.9 and 5D.10 corrected after a check
+  against Salem's books, with nylon, Grignard on esters and more added.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

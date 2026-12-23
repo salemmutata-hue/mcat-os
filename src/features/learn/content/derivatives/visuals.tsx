@@ -108,7 +108,7 @@ export function StrainLab() {
 }
 
 const PEN: Frame[] = [
-  { say: 'a serine of the enzyme attacks the β-lactam', atoms: [[90, 110, 'Ser–OH', 1], [260, 80, 'C'], [260, 160, 'CH', 5], [350, 160, 'CH', 5], [350, 80, 'N', 2], [210, 34, 'O', 7], [430, 60, 'R']], bonds: [[1, 2], [2, 3], [3, 4], [4, 1, 1, 2], [1, 5, 2, 7], [4, 6]], arrows: ['M126 96 Q180 64 240 80', 'M304 72 Q328 40 348 62'] },
+  { say: 'a serine of the enzyme attacks the β-lactam', atoms: [[90, 110, 'Ser–OH', 1], [260, 80, 'C'], [260, 160, 'CH', 5], [350, 160, 'CH', 5], [350, 80, 'N', 2], [210, 34, 'O', 7], [430, 60, 'R']], bonds: [[1, 2], [2, 3], [3, 4], [4, 1, 1, 2], [1, 5, 2, 7], [4, 6]], arrows: ['M126 96 Q180 64 240 80', 'M248 54 Q264 28 230 28'] },
   { say: 'the ring springs open: the enzyme is acylated', atoms: [[130, 80, 'Ser–O', 1], [240, 80, 'C'], [240, 160, 'CH', 5], [350, 160, 'CH', 5], [420, 90, 'NH', 2], [240, 26, 'O', 7], [480, 50, 'R']], bonds: [[0, 1, 1, 1], [1, 2], [2, 3], [3, 4], [1, 5, 2, 7], [4, 6]] },
   { say: 'the enzyme stays blocked, and the cell wall gets holes', atoms: [[130, 80, 'Ser–O', 1], [240, 80, 'C'], [240, 160, 'CH', 5], [350, 160, 'CH', 5], [420, 90, 'NH', 2], [240, 26, 'O', 7], [480, 50, 'R'], [60, 34, 'H₂O ?', 12]], bonds: [[0, 1, 1, 1], [1, 2], [2, 3], [3, 4], [1, 5, 2, 7], [4, 6]], notes: [[150, 116, 'an ester that hardly lets go']] },
 ]
