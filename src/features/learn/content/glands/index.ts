@@ -1,0 +1,111 @@
+import { createElement as h } from 'react'
+import type { LearnSubtopic } from '../../types'
+import { CalciumLab, GlandMap, PituitarySteps, SugarSteps, UrineTable, WaterLab } from './visuals'
+import { questions } from './questions'
+
+/** 3A.6 Hormones and their sources: four lessons, in teaching order. */
+export const glands: LearnSubtopic = {
+  code: '3A.6',
+  hook: 'A few drops of hormone, thinned in five liters of blood, decide whether you grow, sleep, sweat or fall in love.',
+  passages: [
+    {
+      id: 'urine',
+      title: 'Always thirsty',
+      text: ['Two patients drink more than ten liters a day and pass just as much pale urine. Their blood sugar is normal. In the hospital they get nothing to drink for 8 hours, under close watch. Then they are injected with ADH.', 'Each time, the concentration of the urine is measured (Table 1). A high number means that the kidney holds water back.'],
+      figure: () => h(UrineTable),
+    },
+  ],
+  lessons: [
+    {
+      id: '3A.6-1',
+      title: 'The map of glands',
+      emoji: '🗺️',
+      blurb: 'Who sits where, and what a hormone is.',
+      covers: [0, 1, 2, 3],
+      slides: [
+        { kind: 'story', title: 'The radio stations', emoji: '📻', text: ['A few small glands, together no heavier than a bar of chocolate or two, send around the clock. Their waves reach **every** cell. But a cell only hears the station that it has a **receiver** for.', 'So one message in the blood can make the heart race and leave your toenails completely cold.'] },
+        { kind: 'teach', title: 'Two kinds of gland', text: ['**Endocrine:** **no duct**. The hormone goes into the **blood**.', '**Exocrine:** through a **duct** onto a surface: sweat, saliva, digestive juice.', 'The **pancreas** is both.', 'A **hormone** is a messenger that is made in one place, travels in blood and acts on **target cells** elsewhere, in tiny amounts.'], remember: 'Endo: into the blood. Exo: exit through a duct.' },
+        { kind: 'explore', title: 'Tap the glands', text: 'From top to bottom. Which one sits on the kidney?', visual: () => h(GlandMap) },
+        { kind: 'teach', title: 'Three building materials', text: ['• **Peptides** (chains of amino acids): most. Insulin, glucagon, ADH, all of the pituitary.', '• **Steroids** (from cholesterol): adrenal **cortex**, ovaries, testes.', '• **From one amino acid:** epinephrine and norepinephrine, T₃ and T₄, all from **tyrosine**. Melatonin from tryptophan.', 'The material decides how a hormone travels and works. That is 3A.7.'], remember: 'Cortex and gonads: steroids. Nearly all the rest: amino acids.' },
+        { kind: 'match', title: 'Where does it come from?', intro: 'Match hormone and gland.', pairs: [['Cortisol', 'Adrenal cortex'], ['Glucagon', 'Pancreas'], ['TSH', 'Pituitary, front lobe'], ['T₄', 'Thyroid']] },
+        { kind: 'teach', title: 'Glands on the side', text: ['Other organs send too:', '• **kidney:** erythropoietin (more red blood cells)', '• **heart:** ANP (away with salt and water, pressure down)', '• **fat:** leptin (“I’m full”)', '• **stomach:** ghrelin (“I’m hungry”)', '• **pineal gland:** melatonin (it’s night)', '• **thymus:** thymosin (T cells grow up)'], remember: 'Ghrelin growls, leptin lets you leave the table.' },
+        { kind: 'mnemonic', title: 'Adrenal cortex, from outside in', phrase: 'Salt, Sugar, Sex: the deeper, the sweeter', parts: [{ cue: 'Salt', means: 'Aldosterone' }, { cue: 'Sugar', means: 'Cortisol' }, { cue: 'Sex', means: 'Androgens' }], note: 'A classic.' },
+        { kind: 'check', question: { id: '3A.6-1a', prompt: 'Which of these is EXOCRINE work of the pancreas?', options: ['Digestive enzymes into the gut', 'Insulin into the blood', 'Glucagon into the blood', 'Somatostatin into the blood'], answer: 0, why: ['Through a duct.', 'Endocrine.', 'Endocrine.', 'Endocrine.'] } },
+        { kind: 'check', question: { id: '3A.6-1b', prompt: 'A mountain climber’s kidneys notice little oxygen. Which hormone rises?', options: ['Erythropoietin', 'Leptin', 'Calcitonin', 'Melatonin'], answer: 0, why: ['More red blood cells carry more oxygen.', 'It is about fat.', 'It is about calcium.', 'It is about night.'] } },
+      ],
+    },
+    {
+      id: '3A.6-2',
+      title: 'Boss and manager',
+      emoji: '👔',
+      blurb: 'Hypothalamus and pituitary, where nerves meet hormones.',
+      covers: [4, 2],
+      slides: [
+        { kind: 'story', title: 'A pea with power', emoji: '🫛', text: ['Behind the root of your nose hangs something as big as a **pea**. Without it you wouldn’t grow, couldn’t have children and couldn’t handle stress.', 'But the pea doesn’t decide anything by itself. Just above it sits a piece of brain that whispers to it: the **hypothalamus**.'] },
+        { kind: 'animate', title: 'Two lobes, two worlds', visual: PituitarySteps, steps: ['The hypothalamus is **brain**, but it makes hormones. The study of this bridge is called **neuroendocrinology**.', '**Front lobe (anterior):** the hypothalamus sends **releasing hormones** through its own small vessels, the **portal system**. So they arrive undiluted.', 'The front lobe is a true gland. It **makes** its own hormones and sends them into the blood.', '**Back lobe (posterior):** it makes **nothing**. Here end the **axons** of the hypothalamus, which release **ADH** and **oxytocin** right into the blood.'] },
+        { kind: 'check', question: { id: '3A.6-2a', prompt: 'How do ADH and oxytocin get from the hypothalamus to the back lobe?', options: ['Inside axons', 'Through the portal vessels', 'Through the heart', 'They are made there'], answer: 0, why: ['And there they go straight into the blood.', 'That is the way to the FRONT lobe.', 'Only after their release.', 'It only releases them.'] } },
+        { kind: 'mnemonic', title: 'Front lobe', phrase: 'FLAT PEG', parts: [{ cue: 'FLAT', means: 'FSH, LH, ACTH, TSH: drive other glands (tropic)' }, { cue: 'PEG', means: 'Prolactin, Endorphins, Growth hormone: act directly' }], note: 'A classic, widely used mnemonic.' },
+        { kind: 'teach', title: 'Who drives whom', text: ['• **GnRH → FSH, LH →** ovaries, testes', '• **CRH → ACTH →** adrenal cortex → cortisol', '• **TRH → TSH →** thyroid → T₄, T₃', '• **GHRH → growth hormone** (somatostatin brakes it)', '• **dopamine ⊣ prolactin:** the only one that is mostly held **down**', 'Three stages, a so-called **axis**. The last hormone brakes the first two (3A.7).'], remember: 'Releasing hormone, tropic hormone, end hormone.' },
+        { kind: 'teach', title: 'The two from the back', text: ['**ADH** (vasopressin): opens water channels in the collecting duct of the kidney. Water comes **back**, urine gets scarce. Trigger: blood **too salty**, or too little of it.', '**Oxytocin:** the uterus contracts at birth, milk flows when a baby sucks, and it strengthens bonds between people. In labor it works by **positive** feedback: the more it squeezes, the more is released, until the child is born.'], remember: 'ADH: against dehydration. Oxytocin: birth, milk, bond.' },
+        { kind: 'match', title: 'Match the command', intro: 'Which end hormone follows?', pairs: [['ACTH', 'Cortisol'], ['TSH', 'T₄ and T₃'], ['LH in a man', 'Testosterone'], ['Dopamine', 'Less prolactin']] },
+        { kind: 'check', question: { id: '3A.6-2b', prompt: 'A drug imitates dopamine in the pituitary. What is it used for?', options: ['Against too much prolactin', 'Against too little ADH', 'Against too much insulin', 'To start labor'], answer: 0, why: ['Dopamine is its brake.', 'That comes from the back lobe.', 'That comes from the pancreas.', 'That is oxytocin.'] } },
+      ],
+    },
+    {
+      id: '3A.6-3',
+      title: 'Water, salt and bone',
+      emoji: '💧',
+      blurb: 'ADH, aldosterone and the calcium team.',
+      covers: [0, 2],
+      slides: [
+        { kind: 'story', title: 'Chips and a marathon', emoji: '🥔', text: ['After a big bag of chips you’re thirsty. After a marathon too. But your body tells the two apart exactly.', 'After the chips there is **too much salt**. After the run, **water and salt** are missing. So it needs two different hormones, not one.'] },
+        { kind: 'explore', title: 'Which alarm rings?', text: 'Compare the four cases. When does only one lamp light up?', visual: () => h(WaterLab) },
+        { kind: 'teach', title: 'ADH against aldosterone', text: ['**ADH** (peptide, back lobe):', '• trigger: blood too **salty** (or very low volume)', '• puts **aquaporins** into the collecting duct: **water alone** comes back', '• blood becomes **more dilute**', '**Aldosterone** (steroid, adrenal cortex):', '• trigger: low **pressure** (kidney → renin → angiotensin II) or high **K⁺**', '• **Na⁺** back, **K⁺** out, water follows', '• volume rises, saltiness hardly changes'], remember: 'ADH: water. Aldosterone: Na⁺, and water follows.' },
+        { kind: 'check', question: { id: '3A.6-3a', prompt: 'Alcohol blocks the release of ADH. What follows?', options: ['Much dilute urine, and thirst the next morning', 'Little dark urine', 'More K⁺ in the urine only', 'Higher blood pressure at once'], answer: 0, why: ['Water leaves unhindered.', 'That is with MUCH ADH.', 'That is aldosterone.', 'Water loss lowers it, if anything.'] } },
+        { kind: 'explore', title: 'The calcium alarm', text: 'Lower the calcium. Which three taps open?', visual: () => h(CalciumLab) },
+        { kind: 'teach', title: 'Three taps for calcium', text: ['Nerves, muscles and heart need calcium in a **narrow** range. **PTH** defends it:', '• **bone:** PTH speaks to the **osteoblasts** (builders), and they wake the **osteoclasts** (crushers)', '• **kidney:** keeps Ca²⁺, throws out **phosphate**, and activates **vitamin D**', '• **gut:** active vitamin D takes up more Ca²⁺', '**Calcitonin** (thyroid) does the opposite, but weakly in adults.', 'Astonishing: PTH that is **always** high thins bone. **Short daily pulses** build it up. That is used as a drug.'], remember: 'PTH: calcium up, phosphate down.' },
+        { kind: 'mnemonic', title: 'Calcium', phrase: 'CalciTONIN TONES it down, ParaTHyroid Pulls it up', parts: [{ cue: 'Tones down', means: 'Calcitonin: into bone' }, { cue: 'Pulls up', means: 'PTH: out of bone, kidney and gut help' }], note: 'The first half is a classic.' },
+        { kind: 'bubbles', title: 'Pop what raises', rounds: [{ target: 'RAISES blood calcium', hits: ['PTH', 'Active vitamin D', 'Osteoclasts at work', 'Kidney keeps Ca²⁺'], misses: ['Calcitonin', 'Osteoblasts building', 'Too little vitamin D'], lesson: 'Osteoclasts Crush, osteoBlasts Build.' }] },
+        { kind: 'check', question: { id: '3A.6-3b', prompt: 'During thyroid surgery the parathyroids are removed by mistake. What threatens the patient?', options: ['Muscle cramps from low calcium', 'Kidney stones from high calcium', 'Low blood sugar', 'Thin, dilute urine'], answer: 0, why: ['Without PTH calcium falls, and nerves fire too easily.', 'That is with too MUCH PTH.', 'That is the pancreas.', 'That is a lack of ADH.'] } },
+      ],
+    },
+    {
+      id: '3A.6-4',
+      title: 'Fuel, speed and growing up',
+      emoji: '🍩',
+      blurb: 'Pancreas, adrenals, thyroid and gonads.',
+      covers: [2, 3],
+      slides: [
+        { kind: 'story', title: 'One spoonful', emoji: '🥄', text: ['In all of your blood there is about **one teaspoon** of sugar. Much more, and it harms your vessels. Much less, and you faint.', 'You eat a donut with four teaspoons of it. An hour later there is still about one spoonful. Someone is doing a great job.'] },
+        { kind: 'animate', title: 'A day in the life of sugar', visual: SugarSteps, steps: ['**After a meal:** β cells release **insulin**. Muscle and fat open GLUT4, the liver builds glycogen.', '**At night:** α cells release **glucagon**. The liver breaks down glycogen and makes new glucose.', '**In an alarm:** **epinephrine** within seconds, **cortisol** over hours, growth hormone too. All of them **raise** sugar.'] },
+        { kind: 'teach', title: 'When insulin fails', text: ['**Type 1 diabetes:** the immune system destroys the **β cells**. **No insulin**. It must be injected.', '**Type 2 diabetes:** insulin is there, but the cells **answer poorly**. Later the β cells tire.', 'In both, sugar stays in the blood. The kidney can’t take it all back, sugar gets into the urine and **pulls water** along: much urine, much thirst.'], remember: 'Type 1: no key. Type 2: a rusty lock.' },
+        { kind: 'check', question: { id: '3A.6-4a', prompt: 'How do you tell the two types apart by a blood test early on?', options: ['By the insulin: very low in type 1, normal or high in type 2', 'By the sugar: high only in type 1', 'By the glucagon: missing in type 2', 'Not at all'], answer: 0, why: ['Type 2 tries to shout louder.', 'It is high in both.', 'It isn’t missing.', 'Insulin shows it.'] } },
+        { kind: 'teach', title: 'Adrenals and thyroid', text: ['**Adrenal cortex** (steroids): aldosterone, **cortisol** (sugar up, inflammation down), androgens.', '**Adrenal medulla:** **epinephrine**, norepinephrine. On command of a **nerve**.', '**Thyroid:** from **tyrosine** and **iodine**.', '• **T₄** (four iodines): most of what is released, a reserve', '• **T₃** (three): much **stronger**', '• both turn up the **metabolic rate**: heat, heartbeat, use of oxygen', '**Too much:** thin, sweaty, restless. **Too little:** tired, cold, heavier. In babies it harms the brain.'], remember: 'T₃ is the threat, T₄ the store.' },
+        { kind: 'teach', title: 'Ovaries and testes', text: ['**LH** drives **testosterone** in men and triggers **ovulation** in women.', '**FSH** drives **sperm** and **egg follicles**.', '**Estrogen** **builds** the lining of the uterus.', '**Progesterone** **keeps** it. When it falls, the period comes.', 'The whole cycle comes with reproduction later.'], remember: 'Estrogen establishes, progesterone protects.' },
+        { kind: 'mnemonic', title: 'Glucagon', phrase: 'When GLUCOSE is GONE: GLUCAGON', parts: [{ cue: 'Gone', means: 'Sugar low, glucagon high' }, { cue: 'A and B', means: 'Alpha: Away from the liver. Beta: Build stores' }], note: 'The first half is a classic.' },
+        { kind: 'match', title: 'Who is missing?', intro: 'Match lack and sign.', pairs: [['Insulin', 'Sugar in the urine'], ['ADH', 'Ten liters of pale urine'], ['Iodine', 'Goiter'], ['Cortisol', 'No strength against stress']] },
+        { kind: 'check', question: { id: '3A.6-4b', prompt: 'You haven’t eaten for 14 hours. Which pattern fits?', options: ['Insulin low, glucagon high', 'Insulin high, glucagon low', 'Both high', 'Both low'], answer: 0, why: ['The liver must deliver.', 'That is after a meal.', 'They usually go against each other.', 'Then your sugar would crash.'] } },
+      ],
+    },
+  ],
+  questions,
+  mindMap: [
+    { id: 0, parent: -1, label: 'Glands', sources: [], note: 'No duct, into the blood.' },
+    { id: 1, parent: 0, label: 'Hypothalamus', sources: [], note: 'Brain that makes hormones.' },
+    { id: 2, parent: 1, label: 'Front lobe', sources: [], note: 'FLAT PEG, by portal vessels.' },
+    { id: 3, parent: 1, label: 'Back lobe', sources: [], note: 'Releases ADH and oxytocin, makes nothing.' },
+    { id: 4, parent: 0, label: 'Thyroid', sources: [], note: 'T₄, T₃: speed. Iodine.' },
+    { id: 5, parent: 0, label: 'Calcium', sources: [], note: 'PTH up, calcitonin down.' },
+    { id: 6, parent: 0, label: 'Adrenals', sources: [], note: 'Cortex: salt, sugar, sex. Medulla: alarm.' },
+    { id: 7, parent: 0, label: 'Pancreas', sources: [], note: 'β insulin, α glucagon, δ somatostatin.' },
+    { id: 8, parent: 0, label: 'Gonads', sources: [], note: 'Testosterone, estrogen, progesterone.' },
+  ],
+  connections: [
+    { code: '3A.7', label: 'Hormone action', why: 'How the messages work.' },
+    { code: '3A.1', label: 'Nervous system', why: 'Nerves command the medulla.' },
+    { code: '3A.5', label: 'Steroids', why: 'Made from cholesterol.' },
+    { code: '3B.10', label: 'Skeletal system', why: 'The store of calcium.' },
+    { code: '3A.4', label: 'Biosignaling', why: 'Insulin and GLUT4.' },
+  ],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 3A.', 'Scope and key rules follow a point list made from your Endocrine and Nervous question set, the Kaplan Endocrine sheet, McGraw-Hill 500 Biology and the MCAT Review Sheets. No readable textbook chapter on glands was found in your books, so these lessons were written with extra care and rest partly on general reference knowledge. The finished lessons have not been compared with the sources line by line yet.', 'The water deprivation test, alcohol and ADH, parathyroid loss, thymosin, and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks (except where noted) and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+}

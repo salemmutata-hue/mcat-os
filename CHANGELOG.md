@@ -144,6 +144,11 @@ versions follow [SemVer](https://semver.org/).
   3A.4 Biosignaling (three lessons, 16 questions): balance voltages for four
   ions, four gates to open, G proteins step by step, a signal avalanche, insulin
   and Ras. 3A.1 and 3A.2 corrected after a check against Salem's books.
+- 📖 Learn: 3A.5 Lipids as signals (two lessons), 3A.6 Glands (four) and 3A.7
+  Hormone action (three), 48 questions: snap isoprenes together, a body map of
+  glands, water and calcium alarms, doorbell against key, free and bound
+  hormone, broken feedback loops. This completes 3A. 3A.3 and 3A.4 corrected
+  after a check (agonists and antagonists now have their own slide).
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
