@@ -20,7 +20,7 @@ export function KinkLab() {
   return (
     <div className="space-y-3">
       <Chips label="Fatty acid" value={id} onChange={setId} options={FATS.map((x) => ({ id: x.id, label: `${x.id} ${x.code}`, color: 6 }))} />
-      <svg viewBox="0 0 520 200" className={SVG} role="img" aria-label={`${f.id} acid with ${f.kinks} kinks`}>{[0, 1, 2].map((i) => <g key={i} transform={`translate(70 ${36 + i * (24 + f.kinks * 8)})`}><circle cx="-12" cy="0" r="11" className="fill-tint-7" /><path d={pts()} fill="none" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" className="learn-move stroke-tint-6" /></g>)}<text x="430" y="60" textAnchor="middle" className={small}>melts at about</text><text x="430" y="88" textAnchor="middle" className={label}>{f.melts} °C</text></svg>
+      <svg viewBox="0 0 520 228" className={SVG} role="img" aria-label={`${f.id} acid with ${f.kinks} kinks`}>{[0, 1, 2].map((i) => <g key={i} transform={`translate(70 ${36 + i * (24 + f.kinks * 8)})`}><circle cx="-12" cy="0" r="11" className="fill-tint-7" /><path d={pts()} fill="none" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" className="learn-move stroke-tint-6" /></g>)}<text x="430" y="60" textAnchor="middle" className={small}>melts at about</text><text x="430" y="88" textAnchor="middle" className={label}>{f.melts} °C</text></svg>
       <p className={note}>{f.note}</p>
     </div>
   )
@@ -38,7 +38,7 @@ export function BoatLab() {
   return (
     <div className="space-y-3">
       <Chips label="Boat" value={id} onChange={setId} options={BOATS.map((x) => ({ id: x.id, label: x.id, color: 1 }))} />
-      <svg viewBox="0 0 520 150" className={SVG} role="img" aria-label={`${b.id} from ${b.from} to ${b.to}`}><path d="M10 112 q32 -14 64 0 t64 0 t64 0 t64 0 t64 0 t64 0 t64 0 t64 0" fill="none" strokeWidth="6" className="stroke-tint-1" /><path d="M196 78 H324 L300 112 H220 Z" className="fill-tint-4" /><rect x="222" y="48" width="76" height="30" rx="8" className="fill-tint-6" /><text x="260" y="101" textAnchor="middle" className={mark}>{b.id}</text><text x="80" y="60" textAnchor="middle" className={small}>from</text><text x="80" y="84" textAnchor="middle" className={label}>{b.from}</text><text x="430" y="60" textAnchor="middle" className={small}>to</text>{b.to.split(', ').map((t, i, a) => <text key={t} x="430" y={78 + i * 17 - (a.length > 2 ? 6 : 0)} textAnchor="middle" className={label}>{t}</text>)}</svg>
+      <svg viewBox="0 0 520 150" className={SVG} role="img" aria-label={`${b.id} from ${b.from} to ${b.to}`}><path d="M10 112 q32 -14 64 0 t64 0 t64 0 t64 0 t64 0 t64 0 t64 0 t64 0" fill="none" strokeWidth="6" className="stroke-tint-1" /><path d="M196 78 H324 L300 112 H220 Z" className="fill-tint-4" /><rect x="222" y="48" width="76" height="30" rx="8" className="fill-tint-6" /><text x="260" y="101" textAnchor="middle" className={mark}>{b.id}</text><text x="80" y="60" textAnchor="middle" className={small}>from</text><text x="80" y="84" textAnchor="middle" className={label}>{b.from}</text><text x="430" y={b.to.split(', ').length > 2 ? 40 : 60} textAnchor="middle" className={small}>to</text>{b.to.split(', ').map((t, i, a) => <text key={t} x="430" y={78 + i * 17 - (a.length > 2 ? 20 : 0)} textAnchor="middle" className={label}>{t}</text>)}</svg>
       <p className={note}><b>Carries {b.load}.</b> {b.note}</p>
     </div>
   )
