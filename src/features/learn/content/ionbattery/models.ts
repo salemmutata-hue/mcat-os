@@ -15,7 +15,7 @@ export const mix = (na: number) => nernstIon(1, 4 + na * 145, 140 + na * 12)
 
 /** The passage: voltage at which no current flows through an unknown channel. */
 export const CHANNEL = [
-  { id: 'Normal bath', K: 4, Na: 145, Cl: 149, mV: -94 },
+  { id: 'Normal bath', K: 4, Na: 145, Cl: 149, mV: -95 },
   { id: 'Ten times the K⁺', K: 40, Na: 109, Cl: 149, mV: -34 },
-  { id: 'Half of the Cl⁻ replaced', K: 4, Na: 145, Cl: 75, mV: -94 },
+  { id: 'Half of the Cl⁻ replaced', K: 4, Na: 145, Cl: 75, mV: -95 },
 ]

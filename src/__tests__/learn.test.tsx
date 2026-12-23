@@ -45,6 +45,9 @@ import * as nervous from '@/features/learn/content/nervous/models'
 import * as neuron from '@/features/learn/content/neuron/models'
 import * as ionBattery from '@/features/learn/content/ionbattery/models'
 import * as signals from '@/features/learn/content/signals/models'
+import * as steroids from '@/features/learn/content/steroids/models'
+import * as glands from '@/features/learn/content/glands/models'
+import * as hormones from '@/features/learn/content/hormones/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -749,6 +752,30 @@ describe('learn: membrane voltage and signals in 3A.3 and 3A.4', () => {
     expect(CHANNEL[0].K + CHANNEL[0].Na).toBe(CHANNEL[1].K + CHANNEL[1].Na)
   })
   it('the avalanche', () => { expect(signals.avalanche(1)).toEqual([1, 10, 10, 1000, 500, 25000]) })
+})
+
+describe('learn: lipids and hormones in 3A.5 to 3A.7', () => {
+  it('terpenes are named in tens of carbons', () => { expect(steroids.TERPENES.map((t) => steroids.carbons(t.units))).toEqual([10, 15, 20, 30, 40]) })
+  it('PTH answers low calcium, calcitonin high calcium', () => {
+    expect(glands.pth(1.9)).toBeGreaterThan(0.95)
+    expect(glands.pth(2.9)).toBeLessThan(0.01)
+    expect(glands.calcitonin(2.9)).toBeGreaterThan(0.9)
+    expect(glands.calcitonin(2.4)).toBeLessThan(0.1)
+  })
+  it('only too little volume calls aldosterone, too much salt calls ADH', () => {
+    for (const w of Object.values(glands.WATER)) { expect(w.aldo).toBe(w.vol < 0); expect(w.adh).toBe(w.osm > 0 || w.vol < 0) }
+  })
+  it('each hormone effect peaks at 1, in the taught order', () => {
+    const peak = (id: keyof typeof hormones.COURSE) => { let best = 0; let at = 0; for (let x = -1; x <= 4.6; x += 0.01) { const y = hormones.effect(id, 10 ** x); if (y > best) { best = y; at = x } } expect(best).toBeCloseTo(1, 2); return at }
+    const order = (['epi', 'peptide', 'steroid', 'thyroid'] as const).map(peak)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+  })
+  it('carrier lowers the free hormone; no receptor, no answer', () => {
+    expect(hormones.free(100, 0)).toBeCloseTo(100)
+    const f = hormones.free(100, 80)
+    expect((f * (80 - (100 - f))) / (100 - f)).toBeCloseTo(10, 5) // Kd holds
+    expect(hormones.answer(100, 0)).toBe(0)
+  })
 })
 
 describe('learn: progress', () => {
