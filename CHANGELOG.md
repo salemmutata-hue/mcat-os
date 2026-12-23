@@ -67,6 +67,10 @@ versions follow [SemVer](https://semver.org/).
   hemoglobin, antibodies, channels and receptors, motor proteins), 19 questions
   with a venom passage, a binding lab and a walking kinesin. 5D.3 corrected after
   a check against Salem's books, with protein families and one question added.
+- 📖 Learn: 5D.5 Lipids. Five lessons (fatty acids, fat and soap, membrane
+  lipids, steroids and prostaglandins, fat-soluble vitamins), 19 questions with a
+  fish lipid passage, a melting lab, a soap lab and a lipid builder. 5D.4
+  corrected after a check against Salem's books, with coupled transport added.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

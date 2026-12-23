@@ -1,0 +1,138 @@
+import { createElement as h } from 'react'
+import type { LearnSubtopic } from '../../types'
+import { FattySteps, LipidBuilder, LipidTable, MeltLab, MicelleSteps, ProstaglandinSteps, SoapLab, SoapSteps, SteroidSteps } from './visuals'
+import { questions } from './questions'
+
+const HOOK_NOTE = 'Original memory hook, written for MCAT OS.'
+
+/** 5D.5 Lipids: five lessons, in teaching order. */
+export const lipids: LearnSubtopic = {
+  code: '5D.5',
+  hook: 'Butter, soap, beeswax, aspirin and the wall around every cell belong to one family: things that avoid water.',
+  passages: [
+    {
+      id: 'extract',
+      title: 'What is in the fish?',
+      text: [
+        'Researchers extracted lipids from two groups of the same fish. One group lived at 5 °C, the other at 20 °C. They separated three lipids, X, Y and Z, and boiled a sample of each in strong acid to break all ester, amide and phosphate bonds. In another test they used mild base, which cuts esters but not amides (Table 1).',
+        'In lipid Y, the fish from cold water had more cis double bonds in the fatty acids than the fish from warm water.',
+      ],
+      figure: () => h(LipidTable),
+    },
+  ],
+  lessons: [
+    {
+      id: '5D.5-1',
+      title: 'Straight tails and kinks',
+      emoji: '🧈',
+      blurb: 'What lipids are, and why butter is solid and oil is not.',
+      covers: [0, 1],
+      slides: [
+        { kind: 'story', title: 'Butter and olive oil', emoji: '🫒', text: ['Put butter and olive oil side by side on the kitchen table. One is solid, the other flows. Yet they are almost the same molecule.', 'Think of a drawer. Straight pencils fit in tightly. Bent straws leave gaps everywhere. Butter has many straight tails, olive oil has bent ones. That is the whole secret.'] },
+        { kind: 'teach', title: 'What makes a lipid', text: ['Lipids aren’t defined by one structure, but by a **behavior**: they dissolve in nonpolar solvents and hardly in water. They are mostly carbon and hydrogen.', '**Three jobs:**', '• **Storage:** triacylglycerols (fat)', '• **Structure:** phospholipids, sphingolipids, waxes, cholesterol', '• **Signals and helpers:** steroid hormones, prostaglandins, vitamins A, D, E and K', 'Unlike proteins or DNA, lipids aren’t long chains of repeated units. Large structures such as membranes hold together **without covalent bonds** between the molecules.'], remember: 'Store, build, signal.' },
+        { kind: 'animate', title: 'Fatty acids', visual: FattySteps, steps: ['A **fatty acid** is a carboxylic acid with a long chain, usually with an even number of carbons, often 16 or 18. At body pH its head is COO⁻.', '**Saturated:** only single bonds. The chains are straight and lie side by side. Many **London forces** hold them.', '**Unsaturated:** a natural double bond is **cis**, and it bends the chain. The chains can’t lie close, so less heat is needed to melt them.'] },
+        { kind: 'teach', title: 'Read the code', text: ['**18:1** means 18 carbons and 1 double bond. **18:0** has none.', '**ω-3** (omega-3) means that the last double bond starts at the third carbon counted from the **CH₃ end**.', '**Two rules for the melting point:**', '• **longer** chain: **higher**', '• more **cis double bonds**: **lower**', '**Trans** fats have a double bond that hardly bends the chain. They behave almost like saturated ones. They form when oils are partly hydrogenated to make them solid.', 'Humans can’t make linoleic (ω-6) and α-linolenic acid (ω-3). They are **essential**.'], remember: 'Long and straight melts late. Bent melts early.' },
+        { kind: 'explore', title: 'Melt the fats', text: 'Compare 18:0, 18:1 and 18:2 at room temperature. Then compare cis with trans.', visual: () => h(MeltLab) },
+        { kind: 'mnemonic', title: 'Two rules', phrase: 'Saturated = Solid, Stacked, Straight. cis = Crooked', parts: [{ cue: 'S', means: 'No double bonds, high melting point' }, { cue: 'C', means: 'Kinked, low melting point' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '5D.5-1a', prompt: 'An oil is treated with H₂ and a catalyst until all double bonds are gone. What happens?', options: ['It becomes solid at room temperature', 'It becomes more liquid', 'It turns into soap', 'It dissolves in water'], answer: 0, why: ['Straight chains pack tightly. Hardened fats are made this way.', 'Removing kinks does the opposite.', 'Soap needs base.', 'It is still nonpolar.'] } },
+        { kind: 'check', question: { id: '5D.5-1b', prompt: 'Which change raises the melting point of a fatty acid the most?', options: ['From 18:2 cis to 18:0', 'From 18:0 to 16:0', 'From 18:0 to 18:1 cis', 'From 18:1 cis to 18:2 cis'], answer: 0, why: ['From about −5 to 69 °C.', 'That lowers it a little.', 'That lowers it a lot.', 'That lowers it too.'] } },
+      ],
+    },
+    {
+      id: '5D.5-2',
+      title: 'From fat to soap',
+      emoji: '🧼',
+      blurb: 'Triacylglycerols, saponification and micelles.',
+      covers: [1, 2, 3],
+      slides: [
+        { kind: 'story', title: 'Soap from the campfire', emoji: '🔥', text: ['Long ago, people noticed that fat dripping into wood ash made something slippery that cleaned their hands. Ash contains a base. Without knowing it, they had done organic chemistry.', 'The same reaction is still used today. It is called **saponification**, and *sapo* is Latin for soap.'] },
+        { kind: 'teach', title: 'Fat, the energy store', text: ['A **triacylglycerol** is **glycerol** (three carbons, three OH) joined to **three fatty acids** by **ester bonds**. Making it releases three waters.', '**Why store energy as fat?**', '• Its carbons are very **reduced**, so burning gives about **9 kcal per gram**. Sugar and protein give about 4.', '• It is **nonpolar**, so it carries no water. Glycogen drags along a lot of it.', '• It also keeps warm and protects organs.', 'It lies in drops in fat cells (**adipocytes**). To use it, enzymes called **lipases** cut the esters.'], remember: 'Dense, dry and out of the way.' },
+        { kind: 'animate', title: 'Saponification', visual: SoapSteps, steps: ['Glycerol on the left, three tails on the right, **three ester bonds** between them.', 'Hydroxide attacks the carbon of each C=O. The bond to glycerol breaks. It takes **three OH⁻**, one for each ester. Base is **used up**, so it isn’t just a catalyst.', 'Glycerol is free, and the fatty acids are **carboxylates**: soap. A carboxylate is too poor a target to be turned back into an ester, so the reaction runs **to the end**.'] },
+        { kind: 'explore', title: 'Cook soap', text: 'Choose the fat and find the amount of NaOH that leaves nothing over.', visual: () => h(SoapLab) },
+        { kind: 'check', question: { id: '5D.5-2a', prompt: 'After saponification you add strong acid. What forms?', options: ['Free fatty acids, which don’t dissolve in water', 'The fat again', 'More soap', 'Phospholipids'], answer: 0, why: ['H⁺ turns COO⁻ into COOH, and the charge is gone.', 'That needs glycerol, a catalyst and removal of water.', 'Soap is the salt, and acid destroys it.', 'There is no phosphate.'] } },
+        { kind: 'animate', title: 'How soap cleans', visual: MicelleSteps, steps: ['Water can’t get hold of grease.', 'Soap is **amphipathic**: a charged head and a greasy tail. The tails dip into the grease.', 'The soaps lift it off as a **micelle**, a ball with tails inside and heads outside. The negative heads keep the balls apart.'] },
+        { kind: 'teach', title: 'Hard water and bile', text: ['**Hard water** has much Ca²⁺ and Mg²⁺. They pair with two soap heads each and make a solid: the grey ring in the bathtub.', 'Your body has its own soap. **Bile acids**, made from cholesterol, break fat into small drops in the gut. This is **emulsification**: no bond is broken, but the lipases get far more surface.'], remember: 'Bile spreads it out, lipase cuts it.' },
+        { kind: 'mnemonic', title: 'Count the esters', phrase: 'TRI-acyl: TRI esters, TRI hydroxides, TRI soaps, one glycerol', parts: [{ cue: 'Tri', means: '3 of everything' }, { cue: 'One', means: '1 glycerol' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '5D.5-2b', prompt: 'Above a certain concentration, soap forms micelles in water. What drives this?', options: ['The hydrophobic effect', 'Covalent bonds between the tails', 'Attraction between the negative heads', 'Hydrogen bonds between the tails'], answer: 0, why: ['Hiding the tails sets ordered water free.', 'No bonds form.', 'They repel each other.', 'Tails have no hydrogen bonds to offer.'] } },
+      ],
+    },
+    {
+      id: '5D.5-3',
+      title: 'Lipids that build',
+      emoji: '🧱',
+      blurb: 'Phospholipids, sphingolipids and waxes.',
+      covers: [4, 5, 6, 7],
+      slides: [
+        { kind: 'story', title: 'A crowd in the rain', emoji: '☔', text: ['It rains, and a crowd has one umbrella each. They form two rows, back to back: umbrellas outside, dry backs inside. Nobody told them to.', 'Lipids with a head that likes water and two tails that hate it do the same. The result is the wall of every cell on Earth.'] },
+        { kind: 'teach', title: 'Phospholipids', text: ['**Glycerol + 2 fatty acids + phosphate.** This is phosphatidic acid, the simplest **phosphatide**. On the phosphate sits one more small group, such as **choline, ethanolamine, serine or inositol**. With choline it is phosphatidylcholine.', 'It is **amphipathic**: a polar **head** and two nonpolar **tails**.', 'Two tails make it about as wide as its head, a cylinder. Cylinders pack into a flat **bilayer**. Soaps have one tail, are cones and form **balls**.', 'Usually the middle fatty acid has a kink. That keeps the membrane fluid.'], remember: 'One tail: micelle. Two tails: bilayer.' },
+        { kind: 'teach', title: 'Sphingolipids', text: ['Here the backbone is **sphingosine**, a long amino alcohol that brings its **own tail**. One fatty acid is attached by an **amide**, not an ester. Together they are a **ceramide**.', '**The head gives the name:**', '• **phosphocholine** (or phosphoethanolamine): **sphingomyelin**. It wraps nerves.', '• **one sugar:** **cerebroside**', '• **several sugars with sialic acid:** **ganglioside**', 'The sugar heads stick out of the cell like name tags. The **ABO blood groups** are partly such lipids. When enzymes can’t break sphingolipids down, they pile up in nerve cells, as in Tay-Sachs disease.'], remember: 'No glycerol, but an amide.' },
+        { kind: 'explore', title: 'Build a lipid', text: 'Choose a backbone and what goes on the third place. Can you build all four sphingolipids?', visual: () => h(LipidBuilder) },
+        { kind: 'check', question: { id: '5D.5-3a', prompt: 'Which lipid is both a phospholipid and a sphingolipid?', options: ['Sphingomyelin', 'Cerebroside', 'Ganglioside', 'Phosphatidylserine'], answer: 0, why: ['Sphingosine backbone and a phosphate head.', 'It has a sugar, no phosphate.', 'It has sugars, no phosphate.', 'It is built on glycerol.'] } },
+        { kind: 'teach', title: 'Waxes', text: ['A **wax** is **one long fatty acid + one long alcohol**, joined by **one ester bond**.', 'It has no real head, just two long greasy arms. So it is solid and keeps water out: on leaves, on feathers, in beehives and in your ears.', 'Compare: a fat has three esters on glycerol. A wax has one, and no glycerol.'], remember: 'Wax: a raincoat, not a membrane.' },
+        { kind: 'match', title: 'What’s inside?', intro: 'Match each lipid with its parts.', pairs: [['Phosphatide', 'Glycerol, 2 fatty acids, phosphate'], ['Sphingomyelin', 'Sphingosine, 1 fatty acid, phosphocholine'], ['Ganglioside', 'Sphingosine, sugars with sialic acid'], ['Wax', 'Long acid + long alcohol']] },
+        { kind: 'mnemonic', title: 'Sphingolipid heads', phrase: 'Myelin has Phosphate. ONE sugar for the CEREBrum. The GANG brings many', parts: [{ cue: 'Myelin', means: 'Sphingomyelin: phosphocholine' }, { cue: 'Cereb-', means: 'Cerebroside: one sugar' }, { cue: 'Gang', means: 'Ganglioside: a gang of sugars' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '5D.5-3b', prompt: 'Which one can’t form a bilayer?', options: ['A triacylglycerol', 'A phosphatidylcholine', 'A sphingomyelin', 'A mix of phospholipids'], answer: 0, why: ['It has no polar head that could face water.', 'It is the classic membrane lipid.', 'It is amphipathic with two tails.', 'That is what real membranes are.'] } },
+      ],
+    },
+    {
+      id: '5D.5-4',
+      title: 'Lipids that talk',
+      emoji: '📣',
+      blurb: 'Cholesterol, steroid hormones and prostaglandins.',
+      covers: [8, 10, 11],
+      slides: [
+        { kind: 'story', title: 'The letter and the shout', emoji: '✉️', text: ['A company boss sends a letter to all offices in the country. It takes a while, but it changes how everyone works. A neighbor shouts “Fire!” over the fence. Only the next houses hear it, but at once.', '**Steroid hormones** are the letters: they travel in blood and change which genes are read. **Prostaglandins** are the shouts: made on the spot, they act nearby and are gone within minutes.'] },
+        { kind: 'animate', title: 'Four rings', visual: SteroidSteps, steps: ['Every **steroid** has **four fused rings**: three with six carbons and one with five. It looks nothing like a fat, but it is just as nonpolar.', '**Cholesterol** adds one OH group (a tiny polar head), a double bond and a greasy tail. It sits between phospholipids in animal membranes.', 'The body turns it into **steroid hormones, bile acids and vitamin D**.'] },
+        { kind: 'teach', title: 'Cholesterol, the buffer', text: ['Cholesterol keeps membranes from getting too soft or too stiff:', '• **Warm:** its stiff rings hold the tails still, so the membrane becomes **less fluid**.', '• **Cold:** it stands between the tails and stops them from packing, so the membrane **doesn’t freeze**.', 'It travels in blood inside **lipoproteins**, because it doesn’t dissolve in water. LDL brings it to the tissues, HDL brings it back to the liver.'], remember: 'Cholesterol: a thermostat for the membrane.' },
+        { kind: 'teach', title: 'Steroid hormones', text: ['• **Cortisol:** stress, raises blood sugar, calms inflammation', '• **Aldosterone:** keeps Na⁺ and water', '• **Testosterone, estradiol, progesterone:** sex hormones', 'They are nonpolar, so they pass through the membrane, bind a receptor **inside** the cell and change **transcription**. That is slow, but it lasts. In blood they need a **carrier protein**.'], remember: 'Nonpolar hormone: receptor inside, carrier in blood.' },
+        { kind: 'animate', title: 'Prostaglandins', visual: ProstaglandinSteps, steps: ['The raw material is a tail of membrane phospholipids. **Phospholipase A₂** cuts it off when the cell is hurt.', 'This tail is **arachidonic acid**, 20 carbons with four double bonds. That is why the family is called **eicosanoids** (*eikosi* is Greek for twenty).', '**Cyclooxygenase (COX)** closes a five-membered ring. The products cause pain, fever and swelling, protect the stomach and help in birth.'] },
+        { kind: 'teach', title: 'Aspirin and friends', text: ['**Aspirin and ibuprofen** block COX. Fewer prostaglandins means less pain and fever, but also **less protection of the stomach**.', '**Aspirin** does it for good: it puts an acetyl group on a serine of COX. Blood platelets can’t make new COX, so a small dose keeps them from clumping for days.', '**Cortisol-like drugs** act one step earlier and lower the release of arachidonic acid.', 'Other eicosanoids: **thromboxanes** make platelets clump, **leukotrienes** narrow the airways in asthma.'], remember: 'Block COX: less pain, less stomach protection.' },
+        { kind: 'mnemonic', title: 'Two kinds of messages', phrase: 'STeroids STeer genes. PROSTAglandins are LOCAL POSTERS', parts: [{ cue: 'Steer', means: 'Far away, slow, through genes' }, { cue: 'Local', means: 'Nearby, fast, short-lived' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '5D.5-4a', prompt: 'Why do steroid hormones not need a receptor on the cell surface?', options: ['They are nonpolar and pass through the membrane', 'They are too large for a receptor', 'They are proteins', 'They enter through ion channels'], answer: 0, why: ['Their receptors wait inside.', 'They are small.', 'They are made from cholesterol.', 'Channels carry ions.'] } },
+        { kind: 'check', question: { id: '5D.5-4b', prompt: 'Which molecule is made from arachidonic acid?', options: ['A prostaglandin', 'Testosterone', 'A bile acid', 'Vitamin D'], answer: 0, why: ['20 carbons and a ring made by COX.', 'It comes from cholesterol.', 'It comes from cholesterol.', 'It comes from a cholesterol relative in the skin.'] } },
+      ],
+    },
+    {
+      id: '5D.5-5',
+      title: 'A, D, E and K',
+      emoji: '🥕',
+      blurb: 'Fat-soluble vitamins, and the five-carbon brick behind them.',
+      covers: [8, 9],
+      slides: [
+        { kind: 'story', title: 'Carrots with butter', emoji: '🥕', text: ['Grandparents say: “Eat carrots with a little butter.” They are right. The orange color of carrots becomes vitamin A, but it doesn’t dissolve in water. It has to travel with fat.', 'Four vitamins do this: **A, D, E and K**. The body stores them in liver and fat. That is good in lean times, but also means that you can take too much.'] },
+        { kind: 'teach', title: 'Who does what?', text: ['**A (retinal):** catches light in the eye. When light hits, a cis bond flips to trans. *Lack: night blindness.*', '**D:** helps to take up **calcium** from the gut. The skin makes it with sunlight, and liver and kidney finish it. It acts like a hormone. *Lack: soft bones (rickets).*', '**E (tocopherol):** an **antioxidant**. It stops radicals before they damage the tails in membranes.', '**K:** needed to make **clotting** factors. *Lack: bleeding.* The drug warfarin works against it.'], remember: 'Eyes, bones, shield, clots.' },
+        { kind: 'match', title: 'Vitamin match', intro: 'Match each vitamin with its job.', pairs: [['Vitamin A', 'Seeing'], ['Vitamin D', 'Calcium'], ['Vitamin E', 'Stops radicals'], ['Vitamin K', 'Clotting']] },
+        { kind: 'mnemonic', title: 'ADEK', phrase: 'A for eyes that Admire, D for Dense bones, E for Electron guard, K for Klotting', parts: [{ cue: 'A', means: 'Vision' }, { cue: 'D', means: 'Calcium and bone' }, { cue: 'E', means: 'Antioxidant' }, { cue: 'K', means: 'Clotting (from the German Koagulation)' }], note: HOOK_NOTE },
+        { kind: 'check', question: { id: '5D.5-5a', prompt: 'A newborn gets a vitamin K shot, because the gut bacteria that make it are still missing. What does the shot prevent?', options: ['Bleeding', 'Night blindness', 'Soft bones', 'Scurvy'], answer: 0, why: ['Clotting factors need vitamin K.', 'That is vitamin A.', 'That is vitamin D.', 'That is vitamin C, which is water-soluble.'] } },
+        { kind: 'teach', title: 'Bricks of five carbons', text: ['Vitamins A, E and K, cholesterol and many plant scents come from the same brick: **isoprene**, with **5 carbons**.', '**Terpenes** are chains of isoprenes. Careful with the count: **one terpene unit is two isoprenes, 10 carbons**.', '• **mono**terpene: 10 C (menthol, the smell of lemons)', '• **sesqui**terpene: 15 C (one and a half)', '• **di**terpene: 20 C (vitamin A)', '• **tri**terpene: 30 C (squalene, which becomes cholesterol)', 'With extra oxygen or changed carbons they are called terpenoids. Steroids are made this way.'], remember: 'Terpenes count in tens, isoprenes in fives.' },
+        { kind: 'check', question: { id: '5D.5-5b', prompt: 'Squalene is a triterpene. How many carbons does it have?', options: ['30', '15', '3', '20'], answer: 0, why: ['3 × 10, or six isoprenes.', 'That counts three isoprenes, but a terpene unit has two.', 'Each unit has 10.', 'That is a diterpene.'] } },
+        { kind: 'bubbles', title: 'Sort the lipids', rounds: [{ target: 'fat-soluble vitamin', hits: ['A', 'D', 'E', 'K'], misses: ['B₁₂', 'C', 'B₆', 'Folate'], lesson: 'B and C dissolve in water.' }, { target: 'made from cholesterol', hits: ['Cortisol', 'Estradiol', 'Bile acid'], misses: ['Prostaglandin', 'Wax', 'Sphingomyelin', 'Insulin'], lesson: 'Steroids, bile acids and vitamin D share the ring system.' }] },
+      ],
+    },
+  ],
+  questions,
+  mindMap: [
+    { id: 0, parent: -1, label: 'Lipids', sources: [], note: 'They avoid water. Store, build, signal.' },
+    { id: 1, parent: 0, label: 'Storage', sources: [], note: 'Fatty acids and fat.' },
+    { id: 2, parent: 1, label: 'Fatty acids', sources: [], note: 'Longer melts higher, cis double bonds melt lower.' },
+    { id: 3, parent: 1, label: 'Triacylglycerol', sources: [], note: 'Glycerol and three esters.' },
+    { id: 4, parent: 3, label: 'Saponification', sources: [], note: '3 OH⁻ give glycerol and 3 soaps.' },
+    { id: 5, parent: 0, label: 'Structure', sources: [], note: 'Head and tails.' },
+    { id: 6, parent: 5, label: 'Phospholipids', sources: [], note: 'Two tails, one phosphate head, bilayer.' },
+    { id: 7, parent: 5, label: 'Sphingolipids', sources: [], note: 'Sphingosine and an amide. The head gives the name.' },
+    { id: 8, parent: 5, label: 'Waxes', sources: [], note: 'Long acid + long alcohol.' },
+    { id: 9, parent: 0, label: 'Signals and helpers', sources: [], note: 'Small lipids with a message.' },
+    { id: 10, parent: 9, label: 'Steroids', sources: [], note: 'Four rings, all from cholesterol.' },
+    { id: 11, parent: 9, label: 'Prostaglandins', sources: [], note: '20 carbons, made by COX, act nearby.' },
+    { id: 12, parent: 9, label: 'Vitamins A, D, E, K', sources: [], note: 'Eyes, bones, shield, clots.' },
+  ],
+  connections: [
+    { code: '5D.3', label: 'Hydrophobic effect', why: 'The same push builds protein cores, micelles and bilayers.' },
+    { code: '5D.9', label: 'Carboxylic acids', why: 'Fatty acids are carboxylic acids, and fats are their esters.' },
+    { code: '5D.10', label: 'Acid derivatives', why: 'The attack on the C=O in saponification, step by step.' },
+    { code: '2A.1', label: 'Plasma membrane', why: 'Phospholipids and cholesterol at work.' },
+    { code: '1D.6', label: 'Metabolism of fatty acids', why: 'How the body burns and builds fatty acids.' },
+    { code: '5B.2', label: 'Forces between molecules', why: 'London forces explain the melting points.' },
+  ],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 5D.', 'Scope and key rules follow a point list made from your books: Examkrackers Biology 1 pp. 2–3 and your question sets on functional groups and nucleic acids and lipids. The finished lessons have not been compared with the books line by line yet.', 'The fat-soluble vitamins, the details on hormones and drugs, and the everyday examples are general reference knowledge. The melting points are rounded values from standard tables.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice. The numbers are checked by automated tests.'],
+}
