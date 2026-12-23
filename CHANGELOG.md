@@ -283,6 +283,9 @@ versions follow [SemVer](https://semver.org/).
 - **Learn step by step: 6C emotion and stress.** 6 lessons and 32 level questions with two passages: six faces and
   what they're good for, one bear in five theories, two roads to the amygdala, an arousal curve, stress appraisal in
   two questions, epinephrine and cortisol in two waves, and ways of coping.
+- **Learn step by step: 7C learning and attitude change.** 11 lessons and 64 level questions with four passages: a
+  clock you stop hearing, a dog to train through extinction and recovery, four reinforcement boxes and schedules,
+  rats in a maze, the Bobo doll, mirror neurons, an ad agency with two routes, and the one-dollar lie.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
