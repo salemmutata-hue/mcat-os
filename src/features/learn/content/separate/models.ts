@@ -18,7 +18,7 @@ export function distillation(a: number, b: number): 'vacuum' | 'fractional' | 's
   return Math.abs(a - b) < 25 ? 'fractional' : 'simple'
 }
 /** How far a spot climbs on silica (0 to 1). Both polarities run from 0 (nonpolar) to 1. A simple model. */
-export const rf = (spot: number, solvent: number) => 1 / (1 + Math.exp(9 * (spot - solvent)))
+export const rf = (spot: number, solvent: number) => Math.min(0.99, 1 / (1 + Math.exp(9 * (spot - solvent))))
 export const PROTEINS = [
   { id: 'A', kDa: 20, pI: 9.5, tag: false, tint: 1 }, { id: 'B', kDa: 60, pI: 5, tag: true, tint: 3 }, { id: 'C', kDa: 150, pI: 6, tag: false, tint: 5 }, { id: 'D', kDa: 300, pI: 8.5, tag: false, tint: 4 },
 ] as const
