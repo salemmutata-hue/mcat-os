@@ -231,6 +231,10 @@ versions follow [SemVer](https://semver.org/).
   you can stiffen, six IR and six NMR spectra to read, a carrot to build out of
   double bonds, and glasses to fit. Spectra are drawn from typical peak positions
   and say so.
+- 🪞 Learn, 8A complete: self-concept (esteem, efficacy, locus of control, personal
+  and social identity) and how identity forms (Freud, Erikson, Marcia, Vygotsky,
+  Kohlberg, Cooley, Mead, reference groups, culture and gender). With eight doors
+  through a life, six reasons for the same act, and a real mirror study to read.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

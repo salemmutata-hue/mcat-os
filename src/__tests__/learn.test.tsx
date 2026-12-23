@@ -100,6 +100,8 @@ import * as snd from '@/features/learn/content/sound/models'
 import * as lig from '@/features/learn/content/light/models'
 import * as ray from '@/features/learn/content/rays/models'
 import * as spe from '@/features/learn/content/spectra/models'
+import * as slf from '@/features/learn/content/selfconcept/models'
+import * as idn from '@/features/learn/content/identity/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -1416,6 +1418,25 @@ describe('learn: 4D sound, light, spectra and lenses', () => {
     expect(spe.seenFor(450)!.seen).toBe('orange')
     expect(spe.pascal(3)).toEqual([1, 3, 3, 1])
     expect(spe.ppm(2000, 400)).toBe(5)
+  })
+})
+
+describe('learn: 8A self and identity', () => {
+  it('overlaps the real and the ideal self, and reads the mirror study', () => {
+    expect(slf.overlap(0)).toBe(100)
+    expect(slf.overlap(160)).toBe(0)
+    expect(slf.overlap(60)).toBeGreaterThan(slf.overlap(100))
+    expect(slf.relativeDrop(slf.MIRROR[0].without, slf.MIRROR[0].with)).toBeCloseTo(56.4, 1)
+    expect(slf.PLACES.every((p) => (slf.BADGES as readonly string[]).includes(p.loud))).toBe(true)
+  })
+  it('sorts Marcia, Kohlberg and Cooley', () => {
+    expect(idn.status(true, true)).toBe('achievement')
+    expect(idn.status(true, false)).toBe('moratorium')
+    expect(idn.status(false, true)).toBe('foreclosure')
+    expect(idn.status(false, false)).toBe('diffusion')
+    expect([1, 2, 3, 4, 5, 6].map(idn.levelOf)).toEqual([0, 0, 1, 1, 2, 2])
+    expect(idn.feeling(5, -3)).toBe(-3)
+    expect(idn.ERIKSON).toHaveLength(8)
   })
 })
 
