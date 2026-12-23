@@ -87,6 +87,15 @@ export function LearnPage() {
         </div>
       </section>
 
+      <Link to="/quick-recall?from=learn" className="flex items-center gap-4 rounded-3xl border-2 border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+        <span className="text-3xl" aria-hidden>⚡</span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold text-ink">Quick Recall</span>
+          <span className="block text-sm text-muted">Basic facts of any subtopic as a fast tapping game.</span>
+        </span>
+        <ArrowRight className="size-5 shrink-0 text-muted" />
+      </Link>
+
       <section aria-labelledby="path">
         <h2 id="path" className="font-serif text-2xl font-semibold text-ink">Your path</h2>
         <p className="mb-4 text-sm text-muted">The same order as your Knowledge Map, so each subtopic builds on the ones before it.</p>
