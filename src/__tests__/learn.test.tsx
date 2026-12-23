@@ -29,6 +29,10 @@ import * as kinetic from '@/features/learn/content/kinetics/models'
 import * as statics from '@/features/learn/content/electrostatics/models'
 import * as circuit from '@/features/learn/content/circuits/models'
 import * as magnet from '@/features/learn/content/magnetism/models'
+import * as electro from '@/features/learn/content/electrochem/models'
+import * as nerve from '@/features/learn/content/nerve/models'
+import { nernstIon } from '@/features/lab/bio/models'
+import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
 import * as covalent from '@/features/learn/content/covalent/models'
 import * as forces from '@/features/learn/content/forces/models'
@@ -540,6 +544,44 @@ describe('learn: magnetism in 4C.3', () => {
     expect(SPEC.E / SPEC.B1).toBeCloseTo(1e5)
     expect(IONS.map((i) => (specRadius(i.u, i.z) * 100).toFixed(1))).toEqual(['4.2', '8.3', '4.2', '7.3'])
     expect(specRadius(24, 1) * 100).toBeCloseTo(5, 1)
+  })
+})
+
+describe('learn: electrochemistry in 4C.4', () => {
+  it('finds the anode and the voltage', () => {
+    const c = electro.pairUp('Ag', 'Zn')
+    expect([c.anode.id, c.cathode.id, c.n]).toEqual(['Zn', 'Ag', 2])
+    expect(c.e0).toBeCloseTo(1.56)
+    expect(electro.pairUp('Ni', 'Ag').e0).toBeCloseTo(1.05)
+    expect(cellG(2, electro.pairUp('Cu', 'Zn').e0)).toBeCloseTo(-212.3, 0)
+    expect(nernst(1.1, 2, 100)).toBeCloseTo(1.04)
+  })
+  it('concentration cells and plating', () => {
+    const { concentrationCell, SAMPLES, plated } = electro
+    expect(SAMPLES.map((s) => Math.round(concentrationCell(1, s.c, 2)))).toEqual([0, 30, 59, 89])
+    expect(concentrationCell(1, 1e-4, 2)).toBeCloseTo(118, 0)
+    expect(concentrationCell(0.1, 1, 1)).toBeCloseTo(59, 0)
+    expect(plated(5, 600, 2, 63.5)).toBeCloseTo(0.99, 1)
+    expect(plated(2, 10800, 3, 52)).toBeCloseTo(3.88, 1)
+  })
+})
+
+describe('learn: nerve cells in 4C.5', () => {
+  it('fires all or none, and more often when pushed harder', () => {
+    const run = (I: number) => nerve.hodgkinHuxley(I)
+    expect(run(0).at(-1)![1]).toBeCloseTo(-65, 0)
+    expect(nerve.spikes(run(1))).toBe(0)
+    expect(nerve.spikes(run(4))).toBeGreaterThanOrEqual(1)
+    expect(nerve.spikes(run(30))).toBeGreaterThan(nerve.spikes(run(10)))
+    expect(Math.max(...run(10).map((p) => p[1]))).toBeGreaterThan(30)
+  })
+  it('balance voltages and speeds', () => {
+    expect(nernstIon(1, 4, 140)).toBeCloseTo(-95, 0)
+    expect(nernstIon(1, 145, 12)).toBeGreaterThan(60)
+    expect(nernstIon(1, 40, 140) - nernstIon(1, 4, 140)).toBeCloseTo(61.5, 0)
+    expect(nerve.speed(20, true)).toBe(120)
+    expect(nerve.speed(1, false)).toBe(1)
+    expect(nerve.velocity(nerve.NERVES[0].ms!)).toBeCloseTo(50)
   })
 })
 

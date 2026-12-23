@@ -112,6 +112,11 @@ versions follow [SemVer](https://semver.org/).
   (four lessons, 17 questions). A real battery, wires, bulbs, meters, plates
   with and without the battery, a right-hand trainer, circles in a magnet and a
   velocity selector.
+- 📖 Learn: 4C.4 Electrochemistry (six lessons, 18 questions) and 4C.5 Nerve
+  cells (three lessons, 16 questions). Galvanic and electrolytic cells, a ladder
+  of metals, concentration cells, plating, lead and nickel-cadmium batteries,
+  a spike simulation (Hodgkin-Huxley equations) and a race of nerve fibers.
+  4C is complete. 4C.2 and 4C.3 corrected after a check against Salem's books.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
