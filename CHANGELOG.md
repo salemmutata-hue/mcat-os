@@ -19,6 +19,13 @@ versions follow [SemVer](https://semver.org/).
   nuclear charge, photoelectric effect), 20 questions with a light-sensor
   passage, and simulations: any hydrogen jump, an orbital explorer, an electron
   configuration builder up to krypton with ions, and a photoelectric lab.
+- 📖 Learn: 4E.3 Periodic Table groups. Five lessons (reading the map, alkali and
+  alkaline earth metals, halogens and the oxygen group, noble gases, transition
+  metals), 19 questions with an unknown-elements passage, a tappable periodic
+  table, and simulations for halogen states, displacement and ion colors.
+- Learn 4E.1: corrections and additions after checking it against Salem's books.
+  The atom builder no longer says stable F-19 and neon isotopes are "not found
+  in nature". Subtopic pages now name the book pages used.
 - 🩺 Setup health check (Settings, top): checks every database update the app
   needs (tables, columns, "kind" rules, functions, file storage) and whether the
   `ai` and `notify` functions are the expected versions, then lists exactly
