@@ -48,6 +48,11 @@ versions follow [SemVer](https://semver.org/).
   solubility), 18 questions with a gecko passage, and tools: a force finder,
   halogen pots, hydride boiling points and a chain-length explorer. 5B.1
   corrected after a check against Salem's books, with line drawings added.
+- 📖 Learn: 5D.1 Nucleotides and nucleic acids. Four lessons (building blocks,
+  the double helix, RNA, melting and other jobs of nucleotides), 19 questions
+  with an unknown-genomes passage, and tools: nucleotide builder, strand
+  builder, Chargaff slider and DNA melting lab. 5B.2 corrected after a check
+  against Salem's books, with vapor pressure added.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

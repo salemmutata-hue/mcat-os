@@ -5,6 +5,7 @@ import type { LearnSubtopic } from '../types'
 import { electronicStructure } from './electrons'
 import { periodicGroups } from './groups'
 import { atomicNucleus } from './nucleus'
+import { nucleotides } from './nucleotides'
 import { intermolecularForces } from './forces'
 import { covalentBond } from './covalent'
 import { stoichiometry } from './stoichiometry'
@@ -14,7 +15,7 @@ import { periodicTrends } from './trends'
 export const COURSE: MapEntry[] = roadmapOrder(CONTENT_CATEGORIES.map((c) => c.code)).flatMap((c) => MAP_ENTRIES.filter((e) => e.category === c))
 
 /** Subtopics that have lessons. Add a new one here; the pages pick it up. */
-const BUILT: LearnSubtopic[] = [atomicNucleus, electronicStructure, periodicGroups, periodicTrends, stoichiometry, covalentBond, intermolecularForces]
+const BUILT: LearnSubtopic[] = [atomicNucleus, electronicStructure, periodicGroups, periodicTrends, stoichiometry, covalentBond, intermolecularForces, nucleotides]
 
 const place = (code: string) => COURSE.findIndex((e) => e.code === code)
 export const SUBTOPICS: LearnSubtopic[] = [...BUILT].sort((a, b) => place(a.code) - place(b.code))
