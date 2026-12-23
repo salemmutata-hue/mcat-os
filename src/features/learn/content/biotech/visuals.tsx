@@ -61,7 +61,7 @@ export function PlateLab() {
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3"><div className="space-y-1.5"><p className={q}>Ampicillin in the plate?</p><Chips label="Ampicillin in the plate?" value={amp} onChange={setAmp} options={yn} /></div><div className="space-y-1.5"><p className={q}>X-gal in the plate?</p><Chips label="X-gal in the plate?" value={gal} onChange={setGal} options={yn} /></div></div>
       <svg viewBox="0 0 520 250" className={SVG} role="img" aria-label={`${left.length} colonies`}><circle cx="260" cy="122" r="114" className="fill-tint-6-soft stroke-tint-12" strokeWidth="5" />{kinds.map((k, i) => { const r = 16 + 17.2 * Math.sqrt(i), a = i * 2.4; const gone = amp === 'yes' && k === 'none'; return gone ? null : <circle key={i} cx={260 + r * Math.cos(a)} cy={122 + r * Math.sin(a)} r="8.5" strokeWidth="2.5" className={`learn-move stroke-tint-12 ${gal === 'yes' && k === 'empty' ? 'fill-tint-1' : 'fill-surface'}`} /> })}</svg>
-      <p className={note}>{amp === 'no' ? 'Everyone grows, even cells that took up no plasmid. Add ampicillin.' : gal === 'no' ? 'Only cells with a plasmid survive: it carries the resistance. But does the plasmid carry your gene? Add X-gal.' : 'Blue: lacZ is whole, so the plasmid is empty. WHITE: your gene sits in the middle of lacZ. Pick the white ones.'}</p>
+      <p className={note}>{amp === 'no' ? gal === 'yes' ? 'Everyone grows. Cells without any plasmid are white too, so white alone proves nothing. Add ampicillin.' : 'Everyone grows, even cells that took up no plasmid. Add ampicillin.' : gal === 'no' ? 'Only cells with a plasmid survive: it carries the resistance. But does the plasmid carry your gene? Add X-gal.' : 'Blue: lacZ is whole, so the plasmid is empty. WHITE: your gene sits in the middle of lacZ. Pick the white ones.'}</p>
     </div>
   )
 }
@@ -143,7 +143,7 @@ export function QpcrLab() {
     <div className="space-y-3">
       <Chart title="qPCR (ideal doubling)" x={[0, 30]} y={[0, 12]} xLabel="cycles" yLabel="copies, power of 10" series={[{ id: 'a', label: `sample 1, Ct ${ct(a).toFixed(1)}`, points: lg(a), tint: 5 }, { id: 'b', label: `sample 2, Ct ${ct(b).toFixed(1)}`, points: lg(b), tint: 7 }]} hLines={[{ at: 9, label: 'threshold', tint: 12 }]} markers={[{ x: ct(a), y: 9, tint: 5 }, { x: ct(b), y: 9, tint: 7 }]} />
       <Slider label="Sample 2 crosses later by" value={e} min={0} max={8} step={1} unit=" cycles" onChange={setE} color={7} />
-      <p className={note}>{e} {e === 1 ? 'cycle' : 'cycles'} later means {2 ** e} times less at the start: it doubles with each cycle.  Late = little.</p>
+      <p className={note}>{e === 0 ? 'Both cross at the same time: the same amount at the start.' : `${e} ${e === 1 ? 'cycle' : 'cycles'} later means ${2 ** e} times less at the start: it doubles with each cycle.`}  Late = little.</p>
     </div>
   )
 }

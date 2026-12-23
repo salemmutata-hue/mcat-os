@@ -67,6 +67,9 @@ import * as chrom from '@/features/learn/content/chromosomes/models'
 import * as oper from '@/features/learn/content/operons/models'
 import * as euk from '@/features/learn/content/eukcontrol/models'
 import * as bt from '@/features/learn/content/biotech/models'
+import * as flu from '@/features/learn/content/fluids/models'
+import * as cir from '@/features/learn/content/circulation/models'
+import * as gas from '@/features/learn/content/gases/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -1017,6 +1020,46 @@ describe('learn: 1B biotechnology models', () => {
   it('only one person fits the trace', () => {
     const [trace, ...rest] = bt.PEOPLE
     expect(rest.filter((p) => JSON.stringify(p.at) === JSON.stringify(trace.at)).map((p) => p.id)).toEqual(['Ben'])
+  })
+})
+
+describe('learn: 4B fluids, circulation and gas models', () => {
+  it('pressure, pistons and floating', () => {
+    expect(flu.gauge(10)).toBe(1e5)
+    expect(flu.lift(10, 3, 6)).toBe(20)
+    expect(flu.buoyancy(600, 1000)).toBeCloseTo(flu.weight(600), 9)
+    expect(flu.buoyancy(2700, 1000)).toBe(10)
+    expect(flu.under(500, 1100)).toBeCloseTo(0.4545, 3)
+  })
+  it('flow: continuity, Poiseuille, Reynolds and Bernoulli', () => {
+    expect(flu.speedIn(1, 4, 2)).toBe(4)
+    expect(flu.flowTimes(0.5)).toBe(1 / 16)
+    expect(flu.reynolds(1060, 0.85, 0.02, 0.003)).toBeCloseTo(6007, 0)
+    expect(flu.venturi(flu.METER.wide, 1, 4)).toBe(112500)
+    expect(flu.jet(1.8)).toBeCloseTo(6, 9)
+    expect(flu.pitot(4)).toBe(4 * flu.pitot(2))
+  })
+  it('circulation: pressure only falls, capillaries are slowest, taps act with the fourth power', () => {
+    expect(cir.STOPS.every((s, i) => i === 0 || s.p < cir.STOPS[i - 1].p)).toBe(true)
+    expect(cir.totalArea(0.07)).toBeGreaterThan(1000)
+    expect(cir.meanPressure(126, 84)).toBe(98)
+    expect(cir.tap(1).flow).toBeCloseTo(5, 9)
+    expect(cir.tap(1.2).capillary).toBeGreaterThan(cir.tap(1).capillary)
+    expect(cir.leak(30, 23)).toBe(0)
+    expect((cir.resistance(93, 5) / cir.resistance(70, 7)) ** 0.25).toBeCloseTo(1.17, 2)
+  })
+  it('gases: laws, energies, speeds and mixtures', () => {
+    expect(gas.volume(1, 273, 1)).toBeCloseTo(22.4, 1)
+    expect(gas.meanKE(200)).toBeCloseTo(4.14e-21, 23)
+    expect(gas.graham(16, 64)).toBe(2)
+    expect(gas.column(760, 13600)).toBeCloseTo(0.76, 2)
+    expect(gas.partials([1, 4, 0], 5)).toEqual([1, 4, 0])
+    const sum = Array.from({ length: 4000 }, (_, v) => gas.maxwell(v, 28, 300)).reduce((a, b) => a + b, 0)
+    expect(sum).toBeCloseTo(1, 3)
+    const co2 = gas.squeeze(350, 3.64, 0.0427)
+    expect(Math.min(...co2.map((p) => p[1]))).toBeLessThan(0.8)
+    expect(co2[co2.length - 1][1]).toBeGreaterThan(1)
+    expect(gas.heat(false).rise / gas.heat(true).rise).toBeCloseTo(5 / 3, 6)
   })
 })
 
