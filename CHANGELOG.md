@@ -225,6 +225,12 @@ versions follow [SemVer](https://semver.org/).
 - Learn: "Start over" for one lesson, a subtopic or a whole foundational concept.
   You choose whether it also unticks the Content Map points and deletes the logged
   answers, and it asks before it does anything.
+- 🎺 Learn, 4D complete: sound (decibels, Doppler, pipes and strings, ultrasound),
+  light as a wave (slits, films, polarized light), how molecules absorb light
+  (IR, UV and visible, color, NMR) and mirrors, lenses and the eye. With a spring
+  you can stiffen, six IR and six NMR spectra to read, a carrot to build out of
+  double bonds, and glasses to fit. Spectra are drawn from typical peak positions
+  and say so.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.
