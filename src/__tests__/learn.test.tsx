@@ -13,6 +13,7 @@ import * as groups from '@/features/learn/content/groups/models'
 import * as amino from '@/features/learn/content/aminoacids/models'
 import * as fold from '@/features/learn/content/protein3d/models'
 import * as binding from '@/features/learn/content/binding/models'
+import * as lipid from '@/features/learn/content/lipids/models'
 import * as covalent from '@/features/learn/content/covalent/models'
 import * as forces from '@/features/learn/content/forces/models'
 import * as nucleic from '@/features/learn/content/nucleotides/models'
@@ -318,6 +319,21 @@ describe('learn: binding and motors in 5D.4', () => {
     expect(span(2.7)).toBeCloseTo(5.09, 1)
     expect(atpFor(1000000)).toBe(125000000)
     expect(timeText(seconds(1000000))).toBe('14.5 days')
+  })
+})
+
+describe('learn: lipids in 5D.5', () => {
+  const { build, FATTY, saponify, terpeneCarbons } = lipid
+  const melts = (id: string) => FATTY.find((f) => f.id === id)!.melts
+  it('melting points, soap and names', () => {
+    expect(melts('palmitic')).toBeLessThan(melts('stearic'))
+    expect([melts('stearic'), melts('elaidic'), melts('oleic'), melts('linoleic'), melts('linolenic')]).toEqual([69, 45, 13, -5, -11])
+    expect(saponify(0.2, 0.6).soap).toBeCloseTo(0.6)
+    expect(saponify(2, 3)).toEqual({ soap: 3, baseLeft: 0, estersLeft: 3 })
+    expect(saponify(2, 8)).toEqual({ soap: 6, baseLeft: 2, estersLeft: 0 })
+    expect([build('sphingosine', 'pc')?.name, build('sphingosine', 'sugar')?.name, build('sphingosine', 'oligo')?.name, build('glycerol', 'acid')?.name]).toEqual(['Sphingomyelin', 'Cerebroside', 'Ganglioside', 'Triacylglycerol'])
+    expect(build('sphingosine', 'acid')).toBeUndefined()
+    expect([1, 1.5, 2, 3].map(terpeneCarbons)).toEqual([10, 15, 20, 30])
   })
 })
 
