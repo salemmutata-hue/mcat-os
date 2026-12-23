@@ -26,6 +26,8 @@ export interface Fact {
   set: FactSet
   /** Right sides that would be true here too, so they are never offered as wrong choices. */
   never?: string[]
+  /** A tempting wrong choice that is always offered. */
+  lure?: string
 }
 
 export interface FactSet {

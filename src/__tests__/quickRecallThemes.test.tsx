@@ -130,6 +130,14 @@ describe('themes', () => {
       }
   })
 
+  it('offers the posterior pituitary as the trap for ADH, and no second right step after pyruvate', () => {
+    const card = (theme: string, id: string, front: string) => themeById(theme)!.modes.find((m) => m.id === id)!.facts.find((f) => f.front === front)!
+    for (let i = 0; i < 30; i++) {
+      expect(ask(card('hormones', 'source', 'ADH (vasopressin)')).choices).toContain('Posterior pituitary')
+      expect(ask(card('metabolism', 'next', 'Pyruvate')).choices).not.toContain('Oxaloacetate')
+    }
+  })
+
   it('never offers a second reaction that makes the same product', () => {
     const f = themeById('groups')!.modes.find((m) => m.id === 'reactants')!.facts.find((x) => x.front === '~[R]C(=O)O')!
     expect(f.never).toEqual(['~[R]C(=O)O[R′] {H₃O⁺, excess water}'])
