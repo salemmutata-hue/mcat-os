@@ -5,6 +5,7 @@ import { COURSE, learnSubtopic, SUBTOPICS } from '@/features/learn/content'
 import type { Lesson, LearnSubtopic, Slide, StepVisual } from '@/features/learn/types'
 import { equationsFor } from './equationsFor'
 import { EXTRAS } from './extras'
+import { TABLES } from './tables'
 
 /**
  * Summary sheets are put together from the lessons themselves (the lines to
@@ -131,7 +132,7 @@ function build(sub: LearnSubtopic): Sheet {
     name: entryByCode(sub.code)?.name ?? sub.code,
     hook: sub.hook,
     branches: kids(root?.id).map((b) => ({ label: b.label, note: b.note ?? '', kids: kids(b.id).map((k) => ({ label: k.label, note: k.note ?? '' })) })),
-    tables: x?.tables ?? [],
+    tables: x?.tables ?? TABLES[sub.code] ?? [],
     formulas: x?.formulas ?? [...lessonFormulas(sub), ...equationsFor(sub.code).map(fromEquation)],
     traps: x?.traps ?? [],
     boxes: sub.lessons.map(lessonBox),
@@ -164,12 +165,14 @@ export interface TopicSheet {
 export function topicSheet(code: string): TopicSheet | undefined {
   const cat = CONTENT_CATEGORIES.find((c) => c.code === code)
   if (!cat) return undefined
+  const parts = COURSE.filter((e) => e.category === code).map((e) => ({ code: e.code, name: e.name, sheet: sheetFor(e.code) }))
   return {
     code,
     title: cat.title,
     concept: cat.concept,
-    parts: COURSE.filter((e) => e.category === code).map((e) => ({ code: e.code, name: e.name, sheet: sheetFor(e.code) })),
-    tables: EXTRAS[code]?.tables ?? [],
+    parts,
+    // Without tables of its own, a topic shows the first one of each subtopic.
+    tables: EXTRAS[code]?.tables ?? parts.flatMap((p) => p.sheet?.tables.slice(0, 1) ?? []),
   }
 }
 

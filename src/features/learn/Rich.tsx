@@ -1,6 +1,17 @@
 import { MathText } from '@/features/notebooks/MathText'
 
-/** Lesson text: **bold** and $math$. */
+/** Text between the bold parts: *italic* (Latin and Greek roots, emphasis) and $math$. */
+export function Plain({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/\*([^*\s](?:[^*]*[^*\s])?)\*/g).map((part, i) =>
+        i % 2 ? <em key={i}><MathText text={part} /></em> : part ? <MathText key={i} text={part} /> : null,
+      )}
+    </>
+  )
+}
+
+/** Lesson text: **bold**, *italic* and $math$. */
 export function Rich({ text }: { text: string }) {
   return (
     <>
@@ -10,7 +21,7 @@ export function Rich({ text }: { text: string }) {
             <MathText text={part} />
           </strong>
         ) : part ? (
-          <MathText key={i} text={part} />
+          <Plain key={i} text={part} />
         ) : null,
       )}
     </>
