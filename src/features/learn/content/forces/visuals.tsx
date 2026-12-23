@@ -39,7 +39,7 @@ export function DipoleDance({ step }: { step: number }) {
   const messy = [20, 130, 250, 300, 75, 190, 160, 340, 95]
   return (
     <svg viewBox="0 0 520 226" className={SVG} role="img" aria-label={['Two polar molecules, plus end to minus end', 'In a liquid they mostly line up', 'Heat scatters them'][step]}>
-      {step === 0 ? [150, 370].map((x) => <Dipole key={x} x={x} y={104} a={0} big />) : messy.map((m, i) => <Dipole key={i} x={100 + (i % 3) * 160} y={48 + Math.floor(i / 3) * 56} a={step === 1 ? (m % 24) - 12 : m} />)}
+      {step === 0 ? [150, 370].map((x) => <Dipole key={x} x={x} y={104} a={0} big />) : messy.map((m, i) => <Dipole key={i} x={100 + (i % 3) * 160} y={48 + Math.floor(i / 3) * 56} a={step === 1 ? (m % 24) - 12 + (Math.floor(i / 3) === 1 ? 180 : 0) : m} />)}
       {step === 0 && <path d="M232 104 H288" className="stroke-tint-4 learn-in" strokeWidth="5" strokeDasharray="3 9" strokeLinecap="round" />}
       <text x="260" y="214" textAnchor="middle" className={label}>{['the + end meets the − end', 'cool: many good contacts', 'hot: too restless to hold on'][step]}</text>
     </svg>
@@ -89,9 +89,9 @@ export function LondonSteps({ step }: { step: number }) {
   const cloud = (cx: number, lean: number) => (
     <g>
       <circle cx={cx} cy="100" r="62" className="fill-tint-1" opacity="0.18" />
-      {Array.from({ length: 10 }, (_, i) => { const a = i * 2.4; const r = 14 + ((i * 17) % 38); return <circle key={i} cx={cx + r * Math.cos(a) * 0.9 + lean * (i % 3 ? 26 : 8)} cy={100 + r * Math.sin(a)} r="5" className="fill-tint-1 learn-move" /> })}
+      {Array.from({ length: 10 }, (_, i) => { const a = i * 2.4; const r = 14 + ((i * 17) % 38); return <circle key={i} cx={cx + r * Math.cos(a) * 0.9 + lean * (i % 3 ? 26 : 8)} cy={100 + r * Math.sin(a)} r="5" className="fill-tint-7 learn-move" /> })}
       <circle cx={cx} cy="100" r="9" className="fill-tint-4" />
-      {lean !== 0 && <g className="learn-in"><text x={cx + 74 * lean} y="50" textAnchor="middle" className="fill-tint-1 text-[17px] font-bold">δ−</text><text x={cx - 74 * lean} y="50" textAnchor="middle" className="fill-tint-7 text-[17px] font-bold">δ+</text></g>}
+      {lean !== 0 && <g className="learn-in"><text x={cx + 74 * lean} y="50" textAnchor="middle" className="fill-tint-7 text-[17px] font-bold">δ−</text><text x={cx - 74 * lean} y="50" textAnchor="middle" className="fill-tint-1 text-[17px] font-bold">δ+</text></g>}
     </g>
   )
   return (
@@ -169,7 +169,7 @@ export function HBondSteps({ step }: { step: number }) {
       ) : (
         <>
           <Water x={260} y={100} s={1.1} />
-          {([[150, 40, 150], [370, 40, 210], [160, 160, 60], [360, 160, -60]] as const).map(([x, y, a]) => <g key={x + y} className="learn-in"><path d={`M${260 + (x - 260) * 0.36} ${100 + (y - 100) * 0.42} L${260 + (x - 260) * 0.68} ${100 + (y - 100) * 0.72}`} className="stroke-tint-4" strokeWidth="4" strokeDasharray="3 8" strokeLinecap="round" /><Water x={x} y={y} a={a} s={0.9} /></g>)}
+          {([[150, 40, -10], [370, 40, 10], [160, 160, 60], [360, 160, -60]] as const).map(([x, y, a]) => <g key={x + y} className="learn-in"><path d={`M${260 + (x - 260) * 0.36} ${100 + (y - 100) * 0.42} L${260 + (x - 260) * 0.68} ${100 + (y - 100) * 0.72}`} className="stroke-tint-4" strokeWidth="4" strokeDasharray="3 8" strokeLinecap="round" /><Water x={x} y={y} a={a} s={0.9} /></g>)}
         </>
       )}
       <text x="260" y="216" textAnchor="middle" className={label}>{['oxygen hogs the electrons', 'a hydrogen bond, dashed, not solid', '2 given + 2 taken = up to 4'][step]}</text>
@@ -217,11 +217,11 @@ export function SameMassBars() {
   )
 }
 
-const ROWS = [['Glass, dry air', 'water spreads out', '10.1 ± 0.6'], ['Glass coated with fluorocarbon', 'water beads up', '4.0 ± 0.5'], ['Silicon, dry air', 'water beads up', '9.8 ± 0.7'], ['Glass, toe pressed on without sliding', 'water spreads out', '1.2 ± 0.4']]
+const ROWS = [['Glass, dry air', 'water spreads out', '10.1 ± 0.6'], ['Glass coated with fluorocarbon', 'water beads up', '4.0 ± 0.5'], ['Silicon, dry air', 'water beads up', '9.8 ± 0.7'], ['Glass, foot pressed on without sliding', 'water spreads out', '1.2 ± 0.4']]
 export function GeckoTable() {
   return (
     <figure>
-      <figcaption className="mb-2 text-xs font-semibold text-muted">Table 1. Holding force of one toe (mean ± SD, newtons). Practice data made for this passage.</figcaption>
+      <figcaption className="mb-2 text-xs font-semibold text-muted">Table 1. Holding force of one foot (mean ± SD, newtons). Practice data made for this passage.</figcaption>
       <div className="overflow-x-auto">
         <table className="w-full text-sm text-ink">
           <thead><tr className="border-b border-line text-left">{['Surface', 'A drop of water', 'Force (N)'].map((x) => <th key={x} className="px-2 py-1.5 font-semibold">{x}</th>)}</tr></thead>

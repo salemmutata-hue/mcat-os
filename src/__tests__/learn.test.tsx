@@ -12,6 +12,7 @@ import * as electrons from '@/features/learn/content/electrons/models'
 import * as groups from '@/features/learn/content/groups/models'
 import * as covalent from '@/features/learn/content/covalent/models'
 import * as forces from '@/features/learn/content/forces/models'
+import * as nucleic from '@/features/learn/content/nucleotides/models'
 import * as stoich from '@/features/learn/content/stoichiometry/models'
 import * as trends from '@/features/learn/content/trends/models'
 import { averageMass, decay, decayConstant, effectiveHalfLife, helium4, relativeRadius, remaining } from '@/features/learn/content/nucleus/models'
@@ -249,6 +250,24 @@ describe('learn: the forces in 5B.2', () => {
     expect(waterWithout()).toBeLessThan(-70)
     const gain = CHAINS.alcohol.map((t, i) => t - CHAINS.alkane[i])
     for (let i = 1; i < 6; i++) expect(gain[i]).toBeLessThan(gain[i - 1])
+  })
+})
+
+describe('learn: the nucleic acids in 5D.1', () => {
+  const { chargaff, gcPercent, genomeType, hydrogenBonds, meltingPoint, nameOf, reverseComplement, VIRUSES } = nucleic
+  it('names, partners, composition and melting', () => {
+    expect(nameOf('A', false, 3)).toEqual({ name: 'adenosine triphosphate', short: 'ATP', kind: 'nucleotide' })
+    expect(nameOf('G', true, 1).short).toBe('dGMP')
+    expect(nameOf('T', true, 3)).toMatchObject({ name: 'thymidine triphosphate', short: 'dTTP' })
+    expect(nameOf('U', false, 0)).toEqual({ name: 'uridine', short: 'U', kind: 'nucleoside' })
+    expect(['ATTGCC', 'GACT', 'AAAG', 'GGCA', 'ATCG', 'TTGC'].map(reverseComplement)).toEqual(['GGCAAT', 'AGTC', 'CTTT', 'TGCC', 'CGAT', 'GCAA'])
+    expect(hydrogenBonds('GATTACA')).toBe(16)
+    expect(gcPercent('ATGC')).toBe(50)
+    expect(chargaff(28)).toEqual({ A: 28, T: 28, G: 22, C: 22 })
+    expect(meltingPoint(60, 0.1, 500) - meltingPoint(40, 0.1, 500)).toBeCloseTo(8.2)
+    expect(meltingPoint(50, 0.5, 500)).toBeGreaterThan(meltingPoint(50, 0.05, 500))
+    expect(VIRUSES.map((v) => genomeType(v.c))).toEqual(['double-stranded DNA', 'single-stranded RNA', 'double-stranded RNA'])
+    for (const v of VIRUSES) expect(Object.values(v.c).reduce((a, b) => a + b, 0)).toBe(100)
   })
 })
 
