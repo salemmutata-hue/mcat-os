@@ -11,6 +11,7 @@ import { COURSE, SUBTOPICS } from '@/features/learn/content'
 import * as electrons from '@/features/learn/content/electrons/models'
 import * as groups from '@/features/learn/content/groups/models'
 import * as amino from '@/features/learn/content/aminoacids/models'
+import * as fold from '@/features/learn/content/protein3d/models'
 import * as covalent from '@/features/learn/content/covalent/models'
 import * as forces from '@/features/learn/content/forces/models'
 import * as nucleic from '@/features/learn/content/nucleotides/models'
@@ -288,6 +289,18 @@ describe('learn: the amino acids in 5D.2', () => {
     expect(pieces('GSKAEFRCDL', true, false)).toBe(3)
     expect(Math.round(peptideCharge(TOXIN, 7, true)) + 0).toBe(0)
     expect(Math.round(peptideCharge(TOXIN.replace('E', 'Q'), 7, true))).toBe(1)
+  })
+})
+
+describe('learn: folding in 5D.3', () => {
+  const { bands, COMPLEXES, gibbs, relativeSurface } = fold
+  it('surface, free energy and gel bands', () => {
+    expect([8, 4, 2, 1].map((n) => Math.round(relativeSurface(n) * 100))).toEqual([100, 79, 63, 50])
+    expect(gibbs(-300, -0.9, 300)).toBeCloseTo(-30)
+    const [hb, igg, x] = COMPLEXES
+    expect([bands(hb, 'native'), bands(hb, 'sds'), bands(hb, 'reduced')]).toEqual([[62], [16, 15], [16, 15]])
+    expect([bands(igg, 'native'), bands(igg, 'sds'), bands(igg, 'reduced')]).toEqual([[150], [150], [50, 25]])
+    expect([bands(x, 'native'), bands(x, 'sds'), bands(x, 'reduced')]).toEqual([[200], [120, 40], [60, 40]])
   })
 })
 
