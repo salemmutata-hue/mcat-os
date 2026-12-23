@@ -4,7 +4,7 @@ export const JOBS: SortCard[] = [
   { say: 'Ribs around the heart and lungs', pick: 'Protection', why: 'A cage that can still breathe.' },
   { say: 'The thighbone carries you', pick: 'Support', why: 'Rigid and yet springy.' },
   { say: 'The forearm as a lever', pick: 'Movement', why: 'The joint is the pivot, the muscle pulls.' },
-  { say: 'Red marrow in the hip', pick: 'Making blood', why: 'Millions of red cells a second.' },
+  { say: 'Red marrow in the hip', pick: 'Making blood', why: 'Hematopoiesis: millions of red cells a second.' },
   { say: 'Calcium for a heartbeat when you’ve had no milk', pick: 'Storage', why: 'About 99% of your calcium is in bones and teeth. Fat is stored in yellow marrow.' },
 ]
 export const PARTS = [
@@ -18,7 +18,8 @@ export const PARTS = [
 export const JOINTS = [
   { id: 'skull seams', move: 0, kind: 'Immovable', say: 'Tough fibers. In a baby they’re still open, so the head fits through at birth.' },
   { id: 'vertebrae', move: 12, kind: 'Slightly movable', say: 'Fibrous cartilage as a shock absorber: the discs.' },
-  { id: 'knee', move: 62, kind: 'Freely movable', say: 'Smooth hyaline cartilage, a capsule, and synovial fluid as oil.' },
+  { id: 'knee', move: 140, kind: 'Freely movable: hinge', say: 'Smooth hyaline cartilage, a capsule, and synovial fluid as oil. A hinge bends one way, like the elbow, up to about 140°.' },
+  { id: 'hip', move: 85, kind: 'Freely movable: ball and socket', say: 'A ball in a cup, like the shoulder. It’s drawn in one direction here; yours also swings out, back and in circles.' },
 ] as const
 export const TISSUES: SortCard[] = [
   { say: 'Achilles: from calf muscle to heel bone', pick: 'Tendon', why: 'Muscle to bone. Parallel collagen.' },

@@ -10,7 +10,7 @@ const small = 'fill-muted text-[13px]'
 const Frame = ({ say, h = 280, children }: { say: string; h?: number; children: ReactNode }) => <svg viewBox={`0 0 520 ${h}`} className={SVG} role="img" aria-label={say}>{children}<text x="260" y={h - 12} textAnchor="middle" className={label}>{say}</text></svg>
 const Line = ({ d, c, w = 9 }: { d: string; c: string; w?: number }) => <path d={d} fill="none" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" className={c} />
 
-export const PartLab = () => <SortLab label="Part" cards={PARTS} options={['Stratum corneum', 'Stratum basale', 'Melanocyte', 'Langerhans cell', 'Sebaceous gland']} />
+export const PartLab = () => <SortLab label="Part" cards={PARTS} options={['Stratum corneum', 'Stratum basale', 'Melanocyte', 'Langerhans cell', 'Merkel cell', 'Sebaceous gland']} />
 
 /** A block of skin. `w` vessels wide 0 to 1, `sw` sweat 0 to 1, `up` hair raised. */
 function Block({ w = 0.5, sw = 0, up = false, on }: { w?: number; sw?: number; up?: boolean; on?: string }) {
@@ -40,7 +40,7 @@ export function LayerLab() {
 }
 
 export function TripSteps({ step }: { step: number }) {
-  const y = [222, 176, 128, 82, 26][step]
+  const y = [222, 163, 111, 69, 26][step]
   return (
     <Frame say={['basale: a stem cell divides', 'spinosum: held by desmosomes', 'granulosum: fills with keratin, seals with fat', 'lucidum: clear, only in palms and soles', 'corneum: dead, flat, tough, then it flakes off'][step]} h={290}>
       {[[20, 44, 'corneum', 'fill-tint-12-soft'], [66, 30, 'lucidum', 'fill-tint-1-soft'], [98, 50, 'granulosum', 'fill-tint-6-soft'], [150, 50, 'spinosum', 'fill-tint-4-soft'], [202, 46, 'basale', 'fill-tint-3-soft']].map(([a, b, t, c]) => <g key={t as string}><rect y={(a as number) - 12} width="520" height={b as number} className={c as string} /><text x="508" y={(a as number) + (b as number) / 2 - 7} textAnchor="end" className={small}>{t}</text></g>)}
@@ -57,7 +57,7 @@ export function ThermoLab() {
     <div className="space-y-3">
       <svg viewBox="0 0 520 290" className={SVG} role="img" aria-label={`vessels ${Math.round(w * 100)} percent wide, sweat ${Math.round(s * 100)} percent`}><Block w={w} sw={s} up={up} /></svg>
       <Slider label="Outside" value={t} min={-5} max={42} step={1} unit=" °C" onChange={setT} color={7} />
-      <p className={note}>{t >= 32 ? 'Hot: arterioles wide, blood carries heat to the skin, sweat evaporates and takes heat with it.' : t > 20 ? 'Comfortable. Fine tuning by the arterioles alone.' : up ? 'Icy: arterioles narrow, you shiver, small muscles raise the hairs. In a furry animal that traps air. In us: goose bumps.' : 'Cool: arterioles narrow, heat stays inside. That’s why fingers get pale.'} <span className="text-muted">Typical responses at rest, lightly dressed.</span></p>
+      <p className={note}>{t >= 29 ? 'Hot: arterioles wide, blood carries heat to the skin, sweat evaporates and takes heat with it.' : t > 20 ? 'Comfortable. Fine tuning by the arterioles alone.' : up ? 'Icy: arterioles narrow, you shiver, small muscles raise the hairs. In a furry animal that traps air. In us: goose bumps.' : 'Cool: arterioles narrow, heat stays inside. That’s why fingers get pale.'} <span className="text-muted">Typical responses at rest, lightly dressed.</span></p>
     </div>
   )
 }
@@ -65,7 +65,7 @@ export function ThermoLab() {
 export function RoomTable() {
   return (
     <figure>
-      <figcaption className="mb-2 text-xs font-semibold text-muted">Table 1. One hour on a bike at 38 °C. Made up for this passage.</figcaption>
+      <figcaption className="mb-2 text-xs font-semibold text-muted">Table 1. Half an hour on a bike at 38 °C. Made up for this passage.</figcaption>
       <table className="w-full text-sm text-ink"><thead><tr className="border-b border-line">{['Room', 'Sweat (L)', 'Dripped off (L)', 'Core rise (°C)'].map((t) => <th key={t} scope="col" className="px-1 py-1.5 text-left">{t}</th>)}</tr></thead><tbody>{ROOM.map((t) => <tr key={t.id} className="border-b border-line/60"><th scope="row" className="px-1 py-1.5 text-left">{t.id}</th><td className="px-1 py-1.5">{t.sweat}</td><td className="px-1 py-1.5">{t.drip}</td><td className="px-1 py-1.5">{t.rise}</td></tr>)}</tbody></table>
     </figure>
   )

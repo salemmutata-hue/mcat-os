@@ -1760,7 +1760,7 @@ describe('learn: 3B organ systems', () => {
     expect(ski.wide(38)).toBeGreaterThan(0.9)
     expect(ski.wide(0)).toBeLessThan(0.05)
     expect(ski.shiver(-5)).toBeGreaterThan(0.9)
-    expect(ski.ROOM.map((r) => Math.round(ski.cooled(r.sweat, r.drip)))).toEqual([2640, 1440, 2400])
+    expect(ski.ROOM.map((r) => Math.round(ski.cooled(r.sweat, r.drip)))).toEqual([1080, 600, 960])
   })
 })
 

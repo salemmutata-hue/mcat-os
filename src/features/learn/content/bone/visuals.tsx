@@ -36,12 +36,13 @@ export function JointLab() {
   const j = JOINTS[+k], d = (a / 100) * j.move
   return (
     <div className="space-y-3">
-      <Chips label="Joint" value={k} onChange={setK} options={JOINTS.map((x, i) => ({ id: String(i), label: x.id, color: [12, 6, 5][i] }))} />
+      <Chips label="Joint" value={k} onChange={setK} options={JOINTS.map((x, i) => ({ id: String(i), label: x.id, color: [12, 6, 5, 1][i] }))} />
       <svg viewBox="0 0 520 260" className={SVG} role="img" aria-label={`${j.kind}, ${Math.round(d)} degrees`}>
         <text x="16" y="30" className="fill-ink text-[17px] font-bold">{j.kind}</text>
         {k === '0' && <><path d="M120 60 H400 V210 H120 Z" className="fill-tint-4-soft stroke-tint-4" strokeWidth="6" /><path d="M260 60 l-16 15 l30 15 l-32 15 l34 15 l-34 15 l32 15 l-30 15 l16 15 v30" fill="none" strokeWidth="7" className="stroke-tint-12" /></>}
         {k === '1' && <><rect x="190" y="164" width="140" height="66" rx="14" className="fill-tint-4" /><rect x="196" y="138" width="128" height="26" rx="13" className="fill-tint-5" /><g style={{ transformBox: 'view-box', transformOrigin: '260px 150px', transform: `rotate(${d}deg)` }} className="learn-move"><rect x="190" y="72" width="140" height="66" rx="14" className="fill-tint-4" /></g><text x="344" y="156" className={small}>disc</text></>}
-        {k === '2' && <><Line d="M180 14 V108" c="stroke-tint-4" w={34} /><circle cx="180" cy="122" r="32" className="fill-tint-4" /><path d="M150 132 A32 32 0 0 0 210 132" fill="none" strokeWidth="9" className="stroke-tint-5" /><g style={{ transformBox: 'view-box', transformOrigin: '180px 122px', transform: `rotate(${-d}deg)` }} className="learn-move"><path d="M148 166 H212 L198 190 V252 H162 V190 Z" className="fill-tint-4" /><path d="M148 166 Q180 176 212 166" fill="none" strokeWidth="9" className="stroke-tint-5" /></g><ellipse cx="180" cy="142" rx="54" ry="44" fill="none" strokeWidth="5" strokeDasharray="7 6" className="stroke-tint-1" /><text x="246" y="150" className={small}>capsule with synovial fluid</text></>}
+        {k === '2' && <><Line d="M180 14 V108" c="stroke-tint-4" w={34} /><circle cx="180" cy="122" r="32" className="fill-tint-4" /><path d="M150 132 A32 32 0 0 0 210 132" fill="none" strokeWidth="9" className="stroke-tint-5" /><g style={{ transformBox: 'view-box', transformOrigin: '180px 122px', transform: `rotate(${-d}deg)` }} className="learn-move"><path d="M148 166 H212 L198 190 V252 H162 V190 Z" className="fill-tint-4" /><path d="M148 166 Q180 176 212 166" fill="none" strokeWidth="9" className="stroke-tint-5" /></g><ellipse cx="180" cy="142" rx="54" ry="44" fill="none" strokeWidth="5" strokeDasharray="7 6" className="stroke-tint-1" /><text x="246" y="246" className={small}>capsule with synovial fluid</text></>}
+        {k === '3' && <><path d="M190 40 Q260 20 330 40 L316 112 A56 56 0 0 0 204 112 Z" className="fill-tint-4-soft stroke-tint-4" strokeWidth="5" /><path d="M214 112 A46 46 0 0 1 306 112" fill="none" strokeWidth="9" className="stroke-tint-5" /><g style={{ transformBox: 'view-box', transformOrigin: '260px 112px', transform: `rotate(${-d}deg)` }} className="learn-move"><circle cx="260" cy="112" r="38" className="fill-tint-4" /><Line d="M260 130 V236" c="stroke-tint-4" w={30} /></g><text x="16" y="246" className={small}>ball in a socket</text></>}
       </svg>
       {j.move > 0 && <Slider label="Bend" value={a} min={0} max={100} step={5} unit="%" onChange={setA} color={5} />}
       <p className={note}>{j.say}</p>
@@ -51,7 +52,7 @@ export function JointLab() {
 
 export function OsteonLab() {
   const [t, setT] = useState('0')
-  const say = ['Haversian canal: vessels and nerves run here.', 'Lamellae: rings of collagen and mineral, fibers twisted from ring to ring.', 'Lacunae: caves, an osteocyte in each.', 'Canaliculi: tiny canals. Through them the walled-in cells pass food and news.'][+t]
+  const say = ['Haversian canal: vessels and nerves run here. Cross canals (Volkmann’s) link one osteon to the next.', 'Lamellae: rings of collagen and mineral, fibers twisted from ring to ring.', 'Lacunae: caves, an osteocyte in each.', 'Canaliculi: tiny canals. Through them the walled-in cells pass food and news.'][+t]
   const o = (i: number) => (+t === i ? 1 : 0.3)
   return (
     <div className="space-y-3">
@@ -69,7 +70,7 @@ export function OsteonLab() {
 
 export function BankLab() {
   const [c, setC] = useState(8)
-  const p = pth(c), k = calcitonin(c), low = p > 0.6, high = k > 0.6
+  const p = pth(c), k = calcitonin(c), low = c < 8.5, high = c > 10.5
   return (
     <div className="space-y-3">
       <svg viewBox="0 0 520 240" className={SVG} role="img" aria-label={low ? 'PTH, calcium into the blood' : high ? 'calcitonin, calcium into the bone' : 'balance'}>
