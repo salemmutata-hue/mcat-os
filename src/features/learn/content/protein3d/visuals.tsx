@@ -80,7 +80,7 @@ export function Balance() {
       </div>
       <Slider label="Temperature" value={t} min={0} max={100} step={1} unit="°C" onChange={setT} color={7} />
       <Slider label="Strength of all contacts" value={h} min={340} max={460} step={10} unit="kJ/mol" onChange={setH} color={2} />
-      <p className={note}>{g < 0 ? 'ΔG is negative, so the folded shape wins. Look how small the difference between the two big bars is.' : 'ΔG is positive, so the chain unfolds.'} Example numbers for a made-up small protein. ΔS (−1.2 kJ/mol·K) is the total for chain and water at these temperatures.</p>
+      <p className={note}>{g < 0 ? 'ΔG is negative, so the folded shape wins. Look how small the difference between the two big bars is.' : 'ΔG is positive, so the chain unfolds.'} Example numbers for a made-up small protein. ΔS (−1.2 kJ/mol·K) is the total for chain and water, so the gain of the freed water is already inside it.</p>
     </div>
   )
 }

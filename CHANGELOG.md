@@ -63,6 +63,10 @@ versions follow [SemVer](https://semver.org/).
   folding), 19 questions with an enzyme passage, a free energy balance and a gel
   lab. 5D.2 corrected after a check against Salem's books, with titration curves
   and nucleophilic side chains added.
+- 📖 Learn: 5D.4 Nonenzymatic protein function. Five lessons (binding and Kd,
+  hemoglobin, antibodies, channels and receptors, motor proteins), 19 questions
+  with a venom passage, a binding lab and a walking kinesin. 5D.3 corrected after
+  a check against Salem's books, with protein families and one question added.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

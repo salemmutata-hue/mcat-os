@@ -12,6 +12,7 @@ import * as electrons from '@/features/learn/content/electrons/models'
 import * as groups from '@/features/learn/content/groups/models'
 import * as amino from '@/features/learn/content/aminoacids/models'
 import * as fold from '@/features/learn/content/protein3d/models'
+import * as binding from '@/features/learn/content/binding/models'
 import * as covalent from '@/features/learn/content/covalent/models'
 import * as forces from '@/features/learn/content/forces/models'
 import * as nucleic from '@/features/learn/content/nucleotides/models'
@@ -301,6 +302,22 @@ describe('learn: folding in 5D.3', () => {
     expect([bands(hb, 'native'), bands(hb, 'sds'), bands(hb, 'reduced')]).toEqual([[62], [16, 15], [16, 15]])
     expect([bands(igg, 'native'), bands(igg, 'sds'), bands(igg, 'reduced')]).toEqual([[150], [150], [50, 25]])
     expect([bands(x, 'native'), bands(x, 'sds'), bands(x, 'reduced')]).toEqual([[200], [120, 40], [60, 40]])
+  })
+})
+
+describe('learn: binding and motors in 5D.4', () => {
+  const { atpFor, bound, seconds, span, timeText } = binding
+  it('filled sites, teamwork and kinesin trips', () => {
+    expect([1, 3, 9, 99].map((x) => bound(x, 1))).toEqual([0.5, 0.75, 0.9, 0.99])
+    expect(bound(12, 4)).toBe(0.75)
+    expect(bound(180, 20)).toBe(0.9)
+    expect([bound(0.9, 1), bound(1.8, 1), bound(46, 4)].map((f) => Math.round(f * 100))).toEqual([47, 64, 92])
+    expect(Math.round(bound(20, 2) * 100)).toBe(91)
+    expect([100, 40, 20].map((p) => Math.round(bound(p, 27, 2.7) * 100))).toEqual([97, 74, 31])
+    expect(span(1)).toBeCloseTo(81)
+    expect(span(2.7)).toBeCloseTo(5.09, 1)
+    expect(atpFor(1000000)).toBe(125000000)
+    expect(timeText(seconds(1000000))).toBe('14.5 days')
   })
 })
 
