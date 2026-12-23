@@ -58,6 +58,11 @@ versions follow [SemVer](https://semver.org/).
   structure, Strecker and Gabriel syntheses), 19 questions with a toxin passage,
   an amino acid deck and a peptide charge lab. 5D.1 corrected after a check
   against Salem's books (helix drawing, extreme pH, hybridization).
+- 📖 Learn: 5D.3 The three-dimensional protein structure. Four lessons (water and
+  the hydrophobic effect, stability, quaternary structure, denaturing and
+  folding), 19 questions with an enzyme passage, a free energy balance and a gel
+  lab. 5D.2 corrected after a check against Salem's books, with titration curves
+  and nucleophilic side chains added.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

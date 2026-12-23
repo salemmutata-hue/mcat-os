@@ -73,6 +73,12 @@ export function PeptideLab() {
   )
 }
 
+/** OH⁻ added per glycine against pH. */
+const added = (pH: number) => 2 - 1 / (1 + 10 ** (pH - 2.2)) - 1 / (1 + 10 ** (pH - 9.6))
+export function TitrationCurve() {
+  return <Chart title="Titration curve of glycine" x={[0, 2]} y={[0, 14]} xLabel="OH⁻ added per glycine" yLabel="pH" series={[{ id: 'g', label: 'Glycine', points: Array.from({ length: 121 }, (_, i) => 0.6 + i / 10).map((p): [number, number] => [added(p), p]), tint: 5 }]} markers={[{ x: 0.5, y: 2.2, tint: 7, label: 'pKa 2.2' }, { x: 1, y: 5.9, tint: 3, label: 'pI 5.9' }, { x: 1.5, y: 9.6, tint: 1, label: 'pKa 9.6' }]} />
+}
+
 // ---------- Lesson 4 ----------
 
 export function PeptideBondSteps({ step }: { step: number }) {
@@ -99,7 +105,7 @@ export function DisulfideSteps({ step }: { step: number }) {
       <line x1="260" x2="260" y1="34" y2={step ? 80 : 58} className="stroke-ink" strokeWidth="4" /><line x1="260" x2="260" y1="162" y2={step ? 116 : 138} className="stroke-ink" strokeWidth="4" />
       {step === 1 && <line x1="260" x2="260" y1="86" y2="112" className="stroke-tint-4 learn-in" strokeWidth="8" />}
       {[step ? 78 : 62, step ? 118 : 134].map((y) => <g key={y} className="learn-move"><circle cx="260" cy={y} r="17" className="fill-tint-6" /><text x="260" y={y + 6} textAnchor="middle" className="fill-surface text-[15px] font-bold">S</text>{!step && <text x="290" y={y + 6} className="fill-tint-1 text-[16px] font-bold">H</text>}</g>)}
-      <text x="330" y="94" className={label}>{step ? 'cystine: S–S' : '2 cysteines: S–H'}</text><text x="330" y="114" className={small}>{step ? '2 H and 2 electrons left' : 'reduced'}</text>
+      <text x="330" y="94" className={label}>{step ? 'cystine: S–S' : '2 cysteines: S–H'}</text><text x="330" y="114" className={small}>{step ? '2 H⁺ and 2 electrons removed' : 'reduced'}</text>
     </svg>
   )
 }
@@ -114,7 +120,7 @@ export function StructureSteps({ step }: { step: number }) {
       {step === 0 && [...seq].map((a, i) => <g key={i} className="learn-in"><circle cx={56 + i * 58} cy="100" r="21" className={tint(FAMILIES[byCode(a).family].tint).fill} /><text x={56 + i * 58} y="107" textAnchor="middle" className="fill-surface text-[18px] font-bold">{a}</text></g>)}
       {step === 1 && <g className="learn-in">
         <polyline points={Array.from({ length: 91 }, (_, k) => `${60 + k * 4.4},${96 + 48 * Math.sin((k / 90) * 8 * Math.PI)}`).join(' ')} fill="none" className="stroke-tint-2" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" />
-        {[0, 1, 2].map((i) => <line key={i} x1={85 + i * 99} x2={184 + i * 99} y1="52" y2="52" className="stroke-tint-4" strokeWidth="4" strokeDasharray="3 8" strokeLinecap="round" />)}
+        {[0, 1, 2].map((i) => <line key={i} x1={134 + i * 99} x2={233 + i * 99} y1="52" y2="52" className="stroke-tint-4" strokeWidth="4" strokeDasharray="3 8" strokeLinecap="round" />)}
         <text x="260" y="30" textAnchor="middle" className={small}>C=O of one residue holds N–H four farther on</text>
       </g>}
       {step === 2 && <g className="learn-in">{[50, 96, 142].map((y, i) => <g key={y}><path d={i % 2 ? `M420 ${y - 11} H140 V${y - 22} L96 ${y} L140 ${y + 22} V${y + 11} H420 Z` : `M100 ${y - 11} H380 V${y - 22} L424 ${y} L380 ${y + 22} V${y + 11} H100 Z`} className="fill-tint-5" />{i < 2 && [160, 220, 280, 340].map((x) => <line key={x} x1={x} x2={x} y1={y + 13} y2={y + 34} className="stroke-tint-4" strokeWidth="4" strokeDasharray="3 7" strokeLinecap="round" />)}</g>)}</g>}
