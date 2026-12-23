@@ -1076,6 +1076,10 @@ describe('learn: groups and norms models', () => {
     for (const c of [pres.LOAFING, pres.DARLEY_LATANE]) c.slice(1).forEach(([, y], i) => expect(y).toBeLessThan(c[i][1]))
     expect(pres.MILGRAM[0].pct).toBe(65)
   })
+  it('draws line B exactly as long as the target, and the others clearly not', () => {
+    expect(pres.LINES[1]).toBe(pres.TARGET_LINE)
+    for (const i of [0, 2]) expect(Math.abs(pres.LINES[i] - pres.TARGET_LINE)).toBeGreaterThan(10)
+  })
   it('polarizes in the direction of the first leaning and leaves a split group alone', () => {
     expect(gt.polarize(3, 4)).toBe(6)
     expect(gt.polarize(-3, 4)).toBe(-6)

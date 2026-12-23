@@ -12,6 +12,10 @@ export const responsibility = (people: number) => 100 / people
 /** Latané, Williams and Harkins (1979): shouting per person, percent of what the same person does alone. */
 export const LOAFING: [number, number][] = [[1, 100], [2, 71], [4, 51], [6, 40]]
 
+/** The line test: how long each line is drawn. B is the right answer. */
+export const TARGET_LINE = 62
+export const LINES = [38, 62, 78]
+
 export type Kind = 'Conformity' | 'Compliance' | 'Obedience'
 export const CASES: { say: string; kind: Kind; why: string }[] = [
   { say: 'Everyone on the elevator faces the door. Without a word, you turn around too.', kind: 'Conformity', why: 'Nobody asked. You matched the group.' },

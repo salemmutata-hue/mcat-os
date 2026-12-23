@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Chart, sample } from '@/features/lab/Chart'
 import { Chips, Slider } from '@/features/lab/Controls'
-import { ASCH_ALLY, ASCH_GROUP, CASES, DARLEY_LATANE, LOAFING, MILGRAM, performance, SMOKE, type Kind } from './models'
+import { ASCH_ALLY, ASCH_GROUP, CASES, DARLEY_LATANE, LINES, LOAFING, MILGRAM, performance, SMOKE, TARGET_LINE, type Kind } from './models'
 
 const note = 'rounded-2xl bg-tint-6-soft p-3 text-sm text-ink'
 const SVG = 'mx-auto block w-full max-w-2xl rounded-3xl bg-surface-2'
@@ -83,7 +83,7 @@ export function LinesLab() {
   const pct = ally === 'yes' ? ASCH_ALLY : ASCH_GROUP.find(([g]) => g === n)![1]
   return (
     <div className="space-y-3">
-      <div className="flex justify-center gap-6 rounded-3xl bg-surface-2 p-4"><svg viewBox="0 0 80 110" className="h-28"><rect width="80" height="110" rx="8" className="fill-surface" /><path d="M40 96 V30" strokeWidth="7" className="stroke-ink" /></svg><svg viewBox="0 0 150 110" className="h-28"><rect width="150" height="110" rx="8" className="fill-surface" />{[[28, 52], [75, 30], [122, 14]].map(([x, y], i) => <g key={x}><path d={`M${x} 88 V${y}`} strokeWidth="7" className="stroke-ink" /><text x={x} y="105" textAnchor="middle" className={small}>{'ABC'[i]}</text></g>)}</svg></div>
+      <div className="flex justify-center gap-6 rounded-3xl bg-surface-2 p-4"><svg viewBox="0 0 80 110" className="h-28"><rect width="80" height="110" rx="8" className="fill-surface" /><path d={`M40 88 v${-TARGET_LINE}`} strokeWidth="7" className="stroke-ink" /></svg><svg viewBox="0 0 150 110" className="h-28"><rect width="150" height="110" rx="8" className="fill-surface" />{[28, 75, 122].map((x, i) => <g key={x}><path d={`M${x} 88 v${-LINES[i]}`} strokeWidth="7" className="stroke-ink" /><text x={x} y="105" textAnchor="middle" className={small}>{'ABC'[i]}</text></g>)}</svg></div>
       <div className="space-y-1.5"><p className={q}>How many actors say “C”, though B is right?</p><Chips label="Actors" value={k} onChange={setK} options={ASCH_GROUP.map(([g]) => ({ id: String(g), label: String(g), color: 3 }))} /></div>
       <div className="space-y-1.5"><p className={q}>Does one of them say the right answer?</p><Chips label="Ally" value={ally} onChange={setAlly} options={[{ id: 'no', label: 'No, all agree', color: 7 }, { id: 'yes', label: 'Yes, one ally', color: 5 }]} /></div>
       <svg viewBox="0 0 520 80" className={SVG} role="img" aria-label={`${pct} percent wrong answers`}><rect x="40" y="18" width="440" height="22" rx="11" className="fill-surface" /><rect x="40" y="18" width={pct * 4.4} height="22" rx="11" className="learn-move fill-tint-7" /><text x="260" y="66" textAnchor="middle" className={label}>about {Math.round(pct)}% of the ANSWERS are wrong</text></svg>
@@ -112,7 +112,7 @@ export function SmokeTable() {
   return (
     <figure>
       <figcaption className="mb-2 text-xs font-semibold text-muted">Table 1. Practice data made for this passage.</figcaption>
-      <table className="w-full text-sm text-ink"><thead><tr className="border-b border-line text-left">{['People in the room', 'Reported within 4 min', 'Average time'].map((x) => <th key={x} className="px-1 py-1.5 font-semibold">{x}</th>)}</tr></thead><tbody>{SMOKE.map((s) => <tr key={s.n} className="border-b border-line/60"><td className="px-1 py-1.5">{s.n}</td><td className="px-1 py-1.5">{s.pct}%</td><td className="px-1 py-1.5">{s.sec} s</td></tr>)}</tbody></table>
+      <table className="w-full text-sm text-ink"><thead><tr className="border-b border-line text-left">{['People in the room', 'Participants who reported within 4 min', 'Average time'].map((x) => <th key={x} className="px-1 py-1.5 font-semibold">{x}</th>)}</tr></thead><tbody>{SMOKE.map((s) => <tr key={s.n} className="border-b border-line/60"><td className="px-1 py-1.5">{s.n}</td><td className="px-1 py-1.5">{s.pct}%</td><td className="px-1 py-1.5">{s.sec} s</td></tr>)}</tbody></table>
     </figure>
   )
 }

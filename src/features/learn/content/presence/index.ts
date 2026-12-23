@@ -13,7 +13,7 @@ export const presence: LearnSubtopic = {
     {
       id: 'smoke',
       title: 'Steam or smoke?',
-      text: ['Participants fill in a questionnaire in a waiting room, alone or in groups of 3 or 6. They are assigned at random. After two minutes, harmless white vapor comes through a vent. The researchers measure whether and when someone reports it (Table 1).', 'All of them had agreed to a study with small surprises and are told everything afterward.'],
+      text: ['Each participant fills in a questionnaire in a waiting room, either alone or with 2 or 5 other people. Chance decides which. The others are actors who stay calm and do nothing. After two minutes, harmless white vapor comes through a vent. The researchers measure whether and when the participant reports it (Table 1).', 'All of them had agreed to a study with small surprises and are told everything afterward.'],
       figure: () => h(SmokeTable),
     },
   ],
@@ -81,7 +81,7 @@ export const presence: LearnSubtopic = {
       blurb: 'Obedience, Milgram and the prison study.',
       covers: [7],
       slides: [
-        { kind: 'story', title: '“Please continue”', emoji: '🔌', text: ['New Haven, 1961. You’re the “teacher”. When the “learner” next door makes a mistake, you’re to press a switch. Each shock is stronger. You hear screams, then silence.', 'You turn around. The man in the gray coat says calmly: “**Please continue.**”', 'The shocks were **not real**, the learner was an **actor**. You didn’t know.'] },
+        { kind: 'story', title: '“Please continue”', emoji: '🔌', text: ['New Haven, 1961. You’re the “teacher”. When the “learner” next door makes a mistake, you’re to press a switch. Each shock is stronger. You hear pounding on the wall, then silence.', 'You turn around. The man in the gray coat says calmly: “**Please continue.**”', 'The shocks were **not real**, the learner was an **actor**. You didn’t know.'] },
         { kind: 'teach', title: 'Milgram’s question', text: ['After the horrors of the Second World War many asked: how can **ordinary** people take part in this?', 'Experts guessed that perhaps **1 in 1,000** would go to the end.', 'It was **65%**. Many were sweating, trembling, protesting. And **went on**.'], remember: '65% to the last switch.' },
         { kind: 'explore', title: 'What changes it?', text: 'Milgram repeated it in many versions.', visual: () => h(ShockLab), lab: { id: 'social-interaction', label: 'Social interaction lab' } },
         { kind: 'teach', title: 'More or less obedience', text: ['**More:** the authority is **near** and seems **legitimate**, the victim is **far**, steps are **small**, others obey.', '**Less:** you **see** or touch the victim, orders come by **phone**, others **refuse**.', 'Compare with Asch: there too a **single dissenter** broke the spell.'], remember: 'One who says no sets others free.' },
@@ -110,5 +110,5 @@ export const presence: LearnSubtopic = {
     { code: '7A.2', label: 'Personality', why: 'Person or situation?' },
     { code: '3A.1', label: 'Nervous system', why: 'Arousal is the sympathetic system.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 7B.', 'Scope and key rules follow a point list made from your Khan Academy notes pp. 40–46, your study guide on social psychology, McGraw-Hill Behavioral Sciences pp. 112–116 and your question sets. The finished lessons have not been compared with the books line by line yet.', 'Published numbers: Darley and Latané 1968; Asch 1955; Milgram 1963 and 1974; Latané, Williams and Harkins 1979. The five steps to helping, Ringelmann, wording on social control and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The performance curves are a simple model, and the passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 7B.', 'Scope and key rules follow a point list made from your Khan Academy notes pp. 40–46, your study guide on social psychology, McGraw-Hill Behavioral Sciences pp. 112–116 and your question sets. The finished lessons were compared with that list, and every answer key was worked by hand.', 'Published numbers: Darley and Latané 1968; Asch 1955; Milgram 1963 and 1974; Latané, Williams and Harkins 1979. The five steps to helping, Ringelmann, wording on social control and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The performance curves are a simple model, and the passage data are made up for practice.'],
 }
