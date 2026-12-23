@@ -24,6 +24,8 @@ export interface Fact {
   front: string
   back: string
   set: FactSet
+  /** Right sides that would be true here too, so they are never offered as wrong choices. */
+  never?: string[]
 }
 
 export interface FactSet {
@@ -34,7 +36,7 @@ export interface FactSet {
 }
 
 /** A short, stable name for a fact inside its subtopic. */
-function hash(text: string): string {
+export function hash(text: string): string {
   let h = 2166136261
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
   return (h >>> 0).toString(36)
