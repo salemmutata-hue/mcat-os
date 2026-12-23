@@ -41,6 +41,8 @@ import * as balance from '@/features/learn/content/equilibrium/models'
 import * as labor from '@/features/learn/content/work/models'
 import * as energy from '@/features/learn/content/energy/models'
 import * as waves from '@/features/learn/content/waves/models'
+import * as nervous from '@/features/learn/content/nervous/models'
+import * as neuron from '@/features/learn/content/neuron/models'
 import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
@@ -695,6 +697,41 @@ describe('learn: energy and periodic motion in 4A.5 and 4A.6', () => {
     expect(wavelength(344, 440)).toBeCloseTo(0.78, 2)
     expect(together(6, 4, 180)).toBeCloseTo(2)
     expect(together(5, 3, 0)).toBeCloseTo(8)
+  })
+})
+
+describe('learn: the nervous system in 3A.1', () => {
+  it('cuts, heart rates and paths', () => {
+    const { CUTS, HEART, along } = nervous
+    const cut = (id: string) => CUTS.find((c) => c.id === id)!
+    expect(cut('cord')).toMatchObject({ reflex: true, feel: false, move: false })
+    expect(cut('motor')).toMatchObject({ reflex: false, feel: true, move: false })
+    expect(cut('sense')).toMatchObject({ reflex: false, feel: false, move: true })
+    expect(HEART.map((x) => x.bpm)).toEqual([70, 105, 62, 100])
+    expect(along([[0, 0], [10, 0], [10, 10]], 0.75)).toEqual([10, 5])
+  })
+})
+
+describe('learn: the nerve cell in 3A.2', () => {
+  it('has an absolute and a relative refractory period', () => {
+    const n = (gap: number, x: number) => nerve.spikes(neuron.twoPushes(gap, x))
+    expect(n(5, 5)).toBe(1)
+    expect(n(8, 1)).toBe(1)
+    expect(n(8, 4)).toBe(2)
+    expect(n(16, 1)).toBe(2)
+  })
+  it('adds up inputs at the hillock', () => {
+    const { hillock } = neuron
+    expect(hillock(1, 0, 0).fires).toBeNull()
+    expect(hillock(2, 0, 0).fires).toBe(5)
+    expect(hillock(2, 10, 0).fires).toBeNull()
+    expect(hillock(3, 4, 0).fires).not.toBeNull()
+    expect(hillock(2, 0, 1).fires).toBeNull()
+  })
+  it('leaves transmitter in the gap when the cleanup is blocked', () => {
+    expect(neuron.inGap('none', 6)).toBeLessThan(1)
+    expect(neuron.inGap('clean', 6)).toBeGreaterThan(60)
+    expect(neuron.inGap('calcium', 2)).toBe(0)
   })
 })
 

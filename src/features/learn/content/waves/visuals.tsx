@@ -135,7 +135,7 @@ export function PhaseLab() {
         <text x="20" y="20" className={small}>two waves</text><text x="20" y="128" className="fill-tint-5 text-[14px] font-semibold">their sum: amplitude {sum.toFixed(0)}</text>
       </svg>
       <Slider label="Out of step by" value={deg} min={0} max={360} step={15} unit="°" onChange={setDeg} color={7} />
-      <Slider label="Amplitude of the red wave" value={B} min={0} max={20} step={5} onChange={setB} color={5} />
+      <Slider label="Amplitude of the red wave" value={B} min={0} max={20} step={5} onChange={setB} color={7} />
       <p className={note}>{deg % 360 === 0 ? 'In step: the amplitudes add up.' : deg === 180 ? 'Half a wavelength apart: they subtract. With equal amplitudes nothing is left.' : `${deg}° is ${(deg / 360).toFixed(2)} of a wavelength.`} The blue wave has an amplitude of 20.</p>
     </div>
   )
