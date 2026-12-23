@@ -105,7 +105,7 @@ import * as nucleic from '@/features/learn/content/nucleotides/models'
 import * as stoich from '@/features/learn/content/stoichiometry/models'
 import * as trends from '@/features/learn/content/trends/models'
 import { averageMass, decay, decayConstant, effectiveHalfLife, helium4, relativeRadius, remaining } from '@/features/learn/content/nucleus/models'
-import { answerQuestion, cleanLearn, countsForLog, EMPTY_LEARN, finishLesson, levelState, nextStep, skipSubtopic, skipTest, subtopicState, xpOf } from '@/features/learn/progress'
+import { answerQuestion, cleanLearn, countsForLog, EMPTY_LEARN, finishLesson, levelState, nextStep, pointsToUntick, resetRecord, setLook, skipSubtopic, skipTest, subtopicState, xpOf } from '@/features/learn/progress'
 import { learnSource } from '@/features/learn/source'
 import type { Question } from '@/features/learn/types'
 import { WORLDS } from '@/features/learn/worlds'
@@ -1418,6 +1418,24 @@ function choose(q: Question, right = true) {
   fireEvent.click(b!)
 }
 
+describe('learn: reset and look-around', () => {
+  it('resets one lesson, keeping answers and points another finished lesson covers', () => {
+    const [a, b] = sub.lessons
+    const r = answerQuestion(finishLesson(finishLesson(EMPTY_LEARN, a.id, [1, 2]), b.id, [2, 2]), '4E.1-q1', true)
+    const after = resetRecord(r, { lesson: a.id })
+    expect(Object.keys(after.lessons)).toEqual([b.id])
+    expect(after.answers).toEqual(r.answers)
+    const gone = pointsToUntick(r, sub, { lesson: a.id })
+    expect(gone.every((p) => a.covers.includes(p) && !b.covers.includes(p))).toBe(true)
+    expect(resetRecord(skipSubtopic(r, '4E.1'), { subs: [sub] })).toEqual(EMPTY_LEARN)
+  })
+  it('remembers the switch and drops it cleanly', () => {
+    const on = setLook(EMPTY_LEARN, true)
+    expect(cleanLearn(JSON.parse(JSON.stringify(on))).look).toBe(true)
+    expect(setLook(on, false)).toEqual(EMPTY_LEARN)
+  })
+})
+
 describe('learn: pages', () => {
   it('map → subtopic → lesson: finishing ticks the Content Map and remembers it', async () => {
     open('/learn')
@@ -1471,6 +1489,49 @@ describe('learn: pages', () => {
     expect(recall).toHaveLength(5)
     expect(recall[0].codes).toContain('4E.1')
     expect(obs.some((o) => o.dim === 'application')).toBe(false)
+  }, 20000)
+
+  it('looking around records nothing', async () => {
+    open('/learn/4E.1')
+    fireEvent.click(await screen.findByRole('switch', { name: 'Just looking around' }))
+    expect(await screen.findByText(/Nothing counts/)).toBeInTheDocument()
+    cleanup()
+    open('/learn/lesson/4E.1-1')
+    expect(await screen.findByText(/Nothing counts/)).toBeInTheDocument()
+    for (let k = 0; k < sub.lessons[0].slides.length; k++) fireEvent.click(screen.getByRole('button', { name: /^(Next|Finish)$/ }))
+    expect(screen.getByText('You were just looking around, so nothing was recorded.')).toBeInTheDocument()
+    cleanup()
+    open('/learn/4E.1/level/1')
+    const q = sub.questions.find((x) => x.level === 1)!
+    await screen.findByText(q.prompt)
+    choose(q)
+    expect(screen.queryByRole('button', { name: /Sure/ })).toBeNull()
+    cleanup()
+    const repo = new LocalRepository()
+    expect(await repo.listAttempts()).toHaveLength(0)
+    expect((await repo.listTopics()).find((t) => t.outline_code === '4E.1')?.covered_items ?? []).toEqual([])
+    expect((await repo.getProfile())?.preferences?.learn).toEqual({ v: 1, lessons: {}, answers: {}, skipped: {}, look: true })
+  }, 20000)
+
+  it('start over clears the subtopic, its ticks and its logged answers, and nothing else', async () => {
+    const repo = new LocalRepository()
+    const l = sub.lessons[0]
+    const learn = finishLesson(finishLesson(answerQuestion(EMPTY_LEARN, '4E.1-q1', false), l.id, [2, 2]), '4E.2-1', [1, 1])
+    await repo.updateProfile({ preferences: { learn: learn as never } })
+    const topic = await repo.createTopic({ name: 'Nucleus', outline_code: '4E.1', study_status: 'learning' })
+    await repo.updateTopic(topic.id, { covered_items: l.covers })
+    await repo.createAttempt({ is_correct: false, confidence: 'certain', source: learnSource(1), question_ref: '4E.1-q1' })
+    await repo.createAttempt({ is_correct: true, confidence: 'certain', source: 'My own', question_ref: '4E.1-q1' })
+    open('/learn/4E.1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Start over' }))
+    expect(await screen.findByLabelText(/delete the logged answer/)).toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: 'Reset everything here' }))
+    expect(await screen.findByText(/starts fresh/)).toBeInTheDocument()
+    await waitFor(async () => expect((await repo.listAttempts()).map((a) => a.source)).toEqual(['My own']))
+    expect((await repo.listTopics()).find((t) => t.outline_code === '4E.1')).toMatchObject({ covered_items: [], study_status: 'not_started' })
+    const saved = cleanLearn((await repo.getProfile())?.preferences?.learn)
+    expect(Object.keys(saved.lessons)).toEqual(['4E.2-1'])
+    expect(saved.answers).toEqual({})
   }, 20000)
 
   it('says plainly when a subtopic has no lessons yet, and draws every slide', async () => {

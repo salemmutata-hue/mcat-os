@@ -7,6 +7,7 @@ import { confetti } from '@/features/fun/confetti'
 import { tint } from '@/features/lab/tints'
 import { cn } from '@/lib/cn'
 import { learnSubtopic } from './content'
+import { LookSwitch } from './LookSwitch'
 import { answerQuestion, countsForLog, LEVEL_PASS, SKIP_MISSES, skipSubtopic, skipTest } from './progress'
 import { QuestionCard } from './QuestionCard'
 import { Rich } from './Rich'
@@ -33,6 +34,7 @@ export function LevelPage({ skip = false }: { skip?: boolean }) {
 function Run({ sub, questions, skip, title, color, level, learn }: { sub: LearnSubtopic; questions: LevelQuestion[]; skip: boolean; title: string; color: number; level?: number; learn: ReturnType<typeof useLearnRecord> }) {
   const entry = entryByCode(sub.code)!
   const T = tint(color)
+  const looking = !!learn.rec.look
   const [i, setI] = useState(0)
   const [marks, setMarks] = useState<boolean[]>([])
   const [end, setEnd] = useState(false)
@@ -46,7 +48,7 @@ function Run({ sub, questions, skip, title, color, level, learn }: { sub: LearnS
 
   function finish() {
     setEnd(true)
-    if (passed) confetti(90)
+    if (passed && !looking) confetti(90)
     if (skip && passed) learn.update((r) => skipSubtopic(r, sub.code))
   }
 
@@ -58,12 +60,13 @@ function Run({ sub, questions, skip, title, color, level, learn }: { sub: LearnS
       <div className={cn('rounded-3xl p-5', T.soft)}>
         <h1 className="font-serif text-2xl font-semibold text-ink">{title}</h1>
         <p className="mt-1 text-sm text-muted">
-          {skip ? `${questions.length} questions from every level. Miss at most ${SKIP_MISSES} and this subtopic counts as known.` : LEVELS.find((l) => l.level === level)?.blurb} Your answers go to the Brain Model.
+          {skip ? `${questions.length} questions from every level. Miss at most ${SKIP_MISSES} and this subtopic counts as known.` : LEVELS.find((l) => l.level === level)?.blurb}{looking ? '' : ' Your answers go to the Brain Model.'}
         </p>
         <div className="mt-3 flex gap-1.5" aria-label={`Question ${Math.min(i + 1, questions.length)} of ${questions.length}`} role="img">
           {questions.map((x, k) => <span key={x.id} className={cn('h-2.5 flex-1 rounded-full', marks[k] === undefined ? (k === i ? T.bg : 'bg-surface') : marks[k] ? 'bg-tint-5' : 'bg-danger')} />)}
         </div>
       </div>
+      {looking && <LookSwitch learn={learn} />}
       {learn.error && <Alert tone="error">{learn.error}</Alert>}
 
       {end ? (
@@ -71,7 +74,7 @@ function Run({ sub, questions, skip, title, color, level, learn }: { sub: LearnS
           <div className="text-6xl" aria-hidden>{passed ? '👑' : '🌱'}</div>
           <h2 className="font-serif text-3xl font-semibold text-ink">{right} of {questions.length} right</h2>
           <p className="text-sm text-ink">
-            {passed ? (skip ? 'You know this one. The path moves on, and the lessons stay open if you want them.' : 'Level cleared. You earned a crown.') : skip ? 'Not quite enough to skip. The lessons will fill in what was missing.' : 'Clearing a level takes 80%. Look back at the lessons below, then try again.'}
+            {looking ? 'You were just looking around, so nothing was recorded.' : passed ? (skip ? 'You know this one. The path moves on, and the lessons stay open if you want them.' : 'Level cleared. You earned a crown.') : skip ? 'Not quite enough to skip. The lessons will fill in what was missing.' : 'Clearing a level takes 80%. Look back at the lessons below, then try again.'}
           </p>
           {missed.length > 0 && (
             <div className="flex flex-wrap justify-center gap-2">
@@ -107,7 +110,7 @@ function Run({ sub, questions, skip, title, color, level, learn }: { sub: LearnS
           <QuestionCard
             key={q.id}
             question={q}
-            askSure
+            askSure={!looking}
             onDone={(picked, sure) => {
               const ok = picked === q.answer
               setMarks((m) => [...m.slice(0, i), ok])
@@ -118,7 +121,7 @@ function Run({ sub, questions, skip, title, color, level, learn }: { sub: LearnS
           />
           <div className="flex justify-end">
             <Button
-              disabled={marks[i] === undefined}
+              disabled={marks[i] === undefined && !looking}
               className="min-h-11 rounded-full px-6"
               onClick={() => {
                 if (i === questions.length - 1) finish()

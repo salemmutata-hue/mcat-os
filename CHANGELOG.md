@@ -209,6 +209,11 @@ versions follow [SemVer](https://semver.org/).
   in Google Drive. New things to try: an ATP counter for any fatty acid, a harbor of
   lipoproteins, a poison cabinet for the respiratory chain, the ATP bill with both
   shuttles, two days without food and what each organ eats. This completes 1D.
+- Learn: "Just looking around" switch. While it is on, lessons and questions open
+  freely and nothing is recorded: no progress, no Content Map ticks, no Brain Model.
+- Learn: "Start over" for one lesson, a subtopic or a whole foundational concept.
+  You choose whether it also unticks the Content Map points and deletes the logged
+  answers, and it asks before it does anything.
 - Learn 4E.1: corrections and additions after checking it against Salem's books.
   The atom builder no longer says stable F-19 and neon isotopes are "not found
   in nature". Subtopic pages now name the book pages used.

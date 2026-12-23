@@ -6,9 +6,9 @@ import { ensureTopic } from '@/features/content-map/actions'
 import { statusChange, statusOf, subjectOf, type MapEntry } from '@/features/content-map/contentMap'
 import { todayKey } from '@/lib/dates'
 import { savePreference } from '@/lib/preferences'
-import { cleanLearn, EMPTY_LEARN, type LearnRecord } from './progress'
-import { learnSource } from './source'
-import type { Lesson, LevelQuestion } from './types'
+import { cleanLearn, EMPTY_LEARN, pointsToUntick, resetRecord, setLook, type LearnRecord, type ResetScope } from './progress'
+import { isLearnSource, learnSource } from './source'
+import type { LearnSubtopic, Lesson, LevelQuestion } from './types'
 
 const LETTERS = ['A', 'B', 'C', 'D'] as const
 
@@ -33,15 +33,43 @@ export function useLearnRecord() {
     return pending
   }
 
-  function update(change: (r: LearnRecord) => LearnRecord) {
+  function save(change: (r: LearnRecord) => LearnRecord) {
     const next = change(current())
     latest.current = next
     setRec(next)
     return enqueue(() => savePreference(repo, 'learn', latest.current))
   }
 
+  /** Records progress. In look-around mode nothing is recorded, here and in the two below. */
+  const update = (change: (r: LearnRecord) => LearnRecord) => (current().look ? Promise.resolve() : save(change))
+  const look = (on: boolean) => save((r) => setLook(r, on))
+
+  /** Starts a lesson or whole subtopics over. The two extras are what the reset box offers. */
+  function reset(scope: ResetScope, subs: { sub: LearnSubtopic; entry: MapEntry }[], extras: { untick: boolean; forget: boolean }) {
+    const points = subs.map((s) => ({ ...s, points: pointsToUntick(current(), s.sub, scope) })).filter((s) => s.points.length)
+    void save((r) => resetRecord(r, scope))
+    return enqueue(async () => {
+      if (extras.untick && points.length) {
+        const topics = await repo.listTopics()
+        for (const { entry, points: gone } of points) {
+          const topic = topics.find((t) => t.outline_code === entry.code)
+          if (!topic) continue
+          const covered = (topic.covered_items ?? []).filter((p) => !gone.includes(p))
+          const back = covered.length === 0 && ['learning', 'practicing'].includes(statusOf(topic))
+          await repo.updateTopic(topic.id, { covered_items: covered, ...(back ? statusChange(topic, 'not_started', todayKey()) : {}) })
+        }
+      }
+      if (extras.forget && 'subs' in scope) {
+        const ids = new Set(scope.subs.flatMap((s) => s.questions.map((x) => x.id)))
+        for (const a of await repo.listAttempts()) if (isLearnSource(a.source) && a.question_ref && ids.has(a.question_ref)) await repo.deleteAttempt(a.id)
+      }
+      invalidate()
+    })
+  }
+
   /** Ticks the lesson's outline points on the Content Map topic and moves its status on. */
   function markCovered(entry: MapEntry, lesson: Pick<Lesson, 'covers'>, allDone: boolean) {
+    if (current().look) return Promise.resolve()
     return enqueue(async () => {
       const topics = await repo.listTopics()
       const topic: Topic | undefined = topics.find((t) => t.outline_code === entry.code)
@@ -57,6 +85,7 @@ export function useLearnRecord() {
 
   /** Saves a level question to the question log, which the Brain Model reads. */
   function logAnswer(entry: MapEntry, question: LevelQuestion, picked: number, confidence: Confidence, seconds: number) {
+    if (current().look) return Promise.resolve()
     return enqueue(async () => {
       const topic = await ensureTopic(repo, entry, await repo.listTopics())
       const ok = picked === question.answer
@@ -79,5 +108,5 @@ export function useLearnRecord() {
     })
   }
 
-  return { rec: rec ?? q.data ?? EMPTY_LEARN, ready: !!(rec ?? q.data), error: error ?? (q.error ? q.error.message : null), update, markCovered, logAnswer }
+  return { rec: rec ?? q.data ?? EMPTY_LEARN, ready: !!(rec ?? q.data), error: error ?? (q.error ? q.error.message : null), update, look, reset, markCovered, logAnswer }
 }

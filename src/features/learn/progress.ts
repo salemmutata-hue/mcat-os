@@ -28,6 +28,8 @@ export interface LearnRecord {
   answers: Record<string, AnswerRecord>
   /** Subtopics skipped by passing the short test: code → when. */
   skipped: Record<string, string>
+  /** Look-around mode: while on, nothing you do in the course is recorded. */
+  look?: true
 }
 
 export const EMPTY_LEARN: LearnRecord = { v: 1, lessons: {}, answers: {}, skipped: {} }
@@ -55,7 +57,7 @@ export function cleanLearn(raw: unknown): LearnRecord {
   }
   const skipped: LearnRecord['skipped'] = {}
   for (const [code, v] of entries(r.skipped)) if (typeof v === 'string') skipped[code] = v
-  return { v: 1, lessons, answers, skipped }
+  return { v: 1, lessons, answers, skipped, ...(r.look === true ? { look: true as const } : {}) }
 }
 
 export const lessonOf = (r: LearnRecord, id: string): LessonRecord => r.lessons[id] ?? EMPTY_LESSON
@@ -75,6 +77,34 @@ export function answerQuestion(r: LearnRecord, id: string, right: boolean, now =
 }
 
 export const skipSubtopic = (r: LearnRecord, code: string, now = new Date()): LearnRecord => ({ ...r, skipped: { ...r.skipped, [code]: r.skipped[code] ?? now.toISOString() } })
+
+export function setLook(r: LearnRecord, on: boolean): LearnRecord {
+  const { look: _, ...rest } = r
+  return on ? { ...rest, look: true } : rest
+}
+
+/** What a reset is about: one lesson, or whole subtopics with their questions. */
+export type ResetScope = { lesson: string } | { subs: LearnSubtopic[] }
+
+/** Forgets the place, check scores and (for whole subtopics) answers and skips. Everything else stays. */
+export function resetRecord(r: LearnRecord, scope: ResetScope): LearnRecord {
+  const without = <T,>(o: Record<string, T>, gone: Set<string>) => Object.fromEntries(Object.entries(o).filter(([k]) => !gone.has(k)))
+  if ('lesson' in scope) return { ...r, lessons: without(r.lessons, new Set([scope.lesson])) }
+  return {
+    ...r,
+    lessons: without(r.lessons, new Set(scope.subs.flatMap((s) => s.lessons.map((l) => l.id)))),
+    answers: without(r.answers, new Set(scope.subs.flatMap((s) => s.questions.map((q) => q.id)))),
+    skipped: without(r.skipped, new Set(scope.subs.map((s) => s.code))),
+  }
+}
+
+/** Outline points only the reset lessons had ticked: points another finished lesson also covers stay. */
+export function pointsToUntick(r: LearnRecord, sub: LearnSubtopic, scope: ResetScope): number[] {
+  const reset = (id: string) => ('lesson' in scope ? id === scope.lesson : true)
+  const done = sub.lessons.filter((l) => lessonOf(r, l.id).done)
+  const keep = new Set(done.filter((l) => !reset(l.id)).flatMap((l) => l.covers))
+  return [...new Set(done.filter((l) => reset(l.id)).flatMap((l) => l.covers))].filter((p) => !keep.has(p)).sort((a, b) => a - b)
+}
 
 /** Days after which meeting a question again says something new. */
 const FRESH_DAYS = 7
