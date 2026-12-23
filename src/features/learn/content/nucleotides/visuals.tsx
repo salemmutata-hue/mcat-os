@@ -42,7 +42,7 @@ export function NucleotideBuilder() {
       <svg viewBox="0 0 520 224" className={SVG} role="img" aria-label={`${r.name}, a ${r.kind}`}>
         {Array.from({ length: n }, (_, i) => <g key={i} className="learn-in"><line x1={170 - i * 46} x2={204 - i * 46} y1="76" y2="76" className="stroke-ink" strokeWidth="4" /><circle cx={170 - i * 46} cy="76" r="18" className="fill-tint-2" /><text x={170 - i * 46} y="82" textAnchor="middle" className="fill-surface text-[15px] font-bold">P</text><text x={184 - i * 46} y="58" className="fill-tint-7 text-[15px] font-bold">−</text></g>)}
         <path d="M206 76 H232 V108 L246 116" fill="none" className="stroke-ink" strokeWidth="4" strokeLinejoin="round" /><text x="222" y="66" textAnchor="middle" className={small}>5′</text>
-        <path d="M322 114 H362 V92" fill="none" className="stroke-ink" strokeWidth="4" strokeLinejoin="round" />
+        <path d={`M322 114 H362 V${BASES[b].kind === 'purine' ? 92 : 58}`} fill="none" className="stroke-ink" strokeWidth="4" strokeLinejoin="round" />
         <Sugar x={284} y={122} deoxy={sugar} numbers /><BaseShape x={362} y={38} b={b} />
         <text x="404" y="40" className={small}>{BASES[b].name}</text><text x="404" y="58" className={small}>{BASES[b].kind}</text>
         <text x="500" y="196" textAnchor="end" className="fill-tint-4 text-[24px] font-bold">{r.short}</text><text x="500" y="214" textAnchor="end" className={small}>{r.kind}</text>
@@ -98,14 +98,16 @@ export function StrandBuilder() {
 export function HelixView() {
   const n = 21
   const at = (i: number, ph: number) => 260 + 92 * Math.sin((i / 10) * 2 * Math.PI + ph)
-  const pts = (ph: number) => Array.from({ length: n * 4 }, (_, k) => `${at(k / 4, ph)},${14 + k * 2.55}`).join(' ')
+  // Short pieces, so the strand that is nearer to you is drawn on top.
+  const parts = (ph: number, cls: string, front: boolean) => Array.from({ length: n * 4 - 1 }, (_, k) => k).filter((k) => Math.cos((k / 40) * 2 * Math.PI + ph) < 0 === front).map((k) => <line key={`${cls}${k}`} x1={at(k / 4, ph)} y1={14 + k * 2.55} x2={at((k + 1) / 4, ph)} y2={14 + (k + 1) * 2.55} className={cls} strokeWidth="8" strokeLinecap="round" />)
   const seq = 'ATGCCGTAAGCTTGCATCGGA'
   return (
     <svg viewBox="0 0 520 244" className={SVG} role="img" aria-label="Double helix with a wide major groove, a narrow minor groove and about ten base pairs per turn">
+      {parts(0, 'stroke-tint-12', false)}{parts(2.3, 'stroke-tint-2', false)}
       {Array.from({ length: n }, (_, i) => { const y = 14 + i * 10.2; const a = at(i, 0); const b = at(i, 2.3); return <g key={i}><line x1={a} x2={(a + b) / 2} y1={y} y2={y} className={['stroke-tint-5', 'stroke-tint-4', 'stroke-tint-1', 'stroke-tint-7']['AGCT'.indexOf(seq[i])]} strokeWidth="5" /><line x1={(a + b) / 2} x2={b} y1={y} y2={y} className={['stroke-tint-7', 'stroke-tint-1', 'stroke-tint-4', 'stroke-tint-5']['AGCT'.indexOf(seq[i])]} strokeWidth="5" /></g> })}
-      <polyline points={pts(0)} fill="none" className="stroke-tint-12" strokeWidth="8" strokeLinecap="round" /><polyline points={pts(2.3)} fill="none" className="stroke-tint-2" strokeWidth="8" strokeLinecap="round" />
+      {parts(0, 'stroke-tint-12', true)}{parts(2.3, 'stroke-tint-2', true)}
       <path d="M400 14 V116 M392 14 H408 M392 116 H408" className="stroke-ink" strokeWidth="3" fill="none" /><text x="414" y="60" className={small}>one turn,</text><text x="414" y="78" className={small}>about 10 pairs</text>
-      <text x="26" y="60" className={small}>outside:</text><text x="26" y="78" className={small}>sugar, phosphate</text><text x="26" y="150" className={small}>inside:</text><text x="26" y="168" className={small}>stacked bases</text>
+      <text x="20" y="51" className={label}>minor groove</text><path d="M120 46 H222" className="stroke-muted" strokeWidth="2" strokeDasharray="4 4" /><text x="20" y="102" className={label}>major groove</text><path d="M120 97 H222" className="stroke-muted" strokeWidth="2" strokeDasharray="4 4" /><text x="392" y="150" className={small}>outside:</text><text x="392" y="166" className={small}>sugar, phosphate</text><text x="392" y="196" className={small}>inside:</text><text x="392" y="212" className={small}>stacked bases</text>
     </svg>
   )
 }
@@ -154,7 +156,8 @@ export function AlkaliSteps({ step }: { step: number }) {
             <text x={X} y="26" textAnchor="middle" className={label}>{t}</text>
             <rect x={X - 50} y="42" width="100" height="40" rx="14" className="fill-tint-6" /><text x={X} y="68" textAnchor="middle" className="fill-surface text-[14px] font-bold">sugar</text>
             <line x1={X - 30} x2={X - 30} y1="82" y2="112" className="stroke-ink" strokeWidth="4" /><circle cx={X - 30} cy="128" r="18" className="fill-tint-2" /><text x={X - 30} y="134" textAnchor="middle" className="fill-surface text-[15px] font-bold">P</text>
-            <line x1={X + 30} x2={X + 30} y1="82" y2="104" className="stroke-ink" strokeWidth="4" /><text x={X + 32} y="122" textAnchor="middle" className={cn('text-[16px] font-bold', d ? 'fill-muted' : 'fill-tint-7')}>{d ? 'H' : step ? 'O⁻' : 'OH'}</text>
+            <line x1={X + 30} x2={X + 30} y1="82" y2="104" className="stroke-ink" strokeWidth="4" /><text x={X + 32} y="122" textAnchor="middle" className={cn('text-[16px] font-bold', d ? 'fill-muted' : 'fill-tint-7')}>{d ? 'H' : step === 2 ? 'O' : step ? 'O⁻' : 'OH'}</text>
+            {cut && <path d={`M${X + 22} 118 L${X - 14} 126`} className="stroke-tint-4 learn-in" strokeWidth="5" strokeLinecap="round" />}
             {!d && step === 1 && <path d={`M${X + 16} 126 H${X - 8} m9 -7 l-9 7 l9 7`} fill="none" className="stroke-tint-4 learn-in" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
             <g className="learn-move" style={{ transform: cut ? 'translate(-22px, 16px)' : undefined }}><line x1={X - 30} x2={X - 30} y1={cut ? 156 : 146} y2="164" className="stroke-ink" strokeWidth="4" /><rect x={X - 66} y="164" width="72" height="28" rx="10" className="fill-tint-6" opacity="0.7" /><text x={X - 30} y="183" textAnchor="middle" className="fill-surface text-[12px] font-bold">next sugar</text></g>
             {cut && <text x={X + 40} y="164" textAnchor="middle" className="fill-tint-7 text-[15px] font-bold learn-in">broken</text>}

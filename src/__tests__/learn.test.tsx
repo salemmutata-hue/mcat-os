@@ -10,6 +10,7 @@ import { entryByCode, MAP_ENTRIES } from '@/features/content-map/contentMap'
 import { COURSE, SUBTOPICS } from '@/features/learn/content'
 import * as electrons from '@/features/learn/content/electrons/models'
 import * as groups from '@/features/learn/content/groups/models'
+import * as amino from '@/features/learn/content/aminoacids/models'
 import * as covalent from '@/features/learn/content/covalent/models'
 import * as forces from '@/features/learn/content/forces/models'
 import * as nucleic from '@/features/learn/content/nucleotides/models'
@@ -268,6 +269,25 @@ describe('learn: the nucleic acids in 5D.1', () => {
     expect(meltingPoint(50, 0.5, 500)).toBeGreaterThan(meltingPoint(50, 0.05, 500))
     expect(VIRUSES.map((v) => genomeType(v.c))).toEqual(['double-stranded DNA', 'single-stranded RNA', 'double-stranded RNA'])
     for (const v of VIRUSES) expect(Object.values(v.c).reduce((a, b) => a + b, 0)).toBe(100)
+  })
+})
+
+describe('learn: the amino acids in 5D.2', () => {
+  const { average, peptideCharge, peptidePI, pieces, RESIDUES, SIDE_PKA, TOXIN, trypsin } = amino
+  it('families, charges, pI and the toxin', () => {
+    expect(RESIDUES).toHaveLength(20)
+    expect(new Set(RESIDUES.map((r) => r.code)).size).toBe(20)
+    expect(average(2.2, SIDE_PKA.E)).toBeCloseTo(3.25)
+    expect(average(9.6, SIDE_PKA.K)).toBeCloseTo(10.05)
+    expect(average(9.6, SIDE_PKA.H)).toBeCloseTo(7.8)
+    expect(1 / (1 + 10 ** 1.4)).toBeCloseTo(0.04, 2)
+    expect(Math.round(peptideCharge('KDGR', 7))).toBe(1)
+    expect(peptidePI('KRKR')).toBeGreaterThan(10)
+    expect(trypsin(TOXIN)).toEqual(['GCK', 'AEFR', 'CDL'])
+    expect([pieces(TOXIN, false, false), pieces(TOXIN, false, true), pieces(TOXIN, true, false), pieces(TOXIN, true, true)]).toEqual([1, 1, 2, 3])
+    expect(pieces('GSKAEFRCDL', true, false)).toBe(3)
+    expect(Math.round(peptideCharge(TOXIN, 7, true)) + 0).toBe(0)
+    expect(Math.round(peptideCharge(TOXIN.replace('E', 'Q'), 7, true))).toBe(1)
   })
 })
 
