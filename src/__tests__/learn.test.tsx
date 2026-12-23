@@ -31,7 +31,8 @@ import * as circuit from '@/features/learn/content/circuits/models'
 import * as magnet from '@/features/learn/content/magnetism/models'
 import * as electro from '@/features/learn/content/electrochem/models'
 import * as nerve from '@/features/learn/content/nerve/models'
-import { nernstIon } from '@/features/lab/bio/models'
+import * as membrane from '@/features/learn/content/membrane/models'
+import { nernstIon, osmoticPressure } from '@/features/lab/bio/models'
 import { cellG, nernst } from '@/features/lab/genchem/models'
 import { peptideCharge } from '@/features/learn/content/aminoacids/models'
 import * as covalent from '@/features/learn/content/covalent/models'
@@ -582,6 +583,25 @@ describe('learn: nerve cells in 4C.5', () => {
     expect(nerve.speed(20, true)).toBe(120)
     expect(nerve.speed(1, false)).toBe(1)
     expect(nerve.velocity(nerve.NERVES[0].ms!)).toBeCloseTo(50)
+  })
+})
+
+describe('learn: plasma membrane in 2A.1', () => {
+  it('prices transport by crowding and charge', () => {
+    const { moveCost, pumpCost } = membrane
+    expect(moveCost(0, 100, 10, -70)).toBeCloseTo(-5.94, 1)
+    expect(moveCost(0, 10, 10, -70)).toBeCloseTo(0)
+    expect(moveCost(1, 10, 10, -70)).toBeLessThan(0)
+    expect(moveCost(-1, 10, 10, -70)).toBeGreaterThan(0)
+    expect(moveCost(1, 140, 4, 70)).toBeLessThan(0)
+    expect(pumpCost(-70)).toBeCloseTo(44, 0)
+  })
+  it('cholesterol buffers both ends, and osmotic pressures match the text', () => {
+    const { looseness } = membrane
+    expect(looseness(10, 41, true)).toBeGreaterThan(looseness(10, 41, false))
+    expect(looseness(37, -17, true)).toBeLessThan(looseness(37, -17, false))
+    expect(osmoticPressure(0.3, 310)).toBeCloseTo(7.6, 1)
+    expect(osmoticPressure(0.2, 300)).toBeCloseTo(4.9, 1)
   })
 })
 

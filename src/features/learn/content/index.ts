@@ -28,6 +28,7 @@ import { circuitElements } from './circuits'
 import { magnetism } from './magnetism'
 import { electrochem } from './electrochem'
 import { nerve } from './nerve'
+import { plasmaMembrane } from './membrane'
 import { protein3d } from './protein3d'
 import { stoichiometry } from './stoichiometry'
 import { periodicTrends } from './trends'
@@ -36,7 +37,7 @@ import { periodicTrends } from './trends'
 export const COURSE: MapEntry[] = roadmapOrder(CONTENT_CATEGORIES.map((c) => c.code)).flatMap((c) => MAP_ENTRIES.filter((e) => e.category === c))
 
 /** Subtopics that have lessons. Add a new one here; the pages pick it up. */
-const BUILT: LearnSubtopic[] = [atomicNucleus, electronicStructure, periodicGroups, periodicTrends, stoichiometry, covalentBond, intermolecularForces, nucleotides, aminoAcids, protein3d, proteinFunction, lipids, sugars, carbonyls, alcohols, acids, derivatives, phenols, heterocycles, amino1a, structure1a, function1a, enzymes, kinetics, electrostatics, circuitElements, magnetism, electrochem, nerve]
+const BUILT: LearnSubtopic[] = [atomicNucleus, electronicStructure, periodicGroups, periodicTrends, stoichiometry, covalentBond, intermolecularForces, nucleotides, aminoAcids, protein3d, proteinFunction, lipids, sugars, carbonyls, alcohols, acids, derivatives, phenols, heterocycles, amino1a, structure1a, function1a, enzymes, kinetics, electrostatics, circuitElements, magnetism, electrochem, nerve, plasmaMembrane]
 
 const place = (code: string) => COURSE.findIndex((e) => e.code === code)
 export const SUBTOPICS: LearnSubtopic[] = [...BUILT].sort((a, b) => place(a.code) - place(b.code))
