@@ -37,7 +37,7 @@ export function HeartSteps({ step }: { step: number }) {
 export function BeatLab() {
   const [t, setT] = useState(0.1)
   const b = beat(t), leaf = (x: number, y: number, open: boolean, up: number) => <path d={open ? `M${x - 24} ${y} l10 ${18 * up} M${x + 24} ${y} l-10 ${18 * up}` : `M${x - 24} ${y} L${x} ${y + 8 * up} L${x + 24} ${y}`} fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-tint-6" />
-  const s = b.phase === 'ejecting' ? 0.72 : b.phase === 'filling' ? 1 : 0.9
+  const s = b.phase === 'ejecting' || b.phase === 'relaxing' ? 0.72 : 1
   return (
     <div className="space-y-3">
       <Chart title="Pressure in one beat" xLabel="seconds" yLabel="mm Hg" x={[0, 0.8]} y={[0, 130]} vLines={[{ at: t }]} series={[{ id: 'a', label: 'aorta', tint: 7, points: sample(aorta, 0, 0.8, 160) }, { id: 'v', label: 'left ventricle', tint: 1, points: sample(ventricle, 0, 0.8, 160) }]} />
@@ -99,7 +99,7 @@ export function SkinHeatLab() {
 }
 
 export function CapLab() {
-  const [p, setP] = useState(25)
+  const [p, setP] = useState(24)
   const [e, setE] = useState(0)
   const l = leak(p, e)
   return (
@@ -107,7 +107,7 @@ export function CapLab() {
       <Chart title="Along a capillary" xLabel="from the artery end (0) to the vein end (1)" yLabel="mm Hg" x={[0, 1]} y={[0, 60]} series={[{ id: 'b', label: 'blood pressure pushes out', tint: 7, points: sample((x) => blood(x, e), 0, 1, 20) }, { id: 'o', label: 'proteins pull in', tint: 5, points: [[0, p], [1, p]] }]} />
       <Slider label="Pull of the blood proteins" value={p} min={10} max={30} step={1} unit=" mm Hg" onChange={setP} color={5} />
       <Slider label="Back-up in the veins" value={e} min={0} max={20} step={2} unit=" mm Hg" onChange={setE} color={7} />
-      <p className={note}>Red above green: water goes out. Green above red: it comes back. {l <= 2 ? 'Nearly even. The small rest goes into the lymph.' : l < 7 ? 'More goes out. The lymph has to work hard.' : 'More leaks out than the lymph can carry away: edema.'} <span className="text-muted">Typical values, tissue pressures left out.</span></p>
+      <p className={note}>Red above green: water goes out. Green above red: it comes back. {l < 0 ? 'Now more is pulled in than pushed out: the tissue dries out.' : l <= 2 ? 'Nearly even. The small rest goes into the lymph.' : l < 7 ? 'More goes out. The lymph has to work hard.' : 'More leaks out than the lymph can carry away: edema.'} <span className="text-muted">Typical values, tissue pressures left out.</span></p>
     </div>
   )
 }
@@ -129,14 +129,14 @@ export function ClotSteps({ step }: { step: number }) {
 export function TypeLab() {
   const [d, setD] = useState('O−')
   const [r, setR] = useState('A+')
-  const ok = fits(d, r), O = (c: number) => TYPES.map((t) => ({ id: t, label: t, color: c }))
+  const ok = fits(d, r), onlyD = !ok && fits(d.replace('+', '−'), r), O = (c: number) => TYPES.map((t) => ({ id: t, label: t, color: c }))
   const cell = (x: number, t: string, own: boolean) => <g><circle cx={x} cy="86" r="42" className="fill-tint-7-soft stroke-tint-7" strokeWidth="5" />{t.includes('A') && [0, 2.1, 4.2].map((a) => <rect key={a} x={x + 46 * Math.cos(a) - 6} y={80 + 46 * Math.sin(a)} width="12" height="12" className="fill-tint-1" />)}{t.includes('B') && [1, 3.1, 5.2].map((a) => <circle key={a} cx={x + 46 * Math.cos(a)} cy={86 + 46 * Math.sin(a)} r="7" className="fill-tint-5" />)}{t.includes('+') && <text x={x} y="54" textAnchor="middle" className="fill-ink text-[16px] font-bold">D</text>}<text x={x} y="94" textAnchor="middle" className="fill-ink text-[20px] font-bold">{t}</text><text x={x} y="158" textAnchor="middle" className={small}>{own ? 'receives' : 'donates'}</text></g>
   return (
     <div className="space-y-3">
       <p className="text-sm font-semibold text-ink">Donor</p><Chips label="Donor" value={d} onChange={setD} options={O(7)} />
       <p className="text-sm font-semibold text-ink">Recipient</p><Chips label="Recipient" value={r} onChange={setR} options={O(1)} />
       <svg viewBox="0 0 520 170" className={SVG} role="img" aria-label={ok ? 'fits' : 'does not fit'}>{cell(120, d, false)}{cell(400, r, true)}<path d="M186 86 H330 m-14 -11 l14 11 l-14 11" fill="none" strokeWidth="7" className={ok ? 'stroke-tint-5' : 'stroke-tint-7'} /><text x="256" y="64" textAnchor="middle" className="fill-ink text-[22px] font-bold">{ok ? '✓' : '✕'}</text></svg>
-      <p className={note}>{ok ? 'The recipient sees nothing foreign on the red cells.' : 'The recipient has antibodies against something on these cells. They’d clump and burst: life-threatening.'} Blue square = A, green dot = B, D = Rh.</p>
+      <p className={note}>{ok ? 'The recipient sees nothing foreign on the red cells.' : onlyD ? 'Only D is foreign. Antibodies against it come only AFTER a contact: the first time may go well, the next can be dangerous. So it’s avoided.' : 'The recipient has antibodies against something on these cells. They’d clump and burst: life-threatening.'} Blue square = A, green dot = B, D = Rh.</p>
     </div>
   )
 }
@@ -147,8 +147,8 @@ export function CurveLab() {
   return (
     <div className="space-y-3">
       <Chips label="Situation" value={k} onChange={setK} options={SHIFT.map((x, i) => ({ id: x.id, label: x.id, color: [12, 7, 3, 4][i] }))} />
-      <Chart title="How full is the hemoglobin?" xLabel="O₂ pressure (mm Hg)" yLabel="% loaded" x={[0, 100]} y={[0, 110]} vLines={[{ at: s.t, label: 'tissue' }]} series={[{ id: 'r', label: 'at rest', tint: 12, points: sample((x) => sat(x), 0, 100, 100), dashed: true, faded: k !== 'at rest' }, { id: 'n', label: k, tint: 7, points: sample((x) => sat(x, s.p50), 0, 100, 100) }]} />
-      <p className={note}>{k === 'carbon monoxide' ? 'CO takes the seats and makes the rest hold on tighter. Left shift, and fewer seats (not drawn): O₂ doesn’t get out.' : <>Lung: {up}% full. Tissue: {left}%. Handed over: <b>{up - left}%</b>. {k === 'at rest' ? 'Three quarters stay on board as a reserve.' : k === 'fetal' ? 'Left shift: the baby’s hemoglobin holds tighter and pulls O₂ over from the mother’s.' : 'Right shift: acid, CO₂, heat and 2,3-BPG loosen the grip. O₂ goes where the work is.'}</>}</p>
+      <Chart title="How full is the hemoglobin?" xLabel="O₂ pressure (mm Hg)" yLabel="% loaded" x={[0, 100]} y={[0, 110]} vLines={[{ at: s.t, label: k === 'fetal' ? 'placenta' : 'tissue' }]} series={[{ id: 'r', label: 'at rest', tint: 12, points: sample((x) => sat(x), 0, 100, 100), dashed: true, faded: k !== 'at rest' }, { id: 'n', label: k, tint: 7, points: sample((x) => sat(x, s.p50), 0, 100, 100) }]} />
+      <p className={note}>{k === 'carbon monoxide' ? 'CO takes the seats and makes the rest hold on tighter. Left shift, and fewer seats (not drawn): O₂ doesn’t get out.' : k === 'fetal' ? <>At the placenta (30 mm Hg) the mother’s hemoglobin holds {Math.round(sat(30))}%, the baby’s <b>{left}%</b>. Left shift: the baby’s holds tighter and pulls O₂ over.</> : <>Lung: {up}% full. Tissue: {left}%. Handed over: <b>{up - left}%</b>. {k === 'at rest' ? 'Three quarters stay on board as a reserve.' : 'Right shift: acid, CO₂, heat and 2,3-BPG loosen the grip. O₂ goes where the work is.'}</>}</p>
     </div>
   )
 }

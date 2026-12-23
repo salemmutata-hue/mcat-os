@@ -32,7 +32,7 @@ export const TYPES = ['O−', 'O+', 'A−', 'A+', 'B−', 'B+', 'AB−', 'AB+'] 
 export const fits = (donor: string, to: string) => [...'AB'].every((l) => !donor.includes(l) || to.includes(l)) && (!donor.includes('+') || to.includes('+'))
 /** Hemoglobin saturation (%). P50 26.6 mm Hg at rest, shifted by acid, CO2, heat, 2,3-BPG. */
 export const sat = (p: number, p50 = 26.6) => (100 * p ** 2.8) / (p ** 2.8 + p50 ** 2.8)
-export const SHIFT = [{ id: 'at rest', p50: 26.6, t: 40 }, { id: 'hard-working muscle', p50: 35, t: 20 }, { id: 'fetal', p50: 19.5, t: 40 }, { id: 'carbon monoxide', p50: 14, t: 40 }] as const
+export const SHIFT = [{ id: 'at rest', p50: 26.6, t: 40 }, { id: 'hard-working muscle', p50: 35, t: 20 }, { id: 'fetal', p50: 19.5, t: 30 }, { id: 'carbon monoxide', p50: 14, t: 40 }] as const
 /** Mean arterial pressure from heart rate, stroke volume (mL) and resistance (mm Hg·min/L). */
 export const map = (hr: number, sv: number, r: number) => Math.round(((hr * sv) / 1000) * r)
 export const VALVES: SortCard[] = [

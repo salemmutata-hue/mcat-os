@@ -8,7 +8,7 @@ const HOOK_NOTE = 'Original memory hook, written for MCAT OS.'
 /** 3B.1 Respiratory system: four lessons, in teaching order. */
 export const breathing: LearnSubtopic = {
   code: '3B.1',
-  hook: 'Unfolded, your lungs would cover about half a tennis court. They’re folded into your chest.',
+  hook: 'Unfolded, your lungs would cover about a tennis court, by some estimates. They’re folded into your chest.',
   passages: [
     {
       id: 'gas',
@@ -96,5 +96,5 @@ export const breathing: LearnSubtopic = {
     { code: '5A.1', label: 'Acid-base equilibria', why: 'The bicarbonate buffer.' },
     { code: '3B.6', label: 'Excretory system', why: 'Partner in keeping the pH.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 3B.', 'Written with a point list from your Princeton and UWorld biology books, your circulation and respiration answers and your class slides. The finished lessons have not been compared with that list line by line yet.', 'Tissue pressures, the number of alveoli and the size of the lungs, how surfactant evens out the bubbles, when it’s made, the solubility numbers and the everyday stories are general reference knowledge. Volumes and pressures are typical examples.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 3B.', 'Written with a point list from your Princeton and UWorld biology books, your circulation and respiration answers and your class slides. The finished lessons were compared with that list, and every answer key was worked by hand.', 'Tissue pressures, the number of alveoli and the size of the lungs, how surfactant evens out the bubbles, when it’s made, the solubility numbers and the everyday stories are general reference knowledge. Volumes and pressures are typical examples.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
 }

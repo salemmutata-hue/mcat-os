@@ -66,7 +66,7 @@ export function BubbleLab() {
 
 export function SpiroLab() {
   const [k, setK] = useState('tv')
-  const S = { tv: ['tidal volume', SPIRO.tv, 'One normal breath.'], irv: ['inspiratory reserve', SPIRO.irv, 'What fits on top after a normal breath in.'], erv: ['expiratory reserve', SPIRO.erv, 'What you can still push out after a normal breath out.'], rv: ['residual', SPIRO.rv, 'What always stays. Otherwise the alveoli would stick shut.'], vc: ['vital capacity', 4.7, 'Everything you can move: 0.5 + 3.0 + 1.2.'] } as Record<string, [string, number, string]>
+  const S = { tv: ['tidal volume', SPIRO.tv, 'One normal breath.'], irv: ['inspiratory reserve', SPIRO.irv, 'What fits on top after a normal breath in.'], erv: ['expiratory reserve', SPIRO.erv, 'What you can still push out after a normal breath out.'], rv: ['residual', SPIRO.rv, 'What always stays. Otherwise the alveoli would stick shut. Total capacity = vital + residual = 5.9 L.'], vc: ['vital capacity', 4.7, 'Everything you can move: 0.5 + 3.0 + 1.2.'] } as Record<string, [string, number, string]>
   const L = { tv: [2.4, 2.9], irv: [2.9, 5.9], erv: [1.2, 2.4], rv: [0, 1.2], vc: [1.2, 5.9] }[k]!
   return (
     <div className="space-y-3">
@@ -108,7 +108,7 @@ export function VentLab() {
         <text x="290" y="96" className={small}>pH of the blood</text><rect x="290" y="104" width="200" height="20" rx="10" className="fill-tint-7-soft" /><rect x="374" y="104" width="25" height="20" className="fill-tint-5" /><path d={`M${290 + ((Math.min(7.8, Math.max(7, h)) - 7) / 0.8) * 200} 98 V130`} strokeWidth="6" strokeLinecap="round" className="learn-move stroke-ink" /><text x="290" y="150" className={label}>{h.toFixed(2)}</text><text x="386" y="174" textAnchor="middle" className={small}>normal 7.35 to 7.45</text>
       </svg>
       <Slider label="Breathing, compared with normal" value={v} min={0.5} max={2} step={0.1} unit="×" onChange={setV} color={5} />
-      <p className={note}>{v < 0.95 ? 'Too little: CO₂ builds up, more H⁺: respiratory acidosis. The brainstem calls for more breath.' : v > 1.05 ? 'Too much: CO₂ is gone, H⁺ falls: respiratory alkalosis. Dizziness, tingling fingers.' : 'Balance.'} <span className="text-muted">Model with bicarbonate fixed at 24 mM.</span></p>
+      <p className={note}>{h < 7.35 ? 'Too little: CO₂ builds up, more H⁺: respiratory acidosis. The brainstem calls for more breath.' : h > 7.45 ? 'Too much: CO₂ is gone, H⁺ falls: respiratory alkalosis. Dizziness, tingling fingers.' : v === 1 ? 'Balance.' : 'Still in the normal range.'} <span className="text-muted">Model with bicarbonate fixed at 24 mM.</span></p>
     </div>
   )
 }

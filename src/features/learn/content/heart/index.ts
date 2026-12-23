@@ -8,7 +8,7 @@ const HOOK_NOTE = 'Original memory hook, written for MCAT OS.'
 /** 3B.2 Circulatory system: seven lessons, in teaching order. */
 export const heart: LearnSubtopic = {
   code: '3B.2',
-  hook: 'While you read this line, a red blood cell has run a good part of the way around your body.',
+  hook: 'In about a minute, a red blood cell runs once around your whole body.',
   passages: [
     {
       id: 'edema',
@@ -108,6 +108,7 @@ export const heart: LearnSubtopic = {
         { kind: 'explore', title: 'The curve at work', text: 'How much is handed over?', visual: () => h(CurveLab) },
         { kind: 'teach', title: 'Three words not to mix up', text: ['**Saturation:** share of seats taken. **Affinity:** how tightly it holds. **Content:** how much O₂ is really in the blood.', 'With **anemia**, saturation is normal and content low: too few taxis.', '**Right shift** (lets go more easily): more CO₂, H⁺, heat, **2,3-BPG**. The effect of acid is the **Bohr effect**.', '**Left shift** (holds tighter): the opposite, and **fetal** hemoglobin. More in **1A.3**.'], remember: 'Right = Release.' },
         { kind: 'animate', title: 'The CO₂ trick', visual: CarbonSteps, steps: ['CO₂ from the tissue diffuses into the red cell.', '**Carbonic anhydrase:** CO₂ + H₂O becomes H₂CO₃.', 'It splits. Hemoglobin catches the **H⁺**.', '**HCO₃⁻** goes out into the plasma, **Cl⁻** comes in: the **chloride shift**.', 'In the lung it all runs backward, and you breathe CO₂ out.'] },
+        { kind: 'teach', title: 'How CO₂ travels', text: ['About **70%** as **bicarbonate** in the plasma.', 'About **20 to 25%** bound to hemoglobin, on the protein part, not on the iron.', 'About **7%** simply dissolved.', 'So bicarbonate does two jobs: it carries CO₂ **and** buffers the blood (**5A.1**).'], remember: '70 bicarbonate, 23 on Hb, 7 dissolved.' },
         { kind: 'mnemonic', title: 'What shifts to the right?', phrase: 'CADET, face right!', parts: [{ cue: 'C', means: 'CO₂' }, { cue: 'A', means: 'Acid' }, { cue: 'D', means: '2,3-DPG (another name for BPG)' }, { cue: 'E', means: 'Exercise' }, { cue: 'T', means: 'Temperature' }], note: 'A classic memory line.' },
         { kind: 'check', question: { id: '3B.2-6a', prompt: 'A person with half the normal hemoglobin breathes room air. In the lung, the saturation is', options: ['almost 100%, but the O₂ content is about half', 'about 50%, the content is normal', '0%', 'over 200%'], answer: 0, why: ['Every taxi is full, but there are half as many.', 'Saturation depends on O₂ pressure.', 'No.', 'It can’t go above 100.'] } },
       ],
@@ -146,5 +147,5 @@ export const heart: LearnSubtopic = {
     { code: '3B.3', label: 'Lymphatic system', why: 'Takes back what leaks out.' },
     { code: '3B.6', label: 'Excretory system', why: 'Sets blood volume and pressure.' },
   ],
-  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 3B.', 'Written with a point list from your Princeton and UWorld biology books, your circulation answers and your McGraw-Hill biology book. The finished lessons have not been compared with that list line by line yet.', 'Areas and speeds of the vessels, the pressure numbers along the capillary, the anti-D shot, plasmin and the everyday stories are general reference knowledge. Curves come from simple formulas with typical values.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
+  sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 3B.', 'Written with a point list from your Princeton and UWorld biology books, your circulation answers and your McGraw-Hill biology book. The finished lessons were compared with that list, and every answer key was worked by hand.', 'Areas and speeds of the vessels, the pressure numbers along the capillary, the SA node’s own pace (your Princeton book says 120, others 100), the anti-D shot, plasmin and the everyday stories are general reference knowledge. Curves come from simple formulas with typical values.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice.'],
 }

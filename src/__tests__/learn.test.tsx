@@ -1692,6 +1692,7 @@ describe('learn: 3B organ systems', () => {
     expect(hrt.sat(100)).toBeGreaterThan(97)
     expect(Math.round(hrt.sat(40))).toBeGreaterThan(70)
     expect(hrt.sat(20, 35)).toBeLessThan(hrt.sat(20))
+    expect([Math.round(hrt.sat(30)), Math.round(hrt.sat(30, 19.5))]).toEqual([58, 77])
     expect(hrt.map(70, 70, 19)).toBe(93)
     expect([hrt.leak(24, 0), hrt.leak(13, 0) > 7]).toEqual([1, true])
     expect(hrt.EDEMA.slice(1).map((e) => e.cap - e.prot)).toEqual([12, 14, 1])
