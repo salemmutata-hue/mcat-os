@@ -125,7 +125,7 @@ export const disorders: LearnSubtopic = {
   connections: [
     { code: '7A.1', label: 'Biological bases of behavior', why: 'Transmitters, brain regions, twin studies.' },
     { code: '7C.2', label: 'Associative learning', why: 'How fear is learned, and unlearned.' },
-    { code: '1A.4', label: 'Protein structure', why: 'Proteins that fold wrongly and clump.' },
+    { code: '1A.2', label: 'Protein structure', why: 'Proteins that fold wrongly and clump.' },
   ],
   sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 7A.', 'Scope and key rules follow a point list made from your books: your psychology class guide (chapter 14), your Khan Academy psychology notes, the MCAT Review Sheets and your question set on motivation, personality and stress. The finished lessons were compared with that list, and every answer key was worked by hand.', 'Rounded yearly rates, twin rates of schizophrenia, time limits of the DSM-5 not named in your books, L-DOPA, APOE4, iPS cells, John Nash and the everyday stories are general reference knowledge. The lessons are for studying, not for diagnosis.', 'Explanations, drawings, memory hooks (except where noted) and questions are original, written for MCAT OS. The passage data and the schematic curves are made up for practice.'],
 }

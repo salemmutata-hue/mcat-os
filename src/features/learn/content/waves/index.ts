@@ -105,7 +105,7 @@ export const waves: LearnSubtopic = {
     { code: '4D.1', label: 'Sound', why: 'The longitudinal wave you hear.' },
     { code: '4D.2', label: 'Light', why: 'The transverse wave you see.' },
     { code: '4D.3', label: 'Absorption spectra', why: 'Bonds swing like springs.' },
-    { code: '4E.3', label: 'Electronic structure', why: 'Frequency sets the energy of a photon.' },
+    { code: '4E.2', label: 'Electronic structure', why: 'Frequency sets the energy of a photon.' },
   ],
   sources: ['Outline points: AAMC “What’s on the MCAT Exam?”, category 4A.', 'Scope and key rules on waves follow a point list made from your Light and Sound question set, McGraw-Hill Chemical and Physical Foundations pp. 85–89 and McGraw-Hill 500 Physics. No readable chapter on swinging bodies was found in your books, so the spring and pendulum rules were checked against OpenStax College Physics 2e, chapter 16, a free online textbook. The finished lessons were compared with these sources, and every answer key was worked by hand.', 'Galileo’s lamp, resonance on a swing, noise-canceling headphones and the everyday stories are general reference knowledge.', 'Explanations, drawings, memory hooks and questions are original, written for MCAT OS. The passage data are made up for practice. Lessons and questions use g = 10 m/s². The numbers are checked by automated tests.'],
 }
