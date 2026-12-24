@@ -86,6 +86,7 @@ const CheckPage = page(() => import('@/features/learn/CheckPage'), 'CheckPage')
 const ConceptPage = page(() => import('@/features/learn/ConceptPage'), 'ConceptPage')
 const LearnPage = page(() => import('@/features/learn/LearnPage'), 'LearnPage')
 const LessonPage = page(() => import('@/features/learn/LessonPage'), 'LessonPage')
+const ListenPage = page(() => import('@/features/learn/listen/ListenPage'), 'ListenPage')
 const LevelPage = page(() => import('@/features/learn/LevelPage'), 'LevelPage')
 const SubtopicPage = page(() => import('@/features/learn/SubtopicPage'), 'SubtopicPage')
 const SheetPage = page(() => import('@/features/sheets/SheetPage'), 'SheetPage')
@@ -185,6 +186,7 @@ export function AppRoutes() {
           <Route path="learn/concept/:n" element={<ConceptPage />} />
           <Route path="learn/concept/:n/check" element={<CheckPage />} />
           <Route path="learn/lesson/:lessonId" element={<LessonPage />} />
+          <Route path="learn/lesson/:lessonId/listen" element={<ListenPage />} />
           <Route path="learn/:code" element={<SubtopicPage />} />
           <Route path="learn/:code/level/:level" element={<LevelPage />} />
           <Route path="learn/:code/skip" element={<LevelPage skip />} />
