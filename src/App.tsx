@@ -9,6 +9,7 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { ModulePlaceholder } from '@/features/modules/ModulePlaceholder'
 import { NotFound } from '@/features/modules/NotFound'
+import { UpdateWatcher } from '@/features/update/UpdateWatcher'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
 /**
@@ -208,6 +209,7 @@ export default function App() {
         <DataProvider>
           <BrowserRouter>
             <AppRoutes />
+            <UpdateWatcher />
           </BrowserRouter>
         </DataProvider>
       </AuthProvider>

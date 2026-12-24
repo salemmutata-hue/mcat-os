@@ -1,3 +1,5 @@
+import { isQuiet } from './appVersion'
+
 /**
  * After a new release, an app that was already open asks for page files that no
  * longer exist. One reload fetches the new version. If that doesn't help (no
@@ -18,6 +20,9 @@ export function shouldReload(storage: Storage = sessionStorage, now = Date.now()
 
 export function reloadWhenFilesAreGone() {
   window.addEventListener('vite:preloadError', () => {
-    if (navigator.onLine !== false && shouldReload()) window.location.reload()
+    if (navigator.onLine === false || !shouldReload()) return
+    // Not while an answer is still being saved.
+    const go = () => (isQuiet(300) ? window.location.reload() : window.setTimeout(go, 300))
+    go()
   })
 }
