@@ -26,7 +26,8 @@ describe('new versions', () => {
   })
 
   it('reads the version from the page and ignores anything else', () => {
-    expect(buildOf(page('a'))).toBe('/assets/index-a.css /assets/index-a.js')
+    expect(buildOf(page('a'))).toBe('/assets/index-a.js')
+    expect(buildOf('<link rel="modulepreload" href="/assets/x-1.js">' + page('a'))).toBe('/assets/index-a.js')
     expect(buildOf('<script type="module" src="/src/main.tsx"></script>')).toBeNull()
   })
 

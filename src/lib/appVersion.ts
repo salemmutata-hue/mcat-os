@@ -4,15 +4,14 @@
  * version is out. Nothing is stored on a server and no extra file is needed.
  */
 
-/** Asset names in a page's HTML, or null when it isn't a built page of this app. */
+/** The script name in a page's HTML, or null when it isn't a built page of this app. Preloads and styles are left out: pages add those as they load. */
 export function buildOf(html: string): string | null {
-  const names = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1])
-  return names.some((n) => n.endsWith('.js')) ? [...new Set(names)].sort().join(' ') : null
+  return html.match(/<script[^>]*\ssrc="(\/assets\/[^"]+\.js)"/)?.[1] ?? null
 }
 
 /** The version running in this tab. Null in development, where nothing is checked. */
 export function runningBuild(doc: Document = document): string | null {
-  return buildOf([...doc.head.querySelectorAll('script[src], link[rel="stylesheet"]')].map((e) => e.outerHTML).join(''))
+  return buildOf([...doc.head.querySelectorAll('script[src]')].map((e) => e.outerHTML).join(''))
 }
 
 /** The version that is live now, or null when it can't be told (offline, say). */
