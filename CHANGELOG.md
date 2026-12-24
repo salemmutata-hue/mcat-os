@@ -35,8 +35,7 @@ versions follow [SemVer](https://semver.org/).
   formula lists and common traps. Cover the answers and tap to check, short or
   full version, search across sheets, print or save as PDF (always in light
   colours). Linked from the lesson pages. New lessons get a sheet on their own.
-- 📄 Summary Sheets: comparison tables for every subtopic after 4E that has
-  lessons, and on each topic sheet. Table columns no longer cut words in half,
+- 📄 Summary Sheets: comparison tables for every subtopic, and on each topic sheet. Table columns no longer cut words in half,
   and words between single asterisks show in italics in lessons and sheets.
   No AI, no migration.
 - 📖 Learn step by step (/learn): a storybook course inside MCAT OS. Ten
