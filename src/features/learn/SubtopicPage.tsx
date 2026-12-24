@@ -3,6 +3,7 @@ import { lazy, Suspense } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Alert, Card, CardBody, CardHeader, EmptyState, Spinner } from '@/components/ui'
 import { entryByCode } from '@/features/content-map/contentMap'
+import { DIAGRAMS } from '@/features/label/diagrams'
 import { tint } from '@/features/lab/tints'
 import { MindMap } from '@/features/notebooks/MindMap'
 import { WhereToRead } from '@/features/reading/WhereToRead'
@@ -136,6 +137,17 @@ export function SubtopicPage() {
             </span>
             <ArrowRight className="size-5 shrink-0 text-muted" />
           </Link>
+
+          {DIAGRAMS.filter((d) => d.code === sub.code).map((d) => (
+            <Link key={d.id} to={`/label?d=${d.id}`} className="flex items-center gap-4 rounded-3xl border-2 border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+              <span className="text-3xl" aria-hidden>{d.emoji}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-ink">Label from memory: {d.title}</span>
+                <span className="block text-sm text-muted">A blank diagram with {d.parts.length} labels to put in.</span>
+              </span>
+              <ArrowRight className="size-5 shrink-0 text-muted" />
+            </Link>
+          ))}
 
           <Card>
             <CardHeader title="🗺️ The whole subtopic on one map" description="Tap a box to see what it means and to open its branch." />

@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import { LABEL_FACTS } from '@/features/label/diagrams'
 import { factsOf, type Fact } from '@/features/quick-recall/facts'
 import type { RecallRecord } from '@/features/quick-recall/recall'
 import { isDrawn } from '@/features/quick-recall/themes/drawn'
@@ -20,7 +21,7 @@ export interface Missed {
 export function missedIn(rec: RecallRecord, codes: string[]): Missed[] {
   const wanted = new Set(codes.filter((c) => rec.facts[c]))
   if (!wanted.size) return []
-  const all = new Map([...factsOf([...wanted]), ...THEME_FACTS.filter((f) => wanted.has(f.code))].map((f) => [f.id, f]))
+  const all = new Map([...factsOf([...wanted]), ...[...THEME_FACTS, ...LABEL_FACTS].filter((f) => wanted.has(f.code))].map((f) => [f.id, f]))
   return [...all.values()]
     .flatMap((fact) => {
       const answers = rec.facts[fact.code]?.[fact.id.slice(fact.code.length + 1)] ?? ''

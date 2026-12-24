@@ -53,6 +53,7 @@ const AuthorChairPage = page(() => import('@/features/cars/AuthorChairPage'), 'A
 const TrapTrainingPage = page(() => import('@/features/cars/TrapTrainingPage'), 'TrapTrainingPage')
 const CalendarPage = page(() => import('@/features/planner/CalendarPage'), 'CalendarPage')
 const GoalsPage = page(() => import('@/features/planner/GoalsPage'), 'GoalsPage')
+const LabelPage = page(() => import('@/features/label/LabelPage'), 'LabelPage')
 const TutorPage = page(() => import('@/features/tutor/TutorPage'), 'TutorPage')
 const CoachPage = page(() => import('@/features/coach/CoachPage'), 'CoachPage')
 const KnowledgeMapPage = page(() => import('@/features/knowledge-map/KnowledgeMapPage'), 'KnowledgeMapPage')
@@ -159,6 +160,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/confusions': <ConfusionsPage />,
   '/spot': <SpotPage />,
   '/quick-recall': <QuickRecallPage />,
+  '/label': <LabelPage />,
   '/problems': <GuidedPage />,
   '/sandbox': <SandboxPage />,
 }
