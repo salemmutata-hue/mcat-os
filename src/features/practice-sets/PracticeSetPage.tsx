@@ -384,6 +384,7 @@ function QuestionView({
                 }} disabled={choice === null || !confidence || needEvidence} loading={submit.pending}>
                 Submit answer
               </Button>
+              {choice !== null && !confidence && !needEvidence && <p className="w-full text-xs text-muted">Tap how sure you are to submit.</p>}
               {needEvidence && <p className="w-full text-xs text-muted">📌 Mark at least one line of evidence in the passage to submit.</p>}
             </div>
           ) : gated ? (

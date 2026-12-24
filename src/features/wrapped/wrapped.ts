@@ -339,6 +339,7 @@ export const sectionInfo = (s: SectionId) => SECTION_INFO[s]
 
 /** "+12" / "−5" / "±0" for a change in points. */
 export function signed(n: number): string {
+  n = Math.round(n * 10) / 10 // 5.1 − 4.3 is 0.7999999999999998 to a computer.
   return n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '±0'
 }
 

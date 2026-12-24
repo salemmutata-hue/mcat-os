@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Button, Card, CardBody, CardHeader } from '@/components/ui'
-import { COURSE, learnSubtopic } from '@/features/learn/content'
+import { COURSE, outlineOf } from '@/features/learn/content/library'
 import { subtopicState } from '@/features/learn/progress'
 import { useLearnRecord } from '@/features/learn/useLearnRecord'
 import type { Fact } from './facts'
@@ -15,7 +15,7 @@ export function useDailyFacts() {
   const off = learn.rec.look === true
   const recall = useRecallRecord(off)
   const finished = COURSE.map((e) => e.code).filter((c) => {
-    const sub = learnSubtopic(c)
+    const sub = outlineOf(c)
     return sub && subtopicState(learn.rec, sub) === 'done'
   })
   return { ...recall, off, ready: learn.ready && !recall.loading, mix: dailyMix(recall.rec, finished) }

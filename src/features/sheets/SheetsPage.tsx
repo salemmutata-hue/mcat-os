@@ -1,30 +1,33 @@
 import { Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, PageHeader } from '@/components/ui'
+import { Alert, PageHeader, Spinner } from '@/components/ui'
+import { entryByCode } from '@/features/content-map/contentMap'
 import { tint } from '@/features/lab/tints'
 import { subtopicState } from '@/features/learn/progress'
-import { SUBTOPICS } from '@/features/learn/content'
+import { outlineOf, OUTLINES, useLessons } from '@/features/learn/content/library'
 import { useLearnRecord } from '@/features/learn/useLearnRecord'
 import { worldOf } from '@/features/learn/worlds'
 import { useRecallRecord } from '@/features/quick-recall/useRecallRecord'
 import { cn } from '@/lib/cn'
-import { searchSheets, sheetFor, topicSheet, TOPIC_CODES } from './sheet'
+import { searchSheets, SHEET_CODES, topicSheet, TOPIC_CODES } from './sheet'
 import { missedIn } from './weak'
 
 /** /sheets — every summary sheet: one per topic and one per subtopic, in study order. */
 export function SheetsPage() {
   const [query, setQuery] = useState('')
   const { rec, error } = useLearnRecord()
-  const hits = useMemo(() => searchSheets(query), [query])
+  // Searching reads every sheet, so their lessons load with the first letters.
+  const lessons = useLessons(query.trim() ? SHEET_CODES : [])
+  const hits = useMemo(() => (lessons.ready ? searchSheets(query) : []), [query, lessons.ready])
   const topics = useMemo(() => TOPIC_CODES.map((c) => topicSheet(c)!), [])
   const recall = useRecallRecord(true) // Only read here.
   const weak = useMemo(() => {
     const n = new Map<string, number>()
-    for (const { fact } of missedIn(recall.rec, SUBTOPICS.map((s) => s.code))) n.set(fact.code, (n.get(fact.code) ?? 0) + 1)
+    for (const { fact } of missedIn(recall.rec, OUTLINES.map((s) => s.code))) n.set(fact.code, (n.get(fact.code) ?? 0) + 1)
     return n
   }, [recall.rec])
-  const studied = SUBTOPICS.filter((s) => subtopicState(rec, s) !== 'new')
+  const studied = OUTLINES.filter((s) => subtopicState(rec, s) !== 'new')
 
   return (
     <div className="space-y-6">
@@ -37,7 +40,7 @@ export function SheetsPage() {
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search every sheet, for example half-life" className="h-11 w-full rounded-xl border border-line bg-surface pr-3 pl-9 text-base text-ink" />
       </label>
 
-      {query.trim() ? (
+      {lessons.error ? <Alert tone="error">{lessons.error}</Alert> : query.trim() && !lessons.ready ? <Spinner label="Opening every sheet" /> : query.trim() ? (
         <section aria-label="Search results">
           <p className="mb-2 text-sm text-muted" role="status">{hits.length ? `${hits.length} sheet${hits.length === 1 ? '' : 's'}` : 'Nothing on the sheets matches. Try a shorter word.'}</p>
           <ul className="space-y-2">
@@ -57,7 +60,7 @@ export function SheetsPage() {
             <section aria-labelledby="weak" className="rounded-3xl bg-danger-soft p-4">
               <h2 id="weak" className="font-semibold text-ink">🎯 Sheets with facts you missed in Quick Recall</h2>
               <ul className="mt-2 flex flex-wrap gap-2">
-                {[...weak].sort((a, b) => b[1] - a[1]).map(([c, n]) => <li key={c}><Link to={`/sheets/${c}`} className="block rounded-full bg-surface px-3 py-1.5 text-sm font-medium text-ink hover:shadow-md">{c} {sheetFor(c)!.name} <span className="text-danger">· {n} missed</span></Link></li>)}
+                {[...weak].sort((a, b) => b[1] - a[1]).map(([c, n]) => <li key={c}><Link to={`/sheets/${c}`} className="block rounded-full bg-surface px-3 py-1.5 text-sm font-medium text-ink hover:shadow-md">{c} {entryByCode(c)?.name} <span className="text-danger">· {n} missed</span></Link></li>)}
               </ul>
             </section>
           )}
@@ -65,7 +68,7 @@ export function SheetsPage() {
             <section aria-labelledby="studied" className="rounded-3xl bg-tint-8-soft p-4">
               <h2 id="studied" className="font-semibold text-ink">🔁 Review what you’ve started or finished</h2>
               <ul className="mt-2 flex flex-wrap gap-2">
-                {studied.map((s) => <li key={s.code}><Link to={`/sheets/${s.code}`} className="block rounded-full bg-surface px-3 py-1.5 text-sm font-medium text-ink hover:shadow-md">{s.code} {sheetFor(s.code)!.name}</Link></li>)}
+                {studied.map((s) => <li key={s.code}><Link to={`/sheets/${s.code}`} className="block rounded-full bg-surface px-3 py-1.5 text-sm font-medium text-ink hover:shadow-md">{s.code} {entryByCode(s.code)?.name}</Link></li>)}
               </ul>
             </section>
           )}
@@ -73,7 +76,7 @@ export function SheetsPage() {
             {topics.map((t) => {
               const world = worldOf(t.concept)
               const T = tint(world.tint)
-              const built = t.parts.filter((p) => p.sheet)
+              const built = t.parts.filter((p) => outlineOf(p.code))
               const waiting = t.parts.length - built.length
               return (
                 <li key={t.code} className={cn('rounded-3xl p-4', T.soft)}>

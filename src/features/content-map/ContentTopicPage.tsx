@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, BookOpen, Layers, Link2, MonitorPlay, Trash2 } from 'lucide-react'
 import { Alert, Button, Card, CardBody, CardHeader, Field, Input, Select, Spinner, Textarea } from '@/components/ui'
 import { CONFIDENCE_LEVELS, MISTAKE_TYPES, type Confidence, type MistakeType } from '@/data/catalog'
@@ -221,6 +221,8 @@ export function ContentTopicPage() {
   const [linkTo, setLinkTo] = useState('')
   const today = todayKey()
 
+  // A whole category (/content-map/4E): the map, showing just that one.
+  if (!entry && CONTENT_CATEGORIES.some((c) => c.code === code)) return <Navigate to={`/content-map?q=${code}`} replace />
   if (!entry) return <Alert tone="error">That AAMC topic doesn't exist. <Link to="/content-map" className="underline">Back to the map</Link></Alert>
   if (q.loading && !q.data) return <Spinner label="Loading the topic" />
   if (q.error && !q.data) return <Alert tone="error">{q.error.message}</Alert>

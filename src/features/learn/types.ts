@@ -73,6 +73,13 @@ export interface Connection {
   why: string
 }
 
+/** What the maps, XP and progress need to know about a subtopic without its lessons (content/outline.json). */
+export interface SubtopicOutline {
+  code: string
+  lessons: Pick<Lesson, 'id' | 'title' | 'emoji' | 'covers'>[]
+  questions: Pick<LevelQuestion, 'id' | 'level'>[]
+}
+
 export interface LearnSubtopic {
   code: string
   /** One sentence on why this matters, in plain words. */

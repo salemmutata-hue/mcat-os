@@ -4,6 +4,7 @@ import { getSupabase } from '@/lib/supabase'
 import { LocalRepository } from './localRepository'
 import type { Repository } from './repository'
 import { SupabaseRepository } from './supabaseRepository'
+import { shareReads } from './shareReads'
 import { isSandboxOn, onSandboxChange, sandboxDbKey } from './sandbox'
 import { SandboxRepository } from './sandboxRepository'
 
@@ -29,7 +30,7 @@ export function DataProvider({ children, repository }: { children: ReactNode; re
   const repo = useMemo<Repository>(() => {
     if (repository) return repository
     const sb = getSupabase()
-    const real = mode === 'supabase' && sb && userId ? new SupabaseRepository(sb, userId) : new LocalRepository()
+    const real = mode === 'supabase' && sb && userId ? shareReads(new SupabaseRepository(sb, userId)) : new LocalRepository()
     // Sandbox mode: test activity goes to a separate store; real stats stay untouched.
     return sandbox ? new SandboxRepository(real, sandboxDbKey(userId)) : real
   }, [repository, mode, userId, sandbox])

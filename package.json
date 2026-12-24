@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "outline": "vitest run src/__tests__/learnOutline.test.ts -u",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -b",

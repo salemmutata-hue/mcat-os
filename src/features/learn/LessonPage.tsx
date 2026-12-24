@@ -6,7 +6,7 @@ import { entryByCode } from '@/features/content-map/contentMap'
 import { confetti } from '@/features/fun/confetti'
 import { tint } from '@/features/lab/tints'
 import { cn } from '@/lib/cn'
-import { findLesson } from './content'
+import { learnSubtopic, lessonInfo, useLessons } from './content/library'
 import { LookSwitch } from './LookSwitch'
 import { atSlide, finishLesson, lessonOf, XP } from './progress'
 import { needsDoing, SlideView } from './SlideView'
@@ -17,7 +17,8 @@ import { worldOf } from './worlds'
 /** /learn/lesson/:lessonId — one lesson, slide by slide. */
 export function LessonPage() {
   const { lessonId } = useParams()
-  const found = findLesson(lessonId)
+  const found = lessonInfo(lessonId)
+  const lessons = useLessons(found ? [found.sub.code] : [])
   const learn = useLearnRecord()
   if (!found)
     return (
@@ -25,8 +26,10 @@ export function LessonPage() {
         It may not be built yet.
       </EmptyState>
     )
-  if (!learn.ready && !learn.error) return <Spinner label="Opening the lesson" />
-  return <Player key={found.lesson.id} sub={found.sub} lesson={found.lesson} index={found.index} learn={learn} />
+  if (lessons.error) return <Alert tone="error">{lessons.error}</Alert>
+  const sub = learnSubtopic(found.sub.code)
+  if (!sub || (!learn.ready && !learn.error)) return <Spinner label="Opening the lesson" />
+  return <Player key={found.lesson.id} sub={sub} lesson={sub.lessons[found.index]} index={found.index} learn={learn} />
 }
 
 function Player({ sub, lesson, index, learn }: { sub: LearnSubtopic; lesson: Lesson; index: number; learn: ReturnType<typeof useLearnRecord> }) {

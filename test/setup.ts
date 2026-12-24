@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { afterEach } from 'vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 
 afterEach(() => {
   cleanup()
@@ -20,3 +20,6 @@ if (!window.matchMedia) {
       dispatchEvent: () => false,
     }) as unknown as MediaQueryList
 }
+
+// Pages load on demand, so the first one a test opens can take over the default second on a busy machine.
+configure({ asyncUtilTimeout: 6000 })

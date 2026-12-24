@@ -27,6 +27,7 @@ import {
 } from '@/features/content-map/contentMap'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 import { todayKey } from '@/lib/dates'
+import { COURSE } from '@/features/learn/content/library'
 
 const TODAY = '2026-12-14'
 const topic = (over: Partial<Topic>): Topic => ({
@@ -94,10 +95,12 @@ describe('Content Map logic', () => {
     expect(picks[0]).toMatchObject({ code: '2A.1' })
     expect(picks[0].reason).toMatch(/4 days ago/)
     expect(picks[1].reason).toMatch(/missed 2 of 3/)
-    // With nothing started, the first new topic is the start of a section's outline order.
+    // With nothing started, the first new topic is the first stop on the road map, where Learn starts too.
     const fresh = studyNext({ topics: [], attempts: [], mistakes: [], today: TODAY, free: null })
     expect(fresh[0].kind).toBe('new')
-    expect(fresh[0].code).toMatch(/^(1A|4A|6A)\.1$/)
+    expect(fresh[0].code).toBe(COURSE[0].code)
+    // The other sections stay one tap away.
+    expect(new Set(fresh.map((p) => entryByCode(p.code)!.section))).toEqual(new Set(['bb', 'cp', 'ps']))
   })
 
   it('fits new topics into the free time left today', () => {
@@ -105,7 +108,8 @@ describe('Content Map logic', () => {
     const week = [0, 120, 120, 120, 120, 120, 60] // 2026-12-14 is a Monday
     const tasks = [{ scheduled_date: TODAY, status: 'todo', estimated_minutes: 100 }] as never
     expect(freeMinutesToday(week, tasks, TODAY)).toBe(20)
-    const pick = studyNext({ topics: [], attempts: [], mistakes: [], today: TODAY, free: 20 })[0]
+    const [first, pick] = studyNext({ topics: [], attempts: [], mistakes: [], today: TODAY, free: 20 })
+    expect(first.reason).toMatch(/20 min free today, so split it over two days/)
     expect(pick.minutes).toBeLessThanOrEqual(20)
     expect(pick.reason).toMatch(/20 min free today/)
   })

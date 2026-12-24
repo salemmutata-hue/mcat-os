@@ -1,5 +1,5 @@
 import { CONFIDENCE_LEVELS, type Confidence } from '@/data/catalog'
-import type { LearnSubtopic, Level, LevelQuestion } from './types'
+import type { Level, LevelQuestion, SubtopicOutline } from './types'
 
 /**
  * Your place in the course, kept in profiles.preferences.learn (no table).
@@ -126,10 +126,10 @@ export function setLook(r: LearnRecord, on: boolean): LearnRecord {
 }
 
 /** What a reset is about: one lesson, or whole subtopics with their questions. */
-export type ResetScope = { lesson: string } | { subs: LearnSubtopic[] }
+export type ResetScope = { lesson: string } | { subs: SubtopicOutline[] }
 
 /** Drops checkpoint results that only asked about these subtopics, their lessons on the go-back list, and a run that touches them. */
-function withoutChecks(checks: LearnRecord['checks'], subs: LearnSubtopic[]): LearnRecord['checks'] {
+function withoutChecks(checks: LearnRecord['checks'], subs: SubtopicOutline[]): LearnRecord['checks'] {
   const qs = new Set(subs.flatMap((s) => s.questions.map((q) => q.id)))
   const ls = new Set(subs.flatMap((s) => s.lessons.map((l) => l.id)))
   const kept = Object.entries(checks ?? {}).flatMap(([c, k]) => {
@@ -155,7 +155,7 @@ export function resetRecord(r: LearnRecord, scope: ResetScope): LearnRecord {
 }
 
 /** Outline points only the reset lessons had ticked: points another finished lesson also covers stay. */
-export function pointsToUntick(r: LearnRecord, sub: LearnSubtopic, scope: ResetScope): number[] {
+export function pointsToUntick(r: LearnRecord, sub: SubtopicOutline, scope: ResetScope): number[] {
   const reset = (id: string) => ('lesson' in scope ? id === scope.lesson : true)
   const done = sub.lessons.filter((l) => lessonOf(r, l.id).done)
   const keep = new Set(done.filter((l) => !reset(l.id)).flatMap((l) => l.covers))
@@ -176,7 +176,7 @@ export function countsForLog(r: LearnRecord, id: string, now = new Date()): bool
 
 export const XP = { check: 10, lesson: 20, question: { 1: 10, 2: 15, 3: 20, 4: 25 } as Record<Level, number> }
 
-export function xpOf(r: LearnRecord, subs: LearnSubtopic[]): number {
+export function xpOf(r: LearnRecord, subs: SubtopicOutline[]): number {
   let xp = 0
   for (const s of subs) {
     for (const l of s.lessons) {
@@ -190,7 +190,7 @@ export function xpOf(r: LearnRecord, subs: LearnSubtopic[]): number {
 
 /** A level is cleared when every question was tried and 80% are right the latest time. */
 export const LEVEL_PASS = 0.8
-export function levelState(r: LearnRecord, questions: LevelQuestion[], level: Level): { right: number; tried: number; total: number; cleared: boolean } {
+export function levelState(r: LearnRecord, questions: SubtopicOutline['questions'], level: Level): { right: number; tried: number; total: number; cleared: boolean } {
   const list = questions.filter((q) => q.level === level)
   const tried = list.filter((q) => r.answers[q.id]).length
   const right = list.filter((q) => r.answers[q.id]?.last).length
@@ -198,7 +198,7 @@ export function levelState(r: LearnRecord, questions: LevelQuestion[], level: Le
 }
 
 export type SubtopicState = 'done' | 'skipped' | 'started' | 'new'
-export function subtopicState(r: LearnRecord, s: LearnSubtopic): SubtopicState {
+export function subtopicState(r: LearnRecord, s: SubtopicOutline): SubtopicState {
   if (s.lessons.every((l) => lessonOf(r, l.id).done)) return 'done'
   if (r.skipped[s.code]) return 'skipped'
   const touched = s.lessons.some((l) => lessonOf(r, l.id).done || lessonOf(r, l.id).slide > 0) || s.questions.some((q) => r.answers[q.id])
@@ -206,15 +206,15 @@ export function subtopicState(r: LearnRecord, s: LearnSubtopic): SubtopicState {
 }
 
 /** Crowns out of 5: one for the lessons and one for each level cleared. */
-export function crowns(r: LearnRecord, s: LearnSubtopic): number {
+export function crowns(r: LearnRecord, s: SubtopicOutline): number {
   const lessons = s.lessons.every((l) => lessonOf(r, l.id).done) || r.skipped[s.code] ? 1 : 0
   return lessons + ([1, 2, 3, 4] as Level[]).filter((l) => levelState(r, s.questions, l).cleared).length
 }
 
 /** The one clear next step on the path. */
-export type NextStep = { kind: 'lesson'; sub: LearnSubtopic; lesson: LearnSubtopic['lessons'][number]; resume: boolean } | { kind: 'level'; sub: LearnSubtopic; level: Level } | null
+export type NextStep = { kind: 'lesson'; sub: SubtopicOutline; lesson: SubtopicOutline['lessons'][number]; resume: boolean } | { kind: 'level'; sub: SubtopicOutline; level: Level } | null
 
-export function nextStep(r: LearnRecord, subs: LearnSubtopic[]): NextStep {
+export function nextStep(r: LearnRecord, subs: SubtopicOutline[]): NextStep {
   for (const sub of subs) {
     const state = subtopicState(r, sub)
     if (state !== 'done' && state !== 'skipped') {

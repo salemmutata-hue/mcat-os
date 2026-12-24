@@ -6,8 +6,8 @@ import { MAP_ENTRIES } from '@/features/content-map/contentMap'
 import { tint } from '@/features/lab/tints'
 import { cn } from '@/lib/cn'
 import { checkPassed } from './check'
-import { BackList } from './CheckPage'
-import { learnSubtopic } from './content'
+import { BackList } from './BackList'
+import { outlineOf } from './content/library'
 import { LookSwitch } from './LookSwitch'
 import { crowns } from './progress'
 import { ResetBox } from './ResetBox'
@@ -52,7 +52,7 @@ export function ConceptPage() {
           <h2 className="mb-3 flex items-baseline gap-2 font-semibold text-ink"><span className={cn('rounded-lg px-2 py-0.5 text-sm font-bold', T.soft, T.text)}>{c.code}</span> <span className="min-w-0">{c.title}</span></h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {MAP_ENTRIES.filter((e) => e.category === c.code).map((e) => {
-              const sub = learnSubtopic(e.code)
+              const sub = outlineOf(e.code)
               return (
                 <Link key={e.code} to={`/learn/${e.code}`} className={cn('group flex items-center gap-3 rounded-2xl border border-line p-4 transition hover:-translate-y-0.5 hover:shadow-md', sub ? T.soft : 'bg-surface')}>
                   <span className="min-w-0 flex-1">
@@ -81,7 +81,7 @@ export function ConceptPage() {
           {!!check?.back.length && <><p className="text-sm font-semibold text-ink">Lessons to do again after your checkpoint</p><BackList ids={check.back} /></>}
         </section>
       )}
-      {learn.ready && <ResetBox learn={learn} subs={MAP_ENTRIES.filter((e) => e.concept === concept.number).flatMap((e) => learnSubtopic(e.code) ?? [])} what={`Concept ${concept.number}`} />}
+      {learn.ready && <ResetBox learn={learn} subs={MAP_ENTRIES.filter((e) => e.concept === concept.number).flatMap((e) => outlineOf(e.code) ?? [])} what={`Concept ${concept.number}`} />}
     </div>
   )
 }

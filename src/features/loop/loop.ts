@@ -1,4 +1,4 @@
-import { learnSubtopic } from '@/features/learn/content'
+import { outlineOf } from '@/features/learn/content/library'
 import type { FlashcardReview, Mistake, QuestionAttempt, Reflection, StudySession, Topic } from '@/data/types'
 import { addDays, parseDateKey, toDateKey } from '@/lib/dates'
 
@@ -90,7 +90,7 @@ export function loopFor(input: LoopInput, day = input.today): LoopStep[] {
   const learnDone = learnedTopic || learnMin >= lGoal
   const learn: LoopStep = {
     id: 'learn', n: 2, emoji: '📖', label: 'Learn', tint: 1,
-    to: input.nextCode ? `/${learnSubtopic(input.nextCode) ? 'learn' : 'content-map'}/${input.nextCode}` : '/content-map', action: input.nextCode ? `Open ${input.nextCode}` : 'Content Map',
+    to: input.nextCode ? `/${outlineOf(input.nextCode) ? 'learn' : 'content-map'}/${input.nextCode}` : '/content-map', action: input.nextCode ? `Open ${input.nextCode}` : 'Content Map',
     progress: learnDone ? 1 : Math.min(1, learnMin / lGoal),
     done: learnDone,
     status: learnedTopic ? 'Topic updated' : `${learnMin}/${lGoal} min`,

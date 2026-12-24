@@ -39,8 +39,8 @@ export function LevelPill() {
       {avatar && <span aria-hidden className={cn('flex size-7 shrink-0 items-center justify-center rounded-full text-base ring-2', COLOR_CLASS[avatar.ring]?.chip ?? 'bg-accent-soft', RING_CLASS[avatar.ring] ?? 'ring-accent')}>{avatar.emoji}</span>}
       <span className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-accent bg-surface font-bold text-accent">{lv.level}</span>
       <span className="min-w-0">
-        <span className="block truncate font-semibold leading-tight"><span className="hidden sm:inline">{lv.name} · </span>{toNext} pts to Lv {lv.level + 1}</span>
-        <span className="mt-0.5 block h-1 w-28 overflow-hidden rounded-full bg-surface sm:w-40">
+        <span className="block truncate font-semibold leading-tight"><span className="hidden sm:inline">{lv.name} · </span>{toNext} pts<span className="hidden min-[430px]:inline"> to Lv {lv.level + 1}</span></span>
+        <span className="mt-0.5 block h-1 w-16 overflow-hidden rounded-full bg-surface min-[430px]:w-28 sm:w-40">
           <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.round((lv.into / lv.span) * 100)}%` }} />
         </span>
       </span>

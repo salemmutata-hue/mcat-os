@@ -5,7 +5,7 @@ import { Alert, Button, Card, CardBody, CardHeader, PageHeader, Spinner } from '
 import { categoryTitle } from '@/data/curriculum'
 import { entryByCode } from '@/features/content-map/contentMap'
 import { tint } from '@/features/lab/tints'
-import { COURSE, learnSubtopic } from '@/features/learn/content'
+import { COURSE, outlineOf } from '@/features/learn/content/library'
 import { lessonOf } from '@/features/learn/progress'
 import { useLearnRecord } from '@/features/learn/useLearnRecord'
 import { WORLDS, worldOf } from '@/features/learn/worlds'
@@ -46,7 +46,7 @@ export function QuickRecallPage() {
   const concept = world ?? entryByCode(picked[0])?.concept ?? COURSE[0].concept
   const inWorld = COURSE.filter((e) => e.concept === concept)
   const categories = [...new Set(inWorld.map((e) => e.category))]
-  const studied = COURSE.filter((e) => learnSubtopic(e.code)?.lessons.some((l) => lessonOf(learn.rec, l.id).done)).map((e) => e.code)
+  const studied = COURSE.filter((e) => outlineOf(e.code)?.lessons.some((l) => lessonOf(learn.rec, l.id).done)).map((e) => e.code)
   const shaky = factsOf(COURSE.map((e) => e.code)).filter((f) => strengthOf(rec, f) === 'shaky')
   const sum = tallyOf(rec, picked)
 

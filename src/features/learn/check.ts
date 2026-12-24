@@ -1,4 +1,4 @@
-import type { LearnSubtopic, LevelQuestion, Passage } from './types'
+import type { LearnSubtopic, LevelQuestion, Passage, SubtopicOutline } from './types'
 import type { CheckRecord, CheckRun, LearnRecord } from './progress'
 import { answerQuestion, LEVEL_PASS, subtopicState } from './progress'
 
@@ -15,8 +15,8 @@ export const CHECK_SINGLES = 8
 export const MIN_FINISHED = 3
 
 export const conceptOf = (code: string) => parseInt(code, 10)
-export const subsOf = (concept: number, subs: LearnSubtopic[]) => subs.filter((s) => conceptOf(s.code) === concept)
-export const isKnown = (r: LearnRecord, s: LearnSubtopic) => ['done', 'skipped'].includes(subtopicState(r, s))
+export const subsOf = <S extends SubtopicOutline>(concept: number, subs: S[]) => subs.filter((s) => conceptOf(s.code) === concept)
+export const isKnown = (r: LearnRecord, s: SubtopicOutline) => ['done', 'skipped'].includes(subtopicState(r, s))
 
 function shuffle<T>(list: T[], random: () => number): T[] {
   const a = [...list]
@@ -119,7 +119,7 @@ export function finishCheck(r: LearnRecord, concept: number, run: CheckRun, aske
 export const checkPassed = (c: CheckRecord | undefined) => !!c?.results.some((x) => x.total > 0 && x.right / x.total >= LEVEL_PASS)
 
 /** What the learning map should point to: lessons a checkpoint sent you back to, or a finished foundation without a checkpoint yet. */
-export function checkDue(r: LearnRecord, subs: LearnSubtopic[]): { concept: number; kind: 'back' | 'resume' | 'ready'; lessons: string[] } | null {
+export function checkDue(r: LearnRecord, subs: SubtopicOutline[]): { concept: number; kind: 'back' | 'resume' | 'ready'; lessons: string[] } | null {
   const concepts = [...new Set(subs.map((s) => conceptOf(s.code)))]
   for (const c of concepts) if (r.checks?.[c]?.run) return { concept: c, kind: 'resume', lessons: [] }
   for (const c of concepts) {

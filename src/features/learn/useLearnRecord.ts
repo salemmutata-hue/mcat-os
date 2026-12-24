@@ -8,7 +8,7 @@ import { todayKey } from '@/lib/dates'
 import { savePreference } from '@/lib/preferences'
 import { cleanLearn, EMPTY_LEARN, pointsToUntick, resetRecord, setLook, type LearnRecord, type ResetScope } from './progress'
 import { isLearnSource, learnSource } from './source'
-import type { LearnSubtopic, Lesson, LevelQuestion } from './types'
+import type { Lesson, LevelQuestion, SubtopicOutline } from './types'
 
 const LETTERS = ['A', 'B', 'C', 'D'] as const
 
@@ -45,7 +45,7 @@ export function useLearnRecord() {
   const look = (on: boolean) => save((r) => setLook(r, on))
 
   /** Starts a lesson or whole subtopics over. The two extras are what the reset box offers. */
-  function reset(scope: ResetScope, subs: { sub: LearnSubtopic; entry: MapEntry }[], extras: { untick: boolean; forget: boolean }) {
+  function reset(scope: ResetScope, subs: { sub: SubtopicOutline; entry: MapEntry }[], extras: { untick: boolean; forget: boolean }) {
     const points = subs.map((s) => ({ ...s, points: pointsToUntick(current(), s.sub, scope) })).filter((s) => s.points.length)
     void save((r) => resetRecord(r, scope))
     return enqueue(async () => {

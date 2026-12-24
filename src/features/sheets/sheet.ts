@@ -1,7 +1,7 @@
 import type { Equation } from '@/features/equations/equations'
 import { CONTENT_CATEGORIES } from '@/data/curriculum'
 import { entryByCode } from '@/features/content-map/contentMap'
-import { COURSE, learnSubtopic, SUBTOPICS } from '@/features/learn/content'
+import { COURSE, learnSubtopic, OUTLINES } from '@/features/learn/content/library'
 import type { Lesson, LearnSubtopic, Slide, StepVisual } from '@/features/learn/types'
 import { equationsFor } from './equationsFor'
 import { EXTRAS } from './extras'
@@ -141,7 +141,7 @@ function build(sub: LearnSubtopic): Sheet {
 
 const cache = new Map<string, Sheet>()
 
-/** The sheet of a subtopic, or undefined while its lessons aren't built. */
+/** The sheet of a subtopic, or undefined while its lessons aren't built or loaded (useLessons). */
 export function sheetFor(code: string): Sheet | undefined {
   const sub = learnSubtopic(code)
   if (!sub) return undefined
@@ -156,7 +156,7 @@ export interface TopicSheet {
   code: string
   title: string
   concept: number
-  /** Every subtopic of the topic, in study order; no sheet yet means no lessons yet. */
+  /** Every subtopic of the topic, in study order; no sheet yet means no lessons yet (or not loaded). */
   parts: { code: string; name: string; sheet?: Sheet }[]
   tables: SheetTable[]
 }
@@ -180,7 +180,7 @@ export function topicSheet(code: string): TopicSheet | undefined {
 export const TOPIC_CODES = [...new Set(COURSE.map((e) => e.category))]
 
 /** Subtopics that have a sheet, in study order. */
-export const SHEET_CODES = SUBTOPICS.map((s) => s.code)
+export const SHEET_CODES = OUTLINES.map((s) => s.code)
 
 const plain = (t: string) => t.replace(/\*\*/g, '')
 
@@ -208,14 +208,15 @@ export interface Hit {
   line: string
 }
 
-/** Sheets with a line that holds every word; matches in the name come first. */
+/** Loaded sheets with a line that holds every word; matches in the name come first. */
 export function searchSheets(query: string): Hit[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   if (!words.length) return []
   const has = (t: string) => words.every((w) => t.toLowerCase().includes(w))
   const hits: Hit[] = []
   for (const code of SHEET_CODES) {
-    const s = sheetFor(code)!
+    const s = sheetFor(code)
+    if (!s) continue
     const line = sheetLines(s).find(has)
     if (line !== undefined) hits.push({ code, name: s.name, line })
   }

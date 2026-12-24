@@ -82,7 +82,7 @@ export function ScratchPad() {
   if (mode === 'closed') {
     return (
       <button type="button" onClick={() => setMode('small')} aria-label="Open the scratch pad" title="Scratch pad"
-        className="fixed top-1/2 right-0 z-40 flex h-12 w-9 -translate-y-1/2 items-center justify-center rounded-l-xl bg-accent text-lg shadow-lg transition-all hover:w-11 print:hidden">
+        className="fixed top-1/2 right-0 z-40 flex h-12 w-9 -translate-y-1/2 items-center justify-center rounded-l-xl max-sm:h-14 max-sm:w-5 max-sm:rounded-l-lg max-sm:text-xs bg-accent text-lg shadow-lg transition-all hover:w-11 print:hidden">
         ✏️{strokes.length > 0 && <span className="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-tint-3 ring-2 ring-surface" aria-hidden />}
       </button>
     )
