@@ -9,6 +9,7 @@ import { dueReviews } from '@/features/flashcards/decks'
 import { confetti } from '@/features/fun/confetti'
 import { firstTime } from '@/features/fun/fun'
 import { tint } from '@/features/notebooks/tints'
+import { cleanRecall, dueFacts } from '@/features/quick-recall/recall'
 import { cn } from '@/lib/cn'
 import { addDays, parseDateKey, toDateKey, todayKey } from '@/lib/dates'
 import { loopFor, loopHistory, loopStreak, nextStep, type LoopInput, type LoopStep } from './loop'
@@ -18,7 +19,7 @@ export function useLoopInput(): { input: LoopInput | null; error: Error | null }
   const today = todayKey()
   const q = useRepoQuery('todays-loop', async (r) => {
     const since = addDays(parseDateKey(today), -60)
-    const [cards, reviews, attempts, mistakes, sessions, topics, reflections] = await Promise.all([
+    const [cards, reviews, attempts, mistakes, sessions, topics, reflections, profile] = await Promise.all([
       r.listFlashcards().catch(() => []),
       r.listFlashcardReviews(since.toISOString()).catch(() => []),
       r.listAttempts(),
@@ -27,8 +28,9 @@ export function useLoopInput(): { input: LoopInput | null; error: Error | null }
       r.listTopics(),
       // Before migration 002200 there is no check-in table.
       r.listReflections(toDateKey(since)).catch(() => []),
+      r.getProfile(),
     ])
-    return { cards, reviews, attempts, mistakes, sessions, topics, reflections }
+    return { cards, reviews, attempts, mistakes, sessions, topics, reflections, recall: cleanRecall(profile?.preferences?.quickRecall) }
   })
   const brain = useBrainFocus()
   if (!q.data || brain.focus == null) return { input: null, error: q.error }
@@ -37,7 +39,7 @@ export function useLoopInput(): { input: LoopInput | null; error: Error | null }
   const next = studyNext({ topics: d.topics, attempts: d.attempts, mistakes: d.mistakes, today, free: null, focus })[0]
   return {
     error: q.error,
-    input: { today, dueCards: dueReviews(d.cards).length, reviews: d.reviews, attempts: d.attempts, mistakes: d.mistakes, sessions: d.sessions, topics: d.topics, reflections: d.reflections, nextCode: next?.code ?? null, nextReason: next?.kind === 'brain' ? next.reason : null, focus: focus.slice(0, 3).map((f) => f.short) },
+    input: { today, dueCards: dueReviews(d.cards).length, dueFacts: dueFacts(d.recall).length, factDays: d.recall.days, reviews: d.reviews, attempts: d.attempts, mistakes: d.mistakes, sessions: d.sessions, topics: d.topics, reflections: d.reflections, nextCode: next?.code ?? null, nextReason: next?.kind === 'brain' ? next.reason : null, focus: focus.slice(0, 3).map((f) => f.short) },
   }
 }
 

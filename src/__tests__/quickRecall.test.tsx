@@ -9,9 +9,10 @@ import { brainProfiles, observations } from '@/features/brain/brain'
 import { loadBrainInput } from '@/features/brain/load'
 import { COURSE } from '@/features/learn/content'
 import { EMPTY_LEARN } from '@/features/learn/progress'
+import { FlashcardsPage } from '@/features/flashcards/FlashcardsPage'
 import { FACTS, factsOf, parseFacts } from '@/features/quick-recall/facts'
 import { QuickRecallPage } from '@/features/quick-recall/QuickRecallPage'
-import { ask, cleanRecall, CHOICES, EMPTY_RECALL, pickRound, recordAnswer, requeue, RETRY_GAP, strengthOf, tallyOf } from '@/features/quick-recall/recall'
+import { ask, cleanRecall, CHOICES, dailyMix, dayNumber, dueDay, dueFacts, EMPTY_RECALL, NEW_IN_MIX, nextDue, pickRound, recordAnswer, requeue, RETRY_GAP, strengthOf, tallyOf } from '@/features/quick-recall/recall'
 import { savePreference } from '@/lib/preferences'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
@@ -45,6 +46,48 @@ describe('Quick Recall facts', () => {
 
   it('refuses lines it cannot read', () => {
     expect(() => parseFacts('## X\n@ Set\nno separator')).toThrow(/Can't read/)
+  })
+})
+
+describe('Quick Recall schedule', () => {
+  const [a, b] = factsOf(['4E.1'])
+  const day = (n: number, hour = 12) => new Date(2026, 11, 1 + n, hour)
+
+  it('brings a fact back later and later while you know it, and the next day after a miss', () => {
+    let r = recordAnswer(EMPTY_RECALL, a, true, day(0))
+    r = recordAnswer(r, b, false, day(0))
+    expect(dueFacts(r, day(0))).toEqual([])
+    expect(dueFacts(r, day(1, 1))).toEqual([b])
+    expect(nextDue(r, day(0))).toEqual({ inDays: 1, count: 1 })
+    expect(dueFacts(r, day(2)).map((f) => f.id).sort()).toEqual([a.id, b.id].sort())
+    r = recordAnswer(r, a, true, day(2))
+    expect(dueDay(r, a)! - dayNumber(day(2))).toBeGreaterThan(5)
+    // A right answer again on the same day proves nothing new; a miss does.
+    const before = dueDay(r, a)
+    expect(dueDay(recordAnswer(r, a, true, day(2, 20)), a)).toBe(before)
+    expect(dueDay(recordAnswer(r, a, false, day(2, 20)), a)! - dayNumber(day(2))).toBeLessThan(4)
+  })
+
+  it('schedules answers from before the schedule existed, and survives saving', () => {
+    const [code, h] = a.id.split(':')
+    const old = cleanRecall({ v: 1, facts: { [code]: { [h]: '0' } }, at: { [code]: day(0).toISOString() }, last: [] })
+    expect(dueFacts(old, day(1))).toEqual([a])
+    const r = recordAnswer(old, a, true, day(1))
+    expect(cleanRecall(JSON.parse(JSON.stringify(r)))).toEqual(r)
+    expect(r.days).toEqual({ '2026-12-02': 1 })
+    expect(cleanRecall({ ...r, mem: { [code]: { [h]: 'x' } }, days: { nope: 1 } })).toMatchObject({ mem: {}, days: {} })
+  })
+
+  it('mixes due facts with a few new ones from finished subtopics', () => {
+    const r = recordAnswer(EMPTY_RECALL, a, false, day(0))
+    expect(dailyMix(r, [], day(0)).round).toEqual([])
+    const m = dailyMix(r, ['5A.1', '6A.1'], day(1))
+    expect(m.due).toEqual([a])
+    expect(m.fresh).toHaveLength(NEW_IN_MIX)
+    expect(new Set(m.fresh.map((f) => f.code))).toEqual(new Set(['5A.1', '6A.1']))
+    // New facts you already began today use up the day's share.
+    const one = recordAnswer(r, m.fresh[0], true, day(1))
+    expect(dailyMix(one, ['5A.1', '6A.1'], day(1)).fresh).toHaveLength(NEW_IN_MIX - 1)
   })
 })
 
@@ -99,7 +142,7 @@ describe('Quick Recall rounds', () => {
 
   it('drops malformed saved data', () => {
     expect(cleanRecall('x')).toEqual(EMPTY_RECALL)
-    expect(cleanRecall({ facts: { '4E.1': { nope: '1', x: 3 }, ZZ: {} }, last: ['4E.1', 'ZZ', 4] })).toEqual({ v: 1, facts: {}, at: {}, last: ['4E.1'] })
+    expect(cleanRecall({ facts: { '4E.1': { nope: '1', x: 3 }, ZZ: {} }, last: ['4E.1', 'ZZ', 4] })).toEqual({ v: 1, facts: {}, at: {}, mem: {}, days: {}, last: ['4E.1'] })
   })
 })
 
@@ -168,5 +211,25 @@ describe('Quick Recall page', () => {
     unmount()
     await new Promise((r) => setTimeout(r, 50))
     expect(await saved(repo)).toEqual(EMPTY_RECALL)
+  })
+})
+
+describe('Quick Recall in Flashcards', () => {
+  it('shows due facts beside the decks and plays them', async () => {
+    const repo = new LocalRepository()
+    const user = userEvent.setup()
+    const [fact] = factsOf(['4E.1'])
+    await savePreference(repo, 'quickRecall', recordAnswer(EMPTY_RECALL, fact, false, new Date(Date.now() - 3 * 86_400_000)))
+    render(
+      <ThemeProvider><AuthProvider><DataProvider repository={repo}><MemoryRouter><FlashcardsPage /></MemoryRouter></DataProvider></AuthProvider></ThemeProvider>,
+    )
+    expect(await screen.findByText('1 fact due today', undefined, { timeout: 5000 })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '⚡ Play 1 fact' }))
+    const prompt = screen.getByTestId('prompt').textContent
+    await user.click(screen.getByRole('button', { name: prompt === fact.front ? fact.back : fact.front }))
+    expect(await screen.findByText('1 of 1 right on the first try', undefined, { timeout: 3000 })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Next facts' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Back to flashcards' }))
+    expect(await screen.findByText(/All caught up. 1 fact comes back/)).toBeInTheDocument()
   })
 })

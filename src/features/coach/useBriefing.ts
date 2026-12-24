@@ -4,6 +4,7 @@ import { diagnose, type Diagnosis } from '@/features/analytics/diagnose'
 import { dueReviews } from '@/features/flashcards/decks'
 import { cleanPhasePlan, currentPhase, phaseTimeline } from '@/features/planner/phases'
 import { learnedCodes } from '@/features/planner/schedule'
+import { cleanRecall, dueFacts } from '@/features/quick-recall/recall'
 import { matchesFilter, redoQueue, reviewItems, weakTopicQueue } from '@/features/review/review'
 import { addDays, parseDateKey, toDateKey, todayKey } from '@/lib/dates'
 import { categoryTitle } from '@/data/curriculum'
@@ -38,7 +39,7 @@ export function useBriefing() {
   // Phase dates do not depend on your hours, so an empty week is enough here.
   const span = phasePlan ? currentPhase(phaseTimeline(phasePlan, { week: [0, 0, 0, 0, 0, 0, 0], daysOff: [] }, null), today) : null
   const studyPhase = span ? { n: span.phase.n, name: span.phase.name, goal: span.phase.goal, to: span.to } : null
-  const briefing = buildBriefing({ today, examDate: d.profile?.exam_date ?? null, tasks: d.tasks, topics: d.topics, milestones: d.milestones, dueCards, findings, reflections: d.reflections, dueRedos: redoQueue(d.answered, today).due.length, weakTopics: weakTopicQueue(d.answered, today, categoryTitle).due.slice(0, 3), lastScoreOn: d.scores ? (d.scores.at(-1)?.taken_on ?? null) : undefined, testDay: loadTestDay(), studyPhase })
+  const briefing = buildBriefing({ today, examDate: d.profile?.exam_date ?? null, tasks: d.tasks, topics: d.topics, milestones: d.milestones, dueCards, dueFacts: dueFacts(cleanRecall(d.profile?.preferences?.quickRecall)).length, findings, reflections: d.reflections, dueRedos: redoQueue(d.answered, today).due.length, weakTopics: weakTopicQueue(d.answered, today, categoryTitle).due.slice(0, 3), lastScoreOn: d.scores ? (d.scores.at(-1)?.taken_on ?? null) : undefined, testDay: loadTestDay(), studyPhase })
   // Steps you hid (for today or for good) are left out everywhere the briefing shows.
   const hiddenSteps = briefing.steps.filter((s) => isHidden(hidden, s.id, today))
   const shown = { ...briefing, steps: briefing.steps.filter((s) => !isHidden(hidden, s.id, today)) }

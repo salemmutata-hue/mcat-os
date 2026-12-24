@@ -1,4 +1,6 @@
+import { daysUntilDue, remember, type Memory } from '@/features/flashcards/schedule'
 import { shuffle } from '@/features/confusions/confusions'
+import { toDateKey } from '@/lib/dates'
 import { FACTS, factsOf, type Fact } from './facts'
 import { THEME_FACTS } from './themes/themes'
 
@@ -8,12 +10,19 @@ import { THEME_FACTS } from './themes/themes'
  * (`quickRecall`), so there is no table. The themed quizzes are kept the same
  * way, under the subtopic each card belongs to.
  */
+/** Day number of the last answer that counted for the schedule, stability, difficulty. */
+type Saved = [day: number, stability: number, difficulty: number]
+
 export interface RecallRecord {
   v: 1
   /** Subtopic code → fact hash → your last answers, oldest first: 1 right, 0 wrong. */
   facts: Record<string, Record<string, string>>
   /** Subtopic code → when you last answered one of its facts (ISO). */
   at: Record<string, string>
+  /** Subtopic code → fact hash → when it was last scheduled and its FSRS memory. */
+  mem?: Record<string, Record<string, Saved>>
+  /** Day (yyyy-mm-dd) → how many cards you answered, for the last DAYS_KEPT days. */
+  days?: Record<string, number>
   /** The subtopics of your last round, to start the next one with. */
   last: string[]
 }
@@ -21,6 +30,7 @@ export interface RecallRecord {
 const THEME_IDS = new Set(THEME_FACTS.map((f) => f.id))
 export const EMPTY_RECALL: RecallRecord = { v: 1, facts: {}, at: {}, last: [] }
 const KEEP = 5
+const DAYS_KEPT = 60
 
 export type Strength = 'new' | 'shaky' | 'known'
 
@@ -38,7 +48,77 @@ export function strengthOf(r: RecallRecord, fact: Fact): Strength {
 export function recordAnswer(r: RecallRecord, fact: Fact, right: boolean, now = new Date()): RecallRecord {
   const [code, h] = fact.id.split(':')
   const next = (historyOf(r, fact.id) + (right ? '1' : '0')).slice(-KEEP)
-  return { ...r, facts: { ...r.facts, [code]: { ...r.facts[code], [h]: next } }, at: { ...r.at, [code]: now.toISOString() } }
+  const today = toDateKey(now)
+  const days = Object.fromEntries(Object.entries({ ...r.days, [today]: (r.days?.[today] ?? 0) + 1 }).sort().slice(-DAYS_KEPT))
+  return { ...r, days, facts: { ...r.facts, [code]: { ...r.facts[code], [h]: next } }, at: { ...r.at, [code]: now.toISOString() }, mem: { ...r.mem, [code]: { ...r.mem?.[code], [h]: reschedule(memoryOf(r, fact.id), right, dayNumber(now)) } } }
+}
+
+/** Local calendar days since 1970, so that a fact comes due in the morning and not at the hour you last saw it. */
+export const dayNumber = (at: Date) => Math.floor((at.getTime() - at.getTimezoneOffset() * 60_000) / 86_400_000)
+
+const save = (day: number, m: Memory): Saved => [day, Number(m.stability.toFixed(2)), Number(m.difficulty.toFixed(2))]
+
+/** Answers from before the schedule existed start it on the day their subtopic was last played. */
+function memoryOf(r: RecallRecord, id: string): Saved | null {
+  const [code, h] = id.split(':')
+  const kept = r.mem?.[code]?.[h]
+  if (kept) return kept
+  const history = historyOf(r, id)
+  return history && r.at[code] ? save(dayNumber(new Date(r.at[code])), remember(null, 0, history.endsWith('1'))) : null
+}
+
+/** Playing a fact again on the same day proves little, so only a miss changes its schedule then. */
+function reschedule(before: Saved | null, right: boolean, today: number): Saved {
+  if (!before) return save(today, remember(null, 0, right))
+  const [day, stability, difficulty] = before
+  if (day >= today && right) return before
+  return save(today, remember({ stability, difficulty }, Math.max(0, today - day), right))
+}
+
+/** The day a fact comes due, or null when you never played it. */
+export function dueDay(r: RecallRecord, fact: Fact): number | null {
+  const m = memoryOf(r, fact.id)
+  return m && m[0] + daysUntilDue({ stability: m[1], difficulty: m[2] })
+}
+
+const ALL = [...factsOf(Object.keys(FACTS)), ...THEME_FACTS]
+
+/** Every played fact that is due today or earlier, the ones you are likeliest to have lost first. */
+export function dueFacts(r: RecallRecord, now = new Date()): Fact[] {
+  const today = dayNumber(now)
+  /** Days past due compared with how long the fact lasts. */
+  const lost = (f: Fact) => {
+    const [day, stability] = memoryOf(r, f.id)!
+    return (today - day) / Math.max(0.1, stability)
+  }
+  return ALL.filter((f) => {
+    const due = dueDay(r, f)
+    return due !== null && due <= today
+  }).sort((a, b) => lost(b) - lost(a))
+}
+
+/** When the next facts come due after today, and how many: null when none are waiting. */
+export function nextDue(r: RecallRecord, now = new Date()): { inDays: number; count: number } | null {
+  const today = dayNumber(now)
+  const later = ALL.map((f) => dueDay(r, f)).filter((d): d is number => d !== null && d > today)
+  if (!later.length) return null
+  const first = Math.min(...later)
+  return { inDays: first - today, count: later.filter((d) => d === first).length }
+}
+
+/** New facts a day in the daily mix, on top of the due ones. */
+export const NEW_IN_MIX = 10
+export const MIX_SIZE = 30
+
+/** Today's mix: due facts first, then a few you never played, from the subtopics you finished in Learn. */
+export function dailyMix(r: RecallRecord, finished: string[], now = new Date()): { due: Fact[]; fresh: Fact[]; round: Fact[] } {
+  const due = dueFacts(r, now)
+  const today = dayNumber(now)
+  const begun = Object.entries(r.mem ?? {}).reduce((n, [code, facts]) => n + Object.entries(facts).filter(([h, m]) => m[0] === today && (r.facts[code]?.[h]?.length ?? 0) === 1).length, 0)
+  // Spread over the subtopics: the first new fact of each, then the second of each.
+  const waiting = finished.map((c) => factsOf([c]).filter((f) => strengthOf(r, f) === 'new'))
+  const fresh = waiting.flatMap((facts) => facts.map((fact, i) => ({ fact, i }))).sort((a, b) => a.i - b.i).slice(0, Math.max(0, NEW_IN_MIX - begun)).map((x) => x.fact)
+  return { due, fresh, round: [...due.slice(0, MIX_SIZE - Math.min(fresh.length, NEW_IN_MIX)), ...fresh].slice(0, MIX_SIZE) }
 }
 
 /** Reads whatever is saved, dropping malformed parts and facts that no longer exist. */
@@ -59,7 +139,16 @@ export function cleanRecall(raw: unknown): RecallRecord {
   }
   const dates = r.at && typeof r.at === 'object' ? Object.entries(r.at) : []
   const at = Object.fromEntries(dates.filter((e): e is [string, string] => Boolean(facts[e[0]]) && typeof e[1] === 'string' && !Number.isNaN(Date.parse(e[1]))))
-  return { v: 1, facts, at, last: Array.isArray(r.last) ? r.last.filter((c): c is string => typeof c === 'string' && Boolean(FACTS[c])) : [] }
+  const mem: NonNullable<RecallRecord['mem']> = {}
+  if (r.mem && typeof r.mem === 'object') {
+    for (const [code, saved] of Object.entries(r.mem)) {
+      if (!facts[code] || !saved || typeof saved !== 'object') continue
+      const kept = Object.entries(saved).filter((e): e is [string, Saved] => Boolean(facts[code][e[0]]) && Array.isArray(e[1]) && e[1].length === 3 && e[1].every((n) => typeof n === 'number' && Number.isFinite(n)) && e[1][1] > 0)
+      if (kept.length) mem[code] = Object.fromEntries(kept)
+    }
+  }
+  const days = r.days && typeof r.days === 'object' ? Object.fromEntries(Object.entries(r.days).filter((e): e is [string, number] => /^\d{4}-\d\d-\d\d$/.test(e[0]) && typeof e[1] === 'number' && e[1] > 0)) : {}
+  return { v: 1, facts, at, mem, days, last: Array.isArray(r.last) ? r.last.filter((c): c is string => typeof c === 'string' && Boolean(FACTS[c])) : [] }
 }
 
 /**

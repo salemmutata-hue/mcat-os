@@ -605,14 +605,14 @@ Birth to 1 | Trust vs. mistrust
 1 to 3 | Autonomy vs. shame and doubt
 3 to 6 | Initiative vs. guilt
 6 to 12 | Industry vs. inferiority
-12 to 20 | Identity vs. role confusion
-20 to 40 | Intimacy vs. isolation
+12 to 18 | Identity vs. role confusion
+18 to 40 | Intimacy vs. isolation
 40 to 65 | Generativity vs. stagnation
 Over 65 | Integrity vs. despair
 @ Freud’s stages
 Oral | 0 to 1, mouth
 Anal | 1 to 3, toilet
-Phallic | 3 to 5, Oedipus
+Phallic | 3 to 6, Oedipus
 Latent | School years, quiet
 Genital | From puberty
 @ Kohlberg

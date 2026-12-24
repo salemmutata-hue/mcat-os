@@ -163,7 +163,7 @@ export function QuickRecallPage() {
           </section>
         )
       })}
-      <p className="text-xs text-muted">Red, yellow and green show how many facts you know. A fact counts as known when you got it right the last two times. Your latest answer to each fact counts as Recall in your Brain Model. The facts were written for MCAT OS, not copied from your books.</p>
+      <p className="text-xs text-muted">Red, yellow and green show how many facts you know. A fact counts as known when you got it right the last two times. Your latest answer to each fact counts as Recall in your Brain Model, and every fact you play comes back in <Link to="/flashcards" className="underline">Flashcards</Link> just before you’d forget it. The facts were written for MCAT OS, not copied from your books.</p>
 
       <div className={cn('z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface p-3 shadow-lg', picked.length > 0 && 'sticky bottom-4')}>
         <p className="min-w-0 flex-1 basis-40 text-sm text-ink">

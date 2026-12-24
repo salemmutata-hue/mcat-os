@@ -82,6 +82,21 @@ export function rate(card: FlashcardSchedule, rating: CardRating, at: Date = new
   }
 }
 
+/** What FSRS remembers about a fact: how long it lasts (days) and how hard it is for you. */
+export interface Memory {
+  stability: number
+  difficulty: number
+}
+
+/** The memory after a right or wrong answer `days` after the last one; the same scheduler and settings as your cards. */
+export function remember(before: Memory | null, days: number, right: boolean): Memory {
+  const { stability, difficulty } = scheduler.next_state(before, days, right ? Rating.Good : Rating.Again)
+  return { stability, difficulty }
+}
+
+/** Whole days until a fact with this memory comes due, at least 1. */
+export const daysUntilDue = (m: Memory): number => Math.max(1, scheduler.next_interval(m.stability, 0))
+
 /** When the card would next come back for each rating, as "10m", "3d", "2mo". */
 export function previewIntervals(card: FlashcardSchedule, at: Date = new Date()): Record<CardRating, string> {
   const p = scheduler.repeat(toCard(card), at)

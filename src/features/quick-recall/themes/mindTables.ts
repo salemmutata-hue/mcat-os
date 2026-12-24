@@ -112,8 +112,8 @@ export const STAGES = `
 8A.2 | Erikson: 1 to 3 | Autonomy vs. shame and doubt
 8A.2 | Erikson: 3 to 6 | Initiative vs. guilt
 8A.2 | Erikson: 6 to 12 | Industry vs. inferiority
-8A.2 | Erikson: 12 to 20 | Identity vs. role confusion
-8A.2 | Erikson: 20 to 40 | Intimacy vs. isolation
+8A.2 | Erikson: 12 to 18 | Identity vs. role confusion
+8A.2 | Erikson: 18 to 40 | Intimacy vs. isolation
 8A.2 | Erikson: 40 to 65 | Generativity vs. stagnation
 8A.2 | Erikson: over 65 | Integrity vs. despair
 6B.2 | Piaget: birth to 2 | Sensorimotor
@@ -122,7 +122,7 @@ export const STAGES = `
 6B.2 | Piaget: from about 11 | Formal operational
 8A.2 | Freud: birth to 1 | Oral
 8A.2 | Freud: 1 to 3 | Anal
-8A.2 | Freud: 3 to 5 | Phallic
+8A.2 | Freud: 3 to 6 | Phallic
 8A.2 | Freud: school years | Latent
 8A.2 | Freud: from puberty | Genital
 `
@@ -257,7 +257,7 @@ export const PEOPLE_TWINS = `
 7B.1 | Forty people see the fall; nobody calls for help | Bystander effect | Social loafing
 7B.2 | After talking, a cautious group is even more cautious | Group polarization | Groupthink
 7B.2 | Nobody voices a doubt, to keep the peace | Groupthink | Group polarization
-8B.1 | “They are late because they are lazy”, though the bus broke down | Fundamental attribution error | Self-serving bias
+8B.1 | “Tom is late because he’s lazy”, though his bus broke down | Fundamental attribution error | Self-serving bias
 8B.1 | “I passed because I’m smart; I failed because the test was unfair” | Self-serving bias | Fundamental attribution error
 8B.3 | Told “people like you do badly”, you get nervous and score lower | Stereotype threat | Self-fulfilling prophecy
 8B.3 | A teacher expects little, teaches less, and the pupil learns less | Self-fulfilling prophecy | Stereotype threat
@@ -318,7 +318,7 @@ export const FOUR_BOXES = `
 7C.2 | You are scolded for shouting: you shout less | Positive punishment
 7C.2 | Extra chores for lying: fewer lies | Positive punishment
 7C.2 | The hot stove burns you: you don’t touch it again | Positive punishment
-7C.2 | Phone taken away for coming late: you come on time | Negative punishment
+7C.2 | Phone taken away for coming late: you stop coming late | Negative punishment
 7C.2 | Time-out from the game for hitting: less hitting | Negative punishment
 7C.2 | No dessert after throwing food: less throwing | Negative punishment
 `

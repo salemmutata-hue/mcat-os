@@ -44,6 +44,8 @@ export interface BriefingInput {
   topics: Pick<Topic, 'category_codes' | 'learned_at'>[]
   milestones: Milestone[]
   dueCards: number
+  /** Quick Recall facts due today; they are on the same schedule as your cards. */
+  dueFacts?: number
   findings: Diagnosis[]
   /** Recent daily check-ins (any order). */
   reflections?: Reflection[]
@@ -119,7 +121,8 @@ export function buildBriefing(input: BriefingInput): Briefing {
     const minutes = left.reduce((s, t) => s + (t.estimated_minutes ?? 0), 0)
     steps.push({ id: 'today', emoji: '✅', title: `Do today's ${left.length} task${left.length === 1 ? '' : 's'}`, why: `${left.slice(0, 2).map((t) => t.title).join(' · ')}${left.length > 2 ? ` and ${left.length - 2} more` : ''}${minutes ? ` (about ${Math.round(minutes / 6) / 10}h)` : ''}.`, to: `/planner?day=${today}`, action: 'Open today', tint: 2 })
   }
-  if (input.dueCards) steps.push({ id: 'cards', emoji: '🃏', title: `Review ${input.dueCards} due flashcard${input.dueCards === 1 ? '' : 's'}`, why: 'Due cards are the ones you are about to forget; skipping them costs the most.', to: '/flashcards', action: 'Study cards', tint: 3 })
+  const dueToday = [input.dueCards && `${input.dueCards} due flashcard${input.dueCards === 1 ? '' : 's'}`, input.dueFacts && `${input.dueFacts} due fact${input.dueFacts === 1 ? '' : 's'}`].filter(Boolean).join(' and ')
+  if (dueToday) steps.push({ id: 'cards', emoji: '🃏', title: `Review ${dueToday}`, why: 'What is due is what you are about to forget; skipping it costs the most.', to: '/flashcards', action: 'Study cards', tint: 3 })
   if (input.weakTopics?.length) {
     const [first, ...rest] = input.weakTopics
     steps.push({ id: 'weak-topic', emoji: '🧩', title: `Practise ${first.label}${rest.length ? ` (+${rest.length} more weak topic${rest.length === 1 ? '' : 's'})` : ''}`, why: 'You missed 4+ of your last 10 here. Weak topics come back 1, 3, 7 and 14 days apart as you get them right.', to: '/exam-review#weak-topics', action: 'Practise it', tint: 2 })
