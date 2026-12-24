@@ -1,7 +1,7 @@
 import type { SheetTable } from './sheet'
 
 /**
- * Hand-made comparison tables for the subtopics after 4E, one or two each.
+ * Hand-made comparison tables for the subtopics after 4E, one to four each.
  * Facts follow the lessons; the first cell of a row stays visible in cover mode.
  */
 const t = (emoji: string, title: string, head: string[], ...rows: string[][]): SheetTable => ({ emoji, title, head, rows })
@@ -374,5 +374,266 @@ export const TABLES: Record<string, SheetTable[]> = {
   '1D.5': [
     t('🎡', 'What one turn yields', ['Product', 'Per acetyl-CoA', 'Per glucose'], ['NADH', '3', '6'], ['FADH₂', '1', '2'], ['GTP', '1', '2'], ['CO₂', '2', '4']),
     t('🚦', 'Pyruvate dehydrogenase', ['State', 'By', 'Activity'], ['With phosphate', 'kinase', 'off'], ['Without phosphate', 'phosphatase', 'on']),
+  ],
+  '1D.6': [
+    t('🧈', 'Burning and building fat', ['Feature', 'Burning (β-oxidation)', 'Building (synthesis)'], ['Place', 'matrix', 'cytosol'], ['Way in', 'carnitine', 'citrate'], ['Electrons', 'to NAD⁺ and FAD', 'from NADPH'], ['Carrier', 'CoA', 'acyl carrier protein'], ['Gate', 'carnitine acyltransferase I', 'acetyl-CoA carboxylase'], ['Insulin', 'slows it', 'speeds it up']),
+    t('🔁', 'The four steps of β-oxidation', ['Step', 'What happens', 'Yield'], ['1. Oxidation', 'trans double bond between α and β', 'FADH₂'], ['2. Hydration', 'OH on the β carbon', 'none'], ['3. Oxidation of the OH', 'becomes C=O', 'NADH'], ['4. Thiolysis', 'CoA cuts', 'acetyl-CoA']),
+    t('✂️', 'Two lipases', ['Lipase', 'Where', 'Job'], ['Lipoprotein lipase', 'vessel wall', 'unloads chylomicrons and VLDL'], ['Hormone-sensitive lipase', 'fat cell', 'empties the store when fasting']),
+  ],
+  '1D.7': [
+    t('⛓️', 'The respiratory chain', ['Complex', 'Takes electrons from', 'H⁺ pumped'], ['I', 'NADH', '4'], ['II', 'succinate, through FAD', '0'], ['III', 'coenzyme Q', '4'], ['IV', 'cytochrome c, gives them to O₂', '2']),
+    t('🧮', 'What a carrier is worth', ['Carrier', 'H⁺', 'ATP'], ['NADH (matrix)', '10', '2.5'], ['FADH₂', '6', '1.5'], ['Cytosolic NADH, malate-aspartate shuttle', '10', '2.5'], ['Cytosolic NADH, glycerol phosphate shuttle', '6', '1.5']),
+    t('💧', 'Two sides of the dam', ['Side', 'H⁺', 'pH', 'Charge'], ['Between the membranes', 'many', 'low', 'positive'], ['Matrix', 'few', 'high', 'negative']),
+  ],
+  '1D.8': [
+    t('📣', 'Four hormones of fuel', ['Hormone', 'Kind and source', 'What it does'], ['Insulin', 'peptide, β cells', 'glucose in, build up'], ['Glucagon', 'peptide, α cells', 'liver releases glucose'], ['Epinephrine', 'from an amino acid, adrenal medulla', 'fuel within seconds, muscle too'], ['Cortisol', 'steroid, adrenal cortex', 'genes: more glucose is made']),
+    t('🍽️', 'Hungry or full?', ['Signal', 'From', 'Says'], ['Ghrelin', 'stomach', 'hungry'], ['Orexin', 'hypothalamus', 'hungry, awake'], ['CCK', 'small intestine', 'full, for this meal'], ['Leptin', 'fat tissue', 'stores are full']),
+    t('🫁', 'Respiratory quotient', ['Fuel', 'CO₂ ÷ O₂'], ['Glucose', '1.0'], ['Protein', 'about 0.8'], ['Fat', '0.70']),
+  ],
+  '4D.1': [
+    t('🎻', 'What sings, and how', ['Source', 'At the ends', 'Wavelength', 'Harmonics'], ['String, both ends fixed', 'nodes', '2L/n', 'all'], ['Open pipe', 'antinodes', '2L/n', 'all'], ['Pipe closed at one end', 'node and antinode', '4L/n', 'only odd']),
+    t('🔊', 'Decibels', ['More dB', 'Intensity'], ['+3', 'about × 2'], ['+10', '× 10'], ['+20', '× 100']),
+    t('🚑', 'Doppler', ['Motion', 'Wavelength', 'Pitch'], ['Coming closer', 'shorter', 'higher'], ['Going away', 'longer', 'lower']),
+  ],
+  '4D.2': [
+    t('🌈', 'Which formula, which spots?', ['Setup', 'Formula', 'Gives'], ['Two slits', 'd sin θ = mλ', 'bright'], ['Grating', 'd sin θ = mλ', 'bright and sharp'], ['Single slit', 'a sin θ = pλ', 'dark'], ['Crystal, X-rays', '2d sin θ = nλ', 'bright']),
+    t('🫧', 'Thin films', ['Flips', 'Bright at', 'Dark at'], ['0 or 2', '2nt = mλ', '2nt = (m + ½)λ'], ['1', '2nt = (m + ½)λ', '2nt = mλ']),
+  ],
+  '4D.3': [
+    t('📉', 'IR peaks to know', ['Bond', 'cm⁻¹', 'Looks'], ['C=O', 'about 1700', 'sharp, strong'], ['O–H, alcohol', '3200 to 3600', 'broad'], ['O–H, acid', '2500 to 3300', 'very broad'], ['N–H', '3300 to 3500', 'NH₂ two teeth, NH one'], ['C≡N, C≡C', '2100 to 2260', 'sharp'], ['C–H', 'about 3000', 'sp³ just below, sp² just above']),
+    t('🧲', 'NMR: where is the H?', ['H on or beside', 'ppm'], ['Alkyl', '0 to 2'], ['Beside C=O', '2 to 2.5'], ['Beside O or halogen', '3 to 4.5'], ['C=C', '4.5 to 6.5'], ['Aromatic ring', '6 to 8.5'], ['Aldehyde', '9 to 10'], ['Carboxylic acid', '10 to 13']),
+    t('🔆', 'UV peaks', ['Molecule', 'nm'], ['DNA', '260'], ['Protein (Trp, Tyr)', '280'], ['NADH', '340']),
+  ],
+  '4D.4': [
+    t('🔍', 'Converging lens or mirror', ['Object', 'Image'], ['Beyond 2f', 'smaller, upside down, real'], ['At 2f', 'same size, upside down, real'], ['Between f and 2f', 'bigger, upside down, real'], ['Inside f', 'bigger, upright, virtual']),
+    t('➕', 'Signs', ['Letter', 'Plus', 'Minus'], ['f', 'converging', 'diverging'], ['i', 'real', 'virtual'], ['m', 'upright', 'upside down']),
+    t('👓', 'Glasses', ['Eye', 'Light meets', 'Lens'], ['Nearsighted (myopia)', 'in front of the retina', 'diverging, minus'], ['Farsighted (hyperopia)', 'behind the retina', 'converging, plus']),
+  ],
+  '8A.1': [
+    t('🪞', 'Easy to mix up', ['Word', 'Question'], ['Self-esteem', 'am I worth something?'], ['Self-efficacy', 'can I do this one thing?'], ['Locus of control', 'who steers the outcome?'], ['Self-image', 'how do I see myself?'], ['Ideal self', 'who would I like to be?']),
+    t('👥', 'Personal or social identity', ['Identity', 'Compared with', 'Example'], ['Personal', 'others inside my group', 'the funniest in the family'], ['Social', 'other groups', 'I’m a surgeon']),
+  ],
+  '8A.2': [
+    t('🪜', 'Freud’s stages', ['Stage', 'Age', 'About'], ['Oral', '0 to 1', 'mouth'], ['Anal', '1 to 3', 'holding on, letting go'], ['Phallic', '3 to 6', 'Oedipus or Electra conflict'], ['Latency', '6 to puberty', 'school and friends'], ['Genital', 'from puberty', 'mature']),
+    t('🚪', 'Erikson’s eight conflicts', ['Conflict', 'Age'], ['Trust or mistrust', '0 to 1'], ['Autonomy or shame and doubt', '1 to 3'], ['Initiative or guilt', '3 to 6'], ['Industry or inferiority', '6 to 12'], ['Identity or role confusion', '12 to 20'], ['Intimacy or isolation', '20 to 40'], ['Generativity or stagnation', '40 to 65'], ['Integrity or despair', 'from 65']),
+    t('🧭', 'Marcia', ['Status', 'Explored?', 'Committed?'], ['Diffusion', 'no', 'no'], ['Foreclosure', 'no', 'yes'], ['Moratorium', 'yes, still searching', 'not yet'], ['Achievement', 'yes', 'yes']),
+    t('⚖️', 'Kohlberg', ['Level', 'Asks', 'Stages'], ['Preconventional', 'what happens to me?', '1 punishment, 2 what’s in it for me'], ['Conventional', 'what do others and the law say?', '3 being liked, 4 law and order'], ['Postconventional', 'what is right?', '5 social contract, 6 universal principles']),
+  ],
+  '2B.1': [
+    t('🔬', 'Who saw what', ['Name', 'Gave us'], ['Hooke', 'dead cork: the word “cell”'], ['Van Leeuwenhoek', 'living single cells'], ['Schleiden', 'plants are made of cells'], ['Schwann', 'animals are made of cells'], ['Virchow', 'cells come from cells']),
+  ],
+  '2B.2': [
+    t('🧫', 'Prokaryote or eukaryote', ['Feature', 'Bacterium', 'Our cell'], ['Nucleus', 'no, a nucleoid', 'yes'], ['Organelles with membranes', 'no', 'yes'], ['Ribosome', '70S (30S + 50S)', '80S (40S + 60S)'], ['Division', 'fission', 'mitosis'], ['Size', '1 to 10 µm', '10 to 100 µm'], ['Flagellum', 'flagellin, rotates, H⁺', '9 + 2 tubules, whips, ATP']),
+    t('🟣', 'Gram stain', ['Feature', 'Positive', 'Negative'], ['Color', 'purple', 'pink-red'], ['Peptidoglycan', 'thick', 'thin'], ['Outer membrane', 'no', 'yes, with LPS'], ['Lipoteichoic acid', 'yes', 'no']),
+  ],
+  '2B.3': [
+    t('💨', 'Oxygen and bacteria', ['Type', 'With O₂', 'Without O₂'], ['Obligate aerobe', 'grows', 'can’t live'], ['Facultative anaerobe', 'respires', 'ferments or respires otherwise'], ['Aerotolerant', 'not harmed, doesn’t use it', 'grows the same'], ['Obligate anaerobe', 'dies', 'grows']),
+    t('🤝', 'Living together', ['Kind', 'One', 'The other'], ['Mutualism', 'gains', 'gains'], ['Commensalism', 'gains', 'doesn’t care'], ['Parasitism', 'gains', 'is harmed']),
+  ],
+  '2B.4': [
+    t('📮', 'How bacteria get genes', ['Route', 'Carrier'], ['Transformation', 'naked DNA from outside'], ['Conjugation', 'a bridge (sex pilus, F factor)'], ['Transduction', 'a phage'], ['Transposition', 'hops within the DNA']),
+    t('🌉', 'Who gives to F⁻?', ['Donor', 'F factor is', 'Recipient becomes'], ['F⁺', 'a plasmid', 'F⁺'], ['Hfr', 'in the chromosome', 'usually still F⁻, with new genes']),
+  ],
+  '2B.5': [
+    t('🧬', 'Genome and first move', ['Virus', 'First move', 'Brings along'], ['DNA', 'host makes mRNA, mostly in the nucleus', 'mostly nothing'], ['+RNA', 'straight to the ribosome', 'nothing'], ['−RNA', 'copy it to +RNA', 'RNA-dependent RNA polymerase'], ['Retrovirus', 'write it into DNA', 'reverse transcriptase']),
+    t('🫧', 'With or without a coat of fat', ['Feature', 'Enveloped', 'Naked'], ['Outside', 'lipid from the host', 'protein'], ['Soap and drying', 'sensitive', 'tough'], ['Example', 'influenza, HIV', 'norovirus, polio']),
+  ],
+  '2B.6': [
+    t('💥', 'Burst or sleep', ['Feature', 'Lytic', 'Lysogenic'], ['Phage DNA', 'makes phages at once', 'joins the chromosome (prophage)'], ['Host cell', 'bursts', 'lives and divides'], ['Transduction', 'generalized: any gene', 'specialized: the neighbors']),
+    t('🦠', 'Even less than a virus', ['Agent', 'Made of', 'Harms'], ['Prion', 'only protein, folded wrong', 'nerve cells'], ['Viroid', 'only RNA, a naked ring', 'mostly plants']),
+  ],
+  '5C.1': [
+    t('🧪', 'Who moves into the water?', ['Compound', 'Wash with'], ['Carboxylic acid', 'weak base (bicarbonate)'], ['Phenol', 'strong base (NaOH)'], ['Amine', 'acid (HCl)'], ['Neutral, amide', 'nothing: stays in the organic layer']),
+    t('🏁', 'Who comes out first?', ['Method', 'Sorts by', 'First'], ['HPLC, normal phase', 'polarity', 'nonpolar'], ['HPLC, reversed phase', 'polarity', 'polar'], ['Gas chromatography', 'boiling point', 'low boiling point'], ['Size exclusion', 'size', 'large'], ['Cation exchange', 'charge', 'negative']),
+    t('⚗️', 'Distillation', ['Kind', 'When'], ['Simple', 'below 150 °C, at least 25 °C apart'], ['Fractional', 'less than 25 °C apart'], ['Vacuum', 'above 150 °C']),
+  ],
+  '9A.1': [
+    t('👓', 'Five pairs of glasses', ['Theory', 'Asks'], ['Functionalism', 'what is it good for?'], ['Conflict theory', 'who gains, who loses?'], ['Symbolic interactionism', 'what does it mean to these people?'], ['Social constructionism', 'what have we all agreed on?'], ['Exchange, rational choice', 'is it worth it to me?']),
+    t('🎓', 'Who said it?', ['Name', 'Theory'], ['Durkheim', 'functionalism'], ['Marx, Weber', 'conflict theory'], ['Mead, Blumer', 'symbolic interactionism']),
+    t('🏫', 'Functions', ['Kind', 'Means', 'School'], ['Manifest', 'intended', 'teaches reading'], ['Latent', 'not intended', 'friends meet']),
+  ],
+  '9A.2': [
+    t('👑', 'Weber’s three kinds of authority', ['Authority', 'Rests on'], ['Traditional', 'custom'], ['Charismatic', 'the person'], ['Rational-legal', 'rules and office']),
+    t('💍', 'Marriage words', ['Word', 'Means'], ['Monogamy', 'one partner'], ['Polygamy', 'several, the umbrella term'], ['Polygyny', 'several wives'], ['Polyandry', 'several husbands'], ['Endogamy', 'marry within your group'], ['Exogamy', 'marry outside it']),
+    t('🏦', 'Economies', ['System', 'Who owns', 'Aim'], ['Capitalism', 'private owners', 'profit'], ['Socialism', 'common ownership', 'needs']),
+  ],
+  '9A.3': [
+    t('🎭', 'Groups inside a culture', ['Group', 'Norms'], ['Subculture', 'its own, in step with the main ones'], ['Counterculture', 'against the main ones'], ['Microculture', 'its own, for only part of life']),
+    t('🌍', 'When cultures meet', ['Word', 'Means'], ['Assimilation', 'the old is given up'], ['Multiculturalism', 'each keeps its own'], ['Culture lag', 'things run ahead of ideas'], ['Culture shock', 'feeling lost in a foreign culture'], ['Ethnocentrism', 'my culture is the measure'], ['Cultural relativism', 'judge it by its own standards']),
+  ],
+  '2C.1': [
+    t('🎬', 'PMAT', ['Phase', 'What happens'], ['Prophase', 'threads condense, envelope falls apart'], ['Metaphase', 'single file at the equator'], ['Anaphase', 'sisters part'], ['Telophase', 'two nuclei form'], ['Cytokinesis', 'the cell itself is pinched in two']),
+    t('🔢', 'Counting in a human cell', ['When', 'Chromosomes', 'DNA molecules'], ['G1', '46', '46'], ['After S', '46', '92'], ['Anaphase', '92', '92'], ['Each daughter cell', '46', '46']),
+    t('🧷', 'Three C words', ['Word', 'Is'], ['Centromere', 'DNA that joins the sisters'], ['Kinetochore', 'the protein grip on it'], ['Centriole', 'nine triplets at the pole']),
+  ],
+  '2C.2': [
+    t('🚗', 'Gas and brake', ['Gene', 'Normal job', 'In cancer', 'Copies hit', 'Example'], ['Proto-oncogene', 'gas', 'gain', 'one is enough', 'RAS, MYC, HER2'], ['Tumor suppressor', 'brake', 'loss', 'usually both', 'p53, Rb, BRCA']),
+    t('🚪', 'Two ways to die', ['Feature', 'Apoptosis', 'Necrosis'], ['Cell', 'shrinks', 'swells and bursts'], ['Contents', 'packed up and eaten', 'leak out'], ['Inflammation', 'no', 'yes']),
+    t('🛣️', 'Two roads to apoptosis', ['Road', 'Trigger', 'Starter caspase'], ['Outer', 'death ligand and receptor', '8'], ['Inner', 'damage, cytochrome c', '9']),
+  ],
+  '2C.3': [
+    t('🏊', 'Sperm and egg', ['Feature', 'Sperm', 'Egg'], ['Per starting cell', 'four', 'one, plus polar bodies'], ['Begins', 'at puberty', 'before birth'], ['Pauses', 'none', 'prophase I, metaphase II'], ['Brings', 'DNA, centriole', 'DNA, cytoplasm, mitochondria, mRNA']),
+    t('⏸️', 'The egg’s two pauses', ['Pause', 'Cell', 'Ends with'], ['Prophase I', 'primary oocyte', 'ovulation'], ['Metaphase II', 'secondary oocyte', 'fertilization']),
+    t('🛡️', 'Keeping the second sperm out', ['Block', 'How'], ['Fast', 'the voltage jumps, weak in mammals'], ['Slow', 'Ca²⁺ rises, the zona hardens']),
+  ],
+  '2C.4': [
+    t('🧅', 'Three germ layers', ['Layer', 'Becomes'], ['Ectoderm', 'epidermis, nervous system, lens, adrenal medulla'], ['Mesoderm', 'muscle, bone, blood, heart, kidneys, gonads, adrenal cortex'], ['Endoderm', 'lining of gut and lungs, liver, pancreas, thyroid']),
+    t('📅', 'The first weeks', ['Step', 'What happens'], ['Cleavage', 'many divisions without growth'], ['Blastocyst', 'hollow ball: trophoblast and inner cell mass'], ['Implantation', 'the trophoblast burrows in'], ['Gastrulation', 'one sheet becomes three layers'], ['Neurulation', 'a plate rolls up into a tube']),
+  ],
+  '2C.5': [
+    t('🃏', 'What can it still become?', ['Potency', 'Can become', 'Example'], ['Totipotent', 'everything, placenta too', 'zygote'], ['Pluripotent', 'every tissue of the body', 'inner cell mass'], ['Multipotent', 'a few related types', 'blood stem cell']),
+    t('🛤️', 'Choosing a path', ['State', 'Means'], ['Specified', 'leaning one way, reversible'], ['Determined', 'committed, not visible'], ['Differentiated', 'shape, proteins and job']),
+  ],
+  '6B.1': [
+    t('🔦', 'Kinds of attention', ['Kind', 'Means'], ['Selective', 'one stream is picked'], ['Divided', 'two things at once, mostly fast switching']),
+    t('👉', 'Two kinds of cues', ['Cue', 'Works by', 'Example'], ['Exogenous', 'grabbing you', 'a bang, a flash'], ['Endogenous', 'being understood', 'an arrow, “look left”']),
+  ],
+  '6B.2': [
+    t('🧒', 'Piaget’s stages', ['Stage', 'Age', 'New or typical'], ['Sensorimotor', '0 to 2', 'object permanence'], ['Preoperational', '2 to 7', 'pretend play, egocentric'], ['Concrete operational', '7 to 11', 'conservation'], ['Formal operational', 'from about 12', 'abstract, “what if”']),
+    t('🪤', 'Traps in thinking', ['Trap', 'Means'], ['Availability', 'what comes to mind easily seems common'], ['Representativeness', 'what looks like it must be it'], ['Confirmation bias', 'you look only for support'], ['Belief perseverance', 'you hold on after it’s disproved'], ['Functional fixedness', 'you see only the usual use'], ['Mental set', 'you stick to the old method']),
+    t('💡', 'What is intelligence?', ['Name', 'Idea'], ['Spearman', 'one general factor, g'], ['Cattell', 'fluid and crystallized'], ['Gardner', 'eight or so separate ones'], ['Sternberg', 'analytic, creative, practical']),
+  ],
+  '6B.3': [
+    t('🌙', 'Sleep stages', ['Stage', 'Waves', 'Remember'], ['Awake', 'beta, alpha when relaxed', 'small and fast'], ['N1', 'theta', 'a few minutes'], ['N2', 'theta', 'spindles, K-complexes'], ['N3', 'delta', 'deep, sleepwalking, night terrors'], ['REM', 'almost like awake', 'dreams, muscles off']),
+    t('💊', 'Drugs', ['Group', 'Examples', 'Works on'], ['Depressants', 'alcohol, benzodiazepines', 'more GABA effect'], ['Stimulants', 'cocaine, amphetamines, caffeine', 'mostly dopamine, norepinephrine'], ['Opioids', 'morphine, heroin', 'endorphin receptors'], ['Hallucinogens', 'LSD, psilocybin', 'serotonin receptors']),
+    t('👻', 'Bad nights', ['Feature', 'Night terror', 'Nightmare'], ['Stage', 'N3', 'REM'], ['When', 'early', 'late'], ['Memory of it', 'none', 'yes']),
+  ],
+  '6B.4': [
+    t('🗄️', 'Three stores', ['Store', 'Holds', 'For'], ['Sensory', 'everything', 'about half a second to 4 seconds'], ['Working', '7 plus or minus 2 things', 'seconds'], ['Long-term', 'no known limit', 'up to a lifetime']),
+    t('📚', 'Long-term memory', ['Kind', 'Holds', 'Type'], ['Episodic', 'events', 'explicit'], ['Semantic', 'facts', 'explicit'], ['Procedural', 'skills', 'implicit']),
+    t('🧠', 'When memory fails', ['Disease', 'Cause or sign'], ['Alzheimer’s', 'plaques and tangles, acetylcholine falls'], ['Korsakoff', 'lack of thiamine, confabulation'], ['Vascular dementia', 'small strokes, in steps']),
+  ],
+  '6B.5': [
+    t('🗣️', 'Aphasias', ['Type', 'Speech', 'Understanding'], ['Broca', 'halting, few words', 'mostly good'], ['Wernicke', 'fluent, without meaning', 'poor'], ['Conduction', 'fluent, can’t repeat', 'good'], ['Global', 'lost', 'lost']),
+    t('👶', 'How do we learn to speak?', ['Theory', 'Name', 'Idea'], ['Learning', 'Skinner', 'imitate, be rewarded'], ['Nativist', 'Chomsky', 'inborn grammar device'], ['Interactionist', 'Vygotsky', 'biology and the wish to be with people']),
+  ],
+  '3B.1': [
+    t('🌬️', 'In and out', ['Feature', 'Breathing in', 'Breathing out, at rest'], ['Diaphragm', 'contracts, drops', 'relaxes, rises'], ['Chest', 'bigger', 'smaller'], ['Pressure in the alveoli', 'below outside', 'above outside'], ['Costs', 'muscle work', 'nothing, elastic']),
+    t('🧪', 'Breathing and blood pH', ['Breathing', 'CO₂', 'pH', 'Name'], ['Too little', 'up', 'down', 'respiratory acidosis'], ['Too much', 'down', 'up', 'respiratory alkalosis']),
+    t('📍', 'Chemoreceptors', ['Sensor', 'Where', 'Measures'], ['Central', 'medulla', 'H⁺ made from CO₂'], ['Peripheral', 'aorta, carotids', 'H⁺, CO₂ and low O₂']),
+  ],
+  '3B.2': [
+    t('🛣️', 'Vessels', ['Vessel', 'Wall', 'Known for'], ['Artery', 'thick, elastic', 'high pressure'], ['Arteriole', 'muscle rings', 'highest resistance'], ['Capillary', 'one cell thin', 'slowest blood, exchange'], ['Vein', 'thin, valves', 'low pressure, reservoir']),
+    t('🩸', 'Blood groups', ['Group', 'Antibodies against', 'Can take red cells from'], ['A', 'B', 'A, O'], ['B', 'A', 'B, O'], ['AB', 'none', 'all'], ['O', 'A and B', 'O']),
+    t('🫁', 'Hemoglobin curve', ['Shift', 'Grip on O₂', 'Because of'], ['Right', 'looser', 'more CO₂, H⁺, heat, 2,3-BPG'], ['Left', 'tighter', 'less of them, fetal hemoglobin']),
+  ],
+  '3B.3': [
+    t('🚰', 'Blood and lymph', ['Feature', 'Blood', 'Lymph'], ['Route', 'a circle', 'one way: tissue to vein'], ['Pump', 'heart', 'leg muscles, own slow rhythm'], ['Checked in', 'spleen', 'lymph nodes']),
+    t('🏫', 'Lymphoid organs', ['Kind', 'Job', 'Which'], ['Primary', 'made and trained', 'bone marrow, thymus'], ['Secondary', 'on duty', 'nodes, spleen, tonsils, gut patches']),
+  ],
+  '3B.4': [
+    t('🖐️', 'Who shows what to whom', ['MHC', 'On', 'Shows', 'Read by'], ['I', 'all nucleated cells', 'what’s made inside', 'CD8'], ['II', 'antigen-presenting cells', 'what was swallowed', 'CD4']),
+    t('🛡️', 'Cells of the defense', ['Cell', 'Job'], ['Neutrophil', 'first to come, eats'], ['Macrophage', 'eats, shows pieces'], ['Cytotoxic T (CD8)', 'kills infected cells'], ['Helper T (CD4)', 'cytokines, gets others going'], ['Regulatory T', 'holds the others back'], ['Plasma cell', 'makes antibodies'], ['Memory cell', 'waits for next time']),
+    t('💉', 'Active or passive', ['Kind', 'Antibodies', 'Start', 'Lasts'], ['Active', 'you make them', 'slow', 'long'], ['Passive', 'you’re given them', 'at once', 'weeks to months']),
+  ],
+  '3B.5': [
+    t('📨', 'Gut hormones', ['Hormone', 'Tells', 'Effect'], ['Gastrin', 'parietal cells', 'acid'], ['Secretin', 'pancreas', 'bicarbonate'], ['CCK', 'gallbladder, pancreas', 'bile, enzymes'], ['Ghrelin', 'hypothalamus', 'hunger']),
+    t('🍽️', 'Where food is cut', ['Food', 'Starts in', 'Cut by'], ['Starch', 'mouth', 'amylase'], ['Protein', 'stomach', 'pepsin, then trypsin and others'], ['Fat', 'mostly small intestine', 'pancreatic lipase, with bile']),
+    t('🚪', 'How it gets in', ['Nutrient', 'Way in', 'Leaves by'], ['Glucose, amino acids', 'with Na⁺', 'portal vein'], ['Fructose', 'its own door, no Na⁺', 'portal vein'], ['Fatty acids', 'diffuse in', 'lymph, as chylomicrons'], ['Vitamin B₁₂', 'ileum, with intrinsic factor', 'blood']),
+  ],
+  '3B.6': [
+    t('🧂', 'Along the nephron', ['Part', 'What moves'], ['Glomerulus', 'filters: no cells, hardly any protein'], ['Proximal tubule', 'about 70% of salt and water back, all glucose'], ['Descending limb', 'water out'], ['Ascending limb', 'salt out, watertight'], ['Collecting duct', 'water back, only with ADH']),
+    t('📣', 'Three hormones', ['Hormone', 'From', 'Effect'], ['ADH', 'posterior pituitary', 'water back, blood less salty'], ['Aldosterone', 'adrenal cortex', 'Na⁺ back, K⁺ out, more blood'], ['ANP', 'heart', 'salt and water out']),
+  ],
+  '3B.7': [
+    t('🔄', 'The cycle', ['Phase', 'Days', 'Main hormone'], ['Follicular', '1 to 13', 'FSH, estrogen'], ['Ovulation', 'about 14', 'LH surge'], ['Luteal', '15 to 28', 'progesterone']),
+    t('👯', 'Same start, two ways', ['Told by', 'Testis', 'Ovary', 'Job'], ['LH', 'Leydig', 'theca', 'make androgens'], ['FSH', 'Sertoli', 'granulosa', 'care for the gamete']),
+    t('🍼', 'Milk', ['Hormone', 'From', 'Job'], ['Prolactin', 'anterior pituitary', 'makes milk'], ['Oxytocin', 'posterior pituitary', 'lets it out']),
+  ],
+  '3B.8': [
+    t('💪', 'Three muscles', ['Feature', 'Skeletal', 'Heart', 'Smooth'], ['Stripes', 'yes', 'yes', 'no'], ['Nuclei', 'many', 'one or two', 'one'], ['Control', 'at will', 'by itself (SA node)', 'by itself'], ['Tetanus', 'possible', 'no', 'possible']),
+    t('🏃', 'Fibers', ['Feature', 'Red, slow', 'White, fast'], ['Fuel', 'oxygen', 'glycogen, mostly without oxygen'], ['Mitochondria, myoglobin', 'many', 'few'], ['Tires', 'late', 'soon']),
+  ],
+  '3B.9': [
+    t('🚣', 'One stroke', ['Event', 'Myosin head'], ['ATP binds', 'lets go of actin'], ['ATP is split', 'is cocked'], ['Phosphate leaves', 'power stroke'], ['No ATP', 'stuck: rigor']),
+    t('🔑', 'The calcium key', ['Protein', 'Job'], ['Tropomyosin', 'covers the sites on actin'], ['Troponin', 'binds Ca²⁺, moves tropomyosin'], ['Ryanodine channel', 'lets Ca²⁺ out of the SR'], ['SERCA', 'pumps it back, costs ATP'], ['Calmodulin', 'takes troponin’s place in smooth muscle']),
+    t('📏', 'When the sarcomere shortens', ['Band', 'Changes'], ['A', 'stays'], ['H', 'shrinks'], ['I', 'shrinks']),
+  ],
+  '3B.10': [
+    t('🦴', 'Bone cells', ['Cell', 'Job'], ['Osteoblast', 'builds'], ['Osteoclast', 'breaks down'], ['Osteocyte', 'lives walled in, senses load']),
+    t('🧲', 'Calcium in the blood', ['Signal', 'Blood Ca²⁺', 'How'], ['PTH', 'up', 'frees it from bone'], ['Calcitonin', 'down', 'puts it into bone'], ['Vitamin D', 'up', 'more Ca²⁺ from food']),
+    t('🪢', 'Ropes and pads', ['Tissue', 'Joins or does'], ['Tendon', 'muscle to bone'], ['Ligament', 'bone to bone'], ['Cartilage', 'cushions, no vessels']),
+  ],
+  '3B.11': [
+    t('🧱', 'Epidermis, bottom to top', ['Layer', 'What happens'], ['Basale', 'stem cells divide'], ['Spinosum', 'held by desmosomes'], ['Granulosum', 'loses the nucleus, fills with keratin'], ['Lucidum', 'only in thick skin'], ['Corneum', 'dead scales, waterproof']),
+    t('🌡️', 'Hot or cold', ['Tool', 'Too hot', 'Too cold'], ['Arterioles', 'wide', 'narrow'], ['Sweat', 'yes', 'no'], ['Muscles', 'rest', 'shiver, goose bumps']),
+  ],
+  '8B.1': [
+    t('🕵️', 'Who gets the blame?', ['Bias', 'Rule'], ['Fundamental attribution error', 'others: the person, not the situation'], ['Actor-observer', 'me: the situation, you: your character'], ['Self-serving', 'success: me, failure: outside'], ['Just-world', 'everyone gets what they deserve']),
+    t('👓', 'Glasses you can’t take off', ['Bias', 'Means'], ['Halo effect', 'one good impression shines on everything'], ['Projection', 'others think and feel like me'], ['False consensus', '“everybody does that”'], ['Primacy', 'the first impression sticks'], ['Recency', 'the last one counts, after a pause']),
+  ],
+  '8B.2': [
+    t('🅰️', 'Think, feel, do', ['Word', 'Is', 'ABC'], ['Stereotype', 'a belief', 'cognition'], ['Prejudice', 'an attitude with a feeling', 'affect'], ['Discrimination', 'an act', 'behavior']),
+    t('🌍', 'Whose yardstick?', ['View', 'Measures by'], ['Ethnocentrism', 'my own culture'], ['Cultural relativism', 'the culture it comes from']),
+  ],
+  '8B.3': [
+    t('🔁', 'Prophecy or threat', ['Feature', 'Self-fulfilling prophecy', 'Stereotype threat'], ['Belief', 'any, in anyone’s head', 'a known, negative one about my group'], ['Works by', 'behavior', 'worry'], ['Result', 'the belief comes true', 'hard tasks suffer']),
+  ],
+  '6C.1': [
+    t('🐻', 'One bear, four theories', ['Theory', 'Order'], ['James-Lange', 'body, then feeling'], ['Cannon-Bard', 'body and feeling together'], ['Schachter-Singer', 'body and label, then feeling'], ['Lazarus', 'appraisal, then body and feeling']),
+    t('🧠', 'Alarm in the brain', ['Part', 'Job'], ['Thalamus', 'passes the senses on'], ['Amygdala', 'fear, anger'], ['Hypothalamus', 'nerves and hormones of the body'], ['Prefrontal cortex', 'plans and calms']),
+  ],
+  '6C.2': [
+    t('🌊', 'Two waves of stress', ['Wave', 'Route', 'Hormone'], ['Fast', 'sympathetic nerve, adrenal medulla', 'epinephrine'], ['Slow', 'CRH, ACTH, adrenal cortex', 'cortisol']),
+    t('⚖️', 'How do you judge it?', ['Judged as', 'Means'], ['Harm', 'it has already happened'], ['Threat', 'it’s still to come'], ['Challenge', 'I can grow with it']),
+    t('🧰', 'Coping', ['Kind', 'Changes', 'Example'], ['Problem-focused', 'the cause', 'talk to the noisy neighbor'], ['Emotion-focused', 'the feeling', 'walk, breathe']),
+  ],
+  '7C.1': [
+    t('🕰️', 'One stimulus, four words', ['Word', 'Response'], ['Habituation', 'fades with repetition'], ['Dishabituation', 'comes back after something new'], ['Sensitization', 'grows, after something strong'], ['Desensitization', 'a sensitized one goes back down']),
+    t('😴', 'Not the same as adaptation', ['Feature', 'Habituation', 'Sensory adaptation'], ['Sense cell', 'goes on firing', 'fires less'], ['Who turns it down', 'the brain', 'the sense organ']),
+  ],
+  '7C.2': [
+    t('⬜', 'Four boxes', ['Kind', 'Something is', 'Behavior'], ['Positive reinforcement', 'added', 'up'], ['Negative reinforcement', 'taken away', 'up'], ['Positive punishment', 'added', 'down'], ['Negative punishment', 'taken away', 'down']),
+    t('🎰', 'Schedules', ['Schedule', 'Reward after', 'Example'], ['Fixed ratio', 'a set number', 'every tenth car wash is free'], ['Variable ratio', 'a changing number', 'fishing, slot machine'], ['Fixed interval', 'a set time', 'oven, 30 minutes'], ['Variable interval', 'a changing time', 'refreshing for results']),
+    t('🔔', 'Pavlov’s words', ['Word', 'In the story'], ['Unconditioned stimulus', 'food'], ['Unconditioned response', 'drool at the food'], ['Neutral stimulus', 'the bell, before pairing'], ['Conditioned stimulus', 'the bell, after pairing'], ['Conditioned response', 'drool at the bell']),
+  ],
+  '7C.3': [
+    t('👀', 'Learning by watching', ['Word', 'Means'], ['Modeling', 'you copy what you saw'], ['Vicarious reinforcement', 'the model is rewarded, you do it more'], ['Vicarious punishment', 'the model is punished, you do it less'], ['Vicarious emotion', 'you feel along'], ['Mirror neuron', 'fires when doing and when seeing']),
+  ],
+  '7C.4': [
+    t('🛣️', 'Two roads to a yes', ['Feature', 'Central', 'Peripheral'], ['When', 'motivated and able', 'not'], ['What counts', 'arguments', 'looks, fame, mood'], ['Change', 'strong, lasting', 'fades']),
+    t('🚶', 'Small foot, big door', ['Trick', 'First ask', 'Then ask'], ['Foot in the door', 'small', 'bigger'], ['Door in the face', 'absurdly big', 'smaller']),
+    t('🔧', 'Four ways out of dissonance', ['Way', 'Example'], ['Change', 'I’ll take the train'], ['Shrink', 'one flight doesn’t matter'], ['Add', 'but I don’t eat meat'], ['Deny', 'that isn’t proven']),
+  ],
+  '8C.1': [
+    t('🎩', 'Status and role', ['Word', 'Means'], ['Ascribed status', 'given'], ['Achieved status', 'by what you do'], ['Master status', 'outshines the others'], ['Role strain', 'too much within one role'], ['Role conflict', 'two or more roles clash'], ['Role exit', 'you give one up']),
+    t('🏢', 'Organizations', ['Kind', 'Why you’re in it'], ['Utilitarian', 'pay or a diploma'], ['Normative', 'a shared cause'], ['Coercive', 'no choice']),
+    t('⭕', 'Groups', ['Group', 'Is'], ['Primary', 'small, close, lasting'], ['Secondary', 'larger, for a purpose'], ['Reference', 'a yardstick, you needn’t belong']),
+  ],
+  '8C.2': [
+    t('🎭', 'Goffman’s theater', ['Stage', 'Audience', 'You'], ['Front', 'yes', 'follow the rules'], ['Back', 'no', 'rest, swear, rehearse']),
+    t('🪄', 'Managing the impression', ['Tactic', 'Sounds like'], ['Self-disclosure', 'telling about yourself'], ['Ingratiation', '“What a great question!”'], ['Self-promotion', 'naming your successes'], ['Self-handicapping', '“I hardly slept.”'], ['Aligning actions', '“Sorry, something in my eye.”']),
+  ],
+  '8C.3': [
+    t('👨‍👧', 'Parenting styles', ['Style', 'Warmth', 'Limits'], ['Authoritarian', 'little', 'strict'], ['Authoritative', 'much', 'clear'], ['Permissive', 'much', 'few']),
+    t('🧸', 'When the caregiver comes back', ['Attachment', 'The child'], ['Secure', 'seeks comfort, is calmed, explores'], ['Avoidant', 'turns away'], ['Ambivalent', 'clings and is angry, hard to calm'], ['Disorganized', 'no clear pattern']),
+    t('🧬', 'Fitness', ['Fitness', 'Counts'], ['Direct', 'your own offspring'], ['Indirect', 'extra offspring of relatives, thanks to you'], ['Inclusive', 'both together']),
+  ],
+  '8C.4': [
+    t('🚦', 'Feeling and doing', ['Case', 'Prejudice', 'Discrimination'], ['Dislikes, but serves politely', 'yes', 'no'], ['Follows an unfair rule without dislike', 'no', 'yes'], ['Dislikes and turns away', 'yes', 'yes']),
+    t('🏛️', 'One person or the rules', ['Kind', 'Sits in'], ['Individual', 'one person’s act'], ['Institutional', 'laws, rules and habits'], ['Past-in-present', 'new rules that build on old ones'], ['Side-effect', 'one area pulls the next along']),
+  ],
+  '9B.1': [
+    t('📋', 'Words that get mixed up', ['Word', 'Is about'], ['Sex', 'biology'], ['Gender', 'roles and sense of self'], ['Sexual orientation', 'whom you’re drawn to'], ['Race', 'a social category based on looks'], ['Ethnicity', 'shared culture, language, origin']),
+  ],
+  '9B.2': [
+    t('📈', 'Demographic transition', ['Stage', 'Births', 'Deaths', 'Population'], ['1', 'high', 'high', 'steady'], ['2', 'high', 'falling', 'grows fast'], ['3', 'falling', 'low', 'grows more slowly'], ['4', 'low', 'low', 'steady'], ['5', 'below deaths', 'low', 'shrinks']),
+    t('🧮', 'Rates per what?', ['Rate', 'Counted per'], ['Crude birth rate', '1,000 people'], ['General fertility rate', '1,000 women of childbearing age'], ['Total fertility rate', 'one woman’s whole life'], ['Infant mortality', '1,000 live births']),
+    t('🌐', 'World system', ['Zone', 'Role'], ['Core', 'rich, sets the prices'], ['Semi-periphery', 'some industry, in between'], ['Periphery', 'raw materials, cheap labor']),
+  ],
+  '10A.1': [
+    t('🏭', 'Living in the wrong place', ['Around you', 'Harm'], ['Fine dust', 'asthma'], ['Lead pipes and paint', 'children’s brains'], ['Noise at night', 'bad sleep, high cortisol'], ['No park, no sidewalk', 'little exercise']),
+  ],
+  '10A.2': [
+    t('↕️', 'Mobility', ['Word', 'Means'], ['Vertical', 'up or down'], ['Horizontal', 'same level'], ['Intragenerational', 'within one life'], ['Intergenerational', 'parents and children compared']),
+    t('🪙', 'Two kinds of poverty', ['Poverty', 'Means'], ['Absolute', 'basic needs aren’t met'], ['Relative', 'far below what’s usual in your society']),
+    t('🧱', 'How open is the ladder?', ['System', 'Position by'], ['Caste', 'birth, for life'], ['Class', 'birth, work and money'], ['Meritocracy', 'achievement only, an ideal']),
+  ],
+  '10A.3': [
+    t('🌊', 'Who is ill more often?', ['Group', 'Pattern'], ['Lower class', 'more illness at every step down'], ['Men', 'die younger'], ['Women', 'live longer, more chronic illness'], ['LGBTQ people', 'more depression, minority stress']),
+  ],
+  '10A.4': [
+    t('⚖️', 'Equality or equity', ['Word', 'Means'], ['Equality', 'the same for all'], ['Equity', 'what each one needs to reach the same goal']),
+    t('🪪', 'US insurance', ['Program', 'For'], ['Medicare', 'mostly 65 and over'], ['Medicaid', 'low income']),
   ],
 }
