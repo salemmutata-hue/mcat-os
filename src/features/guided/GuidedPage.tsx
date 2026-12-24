@@ -21,7 +21,7 @@ const HOW = [
 ]
 
 /** Short names for the area buttons. The subtopics below them have their full AAMC names. */
-const AREA_NAMES: Record<string, string> = { '4E': 'Atoms and moles', '4C': 'Electricity', '4A': 'Motion and energy' }
+const AREA_NAMES: Record<string, string> = { '4E': 'Atoms and moles', '4C': 'Electricity', '4A': 'Motion and energy', '5A': 'Acids and solutions', '4B': 'Fluids and gases', '5E': 'Heat and rates', '4D': 'Sound and light' }
 const areaOf = (code: string) => code.slice(0, 2)
 
 /** How far you are, as three dots and words. */
