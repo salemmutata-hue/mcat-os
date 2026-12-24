@@ -86,6 +86,7 @@ import { QuickRecallPage } from '@/features/quick-recall/QuickRecallPage'
 import { SandboxPage } from '@/features/sandbox/SandboxPage'
 import { RecoveryPage } from '@/features/recovery/RecoveryPage'
 import { WrappedPage } from '@/features/wrapped/WrappedPage'
+import { UpdateWatcher } from '@/features/update/UpdateWatcher'
 import { RewardsPage } from '@/features/rewards/RewardsPage'
 
 const BUILT: Record<string, React.ReactNode> = {
@@ -197,6 +198,7 @@ export default function App() {
         <DataProvider>
           <BrowserRouter>
             <AppRoutes />
+            <UpdateWatcher />
           </BrowserRouter>
         </DataProvider>
       </AuthProvider>
