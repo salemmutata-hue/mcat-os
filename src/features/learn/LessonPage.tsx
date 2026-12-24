@@ -89,9 +89,12 @@ function Player({ sub, lesson, index, learn }: { sub: LearnSubtopic; lesson: Les
         </div>
         <span className="shrink-0 text-xs font-semibold text-muted tabular-nums">{end ? total : i + 1}/{total}</span>
       </div>
-      <h1 className="text-sm font-medium text-muted">
-        <span aria-hidden>{lesson.emoji}</span> {sub.code} · Lesson {index + 1}: {lesson.title}
-      </h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-sm font-medium text-muted">
+          <span aria-hidden>{lesson.emoji}</span> {sub.code} · Lesson {index + 1}: {lesson.title}
+        </h1>
+        <Link to={`/learn/lesson/${lesson.id}/listen`} className="inline-flex min-h-10 shrink-0 items-center rounded-full bg-surface-2 px-4 text-sm font-medium text-ink hover:bg-primary-soft">🎧 Listen</Link>
+      </div>
       {looking && <LookSwitch learn={learn} />}
       {learn.error && <Alert tone="error">{learn.error}</Alert>}
 

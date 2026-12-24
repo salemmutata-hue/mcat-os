@@ -56,7 +56,7 @@ export function mathToText(s: string): string {
   return splitMath(s).map((p) => (p.kind === 'math' ? texToText(p.tex) : p.text)).join('')
 }
 
-const ELEMENTS = new Set('H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Mo Ag Cd Sn Sb I Xe Cs Ba Pt Au Hg Pb Bi Rn Ra U'.split(' '))
+export const ELEMENTS = new Set('H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Mo Ag Cd Sn Sb I Xe Cs Ba Pt Au Hg Pb Bi Rn Ra U'.split(' '))
 const SUB_DIGITS = (d: string) => [...d].map((c) => SUB[c]).join('')
 const SUP_TEXT = (d: string) => [...d].map((c) => SUP[c === '-' ? '−' : c] ?? SUP[c]).join('')
 
