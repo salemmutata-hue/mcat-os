@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Alert, Button, EmptyState, Spinner } from '@/components/ui'
 import { entryByCode } from '@/features/content-map/contentMap'
@@ -13,6 +13,8 @@ import { needsDoing, SlideView } from './SlideView'
 import type { Lesson, LearnSubtopic } from './types'
 import { useLearnRecord } from './useLearnRecord'
 import { worldOf } from './worlds'
+
+const GuidedLinks = lazy(async () => ({ default: (await import('@/features/guided/GuidedLinks')).GuidedLinks }))
 
 /** /learn/lesson/:lessonId — one lesson, slide by slide. */
 export function LessonPage() {
@@ -115,6 +117,7 @@ function Player({ sub, lesson, index, learn }: { sub: LearnSubtopic; lesson: Les
               Back to {entry.name}
             </Link>
           </div>
+          <Suspense fallback={null}><GuidedLinks lesson={lesson.id} /></Suspense>
         </div>
       ) : (
         <>
