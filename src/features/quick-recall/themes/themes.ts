@@ -121,12 +121,18 @@ function within(m: Mode, group: (f: Fact) => string): Mode {
   for (const f of m.facts) f.never = m.facts.filter((g) => group(g) !== group(f)).map((g) => g.back)
   return m
 }
-/** Pairs of terms where one could pass for the other on some card: they are never offered together. */
+/**
+ * Pairs where one could pass for the other. Two answers are never offered
+ * together. A card and an answer: only that card goes without that answer.
+ */
 function clash(m: Mode, pairs: string[]): Mode {
   const sides = pairs.map((p) => p.split(' / '))
-  const has = (f: Fact, name: string) => f.front === name || f.back === name
+  const answers = new Set(m.facts.map((f) => f.back))
+  const is = (f: Fact, name: string) => f.front === name || f.back === name
+  /** Whether card f must go without `other`. An answer that clashes with one card only doesn't. */
+  const applies = (f: Fact, name: string, other: string) => f.front === name || (f.back === name && answers.has(other))
   for (const f of m.facts) {
-    const no = m.facts.filter((g) => g.back !== f.back && sides.some(([a, b]) => (has(f, a) && has(g, b)) || (has(f, b) && has(g, a)))).map((g) => g.back)
+    const no = m.facts.filter((g) => g.back !== f.back && sides.some(([a, b]) => (applies(f, a, b) && is(g, b)) || (applies(f, b, a) && is(g, a)))).map((g) => g.back)
     if (no.length) f.never = [...(f.never ?? []), ...no]
   }
   return m
@@ -306,7 +312,7 @@ export const THEMES: Theme[] = [
     modes: [
       clash(mode('thinkers', 'who', 'Idea → Person', 'Whose idea is it?', rowsOf(PEOPLE), 2, 1), ['Skinner / Thorndike']),
       clash(mode('thinkers', 'idea', 'Person → Idea', 'Skinner, Goffman, Durkheim…', rowsOf(PEOPLE), 1, 2), ['Skinner / Thorndike']),
-      clash(mode('thinkers', 'study', 'Study → What it showed', 'Asch, Milgram, Bobo and more', rowsOf(STUDIES), 1, 2), ['Ordinary people obey an authority very far / Roles and setting change behavior fast']),
+      clash(mode('thinkers', 'study', 'Study → What it showed', 'Asch, Milgram, Bobo and more', rowsOf(STUDIES), 1, 2), ['Ordinary people obey an authority very far / Roles and setting change behavior fast', 'Expectations can make themselves come true / A bad stereotype can lower a score by itself']),
       mode('thinkers', 'claim', 'Theory → Its claim', 'James-Lange or Cannon-Bard?', rowsOf(CLAIMS), 1, 2),
       mode('thinkers', 'theory', 'Claim → Theory', 'The other way round', rowsOf(CLAIMS), 2, 1),
     ],
@@ -334,9 +340,9 @@ export const THEMES: Theme[] = [
     tint: 12,
     blurb: 'Read a tiny story and pick the term. Its look-alike is always there to fool you.',
     modes: [
-      clash(twins('mind', 'Mind and memory', 'Proactive or retroactive?', MIND_TWINS), ['Recall / Episodic memory', 'Recall / Semantic memory', 'Recall / Context effect', 'Recall / State-dependent memory', 'Recognition / Episodic memory', 'Recognition / Semantic memory', 'Recognition / Context effect', 'Recognition / State-dependent memory', 'Episodic memory / Context effect', 'Episodic memory / State-dependent memory', 'Assimilation / Generalization', 'Accommodation / Discrimination', 'Generalization / Availability heuristic', 'Generalization / Representativeness heuristic']),
-      clash(twins('people', 'People and groups', 'Role strain or role conflict?', PEOPLE_TWINS), ['Conformity / Normative influence', 'Conformity / Informational influence', 'Groupthink / Conformity', 'Groupthink / Normative influence', 'Ethnocentrism / Prejudice', 'Self-fulfilling prophecy / Discrimination', 'Self-fulfilling prophecy / Prejudice']),
-      clash(twins('society', 'Society', 'Medicare or Medicaid?', SOCIETY_TWINS), ['Ethnicity / Subculture', 'Gentrification / Push factor', 'Suburbanization / Push factor', 'Suburbanization / Pull factor']),
+      clash(twins('mind', 'Mind and memory', 'Proactive or retroactive?', MIND_TWINS), ['Recall / Episodic memory', 'Recall / Semantic memory', 'Recall / Context effect', 'Recall / State-dependent memory', 'Recognition / Episodic memory', 'Recognition / Semantic memory', 'Recognition / Context effect', 'Recognition / State-dependent memory', 'Episodic memory / Context effect', 'Episodic memory / State-dependent memory', 'Assimilation / Generalization', 'Accommodation / Discrimination', 'Generalization / Availability heuristic', 'Generalization / Representativeness heuristic', 'Top-down processing / Context effect', 'Assimilation / Representativeness heuristic', 'Repression / Retrograde amnesia']),
+      clash(twins('people', 'People and groups', 'Role strain or role conflict?', PEOPLE_TWINS), ['Conformity / Normative influence', 'Conformity / Informational influence', 'Groupthink / Conformity', 'Groupthink / Normative influence', 'Ethnocentrism / Prejudice', 'Self-fulfilling prophecy / Discrimination', 'Self-fulfilling prophecy / Prejudice', 'Normative influence / Front stage', 'Peripheral route / Normative influence', 'Peripheral route / Conformity', 'Bystander effect / Informational influence']),
+      clash(twins('society', 'Society', 'Medicare or Medicaid?', SOCIETY_TWINS), ['Ethnicity / Subculture', 'Gentrification / Push factor', 'Suburbanization / Push factor', 'Suburbanization / Pull factor', 'Manifest function / Cultural transmission', 'Sect / Counterculture']),
       mode('lookalikes', 'boxes', 'Reinforcement or punishment?', 'Add or remove? More or less?', rowsOf(FOUR_BOXES), 1, 2),
       clash(mode('lookalikes', 'schedule', 'Which reward schedule?', 'Ratio or interval, fixed or variable', rowsOf(SCHEDULES), 1, 2), ['A pause after each reward, then fast work again / Fixed interval']),
     ],
@@ -351,8 +357,8 @@ export const THEMES: Theme[] = [
     modes: [
       adjust(adjust(mode('disorders', 'story', 'Story → Diagnosis', 'Time and detail decide', rowsOf(DIAGNOSES), 1, 2), ['Ten days after the crash: nightmares and flashbacks'], { lure: 'Post-traumatic stress disorder' }), ['Half a year after the war: nightmares, flashbacks, jumps at noise'], { lure: 'Acute stress disorder' }),
       mode('disorders', 'group', 'Disorder → Its group', 'Where does DSM-5 put it?', rowsOf(DISORDER_GROUPS), 1, 2),
-      mode('disorders', 'damage', 'What’s lost → Where', 'Find the damaged area', rowsOf(BRAIN_DAMAGE), 1, 2),
-      mode('disorders', 'messenger', 'Messenger → Job', 'Dopamine, GABA, serotonin…', rowsOf(TRANSMITTERS), 1, 2),
+      clash(mode('disorders', 'damage', 'What’s lost → Where', 'Find the damaged area', rowsOf(BRAIN_DAMAGE), 1, 2), ['Suprachiasmatic nucleus / Hypothalamus']),
+      clash(mode('disorders', 'messenger', 'Messenger → Job', 'Dopamine, GABA, serotonin…', rowsOf(TRANSMITTERS), 1, 2), ['Melatonin / Mood, sleep and appetite']),
       clash(mode('disorders', 'drug', 'Drug → Kind', 'Stimulant, depressant, opioid…', rowsOf(DRUGS), 1, 2), ['Opioid / Depressant']),
       clash(mode('disorders', 'sleep', 'Sign → Sleep stage', 'Spindles, delta waves, dreams', rowsOf(SLEEP), 1, 2), ['Theta waves, slow rolling eyes / N2', 'Beta waves / REM']),
     ],
@@ -365,7 +371,7 @@ export const THEMES: Theme[] = [
     tint: 3,
     blurb: 'Which theory is talking? Plus deviance, norms and kinds of capital.',
     modes: [
-      clash(mode('society', 'theory', 'Statement → Theory', 'Who would say this?', rowsOf(SOCIOLOGY), 1, 2), ['Feminist theory / Conflict theory', 'Symbolic interactionism / Social constructionism']),
+      clash(mode('society', 'theory', 'Statement → Theory', 'Who would say this?', rowsOf(SOCIOLOGY), 1, 2), ['Feminist theory / Conflict theory', 'Symbolic interactionism / Social constructionism', '“Why is housework seen as a woman’s job?” / Social constructionism']),
       clash(mode('society', 'deviance', 'Why did they break the rule?', 'Four explanations of deviance', rowsOf(DEVIANCE), 1, 2), ['Growing up among honest people keeps you honest, and the reverse / Social control theory', 'Teens in sports teams break fewer rules, since they have ties / Differential association', 'After the arrest nobody hires her, and she goes back to crime / Strain theory']),
       clash(mode('society', 'norms', 'Norms and sanctions', 'Folkway, more, taboo; formal or not', rowsOf(NORMS), 1, 2), ['Law / Formal negative sanction', 'Taboo / More (plural: mores)', 'Taboo / Law']),
       clash(mode('society', 'capital', 'Which kind of capital?', 'What you own, know, or who you know', rowsOf(CAPITAL), 1, 2), ['Human capital / Cultural capital']),

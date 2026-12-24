@@ -25,6 +25,12 @@ describe("today's loop", () => {
     expect(nextStep(s)?.id).toBe('warmup')
   })
 
+  it('counts Quick Recall facts in the warm-up, also on past days', () => {
+    expect(loopFor(base({ dueCards: 4, dueFacts: 6 }))[0].status).toBe('0/10 cards')
+    expect(loopFor(base({ dueFacts: 2, factDays: { [TODAY]: 3, '2026-12-14': 5 } }))[0].status).toBe('3/5 cards')
+    expect(loopFor(base({ factDays: { '2026-12-14': 5 } }), '2026-12-14')[0].done).toBe(true)
+  })
+
   it('treats no due cards as a free warm-up and fills practice from answers', () => {
     const s = loopFor(base({ attempts: attempts(TODAY, 10) }))
     expect(s[0].done).toBe(true)

@@ -156,6 +156,15 @@ describe('themes', () => {
     expect(ask(kohlberg).choices.sort()).toEqual(['Conventional', 'Postconventional', 'Preconventional'])
   })
 
+  it('keeps a trap on every card but the one where it would be right', () => {
+    const facts = (theme: string, id: string) => themeById(theme)!.modes.find((m) => m.id === id)!.facts
+    const pause = facts('lookalikes', 'schedule').find((f) => f.front.startsWith('A pause'))!
+    expect(pause.never).toEqual(expect.arrayContaining(['Fixed interval']))
+    expect(facts('lookalikes', 'schedule').filter((f) => f.back === 'Fixed interval').flatMap((f) => f.never ?? [])).toEqual([])
+    expect(facts('disorders', 'drug').find((f) => f.front === 'Heroin')!.never).toContain('Depressant')
+    expect(facts('disorders', 'drug').find((f) => f.front === 'Alcohol')!.never).toContain('Opioid')
+  })
+
   it('names only cards that exist when it keeps two answers apart', () => {
     const psych = ['thinkers', 'stages', 'lookalikes', 'disorders', 'society'].flatMap((id) => themeById(id)!.modes)
     const src = psych.flatMap((m) => m.facts.map((f) => [f.front, f.back])).flat()

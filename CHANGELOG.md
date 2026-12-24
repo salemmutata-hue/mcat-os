@@ -5,6 +5,10 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 📆 One review schedule: every fact you play in Quick Recall now comes back just
+  before you'd forget it, timed by the same scheduler as your flashcards. The
+  Flashcards page shows them beside your decks, with up to 10 new facts a day
+  from subtopics you finished in Learn. Today's Loop and the coach count them too.
 - 🧠 Five Psych/Soc themes in Quick Recall: Who said it? (thinkers, studies,
   theories), Ages and stages, Look-alike terms (the look-alike is always among
   the choices), Brain and disorders, and Sociology. After a miss, the card now
@@ -919,6 +923,8 @@ versions follow [SemVer](https://semver.org/).
   at 360, 390, 768, 820, 1024, 1180 and 1366 px.
 
 ### Changed
+- Quick Recall: ages follow the lesson (identity 12 to 18, intimacy 18 to 40,
+  phallic 3 to 6), and more Psych/Soc choices that could both be right are kept apart.
 - AI Tutor answers faster: a chat question now sends Gemini only the part
   of each found page that is about the question (up to 10 pages, about a
   third of what it sent before), and when Gemini says it is busy the `ai`

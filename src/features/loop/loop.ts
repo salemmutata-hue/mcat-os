@@ -32,6 +32,10 @@ export interface LoopInput {
   today: string
   /** Cards due right now (after today's reviews). */
   dueCards: number
+  /** Quick Recall facts due right now. */
+  dueFacts?: number
+  /** Day → Quick Recall cards answered. */
+  factDays?: Record<string, number>
   reviews: Pick<FlashcardReview, 'review'>[]
   attempts: Pick<QuestionAttempt, 'id' | 'attempted_at' | 'is_correct' | 'what_learned'>[]
   mistakes: Pick<Mistake, 'attempt_id' | 'created_at'>[]
@@ -67,9 +71,10 @@ export function loopFor(input: LoopInput, day = input.today): LoopStep[] {
   const qGoal = input.questionGoal ?? DEFAULT_QUESTION_GOAL
   const lGoal = input.learnGoal ?? DEFAULT_LEARN_GOAL
 
-  // 1. Warm up: today's due cards, capped so it stays a warm-up.
-  const reviewed = input.reviews.filter((r) => dayOf(r.review) === day).length
-  const warmTarget = isToday ? Math.min(WARMUP_CAP, reviewed + input.dueCards) : Math.min(WARMUP_CAP, Math.max(reviewed, 1))
+  // 1. Warm up: today's due cards and Quick Recall facts, capped so it stays a warm-up.
+  const reviewed = input.reviews.filter((r) => dayOf(r.review) === day).length + (input.factDays?.[day] ?? 0)
+  const due = input.dueCards + (input.dueFacts ?? 0)
+  const warmTarget = isToday ? Math.min(WARMUP_CAP, reviewed + due) : Math.min(WARMUP_CAP, Math.max(reviewed, 1))
   const warmDone = isToday ? reviewed >= warmTarget : reviewed > 0
   const warm: LoopStep = {
     id: 'warmup', n: 1, emoji: '🃏', label: 'Warm up', tint: 3, to: '/flashcards', action: 'Study cards',

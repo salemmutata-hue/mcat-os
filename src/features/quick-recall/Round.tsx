@@ -20,9 +20,11 @@ interface Props {
   onAnswer: (fact: Fact, right: boolean) => void
   onDone: () => void
   onQuit: () => void
-  onAgain: () => void
+  /** Left out when there is nothing more to play. */
+  onAgain?: () => void
   onMissed: (facts: Fact[]) => void
   quitLabel?: string
+  againLabel?: string
 }
 
 /** Both sides of a card, for after a miss. */
@@ -43,7 +45,7 @@ function cardOf(q: RecallQuestion, pick: string): string | null {
   return flipped ? other.back : other.front
 }
 
-export function Round({ questions, onAnswer, onDone, onQuit, onAgain, onMissed, quitLabel = 'Pick subtopics' }: Props) {
+export function Round({ questions, onAnswer, onDone, onQuit, onAgain, onMissed, quitLabel = 'Pick subtopics', againLabel = 'Another round' }: Props) {
   const [queue, setQueue] = useState(questions)
   const [at, setAt] = useState(0)
   const [pick, setPick] = useState<string | null>(null)
@@ -120,7 +122,7 @@ export function Round({ questions, onAnswer, onDone, onQuit, onAgain, onMissed, 
     const misses = questions.map((x) => x.fact).filter((f) => first[f.id] === false)
     return (
       <Card>
-        <CardHeader title={`${right} of ${questions.length} right on the first try`} description={`${clock(seconds)} · ${misses.length ? 'These come up first next time.' : 'Every single one. 🎉'}`} />
+        <CardHeader title={`${right} of ${questions.length} right on the first try`} description={`${clock(seconds)} · ${misses.length ? 'The ones you missed are due again tomorrow.' : 'Every single one. 🎉'}`} />
         <CardBody className="space-y-4 pt-0">
           {misses.length > 0 && (
             <ul className="space-y-2">
@@ -133,7 +135,7 @@ export function Round({ questions, onAnswer, onDone, onQuit, onAgain, onMissed, 
             </ul>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button onClick={onAgain}><RotateCcw className="size-4" /> Another round</Button>
+            {onAgain && <Button onClick={onAgain}><RotateCcw className="size-4" /> {againLabel}</Button>}
             {misses.length > 0 && <Button variant="secondary" onClick={() => onMissed(misses)}>🎯 Only the ones I missed</Button>}
             <Button variant="ghost" onClick={onQuit}>{quitLabel}</Button>
           </div>

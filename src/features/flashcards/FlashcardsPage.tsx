@@ -7,6 +7,7 @@ import { useData, useRepoQuery } from '@/data/DataProvider'
 import { DEFAULT_DECK, inDeck } from '@/data/repository'
 import type { Flashcard, FlashcardDeck, Topic } from '@/data/types'
 import { matchesFilter, reviewItems } from '@/features/review/review'
+import { DailyFactsCard, DailyFactsSession, useDailyFacts } from '@/features/quick-recall/DailyFacts'
 import { cn } from '@/lib/cn'
 import { addDays } from '@/lib/dates'
 import { useAddons } from './addons'
@@ -40,6 +41,8 @@ export function FlashcardsPage() {
   })
   const [studying, setStudying] = useState<StudyRequest | null>(null)
   const [addons, setAddon] = useAddons()
+  const daily = useDailyFacts()
+  const [playing, setPlaying] = useState(false)
   const importRef = useRef<HTMLDivElement>(null)
 
   if (q.loading && !q.data) return <Spinner label="Loading your flashcards" />
@@ -50,9 +53,12 @@ export function FlashcardsPage() {
 
   if (studying) return <StudySession cards={studying.cards} title={studying.title} contextOf={contextOf} addons={addons} onExit={() => setStudying(null)} />
 
+  if (playing) return <DailyFactsSession daily={daily} onExit={() => setPlaying(false)} />
+
   const studyCards = studyable(cards, decks, reviews)
   const tree = deckTree(cards, studyCards, decks)
   const all = countsOf(studyCards)
+  const dueFacts = daily.mix.due.length
   const perDay = reviewsPerDay(reviews)
   const month = trueRetention(reviews)[3].total
   const topicCards = topic ? studyCards.filter((c) => c.topic_id === topic.id) : []
@@ -61,7 +67,7 @@ export function FlashcardsPage() {
     <>
       <PageHeader title="Flashcards" description={<>Spaced repetition with FSRS, the scheduler Anki uses. Rate each card and it comes back right before you'd forget it. · <Link to="/training/reverse" className="text-primary hover:underline">🔁 Play your cards in reverse</Link></>} />
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="To study today" value={cards.length ? all.fresh + all.learn + all.due : null} sub={`${all.fresh} new · ${all.learn} learning · ${all.due} due`} emptyHint="No cards yet" />
+        <Stat label="To study today" value={cards.length || dueFacts ? all.fresh + all.learn + all.due + dueFacts : null} sub={`${all.fresh} new · ${all.learn} learning · ${all.due} due${dueFacts ? ` · ${dueFacts} facts` : ''}`} emptyHint="No cards yet" />
         <Stat label="Flashcard streak" value={reviews.length ? `${streak(perDay).days} day${streak(perDay).days === 1 ? '' : 's'}` : null} sub="Days in a row with reviews" emptyHint="No reviews yet" />
         <Stat label="Reviewed today" value={todaySummary(reviews).cards || null} emptyHint="None yet today" />
         <Stat label="True retention" value={month.total ? `${Math.round((month.passed / month.total) * 100)}%` : null} sub={month.total ? `${month.total} reviews, last 30 days` : undefined} emptyHint="No reviews yet" />
@@ -76,6 +82,7 @@ export function FlashcardsPage() {
               <Button size="sm" variant="secondary" onClick={() => setStudying({ title: topic.name, cards: topicCards })} disabled={!dueQueue(topicCards, undefined, Number.MAX_SAFE_INTEGER).queue.length}>Study topic</Button>
             </div>
           )}
+          <DailyFactsCard daily={daily} onStart={() => setPlaying(true)} />
           <DeckList tree={tree} studyCards={studyCards} reviews={reviews} onStudy={setStudying} onImport={() => importRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
           <TodayAndHeatmap reviews={reviews} addons={addons} />
           <HardCards cards={cards} reviews={reviews} />
