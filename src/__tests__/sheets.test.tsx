@@ -13,6 +13,10 @@ import { EQUATION_IDS } from '@/features/sheets/equationsFor'
 import { EXTRAS } from '@/features/sheets/extras'
 import { keyPoints, searchSheets, sheetFor, TOPIC_CODES, topicSheet } from '@/features/sheets/sheet'
 import { TABLES } from '@/features/sheets/tables'
+import { factsOf } from '@/features/quick-recall/facts'
+import { EMPTY_RECALL, recordAnswer, type RecallRecord } from '@/features/quick-recall/recall'
+import { THEME_FACTS } from '@/features/quick-recall/themes/themes'
+import { marksFor, missedIn, rowsOf, lineKey } from '@/features/sheets/weak'
 import { savePreference } from '@/lib/preferences'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
@@ -150,5 +154,73 @@ describe('sheet pages after 4E', () => {
     expect(table.getAllByRole('rowheader')).toHaveLength(TABLES['1A.5'][0].rows.length)
     expect(screen.getByText('Allosteric', { selector: 'em *, em' })).toBeInTheDocument()
     expect(document.body.textContent).not.toContain('*Allosteric*')
+  })
+})
+
+describe('weak spots from Quick Recall', () => {
+  const fact = (code: string, front: string) => factsOf([code]).find((f) => f.front === front)!
+  const play = (...answers: [string, string, boolean][]) => answers.reduce<RecallRecord>((r, [code, front, right]) => recordAnswer(r, fact(code, front), right), EMPTY_RECALL)
+
+  it('lists what you got wrong last time, most often missed first', () => {
+    const rec = play(['3B.10', 'Tendon', false], ['3B.10', 'Tendon', false], ['1C.2', 'Genotype', false], ['7B.1', 'Obedience', false], ['7B.1', 'Obedience', true])
+    const missed = missedIn(rec, ['1C.2', '3B.10', '7B.1'])
+    expect(missed.map((m) => [m.fact.front, m.wrong, m.of])).toEqual([['Tendon', 2, 2], ['Genotype', 1, 1]])
+    expect(missedIn(rec, ['7B.1'])).toEqual([])
+  })
+
+  it('includes the themed cards of the subtopic', () => {
+    const card = THEME_FACTS[0]
+    expect(missedIn(recordAnswer(EMPTY_RECALL, card, false), [card.code]).map((m) => m.fact.id)).toEqual([card.id])
+  })
+
+  it('marks only lines that say the missed fact', () => {
+    const sheet = sheetFor('3B.10')!
+    const marks = [...marksFor(sheet, missedIn(play(['3B.10', 'Tendon', false]), ['3B.10']))]
+    expect(marks.length).toBeGreaterThan(0)
+    expect(marks.length).toBeLessThanOrEqual(3)
+    for (const m of marks) expect(m).toMatch(/tendon/i)
+    expect(rowsOf(sheet).map(lineKey)).toEqual(expect.arrayContaining(marks))
+    expect(marksFor(sheet, []).size).toBe(0)
+  })
+
+  it('shows them on the sheet, and drills just those until you know them', async () => {
+    const repo = new LocalRepository()
+    await savePreference(repo, 'quickRecall', play(['3B.10', 'Tendon', false], ['1C.2', 'Genotype', false]))
+    open('/sheets/3B.10')
+    const box = within(await screen.findByRole('region', { name: 'Your weak spots' }))
+    expect(box.getAllByRole('listitem')).toHaveLength(1)
+    expect(box.getByText('Tendon')).toBeInTheDocument()
+    expect(screen.getAllByRole('img', { name: 'You missed this in Quick Recall' }).length).toBeGreaterThan(0)
+
+    fireEvent.click(box.getByRole('button', { name: /Drill just these/ }))
+    const asked = screen.getByTestId('prompt').textContent
+    fireEvent.click(screen.getByRole('button', { name: asked === 'Tendon' ? 'Muscle to bone' : 'Tendon' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Back to the sheet' }, { timeout: 3000 }))
+    expect(await screen.findByText(/Nothing here that you missed/)).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'You missed this in Quick Recall' })).toBeNull()
+    await vi.waitFor(async () => {
+      const saved = (await repo.getProfile())?.preferences?.quickRecall as RecallRecord
+      expect(Object.values(saved.facts['3B.10'])).toEqual(['01'])
+      expect(Object.values(saved.facts['1C.2'])).toEqual(['0'])
+    })
+  })
+
+  it('covers the answers of weak spots too', async () => {
+    await savePreference(new LocalRepository(), 'quickRecall', play(['3B.10', 'Tendon', false]))
+    open('/sheets/3B.10')
+    await screen.findByRole('region', { name: 'Your weak spots' })
+    fireEvent.click(screen.getByRole('button', { name: 'Cover the answers' }))
+    expect(within(screen.getByRole('region', { name: 'Your weak spots' })).getByRole('button', { name: /Covered/ })).toBeInTheDocument()
+  })
+
+  it('points to the sheets that need work from the overview, and to the game when nothing was played', async () => {
+    await savePreference(new LocalRepository(), 'quickRecall', play(['3B.10', 'Tendon', false]))
+    open('/sheets')
+    const weak = await screen.findByRole('region', { name: /facts you missed/ })
+    expect(within(weak).getByRole('link', { name: /3B\.10.*1 missed/ })).toHaveAttribute('href', '/sheets/3B.10')
+    cleanup()
+    open('/sheets/4E.1')
+    expect(await screen.findByText(/will stand out on this sheet/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Play Quick Recall' })).toHaveAttribute('href', '/quick-recall?pick=4E.1')
   })
 })
