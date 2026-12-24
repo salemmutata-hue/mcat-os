@@ -5,6 +5,10 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🧠 Five Psych/Soc themes in Quick Recall: Who said it? (thinkers, studies,
+  theories), Ages and stages, Look-alike terms (the look-alike is always among
+  the choices), Brain and disorders, and Sociology. After a miss, the card now
+  also shows what your wrong pick would have been right for.
 - 🎨 Themed quizzes in Quick Recall: functional groups, organic reactions, amino
   acids, units and equations, lab techniques, strong acids and bases, lenses and
   mirrors, metabolism, hormones. Each has 3 to 8 quiz modes, such as structure → name, name →

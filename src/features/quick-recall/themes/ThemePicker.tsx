@@ -6,6 +6,9 @@ import type { Tally } from '../recall'
 import { Content } from './Drawings'
 import { THEMES, type Theme } from './themes'
 
+/** Themes with drawn molecules, which need a word on how to read them. */
+const MOLECULES = new Set(THEMES.filter((t) => t.modes.some((m) => m.facts.some((f) => f.front.startsWith('~')))).map((t) => t.id))
+
 type TallyFn = (facts: Fact[]) => Tally
 
 function Progress({ t, bar }: { t: Tally; bar: string }) {
@@ -24,19 +27,24 @@ export function ThemeCards({ tally, onOpen }: { tally: TallyFn; onOpen: (id: str
   return (
     <section aria-label="Themed quizzes">
       <h2 className="mb-2 text-lg font-bold text-ink">🎨 Themed quizzes</h2>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
-        {THEMES.map((theme) => {
-          const T = tint(theme.tint)
-          return (
-            <button key={theme.id} type="button" onClick={() => onOpen(theme.id)} className={cn('flex min-h-32 flex-col gap-1 rounded-2xl border-2 border-line p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md', T.soft)}>
-              <span className="text-2xl" aria-hidden>{theme.emoji}</span>
-              <span className={cn('font-bold', T.text)}>{theme.title}</span>
-              <span className="hidden text-sm text-ink sm:block">{theme.blurb}</span>
-              <span className="mt-auto pt-1"><Progress t={tally(theme.modes.flatMap((m) => m.facts))} bar={T.bg} /></span>
-            </button>
-          )
-        })}
-      </div>
+      {[{ title: 'Sciences', themes: THEMES.filter((t) => !t.psychSoc) }, { title: 'Psych/Soc', themes: THEMES.filter((t) => t.psychSoc) }].map((group) => (
+        <div key={group.title} className="mb-4">
+          <h3 className="mb-2 text-sm font-semibold text-muted">{group.title}</h3>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
+            {group.themes.map((theme) => {
+              const T = tint(theme.tint)
+              return (
+                <button key={theme.id} type="button" onClick={() => onOpen(theme.id)} className={cn('flex min-h-32 flex-col gap-1 rounded-2xl border-2 border-line p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md', T.soft)}>
+                  <span className="text-2xl" aria-hidden>{theme.emoji}</span>
+                  <span className={cn('font-bold', T.text)}>{theme.title}</span>
+                  <span className="hidden text-sm text-ink sm:block">{theme.blurb}</span>
+                  <span className="mt-auto pt-1"><Progress t={tally(theme.modes.flatMap((m) => m.facts))} bar={T.bg} /></span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ))}
     </section>
   )
 }
@@ -64,7 +72,7 @@ export function ThemeModes({ theme, tally, onPlay }: { theme: Theme; tally: Tall
           </button>
         ))}
       </div>
-      <p className="text-xs text-muted">R, R′ and R″ stand for any carbon group, and every corner without a letter is a carbon. A card counts as known when you got it right the last two times. Your answers also count as Recall for their subtopic in your Brain Model. All questions and drawings were made for MCAT OS.</p>
+      <p className="text-xs text-muted">{MOLECULES.has(theme.id) && 'R, R′ and R″ stand for any carbon group, and every corner without a letter is a carbon. '}A card counts as known when you got it right the last two times. Your answers also count as Recall for their subtopic in your Brain Model. All questions and drawings were made for MCAT OS.</p>
     </section>
   )
 }
