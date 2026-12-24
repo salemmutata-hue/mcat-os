@@ -32,7 +32,7 @@ export function DailyFactsCard({ daily, onStart }: { daily: DailyFacts; onStart:
   const next = nextDue(daily.rec)
   return (
     <Card>
-      <CardHeader title="⚡ Facts from Quick Recall" description="Every fact you play joins the same schedule as your cards and comes back just before you’d forget it." />
+      <CardHeader title="⚡ Facts from Quick Recall" description="Every fact you play and every diagram label you place joins the same schedule as your cards and comes back just before you’d forget it." />
       <CardBody className="space-y-2 pt-0">
         {daily.error && <Alert tone="error">{daily.error}</Alert>}
         {round.length > 0 ? (

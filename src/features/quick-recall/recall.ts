@@ -1,6 +1,7 @@
 import { daysUntilDue, remember, type Memory } from '@/features/flashcards/schedule'
 import { shuffle } from '@/features/confusions/confusions'
 import { toDateKey } from '@/lib/dates'
+import { LABEL_FACTS } from '@/features/label/diagrams'
 import { FACTS, factsOf, type Fact } from './facts'
 import { THEME_FACTS } from './themes/themes'
 
@@ -8,7 +9,8 @@ import { THEME_FACTS } from './themes/themes'
  * Quick Recall: fast rounds of tiny facts, like an amino acid quiz but for
  * every AAMC subtopic. Answers are kept per fact in profiles.preferences
  * (`quickRecall`), so there is no table. The themed quizzes are kept the same
- * way, under the subtopic each card belongs to.
+ * way, under the subtopic each card belongs to, and so are the labels of the
+ * blank diagrams (features/label).
  */
 /** Day number of the last answer that counted for the schedule, stability, difficulty. */
 type Saved = [day: number, stability: number, difficulty: number]
@@ -27,7 +29,9 @@ export interface RecallRecord {
   last: string[]
 }
 
-const THEME_IDS = new Set(THEME_FACTS.map((f) => f.id))
+/** Cards from outside the subtopic decks: themed quizzes and the parts of the blank diagrams. */
+const EXTRA_FACTS = [...THEME_FACTS, ...LABEL_FACTS]
+const EXTRA_IDS = new Set(EXTRA_FACTS.map((f) => f.id))
 export const EMPTY_RECALL: RecallRecord = { v: 1, facts: {}, at: {}, last: [] }
 const KEEP = 5
 const DAYS_KEPT = 60
@@ -81,7 +85,7 @@ export function dueDay(r: RecallRecord, fact: Fact): number | null {
   return m && m[0] + daysUntilDue({ stability: m[1], difficulty: m[2] })
 }
 
-const ALL = [...factsOf(Object.keys(FACTS)), ...THEME_FACTS]
+const ALL = [...factsOf(Object.keys(FACTS)), ...EXTRA_FACTS]
 
 /** Every played fact that is due today or earlier, the ones you are likeliest to have lost first. */
 export function dueFacts(r: RecallRecord, now = new Date()): Fact[] {
@@ -132,7 +136,7 @@ export function cleanRecall(raw: unknown): RecallRecord {
       const real = new Set(factsOf([code]).map((f) => f.id))
       const kept = Object.entries(saved).filter((e): e is [string, string] => {
         const [h, v] = e
-        return (real.has(`${code}:${h}`) || THEME_IDS.has(`${code}:${h}`)) && typeof v === 'string' && /^[01]{1,5}$/.test(v)
+        return (real.has(`${code}:${h}`) || EXTRA_IDS.has(`${code}:${h}`)) && typeof v === 'string' && /^[01]{1,5}$/.test(v)
       })
       if (kept.length) facts[code] = Object.fromEntries(kept)
     }

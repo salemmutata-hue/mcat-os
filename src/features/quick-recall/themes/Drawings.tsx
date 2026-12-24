@@ -1,6 +1,8 @@
 import { useId, useMemo } from 'react'
 import { TeX } from '@/features/notebooks/MathText'
 import { cn } from '@/lib/cn'
+import { spotOf } from '@/features/label/diagrams'
+import { SpotDrawing } from '@/features/label/DiagramView'
 import { isDrawn } from './drawn'
 import { imageOf, parseSetup, type Setup } from './optics'
 import { parseSmiles, type Atom } from './smiles'
@@ -113,10 +115,14 @@ export function OpticsDrawing({ code, big }: { code: string; big: boolean }) {
 /**
  * Shows one side of a card. Plain text stays text and $ starts a formula.
  * Otherwise parts are joined by " + ": ~ starts a molecule, @ an optics
- * drawing, a number in front is a coefficient, and {…} at the end holds the reagents or conditions.
+ * drawing, # a spot in a blank diagram, a number in front is a coefficient, and {…} at the end holds the reagents or conditions.
  */
 export function Content({ text, big = false }: { text: string; big?: boolean }) {
   if (!isDrawn(text)) return <>{text}</>
+  if (text.startsWith('#')) {
+    const [diagram, part] = spotOf(text)
+    return <SpotDrawing diagram={diagram} part={part} className={cn('font-sans', big ? 'w-[min(24rem,78vw)]' : 'w-40')} />
+  }
   // A formula may hold its own " + " and braces, so it is never split.
   if (text.startsWith('$')) return <span className={cn('block max-w-full overflow-x-auto font-sans', big ? 'text-2xl sm:text-3xl' : 'text-sm')}><TeX tex={text.slice(1)} /></span>
   const m = /^(.*?)(?: \{(.+)\})?$/.exec(text)!

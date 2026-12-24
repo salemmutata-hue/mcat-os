@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Plus } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Alert, Button, Card, CardBody, CardHeader, PageHeader, Spinner } from '@/components/ui'
@@ -111,6 +111,16 @@ export function QuickRecallPage() {
       {notes}
 
       {!asked.length && themes}
+      {!asked.length && (
+        <Link to="/label" className="flex items-center gap-4 rounded-2xl border-2 border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+          <span className="text-3xl" aria-hidden>🏷️</span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold text-ink">Label from Memory</span>
+            <span className="block text-sm text-muted">Blank diagrams of the heart, nephron, neuron and more. Put the labels in yourself.</span>
+          </span>
+          <ArrowRight className="size-5 shrink-0 text-muted" aria-hidden />
+        </Link>
+      )}
       <h2 className="text-lg font-bold text-ink">📚 By subtopic</h2>
 
       {(studied.length > 0 || shaky.length > 0) && (

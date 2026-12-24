@@ -4,6 +4,15 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Added (Label from Memory)
+- 🏷️ New page with 15 blank diagrams: heart, nephron, digestive system,
+  sarcomere, neuron and synapse, brain, eye, ear, animal cell, replication fork,
+  electron transport chain, and glycolysis and the citric acid cycle (molecules
+  and enzymes). Drag the names in (two don't belong) or type them; small spelling
+  slips are fine.
+- A label you miss is due the next day in your daily review on Flashcards, as the
+  drawing with one blank. There is still only one review schedule.
+- Learn subtopics with a diagram link to it.
 ### Added (listen mode)
 - 🎧 Listen to any Learn lesson, for walks and drives. It reads the lesson out loud
   with your device's own free voice, asks the questions, waits while you answer
