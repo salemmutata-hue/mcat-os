@@ -81,6 +81,8 @@ const ContentMapPage = page(() => import('@/features/content-map/ContentMapPage'
 const ContentTopicPage = page(() => import('@/features/content-map/ContentTopicPage'), 'ContentTopicPage')
 const RecallPage = page(() => import('@/features/recall/RecallPage'), 'RecallPage')
 const MnemonicsPage = page(() => import('@/features/mnemonics/MnemonicsPage'), 'MnemonicsPage')
+const GuidedPage = page(() => import('@/features/guided/GuidedPage'), 'GuidedPage')
+const GuidedSkillPage = page(() => import('@/features/guided/SkillPage'), 'SkillPage')
 const CheckPage = page(() => import('@/features/learn/CheckPage'), 'CheckPage')
 const ConceptPage = page(() => import('@/features/learn/ConceptPage'), 'ConceptPage')
 const LearnPage = page(() => import('@/features/learn/LearnPage'), 'LearnPage')
@@ -157,6 +159,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/confusions': <ConfusionsPage />,
   '/spot': <SpotPage />,
   '/quick-recall': <QuickRecallPage />,
+  '/problems': <GuidedPage />,
   '/sandbox': <SandboxPage />,
 }
 
@@ -181,6 +184,7 @@ export function AppRoutes() {
           <Route path="subjects/:topicId" element={<TopicWorkspacePage />} />
           <Route path="content-map/:code" element={<ContentTopicPage />} />
           <Route path="recall/:code" element={<RecallPage />} />
+          <Route path="problems/:skill" element={<GuidedSkillPage />} />
           <Route path="learn/concept/:n" element={<ConceptPage />} />
           <Route path="learn/concept/:n/check" element={<CheckPage />} />
           <Route path="learn/lesson/:lessonId" element={<LessonPage />} />
