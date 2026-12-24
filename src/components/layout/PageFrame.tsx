@@ -2,7 +2,9 @@ import { Component, Suspense, useEffect, useLayoutEffect, useRef, type ReactNode
 import { useLocation, useNavigationType } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
-import { SEARCHABLE_PAGES } from './nav'
+import { HubTitle } from '@/components/ui/hubTitle'
+import { hubOf, SEARCHABLE_PAGES } from './nav'
+import { PageTabs } from './PageTabs'
 
 /** What every page sits in: a spinner while it loads, a message if it breaks, the tab title and the scroll position. */
 export function PageFrame({ children }: { children: ReactNode }) {
@@ -12,13 +14,19 @@ export function PageFrame({ children }: { children: ReactNode }) {
     const page = titleFor(pathname)
     document.title = page ? `${page} · MCAT OS` : 'MCAT OS'
   }, [pathname])
+  const hub = hubOf(pathname)
   return (
-    <PageBoundary path={pathname}>
-      {/* A new boundary per section of the app, so opening a page that still has to load shows the spinner at once. */}
-      <Suspense key={pathname.split('/')[1]} fallback={<div className="page-wait py-12"><Spinner label="Opening the page" /></div>}>
-        {children}
-      </Suspense>
-    </PageBoundary>
+    <>
+      <PageTabs />
+      <HubTitle.Provider value={hub && hub.title !== 'Home' ? hub.title : null}>
+        <PageBoundary path={pathname}>
+          {/* A new boundary per section of the app, so opening a page that still has to load shows the spinner at once. */}
+          <Suspense key={pathname.split('/')[1]} fallback={<div className="page-wait py-12"><Spinner label="Opening the page" /></div>}>
+            {children}
+          </Suspense>
+        </PageBoundary>
+      </HubTitle.Provider>
+    </>
   )
 }
 

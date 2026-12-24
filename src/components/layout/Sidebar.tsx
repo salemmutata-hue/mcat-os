@@ -4,7 +4,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { cn } from '@/lib/cn'
 import { usePins } from '@/lib/pins'
 import { useVisibility } from '@/lib/visibility'
-import { ALL_NAV_ITEMS, EXTRA_PAGES, groupOf, HOME_ITEM, NAV_GROUPS, SANDBOX_ITEM, SETTINGS_ITEM, type NavGroup, type NavItem } from './nav'
+import { ALL_NAV_ITEMS, EXTRA_PAGES, groupOf, HOME_ITEM, menuPathOf, NAV_GROUPS, SANDBOX_ITEM, SETTINGS_ITEM, type NavGroup, type NavItem } from './nav'
 import { openPageSearch } from './search'
 import { pageTint } from './pageTint'
 
@@ -202,19 +202,22 @@ function Group({ group, hidden, open, current, collapsed, onToggle, onNavigate }
 function SidebarLink({ item, collapsed, onNavigate, colored }: { item: NavItem; collapsed: boolean; onNavigate(): void; colored?: boolean }) {
   const Icon = item.icon
   const t = pageTint(item.path)
+  // A combined page stays lit on all its tabs.
+  const onTab = menuPathOf(useLocation().pathname) === item.path
   return (
     <NavLink
       to={item.path}
       end={item.path === '/' || PARENTS.has(item.path)}
       onClick={onNavigate}
       title={collapsed ? item.label : undefined}
-      className={({ isActive }) =>
-        cn(
+      className={({ isActive: exact }) => {
+        const isActive = exact || onTab
+        return cn(
           'group flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors',
           isActive ? 'bg-primary-soft font-medium text-primary' : 'text-muted hover:bg-surface hover:text-ink',
           collapsed && 'lg:justify-center lg:px-0',
         )
-      }
+      }}
     >
       <Icon className={cn('size-[18px] shrink-0', colored && t.ink)} aria-hidden />
       <span className={cn('truncate', collapsed && 'lg:sr-only')}>{item.label}</span>
