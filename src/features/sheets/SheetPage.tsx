@@ -1,9 +1,10 @@
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Image as ImageIcon, List, Printer } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Alert, Button, EmptyState } from '@/components/ui'
+import { Alert, Button, EmptyState, Spinner } from '@/components/ui'
 import { entryByCode } from '@/features/content-map/contentMap'
 import { tint } from '@/features/lab/tints'
+import { useLessons } from '@/features/learn/content/library'
 import { useLearnRecord } from '@/features/learn/useLearnRecord'
 import { worldOf } from '@/features/learn/worlds'
 import type { Fact } from '@/features/quick-recall/facts'
@@ -27,6 +28,9 @@ const colorsFrom = (first: number) => [first, ...PALETTE.filter((c) => c !== fir
 /** /sheets/:code — a subtopic's sheet (4E.1) or a whole topic's (4E). */
 export function SheetPage() {
   const { code = '' } = useParams()
+  const lessons = useLessons(SHEET_CODES.filter((c) => c === code || c.startsWith(`${code}.`)))
+  if (lessons.error) return <Alert tone="error">{lessons.error}</Alert>
+  if (!lessons.ready) return <Spinner label="Opening the sheet" />
   // A new sheet starts uncovered.
   return <SheetView key={code} code={code} />
 }

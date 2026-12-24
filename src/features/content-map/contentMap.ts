@@ -4,6 +4,7 @@ import type { SubjectId } from '@/data/catalog'
 import { CONTENT_CATEGORIES, sectionOfCategory, type SectionId } from '@/data/curriculum'
 import type { Mistake, QuestionAttempt, StudyStatus, StudyTask, Topic, TopicUpdate } from '@/data/types'
 import { focusReason, type BrainFocus } from '@/features/brain/focus'
+import { roadmapOrder } from '@/features/planner/schedule'
 import { addDays, daysUntil, parseDateKey, toDateKey } from '@/lib/dates'
 
 /** One subtopic of the AAMC outline, with where it sits. */
@@ -219,8 +220,8 @@ export function topicForFocus(f: Pick<BrainFocus, 'code' | 'category'>, topics: 
 /**
  * What to study next, best first: overdue reviews, then gaps from your brain
  * model, then topics you keep missing, then topics already started, then the
- * next uncovered topic in outline order from your least-covered section that
- * fits today's free time.
+ * next stop on the road map (the same path as Learn and the Knowledge Map),
+ * then one from each section, least covered first, that fits today's time.
  */
 export function studyNext({ topics, attempts, mistakes, today, free, focus = [] }: NextInput): NextPick[] {
   const linked = linkedTopics(topics)
@@ -284,7 +285,16 @@ export function studyNext({ topics, attempts, mistakes, today, free, focus = [] 
     add({ code: e.code, kind: 'continue', minutes: statusOf(t) === 'learning' ? Math.max(15, Math.round((estimateMinutes(e) * (1 - cov.share)) / 5) * 5) : 20, reason })
   }
 
-  // 5. Next uncovered topic: least-covered section first (weighted by how much of the exam each concept is), outline order within it.
+  // 5. The next new stop on the road map, so Home, Learn and the Knowledge Map all point to the same topic.
+  const path = roadmapOrder(CONTENT_CATEGORIES.map((c) => c.code)).flatMap((c) => MAP_ENTRIES.filter((e) => e.category === c))
+  const at = path.findIndex((e) => statusOf(linked.get(e.code)) === 'not_started')
+  if (at >= 0) {
+    const mins = estimateMinutes(path[at])
+    const time = free == null ? '' : mins <= free ? ` About ${mins} min, and you have ${free} min free today.` : ` About ${mins} min; you have ${free} min free today, so split it over two days.`
+    add({ code: path[at].code, kind: 'new', minutes: mins, reason: `Stop ${at + 1} of ${path.length} on your road map, the same path as Learn: groundwork first.${time}` })
+  }
+
+  // 6. Other new topics to swap in: least-covered section first (weighted by how much of the exam each concept is), outline order within it.
   const sectionShare = (id: string) => {
     const list = MAP_ENTRIES.filter((e) => e.section === id)
     const weight = (e: MapEntry) => (CONCEPT_SHARE[e.concept] ?? 10) / Math.max(1, list.filter((x) => x.concept === e.concept).length)

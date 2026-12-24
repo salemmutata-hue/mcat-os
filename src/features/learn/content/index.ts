@@ -1,6 +1,5 @@
-import { MAP_ENTRIES, type MapEntry } from '@/features/content-map/contentMap'
-import { CONTENT_CATEGORIES } from '@/data/curriculum'
-import { roadmapOrder } from '@/features/planner/schedule'
+/** The whole course at once, for tests and for making outline.json. App code uses ./library, which loads one subtopic at a time. */
+import { COURSE, register } from './library'
 import type { LearnSubtopic } from '../types'
 import { electronicStructure } from './electrons'
 import { periodicGroups } from './groups'
@@ -153,14 +152,14 @@ import { protein3d } from './protein3d'
 import { stoichiometry } from './stoichiometry'
 import { periodicTrends } from './trends'
 
-/** Every AAMC science subtopic in the order the course teaches it: the Knowledge Map's roadmap, starting with 4E. */
-export const COURSE: MapEntry[] = roadmapOrder(CONTENT_CATEGORIES.map((c) => c.code)).flatMap((c) => MAP_ENTRIES.filter((e) => e.category === c))
+export { COURSE }
 
-/** Subtopics that have lessons. Add a new one here; the pages pick it up. */
+/** Subtopics that have lessons. Add a new one here, then run `npm run outline`. */
 const BUILT: LearnSubtopic[] = [atomicNucleus, electronicStructure, periodicGroups, periodicTrends, stoichiometry, covalentBond, intermolecularForces, nucleotides, aminoAcids, protein3d, proteinFunction, lipids, sugars, carbonyls, alcohols, acids, derivatives, phenols, heterocycles, amino1a, structure1a, function1a, enzymes, kinetics, electrostatics, circuitElements, magnetism, electrochem, nerve, plasmaMembrane, organelles, cytoskeleton, tissues, motion, force, equilibrium, workTopic, energy, waves, nervous, neuron, ionBattery, signals, steroids, glands, hormones, acidbase, ions, solubilityTopic, titration, biobehavior, personality, disorders, motivation, attitudes, dna, replication, repair, geneticCode, transcription, translation, chromosomes, operons, eukcontrol, biotech, fluids, circulation, gases, presence, groupDecisions, norms, socialization, dnaProof, mendel, meiosis, geneMaps, evolution, enzymeReview, bioenergetics, thermo, rates, senses, vision, hearing, othersenses, perception, fuelbasics, sugarfuel, glycolysis, metcontrol, citric, fatfuel, respchain, fuelswitch, sound, light, spectra, rays, selfConcept, identity, cellTheory, prokaryotes, growth, bacterialGenes, virusStructure, virusCycle, separations, theories, institutions, culture, mitosis, oncogenes, gametes, embryo, development, attention, thinking, sleep, remember, language, breathing, heart, lymph, immune, digestion, kidney, repro, muscle, sarcomere, bone, skin, attribution, prejudice, stereotypes, emotion, stress, habituation, conditioning, modeling, persuasion, society, stage, social, discrimination, people, shifts, places, ladder, healthgap, caregap]
 
 const place = (code: string) => COURSE.findIndex((e) => e.code === code)
 export const SUBTOPICS: LearnSubtopic[] = [...BUILT].sort((a, b) => place(a.code) - place(b.code))
+register(SUBTOPICS)
 export const learnSubtopic = (code: string | undefined) => SUBTOPICS.find((s) => s.code === code)
 export const findLesson = (id: string | undefined) => {
   for (const sub of SUBTOPICS) {

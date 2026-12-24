@@ -5,13 +5,13 @@ import { useRepoQuery } from '@/data/DataProvider'
 import { entryByCode } from '@/features/content-map/contentMap'
 import { lessonOf, pointsToUntick, type LearnRecord, type ResetScope } from './progress'
 import { isLearnSource } from './source'
-import type { LearnSubtopic } from './types'
+import type { SubtopicOutline } from './types'
 import type { useLearnRecord } from './useLearnRecord'
 
-const touched = (r: LearnRecord, s: LearnSubtopic) => !!r.skipped[s.code] || s.lessons.some((l) => r.lessons[l.id]) || s.questions.some((q) => r.answers[q.id])
+const touched = (r: LearnRecord, s: SubtopicOutline) => !!r.skipped[s.code] || s.lessons.some((l) => r.lessons[l.id]) || s.questions.some((q) => r.answers[q.id])
 
 /** "Start over" for one lesson, a subtopic or a whole foundational concept. Shown once there is something to reset. */
-export function ResetBox({ learn, subs, what, lessons = false }: { learn: ReturnType<typeof useLearnRecord>; subs: LearnSubtopic[]; what: string; lessons?: boolean }) {
+export function ResetBox({ learn, subs, what, lessons = false }: { learn: ReturnType<typeof useLearnRecord>; subs: SubtopicOutline[]; what: string; lessons?: boolean }) {
   const { rec } = learn
   const [open, setOpen] = useState(false)
   const [pick, setPick] = useState('all')

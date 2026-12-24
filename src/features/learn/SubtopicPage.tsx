@@ -1,13 +1,13 @@
 import { ArrowLeft, ArrowRight, Check, Play } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
-import { Alert, Card, CardBody, CardHeader, EmptyState } from '@/components/ui'
+import { Alert, Card, CardBody, CardHeader, EmptyState, Spinner } from '@/components/ui'
 import { entryByCode } from '@/features/content-map/contentMap'
 import { tint } from '@/features/lab/tints'
 import { MindMap } from '@/features/notebooks/MindMap'
 import { WhereToRead } from '@/features/reading/WhereToRead'
 import { SeeItPanel } from '@/features/seeit/SeeItPanel'
 import { cn } from '@/lib/cn'
-import { COURSE, learnSubtopic } from './content'
+import { COURSE, learnSubtopic, outlineOf, useLessons } from './content/library'
 import { LookSwitch } from './LookSwitch'
 import { crowns, lessonOf, levelState, subtopicState } from './progress'
 import { ResetBox } from './ResetBox'
@@ -20,7 +20,7 @@ import { worldOf } from './worlds'
 export function SubtopicPage() {
   const { code = '' } = useParams()
   const entry = entryByCode(code)
-  const sub = learnSubtopic(code)
+  const lessons = useLessons(entry && outlineOf(code) ? [code] : [])
   const learn = useLearnRecord()
   const { rec, error } = learn
   if (!entry)
@@ -29,6 +29,9 @@ export function SubtopicPage() {
         That code isn’t in the AAMC outline.
       </EmptyState>
     )
+  if (lessons.error) return <Alert tone="error">{lessons.error}</Alert>
+  if (!lessons.ready) return <Spinner label="Opening the lessons" />
+  const sub = learnSubtopic(code)
   const world = worldOf(entry.concept)
   const T = tint(world.tint)
   const at = COURSE.findIndex((e) => e.code === code)

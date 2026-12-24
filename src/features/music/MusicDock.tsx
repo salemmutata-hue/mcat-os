@@ -54,7 +54,7 @@ export function MusicDock() {
   if (mode === 'closed') {
     return (
       <button type="button" onClick={() => setMode('open')} aria-label="Open the music player" title="Music (Spotify)"
-        className="fixed top-[calc(50%+3.25rem)] right-0 z-40 flex h-12 w-9 -translate-y-1/2 items-center justify-center rounded-l-xl bg-tint-4 text-lg shadow-lg transition-all hover:w-11 print:hidden">
+        className="fixed top-[calc(50%+3.25rem)] max-sm:top-[calc(50%+3.75rem)] right-0 z-40 flex h-12 w-9 -translate-y-1/2 items-center justify-center rounded-l-xl max-sm:h-14 max-sm:w-5 max-sm:rounded-l-lg max-sm:text-xs bg-tint-4 text-lg shadow-lg transition-all hover:w-11 print:hidden">
         🎵
       </button>
     )

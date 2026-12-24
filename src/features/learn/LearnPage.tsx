@@ -6,7 +6,7 @@ import { entryByCode } from '@/features/content-map/contentMap'
 import { tint } from '@/features/lab/tints'
 import { cn } from '@/lib/cn'
 import { checkDue, checkPassed } from './check'
-import { COURSE, findLesson, learnSubtopic, SUBTOPICS } from './content'
+import { COURSE, lessonInfo, outlineOf, OUTLINES } from './content/library'
 import { LookSwitch } from './LookSwitch'
 import { crowns, lessonOf, nextStep, subtopicState, xpOf } from './progress'
 import { Crowns, Scene } from './Scene'
@@ -19,16 +19,16 @@ export function LearnPage() {
   const learn = useLearnRecord()
   const { rec, ready, error } = learn
   const [all, setAll] = useState(false)
-  const next = nextStep(rec, SUBTOPICS)
-  const xp = xpOf(rec, SUBTOPICS)
-  const lessons = SUBTOPICS.flatMap((s) => s.lessons)
+  const next = nextStep(rec, OUTLINES)
+  const xp = xpOf(rec, OUTLINES)
+  const lessons = OUTLINES.flatMap((s) => s.lessons)
   const doneLessons = lessons.filter((l) => lessonOf(rec, l.id).done).length
   const nextEntry = next && entryByCode(next.sub.code)!
   const world = worldOf(nextEntry?.concept ?? 4)
   const level = next?.kind === 'level' ? LEVELS.find((l) => l.level === next.level)! : null
-  const due = checkDue(rec, SUBTOPICS)
-  const upcoming = COURSE.filter((e) => !learnSubtopic(e.code))
-  const path = COURSE.filter((e) => learnSubtopic(e.code) || all || upcoming.indexOf(e) < 6)
+  const due = checkDue(rec, OUTLINES)
+  const upcoming = COURSE.filter((e) => !outlineOf(e.code))
+  const path = COURSE.filter((e) => outlineOf(e.code) || all || upcoming.indexOf(e) < 6)
 
   return (
     <div className="space-y-7">
@@ -68,7 +68,7 @@ export function LearnPage() {
         <Link to={due.kind === 'back' ? `/learn/lesson/${due.lessons[0]}` : `/learn/concept/${due.concept}/check`} className="flex items-center gap-4 rounded-3xl bg-tint-6-soft p-4 transition hover:-translate-y-0.5 hover:shadow-md">
           <span className="text-3xl" aria-hidden>{due.kind === 'back' ? '🧭' : '🏁'}</span>
           <span className="min-w-0 flex-1">
-            <span className="block font-semibold text-ink">{due.kind === 'back' ? `Go back to: ${findLesson(due.lessons[0])?.lesson.title}` : due.kind === 'resume' ? 'Go on with your checkpoint' : `You finished ${worldOf(due.concept).name}. Ready for the checkpoint?`}</span>
+            <span className="block font-semibold text-ink">{due.kind === 'back' ? `Go back to: ${lessonInfo(due.lessons[0])?.lesson.title}` : due.kind === 'resume' ? 'Go on with your checkpoint' : `You finished ${worldOf(due.concept).name}. Ready for the checkpoint?`}</span>
             <span className="block text-sm text-muted">{due.kind === 'back' ? `Your ${worldOf(due.concept).name} checkpoint found ${due.lessons.length === 1 ? 'one lesson' : `${due.lessons.length} lessons`} to do again.` : `${worldOf(due.concept).name}: a short mixed test with MCAT-style passages.`}</span>
           </span>
           <ArrowRight className="size-5 shrink-0 text-muted" />
@@ -82,7 +82,7 @@ export function LearnPage() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
           {WORLDS.map((w) => {
             const inWorld = COURSE.filter((e) => e.concept === w.concept)
-            const built = inWorld.filter((e) => learnSubtopic(e.code)).length
+            const built = inWorld.filter((e) => outlineOf(e.code)).length
             const T = tint(w.tint)
             return (
               <Link key={w.concept} to={`/learn/concept/${w.concept}`} className="group flex flex-col overflow-hidden rounded-3xl border border-line bg-surface transition hover:-translate-y-1 hover:shadow-lg">
@@ -113,7 +113,7 @@ export function LearnPage() {
         <p className="mb-4 text-sm text-muted">The same order as your Knowledge Map, so each subtopic builds on the ones before it.</p>
         <ol className="relative space-y-3 before:absolute before:inset-y-6 before:left-6 before:w-1 before:rounded-full before:bg-line">
           {path.map((e) => {
-            const sub = learnSubtopic(e.code)
+            const sub = outlineOf(e.code)
             const T = tint(worldOf(e.concept).tint)
             const state = sub ? subtopicState(rec, sub) : null
             const body = (

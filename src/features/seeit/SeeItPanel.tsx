@@ -8,7 +8,7 @@ import { OpenBeside } from '@/features/split/OpenBeside'
 import { videosForCodes } from '@/features/videos/videos'
 import { cn } from '@/lib/cn'
 import { entryByCode } from '@/features/content-map/contentMap'
-import { SUBTOPICS } from '@/features/learn/content'
+import { OUTLINES } from '@/features/learn/content/library'
 import { categoryOf, isEmpty, seeItFor } from './seeIt'
 
 interface Tile { key: string; to: string; emoji: string; kind: string; title: string; tint: number; beside?: boolean }
@@ -24,7 +24,7 @@ export function SeeItPanel({ codes, title = '👀 See it, then fix it', videos =
   const cats = [...new Set(codes.map(categoryOf))]
   const vids = videos ? videosForCodes(q.data ?? [], cats).slice(0, 2) : []
   const reads = useBookPages(books ? cats : [])
-  const learn = lessons ? SUBTOPICS.filter((x) => codes.includes(x.code) || codes.includes(categoryOf(x.code))).slice(0, 2) : []
+  const learn = lessons ? OUTLINES.filter((x) => codes.includes(x.code) || codes.includes(categoryOf(x.code))).slice(0, 2) : []
   if (!learn.length && isEmpty(s) && !vids.length && !reads.length) return null
   const tiles: Tile[] = [
     ...learn.map((x) => ({ key: `n${x.code}`, to: `/learn/${x.code}`, emoji: '📖', kind: 'Learn it step by step', title: entryByCode(x.code)?.name ?? x.code, tint: 6 })),

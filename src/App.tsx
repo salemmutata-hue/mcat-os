@@ -1,7 +1,4 @@
-import { ReviewPage } from '@/features/review/ReviewPage'
-import { FlashcardsPage } from '@/features/flashcards/FlashcardsPage'
-import { ExamSimulatorPage } from '@/features/exam/ExamSimulatorPage'
-import { ExamPage } from '@/features/exam/ExamPage'
+import { lazy, Suspense, type ComponentType } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { RequireAuth } from '@/auth/RequireAuth'
@@ -12,81 +9,95 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { ModulePlaceholder } from '@/features/modules/ModulePlaceholder'
 import { NotFound } from '@/features/modules/NotFound'
-import { CanvasNotePage } from '@/features/canvas/CanvasNotePage'
-import { NotebookPage } from '@/features/notebooks/NotebookPage'
-import { NotebooksPage } from '@/features/notebooks/NotebooksPage'
-import { NotesPage } from '@/features/notes/NotesPage'
-import { MistakeNotebookPage } from '@/features/practice/MistakeNotebookPage'
-import { QuestionBankPage } from '@/features/practice/QuestionBankPage'
-import { PracticeSetPage } from '@/features/practice-sets/PracticeSetPage'
-import { PracticeSetsPage } from '@/features/practice-sets/PracticeSetsPage'
-import { ResourcesPage } from '@/features/resources/ResourcesPage'
-import { ReaderPage } from '@/features/reader/ReaderPage'
-import { BesidePage } from '@/features/split/BesidePage'
-import { PlannerPage } from '@/features/planner/PlannerPage'
-import { AnalyticsPage } from '@/features/analytics/AnalyticsPage'
-import { DrillsPage } from '@/features/drills/DrillsPage'
-import { ScoreLogPage } from '@/features/scores/ScoreLogPage'
-import { AamcPage } from '@/features/aamc/AamcPage'
-import { DataDrillsPage } from '@/features/data-drills/DataDrillsPage'
-import { EquationsPage } from '@/features/equations/EquationsPage'
-import { MentalMathPage } from '@/features/mental-math/MentalMathPage'
-import { PipelinePage } from '@/features/pipeline/PipelinePage'
-import { TrainingPage } from '@/features/training/TrainingPage'
-import { DetectivePage } from '@/features/training/DetectivePage'
-import { ReversePage } from '@/features/training/ReversePage'
-import { DebriefPage } from '@/features/debrief/DebriefPage'
-import { CarsPage } from '@/features/cars/CarsPage'
-import { AuthorChairPage } from '@/features/cars/AuthorChairPage'
-import { TrapTrainingPage } from '@/features/cars/TrapTrainingPage'
-import { CalendarPage } from '@/features/planner/CalendarPage'
-import { GoalsPage } from '@/features/planner/GoalsPage'
-import { TutorPage } from '@/features/tutor/TutorPage'
-import { CoachPage } from '@/features/coach/CoachPage'
-import { KnowledgeMapPage } from '@/features/knowledge-map/KnowledgeMapPage'
-import { ReviewSchedulePage } from '@/features/planner/ReviewSchedulePage'
-import { StudyPhasesPage } from '@/features/planner/StudyPhasesPage'
-import { StudyLogPage } from '@/features/sessions/StudyLogPage'
-import { FocusPage } from '@/features/focus/FocusPage'
-import { SettingsPage } from '@/features/settings/SettingsPage'
-import { CalibrationPage } from '@/features/calibration/CalibrationPage'
-import { EndurancePage } from '@/features/endurance/EndurancePage'
-import { GameReviewListPage, GameReviewPage } from '@/features/game-review/GameReviewPage'
-import { PuzzlesPage } from '@/features/puzzles/PuzzlesPage'
-import { TrainingLoadPage } from '@/features/load/TrainingLoadPage'
-import { BlindSpotsPage } from '@/features/blindspots/BlindSpotsPage'
-import { BrainPage } from '@/features/brain/BrainPage'
-import { MethodsPage } from '@/features/methods/MethodsPage'
-import { MixedPage } from '@/features/mixed/MixedPage'
-import { ExperimentsPage } from '@/features/experiments/ExperimentsPage'
-import { ResearchRoomPage } from '@/features/research/ResearchRoomPage'
 import { ThemeProvider } from '@/theme/ThemeProvider'
-import { TopicsPage } from '@/features/topics/TopicsPage'
-import { TopicWorkspacePage } from '@/features/topics/TopicWorkspacePage'
-import { VideosPage } from '@/features/videos/VideosPage'
-import { BuddyPage } from '@/features/buddy/BuddyPage'
-import { ContentMapPage } from '@/features/content-map/ContentMapPage'
-import { ContentTopicPage } from '@/features/content-map/ContentTopicPage'
-import { RecallPage } from '@/features/recall/RecallPage'
-import { MnemonicsPage } from '@/features/mnemonics/MnemonicsPage'
-import { CheckPage } from '@/features/learn/CheckPage'
-import { ConceptPage } from '@/features/learn/ConceptPage'
-import { LearnPage } from '@/features/learn/LearnPage'
-import { LessonPage } from '@/features/learn/LessonPage'
-import { LevelPage } from '@/features/learn/LevelPage'
-import { SubtopicPage } from '@/features/learn/SubtopicPage'
-import { SheetPage } from '@/features/sheets/SheetPage'
-import { SheetsPage } from '@/features/sheets/SheetsPage'
-import { LabPage } from '@/features/lab/LabPage'
-import { LabModulePage } from '@/features/lab/LabModulePage'
-import { ConfusionsPage } from '@/features/confusions/ConfusionsPage'
-import { ConfusionPairPage } from '@/features/confusions/ConfusionPairPage'
-import { SpotPage } from '@/features/spot/SpotPage'
-import { QuickRecallPage } from '@/features/quick-recall/QuickRecallPage'
-import { SandboxPage } from '@/features/sandbox/SandboxPage'
-import { RecoveryPage } from '@/features/recovery/RecoveryPage'
-import { WrappedPage } from '@/features/wrapped/WrappedPage'
-import { RewardsPage } from '@/features/rewards/RewardsPage'
+
+/**
+ * Pages load when you first open them, so the app starts fast. Home comes with
+ * the app itself. AppShell shows a spinner while a page loads, and a message
+ * with a reload button if it can't.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- pages take different props; the type of each is kept.
+const page = <N extends string, M extends { [K in N]: ComponentType<any> }>(load: () => Promise<M>, name: N) => lazy(async () => ({ default: (await load())[name] }))
+
+const ReviewPage = page(() => import('@/features/review/ReviewPage'), 'ReviewPage')
+const FlashcardsPage = page(() => import('@/features/flashcards/FlashcardsPage'), 'FlashcardsPage')
+const ExamSimulatorPage = page(() => import('@/features/exam/ExamSimulatorPage'), 'ExamSimulatorPage')
+const ExamPage = page(() => import('@/features/exam/ExamPage'), 'ExamPage')
+const CanvasNotePage = page(() => import('@/features/canvas/CanvasNotePage'), 'CanvasNotePage')
+const NotebookPage = page(() => import('@/features/notebooks/NotebookPage'), 'NotebookPage')
+const NotebooksPage = page(() => import('@/features/notebooks/NotebooksPage'), 'NotebooksPage')
+const NotesPage = page(() => import('@/features/notes/NotesPage'), 'NotesPage')
+const MistakeNotebookPage = page(() => import('@/features/practice/MistakeNotebookPage'), 'MistakeNotebookPage')
+const QuestionBankPage = page(() => import('@/features/practice/QuestionBankPage'), 'QuestionBankPage')
+const PracticeSetPage = page(() => import('@/features/practice-sets/PracticeSetPage'), 'PracticeSetPage')
+const PracticeSetsPage = page(() => import('@/features/practice-sets/PracticeSetsPage'), 'PracticeSetsPage')
+const ResourcesPage = page(() => import('@/features/resources/ResourcesPage'), 'ResourcesPage')
+const ReaderPage = page(() => import('@/features/reader/ReaderPage'), 'ReaderPage')
+const BesidePage = page(() => import('@/features/split/BesidePage'), 'BesidePage')
+const PlannerPage = page(() => import('@/features/planner/PlannerPage'), 'PlannerPage')
+const AnalyticsPage = page(() => import('@/features/analytics/AnalyticsPage'), 'AnalyticsPage')
+const DrillsPage = page(() => import('@/features/drills/DrillsPage'), 'DrillsPage')
+const ScoreLogPage = page(() => import('@/features/scores/ScoreLogPage'), 'ScoreLogPage')
+const AamcPage = page(() => import('@/features/aamc/AamcPage'), 'AamcPage')
+const DataDrillsPage = page(() => import('@/features/data-drills/DataDrillsPage'), 'DataDrillsPage')
+const EquationsPage = page(() => import('@/features/equations/EquationsPage'), 'EquationsPage')
+const MentalMathPage = page(() => import('@/features/mental-math/MentalMathPage'), 'MentalMathPage')
+const PipelinePage = page(() => import('@/features/pipeline/PipelinePage'), 'PipelinePage')
+const TrainingPage = page(() => import('@/features/training/TrainingPage'), 'TrainingPage')
+const DetectivePage = page(() => import('@/features/training/DetectivePage'), 'DetectivePage')
+const ReversePage = page(() => import('@/features/training/ReversePage'), 'ReversePage')
+const DebriefPage = page(() => import('@/features/debrief/DebriefPage'), 'DebriefPage')
+const CarsPage = page(() => import('@/features/cars/CarsPage'), 'CarsPage')
+const AuthorChairPage = page(() => import('@/features/cars/AuthorChairPage'), 'AuthorChairPage')
+const TrapTrainingPage = page(() => import('@/features/cars/TrapTrainingPage'), 'TrapTrainingPage')
+const CalendarPage = page(() => import('@/features/planner/CalendarPage'), 'CalendarPage')
+const GoalsPage = page(() => import('@/features/planner/GoalsPage'), 'GoalsPage')
+const TutorPage = page(() => import('@/features/tutor/TutorPage'), 'TutorPage')
+const CoachPage = page(() => import('@/features/coach/CoachPage'), 'CoachPage')
+const KnowledgeMapPage = page(() => import('@/features/knowledge-map/KnowledgeMapPage'), 'KnowledgeMapPage')
+const ReviewSchedulePage = page(() => import('@/features/planner/ReviewSchedulePage'), 'ReviewSchedulePage')
+const StudyPhasesPage = page(() => import('@/features/planner/StudyPhasesPage'), 'StudyPhasesPage')
+const StudyLogPage = page(() => import('@/features/sessions/StudyLogPage'), 'StudyLogPage')
+const FocusPage = page(() => import('@/features/focus/FocusPage'), 'FocusPage')
+const SettingsPage = page(() => import('@/features/settings/SettingsPage'), 'SettingsPage')
+const CalibrationPage = page(() => import('@/features/calibration/CalibrationPage'), 'CalibrationPage')
+const EndurancePage = page(() => import('@/features/endurance/EndurancePage'), 'EndurancePage')
+const GameReviewListPage = page(() => import('@/features/game-review/GameReviewPage'), 'GameReviewListPage')
+const GameReviewPage = page(() => import('@/features/game-review/GameReviewPage'), 'GameReviewPage')
+const PuzzlesPage = page(() => import('@/features/puzzles/PuzzlesPage'), 'PuzzlesPage')
+const TrainingLoadPage = page(() => import('@/features/load/TrainingLoadPage'), 'TrainingLoadPage')
+const BlindSpotsPage = page(() => import('@/features/blindspots/BlindSpotsPage'), 'BlindSpotsPage')
+const BrainPage = page(() => import('@/features/brain/BrainPage'), 'BrainPage')
+const MethodsPage = page(() => import('@/features/methods/MethodsPage'), 'MethodsPage')
+const MixedPage = page(() => import('@/features/mixed/MixedPage'), 'MixedPage')
+const ExperimentsPage = page(() => import('@/features/experiments/ExperimentsPage'), 'ExperimentsPage')
+const ResearchRoomPage = page(() => import('@/features/research/ResearchRoomPage'), 'ResearchRoomPage')
+const TopicsPage = page(() => import('@/features/topics/TopicsPage'), 'TopicsPage')
+const TopicWorkspacePage = page(() => import('@/features/topics/TopicWorkspacePage'), 'TopicWorkspacePage')
+const VideosPage = page(() => import('@/features/videos/VideosPage'), 'VideosPage')
+const BuddyPage = page(() => import('@/features/buddy/BuddyPage'), 'BuddyPage')
+const ContentMapPage = page(() => import('@/features/content-map/ContentMapPage'), 'ContentMapPage')
+const ContentTopicPage = page(() => import('@/features/content-map/ContentTopicPage'), 'ContentTopicPage')
+const RecallPage = page(() => import('@/features/recall/RecallPage'), 'RecallPage')
+const MnemonicsPage = page(() => import('@/features/mnemonics/MnemonicsPage'), 'MnemonicsPage')
+const CheckPage = page(() => import('@/features/learn/CheckPage'), 'CheckPage')
+const ConceptPage = page(() => import('@/features/learn/ConceptPage'), 'ConceptPage')
+const LearnPage = page(() => import('@/features/learn/LearnPage'), 'LearnPage')
+const LessonPage = page(() => import('@/features/learn/LessonPage'), 'LessonPage')
+const LevelPage = page(() => import('@/features/learn/LevelPage'), 'LevelPage')
+const SubtopicPage = page(() => import('@/features/learn/SubtopicPage'), 'SubtopicPage')
+const SheetPage = page(() => import('@/features/sheets/SheetPage'), 'SheetPage')
+const SheetsPage = page(() => import('@/features/sheets/SheetsPage'), 'SheetsPage')
+const LabPage = page(() => import('@/features/lab/LabPage'), 'LabPage')
+const LabModulePage = page(() => import('@/features/lab/LabModulePage'), 'LabModulePage')
+const ConfusionsPage = page(() => import('@/features/confusions/ConfusionsPage'), 'ConfusionsPage')
+const ConfusionPairPage = page(() => import('@/features/confusions/ConfusionPairPage'), 'ConfusionPairPage')
+const SpotPage = page(() => import('@/features/spot/SpotPage'), 'SpotPage')
+const QuickRecallPage = page(() => import('@/features/quick-recall/QuickRecallPage'), 'QuickRecallPage')
+const SandboxPage = page(() => import('@/features/sandbox/SandboxPage'), 'SandboxPage')
+const RecoveryPage = page(() => import('@/features/recovery/RecoveryPage'), 'RecoveryPage')
+const WrappedPage = page(() => import('@/features/wrapped/WrappedPage'), 'WrappedPage')
+const RewardsPage = page(() => import('@/features/rewards/RewardsPage'), 'RewardsPage')
 
 const BUILT: Record<string, React.ReactNode> = {
   '/planner': <PlannerPage />,
@@ -151,7 +162,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/buddy/:token" element={<BuddyPage />} />
+      <Route path="/buddy/:token" element={<Suspense fallback={null}><BuddyPage /></Suspense>} />
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
           <Route index element={<DashboardPage />} />

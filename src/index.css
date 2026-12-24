@@ -130,6 +130,18 @@
   color-scheme: light;
 }
 
+/* Ticks and dots keep their size next to long labels. */
+@layer base {
+  input[type="checkbox"], input[type="radio"] { flex-shrink: 0; }
+}
+
+/* A page that opens fast shows no spinner flash. */
+.page-wait { animation: page-wait 0s 0.2s both; }
+@keyframes page-wait { from { visibility: hidden; } to { visibility: visible; } }
+
+/* Links to a part of a page stop below the top bar. */
+:target, [id] { scroll-margin-top: 4.5rem; }
+
 /* Screen only, so paper always gets the light colours. */
 @media screen {
 .dark {

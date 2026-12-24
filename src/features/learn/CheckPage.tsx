@@ -9,7 +9,8 @@ import { tint } from '@/features/lab/tints'
 import { MathText } from '@/features/notebooks/MathText'
 import { cn } from '@/lib/cn'
 import { askedOf, buildCheck, finishCheck, isKnown, MIN_FINISHED, missedLessons, optionOrder, setRun, startRun, subsOf, type Asked } from './check'
-import { findLesson, SUBTOPICS } from './content'
+import { BackList } from './BackList'
+import { learnSubtopic, lessonInfo, OUTLINES, useLessons } from './content/library'
 import { LookSwitch } from './LookSwitch'
 import { countsForLog, LEVEL_PASS, type CheckRun } from './progress'
 import { SURE } from './QuestionCard'
@@ -24,14 +25,17 @@ type Learn = ReturnType<typeof useLearnRecord>
 export function CheckPage() {
   const { n } = useParams()
   const learn = useLearnRecord()
-  const subs = subsOf(Number(n), SUBTOPICS)
-  if (!subs.length)
+  const codes = subsOf(Number(n), OUTLINES).map((s) => s.code)
+  const lessons = useLessons(codes)
+  if (!codes.length)
     return (
       <EmptyState icon={<span className="text-2xl">🧭</span>} title="No such checkpoint" action={<Link to="/learn" className="text-sm font-medium text-primary">Back to the learning map</Link>}>
         There is one for each foundational concept, 1 to 10.
       </EmptyState>
     )
-  if (!learn.ready && !learn.error) return <Spinner label="Loading the checkpoint" />
+  if (lessons.error) return <Alert tone="error">{lessons.error}</Alert>
+  if (!lessons.ready || (!learn.ready && !learn.error)) return <Spinner label="Loading the checkpoint" />
+  const subs = codes.map((c) => learnSubtopic(c)!)
   return <Checkpoint key={n} concept={Number(n)} subs={subs} learn={learn} />
 }
 
@@ -179,7 +183,7 @@ function Results({ concept, run, asked, looking, onAgain, clear }: { concept: nu
   const good = asked.map((a, i) => run.picks[i] === a.q.answer)
   const right = good.filter(Boolean).length
   const passed = right / asked.length >= LEVEL_PASS
-  const back = missedLessons(asked, run.picks).flatMap((id) => findLesson(id) ?? [])
+  const back = missedLessons(asked, run.picks).flatMap((id) => lessonInfo(id) ?? [])
   const pace = Math.round(run.secs.reduce((a, b) => a + b, 0) / asked.length)
   return (
     <div className="learn-in space-y-5">
@@ -231,22 +235,5 @@ function Results({ concept, run, asked, looking, onAgain, clear }: { concept: nu
         <Link to={`/learn/concept/${concept}`} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-ink hover:opacity-90">Back to {worldOf(concept).name} <ArrowRight className="size-4" /></Link>
       </div>
     </div>
-  )
-}
-
-/** Lessons a checkpoint sent you back to. */
-export function BackList({ ids }: { ids: string[] }) {
-  return (
-    <ul className="grid gap-2 sm:grid-cols-2">
-      {ids.flatMap((id) => findLesson(id) ?? []).map(({ sub, lesson }) => (
-        <li key={lesson.id}>
-          <Link to={`/learn/lesson/${lesson.id}`} className="flex h-full items-center gap-3 rounded-2xl bg-tint-6-soft p-3 transition hover:-translate-y-0.5 hover:shadow-md">
-            <span className="text-2xl" aria-hidden>{lesson.emoji}</span>
-            <span className="min-w-0 flex-1"><span className="block text-xs font-bold text-muted">{sub.code}</span><span className="block text-sm font-semibold text-ink">{lesson.title}</span></span>
-            <ArrowRight className="size-4 shrink-0 text-muted" />
-          </Link>
-        </li>
-      ))}
-    </ul>
   )
 }

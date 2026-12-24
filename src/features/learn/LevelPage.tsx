@@ -6,7 +6,7 @@ import { entryByCode } from '@/features/content-map/contentMap'
 import { confetti } from '@/features/fun/confetti'
 import { tint } from '@/features/lab/tints'
 import { cn } from '@/lib/cn'
-import { learnSubtopic } from './content'
+import { learnSubtopic, outlineOf, useLessons } from './content/library'
 import { LookSwitch } from './LookSwitch'
 import { answerQuestion, countsForLog, LEVEL_PASS, SKIP_MISSES, skipSubtopic, skipTest } from './progress'
 import { QuestionCard } from './QuestionCard'
@@ -17,16 +17,19 @@ import { useLearnRecord } from './useLearnRecord'
 /** /learn/:code/level/:level, and /learn/:code/skip for the skip-ahead test. */
 export function LevelPage({ skip = false }: { skip?: boolean }) {
   const { code, level } = useParams()
-  const sub = learnSubtopic(code)
+  const known = outlineOf(code)
+  const lessons = useLessons(known ? [known.code] : [])
   const info = LEVELS.find((l) => String(l.level) === level)
   const learn = useLearnRecord()
-  if (!sub || (!skip && !info))
+  if (!known || (!skip && !info))
     return (
       <EmptyState icon={<span className="text-2xl">🧭</span>} title="Those questions aren’t here" action={<Link to="/learn" className="text-sm font-medium text-primary">Back to the learning map</Link>}>
         They may not be built yet.
       </EmptyState>
     )
-  if (!learn.ready && !learn.error) return <Spinner label="Loading the questions" />
+  if (lessons.error) return <Alert tone="error">{lessons.error}</Alert>
+  const sub = learnSubtopic(known.code)
+  if (!sub || (!learn.ready && !learn.error)) return <Spinner label="Loading the questions" />
   const questions = skip ? skipTest(sub.questions) : sub.questions.filter((q) => q.level === info!.level)
   return <Run key={skip ? 'skip' : info!.level} sub={sub} questions={questions} skip={skip} title={skip ? '⏭️ Skip-ahead test' : `${info!.emoji} Level ${info!.level}: ${info!.name}`} color={skip ? 9 : info!.tint} level={info?.level} learn={learn} />
 }
