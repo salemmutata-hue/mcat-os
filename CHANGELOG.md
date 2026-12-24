@@ -20,7 +20,8 @@ versions follow [SemVer](https://semver.org/).
   - Formulas and symbols are read as words ("Ca²⁺" is "calcium", "m/s²" is
     "meters per second squared").
   - You choose the speed, the voice and how long you get to answer.
-  - The screen stays on while it plays, and the moon button turns it black.
+  - The screen stays on while it plays, and the moon button gives a dim, warm night view
+    you can still read. A fully black screen has its own button.
   - Listening doesn't count as progress. Hands-on slides stay on screen only.
 ### Changed (combined pages)
 - Overlapping pages are now tabs of one page, so the menu has seven fewer entries.
