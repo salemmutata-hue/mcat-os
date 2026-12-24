@@ -16,7 +16,8 @@ export function searchPages(query: string, pages: NavItem[]): NavItem[] {
     const group = norm(groupOf(item.path)?.label ?? '')
     const all = `${label} ${keys} ${group} ${norm(item.summary)} ${norm(item.path)}`
     if (!words.every((w) => all.includes(w))) return null
-    let score = 0
+    // A page's other or former name, typed in full, counts as its name.
+    let score = (item.keywords ?? []).some((k) => norm(k) === words.join(' ')) ? 5 * words.length : 0
     for (const w of words) {
       if (label.startsWith(w) || label.split(/\s+/).some((x) => x.startsWith(w))) score += 4
       else if (label.includes(w)) score += 3

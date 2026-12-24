@@ -14,8 +14,6 @@ import { RoutineCard } from './RoutineCard'
 import { WeeklyDebrief } from './WeeklyDebrief'
 import { WeeklySummary } from './WeeklySummary'
 import { WeeklyReminderCard } from './WeeklyReminderCard'
-import { YesterdayQuiz } from '@/features/review/YesterdayQuiz'
-import { TodaysLoop } from '@/features/loop/TodaysLoop'
 import { ReadinessCard } from '@/features/readiness/ReadinessCard'
 
 /** The ordered steps, as coloured rows with a link each. */
@@ -128,8 +126,6 @@ export function CoachPage() {
         <Stat label="Areas learned" value={`${b.learned.areas}/${b.learned.total}`} sub="AAMC areas checked off" />
       </div>
 
-      <div className="mb-4"><TodaysLoop /></div>
-
       <Card>
         <CardHeader title="Today’s focus" icon={<Compass className="size-4" />} description="In order. Each step says what it is based on." />
         <CardBody className="pt-0">
@@ -151,7 +147,6 @@ export function CoachPage() {
       )}
 
       <div className="mt-4 space-y-4">
-        <YesterdayQuiz />
         <CheckInCard today={todayKey()} reflections={reflections} />
         <CheckInHistory today={todayKey()} reflections={reflections} />
         <WeeklySummary today={todayKey()} />

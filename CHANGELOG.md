@@ -4,6 +4,15 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Changed (combined pages)
+- Overlapping pages are now tabs of one page, so the menu has seven fewer entries.
+  No page was deleted, and old links, pins and search still work.
+  - My misses: Exam Review, Mistake Notebook and Point Recovery.
+  - Performance Analytics: What I miss, Confidence and Blind spots.
+  - Practice Sets: My sets and the Question Pipeline.
+  - AAMC Content Map: the outline and Subjects & Topics.
+  - Home: Today and the AI Study Coach. Today's Loop and yesterday's quiz showed
+    on both; they are now only on Today.
 ### Changed (whole-app cleanup)
 - ⚡ The app opens much faster: it downloads about 0.55 MB to start instead of
   2.7 MB. Each page and each Learn lesson is downloaded when you open it.

@@ -3,7 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { RequireAuth } from '@/auth/RequireAuth'
 import { AppShell } from '@/components/layout/AppShell'
-import { ALL_NAV_ITEMS } from '@/components/layout/nav'
+import { ALL_NAV_ITEMS, TAB_PAGES } from '@/components/layout/nav'
 import { DataProvider } from '@/data/DataProvider'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
@@ -167,7 +167,7 @@ export function AppRoutes() {
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
           <Route index element={<DashboardPage />} />
-          {ALL_NAV_ITEMS.filter((i) => i.path !== '/').map((item) => (
+          {[...ALL_NAV_ITEMS, ...TAB_PAGES].filter((i) => i.path !== '/').map((item) => (
             <Route key={item.path} path={item.path.slice(1)} element={BUILT[item.path] ?? <ModulePlaceholder item={item} />} />
           ))}
           <Route path="planner/review-schedule" element={<ReviewSchedulePage />} />

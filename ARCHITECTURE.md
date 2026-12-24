@@ -113,6 +113,9 @@ scripts/test-db.sh        applies migrations to a temp DB and runs RLS tests
 11. **Reads.** `shareReads` wraps the Supabase repository: the same read made
    twice at once goes out once, and any write clears it. Lists that can grow
    past 1,000 rows must use `everyRow`, because Supabase cuts responses there.
+12. **Combined pages.** Overlapping pages share one menu entry through `HUBS`
+   in `nav.ts`. A tab is a normal page with its own route, so links, pins and
+   search need no redirects. `PageFrame` draws the tabs above the page.
 
 ## Auth flow
 - Email + password via Supabase Auth; sign-up may require email confirmation.

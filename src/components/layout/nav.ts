@@ -371,10 +371,11 @@ const PAGE_LIST: { label: string; items: NavItem[] }[] = [
       },
       {
         path: '/exam-review',
-        label: 'Exam Review',
+        label: 'My misses',
         icon: BookOpen,
         status: 'ready',
-        summary: 'Every question you missed or were unsure of, across practice sets and timed tests, with one-click redo.',
+        summary: 'Everything you got wrong in one place: redo missed questions, your mistake notes, and where your points go.',
+        keywords: ['exam review', 'missed questions', 'redo', 'wrong'],
       },
       {
         path: '/game-review',
@@ -525,7 +526,7 @@ const GROUP_SPECS: GroupSpec[] = [
     icon: CalendarDays,
     tint: 1,
     sections: [
-      ['Today', ['/planner', '/coach', '/study-log', '/focus', '/calendar']],
+      ['Today', ['/planner', '/study-log', '/focus', '/calendar']],
       ['Goals and scores', ['/goals', '/scores', '/aamc']],
     ],
   },
@@ -537,7 +538,7 @@ const GROUP_SPECS: GroupSpec[] = [
     icon: GraduationCap,
     tint: 2,
     sections: [
-      ['Study path', ['/learn', '/content-map', '/subjects', '/knowledge-map']],
+      ['Study path', ['/learn', '/content-map', '/knowledge-map']],
       ['Read, watch, ask', ['/notebooks', '/library', '/videos', '/tutor', '/notes']],
       ['Remember', ['/quick-recall', '/sheets', '/flashcards', '/mnemonics', '/recall']],
       ['See it', ['/lab', '/confusions', '/spot']],
@@ -551,10 +552,10 @@ const GROUP_SPECS: GroupSpec[] = [
     icon: PenLine,
     tint: 3,
     sections: [
-      ['Questions and exams', ['/practice', '/pipeline', '/mixed', '/questions', '/exam-simulator', '/puzzles']],
+      ['Questions and exams', ['/practice', '/mixed', '/questions', '/exam-simulator', '/puzzles']],
       ['CARS', ['/cars', '/cars/author', '/cars/traps']],
       ['Skill drills', ['/training', '/drills', '/data-drills', '/research', '/experiments', '/equations', '/mental-math']],
-      ['Review your misses', ['/exam-review', '/mistakes', '/recovery', '/game-review']],
+      ['Review your misses', ['/exam-review', '/game-review']],
     ],
   },
   {
@@ -565,7 +566,7 @@ const GROUP_SPECS: GroupSpec[] = [
     icon: BarChart3,
     tint: 4,
     sections: [
-      ['How you learn', ['/brain', '/analytics', '/calibration', '/endurance', '/training-load', '/blind-spots', '/methods']],
+      ['How you learn', ['/brain', '/analytics', '/endurance', '/training-load', '/methods']],
       ['Celebrate', ['/wrapped', '/rewards']],
     ],
   },
@@ -577,8 +578,35 @@ export const NAV_GROUPS: NavGroup[] = GROUP_SPECS.map((g) => {
   return { ...g, sections, items: sections.flatMap((s) => s.items) }
 })
 
+/**
+ * Pages that were combined: one menu entry, shown as tabs (PageTabs.tsx). Each
+ * tab keeps its own address, so old links, pins and bookmarks still work. The
+ * first tab is the menu page.
+ */
+export interface Hub { title: string; tabs: { path: string; label: string }[] }
+export const HUBS: Hub[] = [
+  { title: 'Home', tabs: [{ path: '/', label: 'Today' }, { path: '/coach', label: 'AI Study Coach' }] },
+  { title: 'AAMC Content Map', tabs: [{ path: '/content-map', label: 'AAMC outline' }, { path: '/subjects', label: 'Subjects & Topics' }] },
+  { title: 'Practice Sets', tabs: [{ path: '/practice', label: 'My sets' }, { path: '/pipeline', label: 'Question Pipeline' }] },
+  { title: 'My misses', tabs: [{ path: '/exam-review', label: 'Exam Review' }, { path: '/mistakes', label: 'Mistake Notebook' }, { path: '/recovery', label: 'Point Recovery' }] },
+  { title: 'Performance Analytics', tabs: [{ path: '/analytics', label: 'What I miss' }, { path: '/calibration', label: 'Confidence' }, { path: '/blind-spots', label: 'Blind spots' }] },
+]
+
+/** The combined page an address is a tab of (exact address only: /practice/abc has no tabs). */
+export const hubOf = (pathname: string): Hub | undefined => HUBS.find((h) => h.tabs.some((t) => t.path === pathname))
+
+/** The menu page for a tab (/mistakes/… → /exam-review), or the address itself. */
+export function menuPathOf(pathname: string): string {
+  const hub = HUBS.find((h) => h.tabs.slice(1).some((t) => pathname === t.path || pathname.startsWith(`${t.path}/`)))
+  return hub ? hub.tabs[0].path : pathname
+}
+
+/** Pages reached through a tab of another menu page. */
+export const TAB_PAGES: NavItem[] = HUBS.flatMap((h) => h.tabs.slice(1).map((t) => page(t.path)))
+
 /** Pages that are in the app but not in the menu (one level deeper); search finds them. */
 export const EXTRA_PAGES: NavItem[] = [
+  ...TAB_PAGES,
   { path: '/planner/phases', label: 'Study phases', icon: Flag, status: 'ready', summary: 'Six adjustable phases fitted to your exam date and weekly hours.', keywords: ['phase', 'schedule', 'catch up'] },
   { path: '/planner/review-schedule', label: 'Review schedule', icon: CalendarDays, status: 'ready', summary: 'Spaced reviews of the topics you studied.', keywords: ['spaced', 'review'] },
   { path: '/training/detective', label: 'Distractor Detective', icon: Dumbbell, status: 'ready', summary: 'Name the trap in wrong answer choices.', keywords: ['trap', 'distractor'] },
@@ -607,21 +635,22 @@ export const ALL_NAV_ITEMS: NavItem[] = [HOME_ITEM, ...NAV_GROUPS.flatMap((g) =>
 export const SEARCHABLE_PAGES: NavItem[] = [...ALL_NAV_ITEMS, ...EXTRA_PAGES]
 
 /** The group a path belongs to (sub-pages count: /practice/abc → Practice). */
-export function groupOf(pathname: string): NavGroup | undefined {
+export function groupOf(address: string): NavGroup | undefined {
+  const pathname = menuPathOf(address)
   const best = NAV_GROUPS.flatMap((g) => g.items.map((i) => ({ g, p: i.path }))).filter(({ p }) => pathname === p || pathname.startsWith(`${p}/`)).sort((a, b) => b.p.length - a.p.length)[0]
   return best?.g
 }
 
-/** The menu page for a path, if it is one (exact match or a page under it). */
+/** The menu page or tab for a path, if it is one (exact match or a page under it). */
 export function navItemFor(pathname: string): NavItem | undefined {
-  return ALL_NAV_ITEMS.filter((i) => (i.path === '/' ? pathname === '/' : pathname === i.path || pathname.startsWith(`${i.path}/`))).sort((a, b) => b.path.length - a.path.length)[0]
+  return [...ALL_NAV_ITEMS, ...TAB_PAGES].filter((i) => (i.path === '/' ? pathname === '/' : pathname === i.path || pathname.startsWith(`${i.path}/`))).sort((a, b) => b.path.length - a.path.length)[0]
 }
 
 export const BrandIcon = Brain
 
-/** Menu pages missing from NAV_GROUPS, or listed twice (should be none; tested). */
+/** Pages missing from NAV_GROUPS and HUBS, or listed twice (should be none; tested). */
 export function misplacedPages(): string[] {
-  const placed = NAV_GROUPS.flatMap((g) => g.items.map((i) => i.path))
+  const placed = [...NAV_GROUPS.flatMap((g) => g.items), ...TAB_PAGES].map((i) => i.path)
   const twice = placed.filter((p, i) => placed.indexOf(p) !== i)
   const missing = [...PAGES.keys()].filter((p) => !placed.includes(p))
   return [...missing, ...twice]

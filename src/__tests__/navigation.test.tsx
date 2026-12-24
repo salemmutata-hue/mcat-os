@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from '@/App'
 import { AuthProvider } from '@/auth/AuthProvider'
-import { ALL_NAV_ITEMS, EXTRA_PAGES, groupOf, misplacedPages, NAV_GROUPS, navItemFor, SEARCHABLE_PAGES } from '@/components/layout/nav'
+import { ALL_NAV_ITEMS, EXTRA_PAGES, groupOf, HUBS, menuPathOf, misplacedPages, NAV_GROUPS, navItemFor, SEARCHABLE_PAGES } from '@/components/layout/nav'
 import { searchPages } from '@/components/layout/search'
 import { DataProvider } from '@/data/DataProvider'
 import { DEFAULT_PINS, pushRecent, resetPins, withMoved, withPinned } from '@/lib/pins'
@@ -49,6 +49,55 @@ describe('menu groups', () => {
     expect(navItemFor('/cars/author')?.label).toBe("Author's chair")
     expect(navItemFor('/lab/titration')?.path).toBe('/lab')
     expect(navItemFor('/')?.label).toBe('Home')
+  })
+})
+
+describe('combined pages', () => {
+  const nav = () => screen.findByRole('complementary', { name: 'Main navigation' })
+
+  it('has one menu entry each, and every tab is still found by its old name and address', () => {
+    const menu = ALL_NAV_ITEMS.map((i) => i.path)
+    for (const hub of HUBS) {
+      const [main, ...tabs] = hub.tabs.map((t) => t.path)
+      expect(menu).toContain(main)
+      for (const t of tabs) {
+        expect(menu).not.toContain(t)
+        expect(menuPathOf(t)).toBe(main)
+        expect(navItemFor(t)?.path).toBe(t)
+        expect(SEARCHABLE_PAGES.filter((p) => p.path === t)).toHaveLength(1)
+      }
+    }
+    expect(groupOf('/recovery')?.id).toBe('practice')
+    expect(groupOf('/subjects/abc')?.id).toBe('learn')
+    expect(searchPages('exam review', SEARCHABLE_PAGES)[0].path).toBe('/exam-review')
+    expect(searchPages('coach', SEARCHABLE_PAGES)[0].path).toBe('/coach')
+  })
+
+  it('shows My misses with three tabs, on the old addresses too', async () => {
+    const user = userEvent.setup()
+    renderApp('/mistakes')
+    expect(await screen.findByRole('heading', { level: 1, name: 'My misses' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Add mistake/ })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    const tabs = screen.getByRole('navigation', { name: 'My misses tabs' })
+    expect(within(tabs).getByRole('link', { name: 'Mistake Notebook' })).toHaveAttribute('aria-current', 'page')
+    await user.click(within(tabs).getByRole('link', { name: 'Point Recovery' }))
+    expect(await screen.findByRole('heading', { name: 'Point Recovery Center' })).toBeInTheDocument()
+    expect(within(await nav()).getAllByRole('link', { name: 'My misses' }).length).toBeGreaterThan(0)
+  })
+
+  it('keeps the coach one tap from Home, under one title', async () => {
+    const user = userEvent.setup()
+    renderApp('/')
+    await user.click(within(await screen.findByRole('navigation', { name: 'Home tabs' })).getByRole('link', { name: 'AI Study Coach' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'AI Study Coach' })).toBeInTheDocument()
+    expect(await screen.findByText('Today’s focus')).toBeInTheDocument()
+  })
+
+  it('has no tabs on a page inside one of them', async () => {
+    renderApp('/content-map/4E.1')
+    await nav()
+    expect(screen.queryByRole('navigation', { name: /tabs$/ })).toBeNull()
   })
 })
 
