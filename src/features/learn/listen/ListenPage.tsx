@@ -1,4 +1,4 @@
-import { ArrowLeft, Moon, Pause, Play, RotateCcw, SkipBack, SkipForward } from 'lucide-react'
+import { ArrowLeft, Moon, Pause, Play, RotateCcw, SkipBack, SkipForward, Sun } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Alert, Button, EmptyState, Select, Spinner } from '@/components/ui'
@@ -6,6 +6,7 @@ import { entryByCode } from '@/features/content-map/contentMap'
 import { tint } from '@/features/lab/tints'
 import { pickVoices } from '@/features/notebooks/AudioPlayer'
 import { cn } from '@/lib/cn'
+import { useTheme } from '@/theme/ThemeProvider'
 import { learnSubtopic, lessonInfo, loadLessons, OUTLINES, useLessons } from '../content/library'
 import { Rich } from '../Rich'
 import type { Lesson } from '../types'
@@ -52,7 +53,9 @@ function useVoices(): SpeechSynthesisVoice[] {
 function Listen({ first }: { first: Lesson }) {
   const [lesson, setLesson] = useState(first)
   const [how, setHow] = useState<How>(loadHow)
-  const [dark, setDark] = useState(false)
+  const { resolved } = useTheme()
+  const [night, setNight] = useState(false)
+  const [black, setBlack] = useState(false)
   const [finished, setFinished] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const script = useMemo(() => lessonScript(lesson), [lesson])
@@ -117,6 +120,27 @@ function Listen({ first }: { first: Lesson }) {
     if (now.playing) savePlace({ lesson: lesson.id, at: now.at })
   }, [now.at, now.playing, lesson.id])
 
+  // The colours are set on the whole document, so night view borrows the dark theme and gives your own back.
+  useEffect(() => {
+    if (!night) return
+    const root = document.documentElement.classList
+    root.add('dark')
+    return () => { root.toggle('dark', resolved === 'dark') }
+  }, [night, resolved])
+
+  // Night view covers the page: Escape leaves it, and the page behind doesn't scroll. The black screen handles its own Escape.
+  useEffect(() => {
+    if (!night || black) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setNight(false) }
+    const { overflow } = document.body.style
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = overflow
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [night, black])
+
   function change(h: Partial<How>) {
     const next = { ...how, ...h }
     setHow(next)
@@ -167,47 +191,59 @@ function Listen({ first }: { first: Lesson }) {
       {error && <Alert tone="error">{error}</Alert>}
       {now.stuck && <Alert tone="error">Your device’s voice isn’t answering. Turn the volume up, check the silent switch, then press Play. If it stays quiet, pick another voice below.</Alert>}
 
-      <section aria-label="Player" className={cn('rounded-3xl p-5 sm:p-8', T.soft)}>
-        <div className="flex h-2 gap-1" role="progressbar" aria-label="Lesson progress" aria-valuemin={1} aria-valuemax={script.lines.length} aria-valuenow={now.at + 1}>
-          {script.parts.map((_, k) => <span key={k} className={cn('flex-1 rounded-full transition-colors', k <= line.part ? T.bg : 'bg-line')} />)}
-        </div>
-        <div className="flex min-h-64 flex-col items-center justify-center gap-3 py-5 text-center">
-          {finished ? (
-            <>
-              <div className="text-6xl" aria-hidden>🏁</div>
-              <p className="font-serif text-xl font-semibold text-ink">You heard the whole lesson</p>
-              <p className="max-w-md text-sm text-muted">Listening doesn’t tick a lesson off. Open it on screen for the pictures and the checks that count.</p>
-              <div className="flex flex-wrap justify-center gap-2">
-                <Link to={`/learn/lesson/${lesson.id}`} className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-ink hover:opacity-90">Open the lesson</Link>
-                {next && <Link to={`/learn/lesson/${next.lesson.id}/listen`} className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-surface-2">🎧 Next: {next.lesson.title}</Link>}
-              </div>
-            </>
-          ) : now.left !== null ? (
-            <>
-              <p className="text-ink"><Rich text={line.ask ?? line.text} /></p>
-              <div className={cn('flex size-28 items-center justify-center rounded-full bg-surface text-5xl font-bold tabular-nums', T.text)} role="timer" aria-label={`${now.left} seconds to answer`}>{now.left}</div>
-              <p className="text-sm font-semibold text-ink">🗣️ Your turn. Say it out loud.</p>
-              <Button className="min-h-11 rounded-full px-6" onClick={() => speaker.current?.answered()}>I’ve said it</Button>
-            </>
-          ) : (
-            <>
-              <div className="text-5xl" aria-hidden>{part.emoji}</div>
-              <p className={cn('text-sm font-bold', T.text)}>{part.title}</p>
-              <p className="text-lg leading-relaxed text-ink"><Rich text={line.text} /></p>
-            </>
-          )}
-        </div>
-        <div className="flex items-center justify-center gap-3 sm:gap-5">
-          <Round label="Back a part" onClick={() => go(partBack)}><SkipBack className="size-6" /></Round>
-          <Round label="Say that line again" onClick={() => { setFinished(false); speaker.current?.play() }}><RotateCcw className="size-6" /></Round>
-          <button type="button" onClick={toggle} aria-label={now.playing ? 'Pause' : 'Play'} className="flex size-20 shrink-0 items-center justify-center rounded-full bg-primary text-primary-ink shadow-md hover:opacity-90">
-            {now.playing ? <Pause className="size-9" /> : <Play className="ml-1 size-9" />}
-          </button>
-          <Round label="Next part" disabled={partNext < 0} onClick={() => go(partNext)}><SkipForward className="size-6" /></Round>
-          <Round label="Dark screen" onClick={() => setDark(true)}><Moon className="size-6" /></Round>
-        </div>
-        {!now.playing && now.at > 0 && !finished && <p className="mt-4 text-center text-sm text-muted">Play carries on from here. <button type="button" className="font-medium text-primary hover:underline" onClick={() => go(0)}>Start over</button></p>}
-      </section>
+      {/* Night view is the same player over the whole screen, always in dark colours and warmed up. */}
+      <div className={cn(night && 'listen-night fixed inset-0 z-[90] !m-0 flex flex-col overflow-y-auto bg-bg p-4 text-ink')}>
+        {night && (
+          <div className="mx-auto mb-4 flex w-full max-w-3xl items-center justify-between gap-3">
+            <p className="min-w-0 truncate text-sm text-muted">🎧 {lesson.title}</p>
+            <Button variant="secondary" className="min-h-10 shrink-0 rounded-full" onClick={() => setNight(false)}><Sun className="size-4" /> Day view</Button>
+          </div>
+        )}
+        <section aria-label="Player" className={cn('rounded-3xl p-5 sm:p-8', night ? 'm-auto w-full max-w-3xl' : T.soft)}>
+          <div className="flex h-2 gap-1" role="progressbar" aria-label="Lesson progress" aria-valuemin={1} aria-valuemax={script.lines.length} aria-valuenow={now.at + 1}>
+            {script.parts.map((_, k) => <span key={k} className={cn('flex-1 rounded-full transition-colors', k <= line.part ? T.bg : 'bg-line')} />)}
+          </div>
+          <div className="flex min-h-64 flex-col items-center justify-center gap-3 py-5 text-center">
+            {finished ? (
+              <>
+                <div className="text-6xl" aria-hidden>🏁</div>
+                <p className="font-serif text-xl font-semibold text-ink">You heard the whole lesson</p>
+                <p className="max-w-md text-sm text-muted">Listening doesn’t tick a lesson off. Open it on screen for the pictures and the checks that count.</p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Link to={`/learn/lesson/${lesson.id}`} className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-ink hover:opacity-90">Open the lesson</Link>
+                  {next && <Link to={`/learn/lesson/${next.lesson.id}/listen`} className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-surface-2">🎧 Next: {next.lesson.title}</Link>}
+                </div>
+              </>
+            ) : now.left !== null ? (
+              <>
+                <p className="text-ink"><Rich text={line.ask ?? line.text} /></p>
+                <div className={cn('flex size-28 items-center justify-center rounded-full bg-surface text-5xl font-bold tabular-nums', T.text)} role="timer" aria-label={`${now.left} seconds to answer`}>{now.left}</div>
+                <p className="text-sm font-semibold text-ink">🗣️ Your turn. Say it out loud.</p>
+                <Button className="min-h-11 rounded-full px-6" onClick={() => speaker.current?.answered()}>I’ve said it</Button>
+              </>
+            ) : (
+              <>
+                <div className="text-5xl" aria-hidden>{part.emoji}</div>
+                <p className={cn('text-sm font-bold', T.text)}>{part.title}</p>
+                <p className="text-lg leading-relaxed text-ink"><Rich text={line.text} /></p>
+              </>
+            )}
+          </div>
+          <div className="flex items-center justify-center gap-3 sm:gap-5">
+            <Round label="Back a part" onClick={() => go(partBack)}><SkipBack className="size-6" /></Round>
+            <Round label="Say that line again" onClick={() => { setFinished(false); speaker.current?.play() }}><RotateCcw className="size-6" /></Round>
+            <button type="button" onClick={toggle} aria-label={now.playing ? 'Pause' : 'Play'} className="flex size-20 shrink-0 items-center justify-center rounded-full bg-primary text-primary-ink shadow-md hover:opacity-90">
+              {now.playing ? <Pause className="size-9" /> : <Play className="ml-1 size-9" />}
+            </button>
+            <Round label="Next part" disabled={partNext < 0} onClick={() => go(partNext)}><SkipForward className="size-6" /></Round>
+            <Round label={night ? 'Day view' : 'Night view'} onClick={() => setNight(!night)}>{night ? <Sun className="size-6" /> : <Moon className="size-6" />}</Round>
+          </div>
+          {!now.playing && now.at > 0 && !finished && <p className="mt-4 text-center text-sm text-muted">Play carries on from here. <button type="button" className="font-medium text-primary hover:underline" onClick={() => go(0)}>Start over</button></p>}
+          <div className="mt-4 text-center">
+            <button type="button" onClick={() => setBlack(true)} className="min-h-10 rounded-full px-4 text-sm font-medium text-muted hover:text-ink">Turn the screen black</button>
+          </div>
+        </section>
+      </div>
 
       <div className="grid grid-cols-2 gap-3 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-3">
         <label className="space-y-1 text-sm text-muted">Speed
@@ -233,7 +269,7 @@ function Listen({ first }: { first: Lesson }) {
         <p>
           Leave this page open and don’t lock your phone: phones can cut the voice off when the screen locks.{' '}
           {awake === false ? 'This browser can’t keep the screen on by itself, so set your phone’s auto-lock to a longer time.' : 'While it plays, the app keeps your screen on.'}{' '}
-          The moon button turns the screen black, so stray taps do nothing, and it can save battery.
+          The moon button dims the player to a warm night view. “Turn the screen black” is for a pocket: the voice goes on, and stray taps on the player do nothing.
         </p>
         <p>In the car, press Play before you set off and leave the phone alone. The answers come by themselves.</p>
       </div>
@@ -252,7 +288,7 @@ function Listen({ first }: { first: Lesson }) {
         </ol>
       </details>
 
-      {dark && <DarkScreen title={lesson.title} now={now} onClose={() => setDark(false)} />}
+      {black && <BlackScreen title={lesson.title} now={now} onClose={() => setBlack(false)} />}
     </div>
   )
 }
@@ -267,30 +303,30 @@ function Round({ label, disabled, onClick, children }: { label: string; disabled
 
 const DOUBLE_TAP_MS = 500
 
-/** A black screen for a pocket or a car mount. Only two quick taps (or Escape) close it. */
-function DarkScreen({ title, now, onClose }: { title: string; now: SpeakerState; onClose: () => void }) {
+/** A black screen for a pocket. The button in the middle, two quick taps anywhere, or Escape bring the page back. */
+function BlackScreen({ title, now, onClose }: { title: string; now: SpeakerState; onClose: () => void }) {
   const last = useRef(0)
-  const box = useRef<HTMLButtonElement>(null)
+  const back = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    box.current?.focus()
+    back.current?.focus()
     const { overflow } = document.body.style
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = overflow }
   }, [])
   return (
-    <button
-      ref={box}
-      type="button"
-      aria-label="Dark screen. Tap twice to come back"
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Black screen"
       onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}
       onClick={(e) => {
         if (e.timeStamp - last.current < DOUBLE_TAP_MS) onClose()
         last.current = e.timeStamp
       }}
-      className="fixed inset-0 z-[100] flex touch-manipulation flex-col items-center justify-end gap-1 bg-black p-10 text-center text-sm text-white/45 outline-none select-none"
+      className="fixed inset-0 z-[100] flex touch-manipulation flex-col items-center justify-center gap-4 bg-black p-6 text-center text-sm text-white/70 select-none"
     >
-      <span>{now.left !== null ? '🗣️ Your turn' : now.playing ? `🎧 ${title}` : 'Paused'}</span>
-      <span>Tap twice to come back</span>
-    </button>
+      <p>{now.left !== null ? '🗣️ Your turn' : now.playing ? `🎧 ${title}` : 'Paused'}</p>
+      <button ref={back} type="button" onClick={onClose} className="min-h-12 rounded-full border border-white/50 px-6 text-base font-semibold text-white/90 hover:bg-white/10">Show the screen</button>
+    </div>
   )
 }

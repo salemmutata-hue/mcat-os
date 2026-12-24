@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '@/App'
@@ -198,15 +198,33 @@ describe('listen: page', () => {
     expect(await screen.findByText('You heard the whole lesson')).toBeInTheDocument()
   }, 30000)
 
-  it('the dark screen needs two quick taps', async () => {
+  it('the moon dims the page but keeps the words and the controls', async () => {
     open(`/learn/lesson/${a.id}/listen`)
-    fireEvent.click(await screen.findByRole('button', { name: 'Dark screen' }, { timeout: 10000 }))
-    const cover = screen.getByRole('button', { name: /Tap twice/ })
-    fireEvent.keyDown(cover, { key: 'Enter' })
-    expect(cover).toBeInTheDocument()
-    fireEvent.click(cover)
-    fireEvent.click(cover)
-    expect(screen.queryByRole('button', { name: /Tap twice/ })).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: 'Play' }, { timeout: 10000 }))
+    fireEvent.click(screen.getByRole('button', { name: 'Night view' }))
+    const player = screen.getByRole('region', { name: 'Player' })
+    expect(player.closest('.listen-night')).not.toBeNull()
+    expect(document.documentElement).toHaveClass('dark')
+    expect(within(player).getAllByText(a.title).length).toBeGreaterThan(0)
+    fireEvent.click(within(player).getByRole('button', { name: 'Pause' }))
+    expect(within(player).getByRole('button', { name: 'Play' })).toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.getByRole('region', { name: 'Player' }).closest('.listen-night')).toBeNull()
+    expect(document.documentElement).not.toHaveClass('dark')
+  }, 30000)
+
+  it('the black screen is a choice of its own with a clear way back', async () => {
+    open(`/learn/lesson/${a.id}/listen`)
+    const black = async () => fireEvent.click(await screen.findByRole('button', { name: 'Turn the screen black' }, { timeout: 10000 }))
+    const cover = () => screen.queryByRole('dialog', { name: 'Black screen' })
+    await black()
+    fireEvent.click(cover()!)
+    expect(cover()).toBeInTheDocument()
+    fireEvent.click(cover()!)
+    expect(cover()).toBeNull()
+    await black()
+    fireEvent.click(screen.getByRole('button', { name: 'Show the screen' }))
+    expect(cover()).toBeNull()
   }, 30000)
 
   it('says so when the browser has no voice', async () => {
