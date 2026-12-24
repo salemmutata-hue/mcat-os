@@ -13,6 +13,7 @@ import { isDrawn } from '@/features/quick-recall/themes/drawn'
 import { describeImage, imageOf } from '@/features/quick-recall/themes/optics'
 import { parseSmiles } from '@/features/quick-recall/themes/smiles'
 import { THEME_FACTS, themeById, THEMES } from '@/features/quick-recall/themes/themes'
+import themesSource from '@/features/quick-recall/themes/themes.ts?raw'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
 beforeEach(() => localStorage.clear())
@@ -141,6 +142,26 @@ describe('themes', () => {
   it('never offers a second reaction that makes the same product', () => {
     const f = themeById('groups')!.modes.find((m) => m.id === 'reactants')!.facts.find((x) => x.front === '~[R]C(=O)O')!
     expect(f.never).toEqual(['~[R]C(=O)O[R′] {H₃O⁺, excess water}'])
+  })
+
+  it('always offers the look-alike, and only stages of the same theorist', () => {
+    for (const id of ['mind', 'people', 'society'])
+      for (const f of themeById('lookalikes')!.modes.find((m) => m.id === id)!.facts) {
+        expect(f.lure, f.front).toBeTruthy()
+        expect(f.lure).not.toBe(f.back)
+        expect(f.never ?? [], f.front).not.toContain(f.lure)
+        expect(ask(f).choices).toContain(f.lure)
+      }
+    const kohlberg = themeById('stages')!.modes.find((m) => m.id === 'level')!.facts.find((f) => f.front.startsWith('Kohlberg'))!
+    expect(ask(kohlberg).choices.sort()).toEqual(['Conventional', 'Postconventional', 'Preconventional'])
+  })
+
+  it('names only cards that exist when it keeps two answers apart', () => {
+    const psych = ['thinkers', 'stages', 'lookalikes', 'disorders', 'society'].flatMap((id) => themeById(id)!.modes)
+    const src = psych.flatMap((m) => m.facts.map((f) => [f.front, f.back])).flat()
+    const pairs = [...themesSource.matchAll(/clash\(.*\[(.+)\]\),/g)].flatMap((m) => [...m[1].matchAll(/'([^']+) \/ ([^']+)'/g)].flatMap((p) => [p[1], p[2]]))
+    expect(pairs.length).toBeGreaterThan(20)
+    expect(pairs.filter((p) => !src.includes(p))).toEqual([])
   })
 
   it('draws every card', () => {

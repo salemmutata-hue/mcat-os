@@ -5,6 +5,10 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🧠 Five Psych/Soc themes in Quick Recall: Who said it? (thinkers, studies,
+  theories), Ages and stages, Look-alike terms (the look-alike is always among
+  the choices), Brain and disorders, and Sociology. After a miss, the card now
+  also shows what your wrong pick would have been right for.
 - 🎯 Weak spots on Summary Sheets: facts you got wrong the last time you played
   them in Quick Recall are listed on top of the sheet and marked where the sheet
   says them. "Drill just these" plays only those facts without leaving the
