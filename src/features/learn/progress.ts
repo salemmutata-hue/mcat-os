@@ -1,3 +1,4 @@
+import { CONFIDENCE_LEVELS, type Confidence } from '@/data/catalog'
 import type { LearnSubtopic, Level, LevelQuestion } from './types'
 
 /**
@@ -22,6 +23,23 @@ export interface AnswerRecord {
   at: string
 }
 
+/** A checkpoint you are in the middle of. The four lists run side by side. */
+export interface CheckRun {
+  at: string
+  ids: string[]
+  picks: (number | null)[]
+  sure: (Confidence | null)[]
+  secs: number[]
+}
+
+/** Foundation checkpoints for one concept (check.ts). */
+export interface CheckRecord {
+  results: { at: string; right: number; total: number; ids: string[] }[]
+  /** Lessons it sent you back to; finishing one takes it off. */
+  back: string[]
+  run?: CheckRun
+}
+
 export interface LearnRecord {
   v: 1
   lessons: Record<string, LessonRecord>
@@ -30,6 +48,8 @@ export interface LearnRecord {
   skipped: Record<string, string>
   /** Look-around mode: while on, nothing you do in the course is recorded. */
   look?: true
+  /** Concept number → its checkpoints. */
+  checks?: Record<string, CheckRecord>
 }
 
 export const EMPTY_LEARN: LearnRecord = { v: 1, lessons: {}, answers: {}, skipped: {} }
@@ -39,6 +59,26 @@ const KEY = /^[A-Za-z0-9.-]{1,40}$/
 const int = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0)
 const obj = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {})
 const entries = (x: unknown) => Object.entries(obj(x)).filter(([k]) => KEY.test(k))
+
+const ids = (x: unknown) => (Array.isArray(x) ? x.filter((k): k is string => typeof k === 'string' && KEY.test(k)) : [])
+
+function cleanChecks(raw: unknown): LearnRecord['checks'] {
+  const out: NonNullable<LearnRecord['checks']> = {}
+  for (const [c, v] of entries(raw)) {
+    const o = obj(v)
+    const results = (Array.isArray(o.results) ? o.results : []).map(obj).filter((x) => typeof x.at === 'string').map((x) => ({ at: x.at as string, right: Math.min(int(x.right), int(x.total)), total: int(x.total), ids: ids(x.ids) }))
+    const run = obj(o.run)
+    const list = ids(run.ids)
+    const same = (x: unknown) => Array.isArray(x) && x.length === list.length
+    const good = list.length > 0 && typeof run.at === 'string' && same(run.ids) && same(run.picks) && same(run.sure) && same(run.secs)
+    out[c] = {
+      results,
+      back: ids(o.back),
+      ...(good ? { run: { at: run.at as string, ids: list, picks: (run.picks as unknown[]).map((p) => (typeof p === 'number' ? int(p) : null)), sure: (run.sure as unknown[]).map((k) => CONFIDENCE_LEVELS.find((l) => l.id === k)?.id ?? null), secs: (run.secs as unknown[]).map(int) } } : {}),
+    }
+  }
+  return Object.keys(out).length ? out : undefined
+}
 
 /** Reads whatever is saved, dropping anything malformed. */
 export function cleanLearn(raw: unknown): LearnRecord {
@@ -57,18 +97,20 @@ export function cleanLearn(raw: unknown): LearnRecord {
   }
   const skipped: LearnRecord['skipped'] = {}
   for (const [code, v] of entries(r.skipped)) if (typeof v === 'string') skipped[code] = v
-  return { v: 1, lessons, answers, skipped, ...(r.look === true ? { look: true as const } : {}) }
+  const checks = cleanChecks(r.checks)
+  return { v: 1, lessons, answers, skipped, ...(r.look === true ? { look: true as const } : {}), ...(checks ? { checks } : {}) }
 }
 
 export const lessonOf = (r: LearnRecord, id: string): LessonRecord => r.lessons[id] ?? EMPTY_LESSON
 
 export const atSlide = (r: LearnRecord, id: string, slide: number): LearnRecord => ({ ...r, lessons: { ...r.lessons, [id]: { ...lessonOf(r, id), slide } } })
 
-/** Finishing a lesson keeps the first finish date and the best check score. */
+/** Finishing a lesson keeps the first finish date and the best check score, and takes it off a checkpoint's list. */
 export function finishLesson(r: LearnRecord, id: string, score: [number, number], now = new Date()): LearnRecord {
   const l = lessonOf(r, id)
   const share = ([a, b]: [number, number]) => (b ? a / b : -1)
-  return { ...r, lessons: { ...r.lessons, [id]: { done: l.done ?? now.toISOString(), slide: 0, best: share(score) > share(l.best) ? score : l.best } } }
+  const checks = r.checks && Object.fromEntries(Object.entries(r.checks).map(([c, k]) => [c, k.back.includes(id) ? { ...k, back: k.back.filter((x) => x !== id) } : k]))
+  return { ...r, ...(checks ? { checks } : {}), lessons: { ...r.lessons, [id]: { done: l.done ?? now.toISOString(), slide: 0, best: share(score) > share(l.best) ? score : l.best } } }
 }
 
 export function answerQuestion(r: LearnRecord, id: string, right: boolean, now = new Date()): LearnRecord {
@@ -86,12 +128,26 @@ export function setLook(r: LearnRecord, on: boolean): LearnRecord {
 /** What a reset is about: one lesson, or whole subtopics with their questions. */
 export type ResetScope = { lesson: string } | { subs: LearnSubtopic[] }
 
+/** Drops checkpoint results that only asked about these subtopics, their lessons on the go-back list, and a run that touches them. */
+function withoutChecks(checks: LearnRecord['checks'], subs: LearnSubtopic[]): LearnRecord['checks'] {
+  const qs = new Set(subs.flatMap((s) => s.questions.map((q) => q.id)))
+  const ls = new Set(subs.flatMap((s) => s.lessons.map((l) => l.id)))
+  const kept = Object.entries(checks ?? {}).flatMap(([c, k]) => {
+    const next: CheckRecord = { results: k.results.filter((x) => !x.ids.every((id) => qs.has(id))), back: k.back.filter((id) => !ls.has(id)), ...(k.run && !k.run.ids.some((id) => qs.has(id)) ? { run: k.run } : {}) }
+    return next.results.length || next.back.length || next.run ? [[c, next] as const] : []
+  })
+  return kept.length ? Object.fromEntries(kept) : undefined
+}
+
 /** Forgets the place, check scores and (for whole subtopics) answers and skips. Everything else stays. */
 export function resetRecord(r: LearnRecord, scope: ResetScope): LearnRecord {
   const without = <T,>(o: Record<string, T>, gone: Set<string>) => Object.fromEntries(Object.entries(o).filter(([k]) => !gone.has(k)))
   if ('lesson' in scope) return { ...r, lessons: without(r.lessons, new Set([scope.lesson])) }
+  const { checks: _, ...rest } = r
+  const checks = withoutChecks(r.checks, scope.subs)
   return {
-    ...r,
+    ...rest,
+    ...(checks ? { checks } : {}),
     lessons: without(r.lessons, new Set(scope.subs.flatMap((s) => s.lessons.map((l) => l.id)))),
     answers: without(r.answers, new Set(scope.subs.flatMap((s) => s.questions.map((q) => q.id)))),
     skipped: without(r.skipped, new Set(scope.subs.map((s) => s.code))),

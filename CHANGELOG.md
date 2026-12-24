@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- 🏁 Foundation checkpoints in Learn (/learn/concept/1/check to /10/check): two
+  research passages plus eight single questions from other subtopics, about 16 in
+  all. Answers come at the end, then only the lessons you missed are listed; they
+  stay on the learning map until you do them again. New questions come first each
+  time, you can stop and go on later, and it can cover only finished subtopics.
+  Answers feed the Brain Model. No AI, no migration, no new package.
 - 🎨 Themed quizzes in Quick Recall: functional groups, organic reactions, amino
   acids, units and equations, lab techniques, strong acids and bases, lenses and
   mirrors, metabolism, hormones. Each has 3 to 8 quiz modes, such as structure → name, name →

@@ -5,7 +5,8 @@ import { Alert } from '@/components/ui'
 import { entryByCode } from '@/features/content-map/contentMap'
 import { tint } from '@/features/lab/tints'
 import { cn } from '@/lib/cn'
-import { COURSE, learnSubtopic, SUBTOPICS } from './content'
+import { checkDue, checkPassed } from './check'
+import { COURSE, findLesson, learnSubtopic, SUBTOPICS } from './content'
 import { LookSwitch } from './LookSwitch'
 import { crowns, lessonOf, nextStep, subtopicState, xpOf } from './progress'
 import { Crowns, Scene } from './Scene'
@@ -25,6 +26,7 @@ export function LearnPage() {
   const nextEntry = next && entryByCode(next.sub.code)!
   const world = worldOf(nextEntry?.concept ?? 4)
   const level = next?.kind === 'level' ? LEVELS.find((l) => l.level === next.level)! : null
+  const due = checkDue(rec, SUBTOPICS)
   const upcoming = COURSE.filter((e) => !learnSubtopic(e.code))
   const path = COURSE.filter((e) => learnSubtopic(e.code) || all || upcoming.indexOf(e) < 6)
 
@@ -62,6 +64,16 @@ export function LearnPage() {
         )}
       </section>
       {error && <Alert tone="error">{error}</Alert>}
+      {ready && due && (
+        <Link to={due.kind === 'back' ? `/learn/lesson/${due.lessons[0]}` : `/learn/concept/${due.concept}/check`} className="flex items-center gap-4 rounded-3xl bg-tint-6-soft p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+          <span className="text-3xl" aria-hidden>{due.kind === 'back' ? '🧭' : '🏁'}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-ink">{due.kind === 'back' ? `Go back to: ${findLesson(due.lessons[0])?.lesson.title}` : due.kind === 'resume' ? 'Go on with your checkpoint' : `You finished ${worldOf(due.concept).name}. Ready for the checkpoint?`}</span>
+            <span className="block text-sm text-muted">{due.kind === 'back' ? `Your ${worldOf(due.concept).name} checkpoint found ${due.lessons.length === 1 ? 'one lesson' : `${due.lessons.length} lessons`} to do again.` : `${worldOf(due.concept).name}: a short mixed test with MCAT-style passages.`}</span>
+          </span>
+          <ArrowRight className="size-5 shrink-0 text-muted" />
+        </Link>
+      )}
       {ready && <LookSwitch learn={learn} />}
 
       <section aria-labelledby="worlds">
@@ -76,7 +88,7 @@ export function LearnPage() {
               <Link key={w.concept} to={`/learn/concept/${w.concept}`} className="group flex flex-col overflow-hidden rounded-3xl border border-line bg-surface transition hover:-translate-y-1 hover:shadow-lg">
                 <Scene world={w} className="h-20" />
                 <span className="flex flex-1 flex-col p-3">
-                  <span className={cn('text-xs font-bold', T.text)}>Concept {w.concept}</span>
+                  <span className={cn('text-xs font-bold', T.text)}>Concept {w.concept}{checkPassed(rec.checks?.[w.concept]) && <span role="img" aria-label="Checkpoint passed"> 🏅</span>}</span>
                   <span className="font-semibold text-ink">{w.name}</span>
                   <span className="text-xs text-muted">{w.short}</span>
                   <span className="mt-auto pt-2 text-xs text-muted">{built ? `${built} of ${inWorld.length} subtopics ready` : `${inWorld.length} subtopics to come`}</span>
