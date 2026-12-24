@@ -27,6 +27,7 @@ import {
   FileQuestion,
   Flag,
   FlaskConical,
+  Footprints,
   Clapperboard,
   Gift,
   Gauge,
@@ -348,6 +349,14 @@ const PAGE_LIST: { label: string; items: NavItem[] }[] = [
         summary: 'Six quick items a day on graphs, tables, experiment design and statistics (AAMC Skills 3 and 4).',
       },
       {
+        path: '/problems',
+        label: 'Guided Problems',
+        icon: Footprints,
+        status: 'ready',
+        summary: 'Calculation problems in three steps: watch one solved, fill in the missing steps of the next, then do one alone.',
+        keywords: ['worked example', 'physics', 'chemistry', 'calculation', 'half-life', 'stoichiometry', 'moles', 'steps', 'how to start'],
+      },
+      {
         path: '/equations',
         label: 'Equation Drills',
         icon: Sigma,
@@ -563,7 +572,7 @@ const GROUP_SPECS: GroupSpec[] = [
     sections: [
       ['Questions and exams', ['/practice', '/mixed', '/questions', '/exam-simulator', '/puzzles']],
       ['CARS', ['/cars', '/cars/author', '/cars/traps']],
-      ['Skill drills', ['/training', '/drills', '/data-drills', '/research', '/experiments', '/equations', '/mental-math']],
+      ['Skill drills', ['/problems', '/training', '/drills', '/data-drills', '/research', '/experiments', '/equations', '/mental-math']],
       ['Review your misses', ['/exam-review', '/game-review']],
     ],
   },

@@ -53,6 +53,13 @@ versions follow [SemVer](https://semver.org/).
 - MCAT Wrapped rounds its changes; small phone layout fixes.
 
 ### Added
+- 🧗 Guided Problems (/problems, under Practice & review → Skill drills): 15 kinds
+  of 4E calculation, from half-life and photon energy to limiting reactants. For
+  each kind you watch one solved, fill in the missing steps of the next (starting
+  with the first move), then do fresh ones on your own. A wrong answer says what
+  probably went wrong. Two alone in a row, without a hint, and that kind is yours.
+  Linked from the 4E lessons and subtopic pages. Problems done alone feed the
+  Brain Model as Application. No migration, no AI.
 - 📆 One review schedule: every fact you play in Quick Recall now comes back just
   before you'd forget it, timed by the same scheduler as your flashcards. The
   Flashcards page shows them beside your decks, with up to 10 new facts a day

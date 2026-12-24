@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, Check, Play } from 'lucide-react'
+import { lazy, Suspense } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Alert, Card, CardBody, CardHeader, EmptyState, Spinner } from '@/components/ui'
 import { entryByCode } from '@/features/content-map/contentMap'
@@ -16,6 +17,8 @@ import { Crowns, Scene } from './Scene'
 import { LEVELS } from './types'
 import { useLearnRecord } from './useLearnRecord'
 import { worldOf } from './worlds'
+
+const GuidedLinks = lazy(async () => ({ default: (await import('@/features/guided/GuidedLinks')).GuidedLinks }))
 
 /** /learn/:code — one subtopic: its lessons, question ladder, mind map and connections. */
 export function SubtopicPage() {
@@ -123,6 +126,8 @@ export function SubtopicPage() {
               })}
             </ol>
           </section>
+
+          <Suspense fallback={null}><GuidedLinks code={sub.code} /></Suspense>
 
           <Link to={`/quick-recall?pick=${sub.code}`} className="flex items-center gap-4 rounded-3xl border-2 border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:shadow-md">
             <span className="text-3xl" aria-hidden>⚡</span>
