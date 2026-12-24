@@ -58,7 +58,9 @@ describe('summary sheet content', () => {
       expect(entryByCode(code), code).toBeDefined()
       for (const id of ids) expect(EQUATIONS.some((e) => e.id === id), id).toBe(true)
     }
+    for (const { code } of SUBTOPICS) expect(sheetFor(code)!.tables.length, code).toBeGreaterThan(0)
     for (const [code, tables] of Object.entries(TABLES)) {
+      expect(tables.flatMap((t) => t.rows).flat().every(Boolean), `${code}: no empty cells`).toBe(true)
       expect(sheetFor(code)?.tables, code).toBe(tables)
       expect(new Set(tables.map((t) => t.title)).size, code).toBe(tables.length)
       for (const t of tables) for (const r of t.rows) expect(r.length, `${code} ${t.title}`).toBe(t.head.length)
