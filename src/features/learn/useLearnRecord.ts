@@ -67,6 +67,9 @@ export function useLearnRecord() {
     })
   }
 
+  /** Once everything is saved, the pages that count your work load it again. */
+  const share = () => (current().look ? Promise.resolve() : enqueue(async () => invalidate()))
+
   /** Ticks the lesson's outline points on the Content Map topic and moves its status on. */
   function markCovered(entry: MapEntry, lesson: Pick<Lesson, 'covers'>, allDone: boolean) {
     if (current().look) return Promise.resolve()
@@ -108,5 +111,5 @@ export function useLearnRecord() {
     })
   }
 
-  return { rec: rec ?? q.data ?? EMPTY_LEARN, ready: !!(rec ?? q.data), error: error ?? (q.error ? q.error.message : null), update, look, reset, markCovered, logAnswer }
+  return { rec: rec ?? q.data ?? EMPTY_LEARN, ready: !!(rec ?? q.data), error: error ?? (q.error ? q.error.message : null), update, look, reset, markCovered, logAnswer, share }
 }

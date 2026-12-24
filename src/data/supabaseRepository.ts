@@ -230,8 +230,12 @@ export class SupabaseRepository implements Repository {
     if (error) throw wrap(error, 'delete the note')
   }
 
-  async listAttempts() {
-    return this.everyRow<QuestionAttempt>('load question attempts', (from, to) => this.sb.from('question_attempts').select('*').order('attempted_at', { ascending: false }).order('id').range(from, to))
+  async listAttempts(since?: string) {
+    return this.everyRow<QuestionAttempt>('load question attempts', (from, to) => {
+      let q = this.sb.from('question_attempts').select('*')
+      if (since) q = q.gte('attempted_at', since)
+      return q.order('attempted_at', { ascending: false }).order('id').range(from, to)
+    })
   }
 
   async createAttempt(attempt: Parameters<Repository['createAttempt']>[0]) {

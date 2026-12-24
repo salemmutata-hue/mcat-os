@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthProvider'
 import { ScratchPad } from '@/features/scratch/ScratchPad'
@@ -10,6 +10,7 @@ import { useSyncPersonal } from '@/lib/personalize'
 import { useShown, useSyncVisibility } from '@/lib/visibility'
 import { useSyncRewards } from '@/features/rewards/store'
 import { usePipelineAutoRun } from '@/features/pipeline/autoRun'
+import { useDayState } from '@/features/day/store'
 import { SplitScreen } from '@/features/split/SplitScreen'
 import { herePath, isEmbedded, MSG_WHERE, OPEN_EVENT, readSplit, safePath, writeSplit, type SplitSide, type SplitState } from '@/features/split/split'
 import { noteVisit, useSyncPins } from '@/lib/pins'
@@ -18,6 +19,9 @@ import { PageFrame } from './PageFrame'
 import { PageSearch } from './PageSearch'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
+
+/** Only downloaded while the day's routine is running. */
+const DayBar = lazy(async () => ({ default: (await import('@/features/day/DayBar')).DayBar }))
 
 const COLLAPSE_KEY = 'mcat-os:sidebar-collapsed'
 
@@ -36,6 +40,7 @@ export function AppShell() {
   // Inside one side of the split: no music or scratch pad (the page around it has them).
   const scratch = useShown('scratch') && !embedded
   const music = useShown('music') && !embedded
+  const day = useDayState().current
   const split = useSplit(embedded)
   const { pathname } = useLocation()
   useEffect(() => {
@@ -76,6 +81,7 @@ export function AppShell() {
         )}
         <SandboxBanner />
         <Topbar onOpenMobile={() => setMobileOpen(true)} onSplit={embedded ? undefined : () => split.open('/beside')} />
+        {day && !embedded && pathname !== '/' && <Suspense fallback={null}><DayBar id={day} /></Suspense>}
         <main id="main" className="@container mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
           <PageFrame><Outlet /></PageFrame>
         </main>

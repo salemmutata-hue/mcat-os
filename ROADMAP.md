@@ -146,6 +146,7 @@ stated textbook equations in plain app code (no AI). One PR per subject.
 - [x] Game Review / Passage Autopsy: replay a sitting with recorded time, changes, flags and labels
 - [x] Daily Puzzle from your own misses (+ Puzzle Rush)
 - [x] AAMC percentiles on the Score Log (AAMC's 2026–27 table)
+- [x] Start my day: one button on Home that walks through the daily routine step by step (Salem, 2026-12-24)
 
 ## Phase 16 — Digital brain model (Salem, 2026-12-20)
 - [x] Brain Model page: per-concept profile over ten dimensions from real activity, with evidence counts

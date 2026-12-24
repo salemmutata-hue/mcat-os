@@ -95,7 +95,7 @@ function NextGoalStat({ today }: { today: string }) {
 }
 
 export const WIDGETS: WidgetDef[] = [
-  { id: 'next', title: 'Do this next (your one next step)', span: 3, render: ({ tasks, today }) => <DoThisNext tasks={tasks} today={today} /> },
+  { id: 'next', title: 'Start my day (your routine, one step at a time)', span: 3, render: ({ tasks, today }) => <DoThisNext tasks={tasks} today={today} /> },
   { id: 'pinned', title: 'Pinned pages', span: 3, render: () => <PinnedPages /> },
   { id: 'loop', title: 'Today’s loop (warm up → learn → practise → fix → reflect)', span: 3, render: () => <TodaysLoop /> },
   { id: 'coach', title: 'Your coach today', span: 3, render: () => <CoachCard /> },

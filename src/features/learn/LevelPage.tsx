@@ -53,6 +53,7 @@ function Run({ sub, questions, skip, title, color, level, learn }: { sub: LearnS
     setEnd(true)
     if (passed && !looking) confetti(90)
     if (skip && passed) learn.update((r) => skipSubtopic(r, sub.code))
+    void learn.share()
   }
 
   return (
