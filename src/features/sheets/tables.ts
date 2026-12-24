@@ -393,7 +393,7 @@ export const TABLES: Record<string, SheetTable[]> = {
   '4D.1': [
     t('🎻', 'What sings, and how', ['Source', 'At the ends', 'Wavelength', 'Harmonics'], ['String, both ends fixed', 'nodes', '2L/n', 'all'], ['Open pipe', 'antinodes', '2L/n', 'all'], ['Pipe closed at one end', 'node and antinode', '4L/n', 'only odd']),
     t('🔊', 'Decibels', ['More dB', 'Intensity'], ['+3', 'about × 2'], ['+10', '× 10'], ['+20', '× 100']),
-    t('🚑', 'Doppler', ['Motion', 'Wavelength', 'Pitch'], ['Coming closer', 'shorter', 'higher'], ['Going away', 'longer', 'lower']),
+    t('🚑', 'Doppler', ['Motion', 'Wavelength', 'Pitch'], ['Source comes closer', 'shorter', 'higher'], ['Source goes away', 'longer', 'lower'], ['Only the observer moves closer', 'the same', 'higher']),
   ],
   '4D.2': [
     t('🌈', 'Which formula, which spots?', ['Setup', 'Formula', 'Gives'], ['Two slits', 'd sin θ = mλ', 'bright'], ['Grating', 'd sin θ = mλ', 'bright and sharp'], ['Single slit', 'a sin θ = pλ', 'dark'], ['Crystal, X-rays', '2d sin θ = nλ', 'bright']),
@@ -405,7 +405,7 @@ export const TABLES: Record<string, SheetTable[]> = {
     t('🔆', 'UV peaks', ['Molecule', 'nm'], ['DNA', '260'], ['Protein (Trp, Tyr)', '280'], ['NADH', '340']),
   ],
   '4D.4': [
-    t('🔍', 'Converging lens or mirror', ['Object', 'Image'], ['Beyond 2f', 'smaller, upside down, real'], ['At 2f', 'same size, upside down, real'], ['Between f and 2f', 'bigger, upside down, real'], ['Inside f', 'bigger, upright, virtual']),
+    t('🔍', 'Converging lens or mirror', ['Object', 'Image'], ['Beyond 2f', 'smaller, upside down, real'], ['At 2f', 'same size, upside down, real'], ['Between f and 2f', 'bigger, upside down, real'], ['At f', 'none: the rays leave parallel'], ['Inside f', 'bigger, upright, virtual']),
     t('➕', 'Signs', ['Letter', 'Plus', 'Minus'], ['f', 'converging', 'diverging'], ['i', 'real', 'virtual'], ['m', 'upright', 'upside down']),
     t('👓', 'Glasses', ['Eye', 'Light meets', 'Lens'], ['Nearsighted (myopia)', 'in front of the retina', 'diverging, minus'], ['Farsighted (hyperopia)', 'behind the retina', 'converging, plus']),
   ],
@@ -415,7 +415,7 @@ export const TABLES: Record<string, SheetTable[]> = {
   ],
   '8A.2': [
     t('🪜', 'Freud’s stages', ['Stage', 'Age', 'About'], ['Oral', '0 to 1', 'mouth'], ['Anal', '1 to 3', 'holding on, letting go'], ['Phallic', '3 to 6', 'Oedipus or Electra conflict'], ['Latency', '6 to puberty', 'school and friends'], ['Genital', 'from puberty', 'mature']),
-    t('🚪', 'Erikson’s eight conflicts', ['Conflict', 'Age'], ['Trust or mistrust', '0 to 1'], ['Autonomy or shame and doubt', '1 to 3'], ['Initiative or guilt', '3 to 6'], ['Industry or inferiority', '6 to 12'], ['Identity or role confusion', '12 to 20'], ['Intimacy or isolation', '20 to 40'], ['Generativity or stagnation', '40 to 65'], ['Integrity or despair', 'from 65']),
+    t('🚪', 'Erikson’s eight conflicts', ['Conflict', 'Age'], ['Trust or mistrust', '0 to 1'], ['Autonomy or shame and doubt', '1 to 3'], ['Initiative or guilt', '3 to 6'], ['Industry or inferiority', '6 to 12'], ['Identity or role confusion', '12 to 18'], ['Intimacy or isolation', '18 to 40'], ['Generativity or stagnation', '40 to 65'], ['Integrity or despair', 'from 65']),
     t('🧭', 'Marcia', ['Status', 'Explored?', 'Committed?'], ['Diffusion', 'no', 'no'], ['Foreclosure', 'no', 'yes'], ['Moratorium', 'yes, still searching', 'not yet'], ['Achievement', 'yes', 'yes']),
     t('⚖️', 'Kohlberg', ['Level', 'Asks', 'Stages'], ['Preconventional', 'what happens to me?', '1 punishment, 2 what’s in it for me'], ['Conventional', 'what do others and the law say?', '3 being liked, 4 law and order'], ['Postconventional', 'what is right?', '5 social contract, 6 universal principles']),
   ],
@@ -448,7 +448,7 @@ export const TABLES: Record<string, SheetTable[]> = {
     t('⚗️', 'Distillation', ['Kind', 'When'], ['Simple', 'below 150 °C, at least 25 °C apart'], ['Fractional', 'less than 25 °C apart'], ['Vacuum', 'above 150 °C']),
   ],
   '9A.1': [
-    t('👓', 'Five pairs of glasses', ['Theory', 'Asks'], ['Functionalism', 'what is it good for?'], ['Conflict theory', 'who gains, who loses?'], ['Symbolic interactionism', 'what does it mean to these people?'], ['Social constructionism', 'what have we all agreed on?'], ['Exchange, rational choice', 'is it worth it to me?']),
+    t('👓', 'Six pairs of glasses', ['Theory', 'Asks'], ['Functionalism', 'what is it good for?'], ['Conflict theory', 'who gains, who loses?'], ['Symbolic interactionism', 'what does it mean to these people?'], ['Social constructionism', 'what have we all agreed on?'], ['Exchange, rational choice', 'is it worth it to me?'], ['Feminist theory', 'who has the power, men or women?']),
     t('🎓', 'Who said it?', ['Name', 'Theory'], ['Durkheim', 'functionalism'], ['Marx, Weber', 'conflict theory'], ['Mead, Blumer', 'symbolic interactionism']),
     t('🏫', 'Functions', ['Kind', 'Means', 'School'], ['Manifest', 'intended', 'teaches reading'], ['Latent', 'not intended', 'friends meet']),
   ],
@@ -459,7 +459,7 @@ export const TABLES: Record<string, SheetTable[]> = {
   ],
   '9A.3': [
     t('🎭', 'Groups inside a culture', ['Group', 'Norms'], ['Subculture', 'its own, in step with the main ones'], ['Counterculture', 'against the main ones'], ['Microculture', 'its own, for only part of life']),
-    t('🌍', 'When cultures meet', ['Word', 'Means'], ['Assimilation', 'the old is given up'], ['Multiculturalism', 'each keeps its own'], ['Culture lag', 'things run ahead of ideas'], ['Culture shock', 'feeling lost in a foreign culture'], ['Ethnocentrism', 'my culture is the measure'], ['Cultural relativism', 'judge it by its own standards']),
+    t('🌍', 'Words about culture', ['Word', 'Means'], ['Assimilation', 'the old is given up'], ['Multiculturalism', 'each keeps its own'], ['Culture lag', 'things run ahead of ideas'], ['Culture shock', 'feeling lost in a foreign culture'], ['Ethnocentrism', 'my culture is the measure'], ['Cultural relativism', 'judge it by its own standards']),
   ],
   '2C.1': [
     t('🎬', 'PMAT', ['Phase', 'What happens'], ['Prophase', 'threads condense, envelope falls apart'], ['Metaphase', 'single file at the equator'], ['Anaphase', 'sisters part'], ['Telophase', 'two nuclei form'], ['Cytokinesis', 'the cell itself is pinched in two']),
@@ -473,7 +473,7 @@ export const TABLES: Record<string, SheetTable[]> = {
   ],
   '2C.3': [
     t('🏊', 'Sperm and egg', ['Feature', 'Sperm', 'Egg'], ['Per starting cell', 'four', 'one, plus polar bodies'], ['Begins', 'at puberty', 'before birth'], ['Pauses', 'none', 'prophase I, metaphase II'], ['Brings', 'DNA, centriole', 'DNA, cytoplasm, mitochondria, mRNA']),
-    t('⏸️', 'The egg’s two pauses', ['Pause', 'Cell', 'Ends with'], ['Prophase I', 'primary oocyte', 'ovulation'], ['Metaphase II', 'secondary oocyte', 'fertilization']),
+    t('⏸️', 'The egg’s two pauses', ['Pause', 'Cell', 'Ends with'], ['Prophase I', 'primary oocyte', 'the LH surge, just before ovulation'], ['Metaphase II', 'secondary oocyte', 'fertilization']),
     t('🛡️', 'Keeping the second sperm out', ['Block', 'How'], ['Fast', 'the voltage jumps, weak in mammals'], ['Slow', 'Ca²⁺ rises, the zona hardens']),
   ],
   '2C.4': [
@@ -495,7 +495,7 @@ export const TABLES: Record<string, SheetTable[]> = {
   ],
   '6B.3': [
     t('🌙', 'Sleep stages', ['Stage', 'Waves', 'Remember'], ['Awake', 'beta, alpha when relaxed', 'small and fast'], ['N1', 'theta', 'a few minutes'], ['N2', 'theta', 'spindles, K-complexes'], ['N3', 'delta', 'deep, sleepwalking, night terrors'], ['REM', 'almost like awake', 'dreams, muscles off']),
-    t('💊', 'Drugs', ['Group', 'Examples', 'Works on'], ['Depressants', 'alcohol, benzodiazepines', 'more GABA effect'], ['Stimulants', 'cocaine, amphetamines, caffeine', 'mostly dopamine, norepinephrine'], ['Opioids', 'morphine, heroin', 'endorphin receptors'], ['Hallucinogens', 'LSD, psilocybin', 'serotonin receptors']),
+    t('💊', 'Drugs', ['Group', 'Examples', 'Works on'], ['Depressants', 'alcohol, benzodiazepines', 'more GABA effect'], ['Stimulants', 'cocaine, amphetamines', 'more dopamine, norepinephrine'], ['Caffeine', 'coffee, a stimulant too', 'blocks adenosine receptors'], ['Opioids', 'morphine, heroin', 'endorphin receptors'], ['Hallucinogens', 'LSD, psilocybin', 'serotonin receptors']),
     t('👻', 'Bad nights', ['Feature', 'Night terror', 'Nightmare'], ['Stage', 'N3', 'REM'], ['When', 'early', 'late'], ['Memory of it', 'none', 'yes']),
   ],
   '6B.4': [
@@ -514,7 +514,7 @@ export const TABLES: Record<string, SheetTable[]> = {
   ],
   '3B.2': [
     t('🛣️', 'Vessels', ['Vessel', 'Wall', 'Known for'], ['Artery', 'thick, elastic', 'high pressure'], ['Arteriole', 'muscle rings', 'highest resistance'], ['Capillary', 'one cell thin', 'slowest blood, exchange'], ['Vein', 'thin, valves', 'low pressure, reservoir']),
-    t('🩸', 'Blood groups', ['Group', 'Antibodies against', 'Can take red cells from'], ['A', 'B', 'A, O'], ['B', 'A', 'B, O'], ['AB', 'none', 'all'], ['O', 'A and B', 'O']),
+    t('🩸', 'Blood groups (Rh not shown)', ['Group', 'Antibodies against', 'Can take red cells from'], ['A', 'B', 'A, O'], ['B', 'A', 'B, O'], ['AB', 'none', 'all'], ['O', 'A and B', 'O']),
     t('🫁', 'Hemoglobin curve', ['Shift', 'Grip on O₂', 'Because of'], ['Right', 'looser', 'more CO₂, H⁺, heat, 2,3-BPG'], ['Left', 'tighter', 'less of them, fetal hemoglobin']),
   ],
   '3B.3': [
@@ -532,7 +532,7 @@ export const TABLES: Record<string, SheetTable[]> = {
     t('🚪', 'How it gets in', ['Nutrient', 'Way in', 'Leaves by'], ['Glucose, amino acids', 'with Na⁺', 'portal vein'], ['Fructose', 'its own door, no Na⁺', 'portal vein'], ['Fatty acids', 'diffuse in', 'lymph, as chylomicrons'], ['Vitamin B₁₂', 'ileum, with intrinsic factor', 'blood']),
   ],
   '3B.6': [
-    t('🧂', 'Along the nephron', ['Part', 'What moves'], ['Glomerulus', 'filters: no cells, hardly any protein'], ['Proximal tubule', 'about 70% of salt and water back, all glucose'], ['Descending limb', 'water out'], ['Ascending limb', 'salt out, watertight'], ['Collecting duct', 'water back, only with ADH']),
+    t('🧂', 'Along the nephron', ['Part', 'What moves'], ['Glomerulus', 'filters: no cells, hardly any protein'], ['Proximal tubule', 'about 70% of salt and water back, all glucose'], ['Descending limb', 'water out'], ['Ascending limb', 'salt out, watertight'], ['Distal tubule', 'Na⁺ back, with aldosterone'], ['Collecting duct', 'water back, only with ADH']),
     t('📣', 'Three hormones', ['Hormone', 'From', 'Effect'], ['ADH', 'posterior pituitary', 'water back, blood less salty'], ['Aldosterone', 'adrenal cortex', 'Na⁺ back, K⁺ out, more blood'], ['ANP', 'heart', 'salt and water out']),
   ],
   '3B.7': [
@@ -541,7 +541,7 @@ export const TABLES: Record<string, SheetTable[]> = {
     t('🍼', 'Milk', ['Hormone', 'From', 'Job'], ['Prolactin', 'anterior pituitary', 'makes milk'], ['Oxytocin', 'posterior pituitary', 'lets it out']),
   ],
   '3B.8': [
-    t('💪', 'Three muscles', ['Feature', 'Skeletal', 'Heart', 'Smooth'], ['Stripes', 'yes', 'yes', 'no'], ['Nuclei', 'many', 'one or two', 'one'], ['Control', 'at will', 'by itself (SA node)', 'by itself'], ['Tetanus', 'possible', 'no', 'possible']),
+    t('💪', 'Three muscles', ['Feature', 'Skeletal', 'Heart', 'Smooth'], ['Stripes', 'yes', 'yes', 'no'], ['Nuclei', 'many', 'one or two', 'one'], ['Control', 'at will', 'by itself (SA node)', 'by itself, autonomic nerves, hormones'], ['Tetanus', 'possible', 'no', 'possible']),
     t('🏃', 'Fibers', ['Feature', 'Red, slow', 'White, fast'], ['Fuel', 'oxygen', 'glycogen, mostly without oxygen'], ['Mitochondria, myoglobin', 'many', 'few'], ['Tires', 'late', 'soon']),
   ],
   '3B.9': [
@@ -551,7 +551,7 @@ export const TABLES: Record<string, SheetTable[]> = {
   ],
   '3B.10': [
     t('🦴', 'Bone cells', ['Cell', 'Job'], ['Osteoblast', 'builds'], ['Osteoclast', 'breaks down'], ['Osteocyte', 'lives walled in, senses load']),
-    t('🧲', 'Calcium in the blood', ['Signal', 'Blood Ca²⁺', 'How'], ['PTH', 'up', 'frees it from bone'], ['Calcitonin', 'down', 'puts it into bone'], ['Vitamin D', 'up', 'more Ca²⁺ from food']),
+    t('🧲', 'Calcium in the blood', ['Signal', 'Blood Ca²⁺', 'How'], ['PTH', 'up', 'frees it from bone, kidney keeps it, activates vitamin D'], ['Calcitonin', 'down', 'puts it into bone'], ['Vitamin D', 'up', 'more Ca²⁺ from food']),
     t('🪢', 'Ropes and pads', ['Tissue', 'Joins or does'], ['Tendon', 'muscle to bone'], ['Ligament', 'bone to bone'], ['Cartilage', 'cushions, no vessels']),
   ],
   '3B.11': [
@@ -560,7 +560,7 @@ export const TABLES: Record<string, SheetTable[]> = {
   ],
   '8B.1': [
     t('🕵️', 'Who gets the blame?', ['Bias', 'Rule'], ['Fundamental attribution error', 'others: the person, not the situation'], ['Actor-observer', 'me: the situation, you: your character'], ['Self-serving', 'success: me, failure: outside'], ['Just-world', 'everyone gets what they deserve']),
-    t('👓', 'Glasses you can’t take off', ['Bias', 'Means'], ['Halo effect', 'one good impression shines on everything'], ['Projection', 'others think and feel like me'], ['False consensus', '“everybody does that”'], ['Primacy', 'the first impression sticks'], ['Recency', 'the last one counts, after a pause']),
+    t('👓', 'Glasses you can’t take off', ['Bias', 'Means'], ['Halo effect', 'one good impression shines on everything'], ['Projection', 'others think and feel like me'], ['False consensus', '“everybody does that”'], ['Primacy', 'the first impression sticks'], ['Recency', 'the latest one weighs a lot']),
   ],
   '8B.2': [
     t('🅰️', 'Think, feel, do', ['Word', 'Is', 'ABC'], ['Stereotype', 'a belief', 'cognition'], ['Prejudice', 'an attitude with a feeling', 'affect'], ['Discrimination', 'an act', 'behavior']),
@@ -584,7 +584,7 @@ export const TABLES: Record<string, SheetTable[]> = {
   ],
   '7C.2': [
     t('⬜', 'Four boxes', ['Kind', 'Something is', 'Behavior'], ['Positive reinforcement', 'added', 'up'], ['Negative reinforcement', 'taken away', 'up'], ['Positive punishment', 'added', 'down'], ['Negative punishment', 'taken away', 'down']),
-    t('🎰', 'Schedules', ['Schedule', 'Reward after', 'Example'], ['Fixed ratio', 'a set number', 'every tenth car wash is free'], ['Variable ratio', 'a changing number', 'fishing, slot machine'], ['Fixed interval', 'a set time', 'oven, 30 minutes'], ['Variable interval', 'a changing time', 'refreshing for results']),
+    t('🎰', 'Schedules', ['Schedule', 'Reward after', 'Example'], ['Fixed ratio', 'a set number', 'every tenth car wash is free'], ['Variable ratio', 'a changing number', 'slot machine'], ['Fixed interval', 'a set time', 'oven, 30 minutes'], ['Variable interval', 'a changing time', 'refreshing for results']),
     t('🔔', 'Pavlov’s words', ['Word', 'In the story'], ['Unconditioned stimulus', 'food'], ['Unconditioned response', 'drool at the food'], ['Neutral stimulus', 'the bell, before pairing'], ['Conditioned stimulus', 'the bell, after pairing'], ['Conditioned response', 'drool at the bell']),
   ],
   '7C.3': [
@@ -611,7 +611,7 @@ export const TABLES: Record<string, SheetTable[]> = {
   ],
   '8C.4': [
     t('🚦', 'Feeling and doing', ['Case', 'Prejudice', 'Discrimination'], ['Dislikes, but serves politely', 'yes', 'no'], ['Follows an unfair rule without dislike', 'no', 'yes'], ['Dislikes and turns away', 'yes', 'yes']),
-    t('🏛️', 'One person or the rules', ['Kind', 'Sits in'], ['Individual', 'one person’s act'], ['Institutional', 'laws, rules and habits'], ['Past-in-present', 'new rules that build on old ones'], ['Side-effect', 'one area pulls the next along']),
+    t('🏛️', 'One person or the rules', ['Kind', 'Sits in'], ['Individual', 'one person’s act'], ['Institutional', 'laws, rules and habits'], ['Institutional, past-in-present', 'new rules that build on old ones'], ['Institutional, side-effect', 'one area pulls the next along']),
   ],
   '9B.1': [
     t('📋', 'Words that get mixed up', ['Word', 'Is about'], ['Sex', 'biology'], ['Gender', 'roles and sense of self'], ['Sexual orientation', 'whom you’re drawn to'], ['Race', 'a social category based on looks'], ['Ethnicity', 'shared culture, language, origin']),
@@ -630,6 +630,7 @@ export const TABLES: Record<string, SheetTable[]> = {
     t('🧱', 'How open is the ladder?', ['System', 'Position by'], ['Caste', 'birth, for life'], ['Class', 'birth, work and money'], ['Meritocracy', 'achievement only, an ideal']),
   ],
   '10A.3': [
+    t('🚑', 'Two disparities', ['Disparity', 'Question', 'Where'], ['In health', 'who gets ill?', 'here, 10A.3'], ['In health care', 'who gets good care?', '10A.4']),
     t('🌊', 'Who is ill more often?', ['Group', 'Pattern'], ['Lower class', 'more illness at every step down'], ['Men', 'die younger'], ['Women', 'live longer, more chronic illness'], ['LGBTQ people', 'more depression, minority stress']),
   ],
   '10A.4': [
