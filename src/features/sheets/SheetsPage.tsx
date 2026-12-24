@@ -7,8 +7,10 @@ import { subtopicState } from '@/features/learn/progress'
 import { SUBTOPICS } from '@/features/learn/content'
 import { useLearnRecord } from '@/features/learn/useLearnRecord'
 import { worldOf } from '@/features/learn/worlds'
+import { useRecallRecord } from '@/features/quick-recall/useRecallRecord'
 import { cn } from '@/lib/cn'
 import { searchSheets, sheetFor, topicSheet, TOPIC_CODES } from './sheet'
+import { missedIn } from './weak'
 
 /** /sheets — every summary sheet: one per topic and one per subtopic, in study order. */
 export function SheetsPage() {
@@ -16,12 +18,19 @@ export function SheetsPage() {
   const { rec, error } = useLearnRecord()
   const hits = useMemo(() => searchSheets(query), [query])
   const topics = useMemo(() => TOPIC_CODES.map((c) => topicSheet(c)!), [])
+  const recall = useRecallRecord(true) // Only read here.
+  const weak = useMemo(() => {
+    const n = new Map<string, number>()
+    for (const { fact } of missedIn(recall.rec, SUBTOPICS.map((s) => s.code))) n.set(fact.code, (n.get(fact.code) ?? 0) + 1)
+    return n
+  }, [recall.rec])
   const studied = SUBTOPICS.filter((s) => subtopicState(rec, s) !== 'new')
 
   return (
     <div className="space-y-6">
       <PageHeader title="📄 Summary Sheets" description="One sheet per topic and one per subtopic, made from your lessons. Look something up, cover the answers to test yourself, or print it." />
       {error && <Alert tone="error">{error}</Alert>}
+      {recall.error && <Alert tone="error">{recall.error}</Alert>}
       <label className="relative block max-w-xl">
         <span className="sr-only">Search the sheets</span>
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
@@ -44,6 +53,14 @@ export function SheetsPage() {
         </section>
       ) : (
         <>
+          {weak.size > 0 && (
+            <section aria-labelledby="weak" className="rounded-3xl bg-danger-soft p-4">
+              <h2 id="weak" className="font-semibold text-ink">🎯 Sheets with facts you missed in Quick Recall</h2>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {[...weak].sort((a, b) => b[1] - a[1]).map(([c, n]) => <li key={c}><Link to={`/sheets/${c}`} className="block rounded-full bg-surface px-3 py-1.5 text-sm font-medium text-ink hover:shadow-md">{c} {sheetFor(c)!.name} <span className="text-danger">· {n} missed</span></Link></li>)}
+              </ul>
+            </section>
+          )}
           {studied.length > 0 && (
             <section aria-labelledby="studied" className="rounded-3xl bg-tint-8-soft p-4">
               <h2 id="studied" className="font-semibold text-ink">🔁 Review what you’ve started or finished</h2>
