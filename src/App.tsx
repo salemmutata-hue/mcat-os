@@ -69,6 +69,7 @@ import { ContentMapPage } from '@/features/content-map/ContentMapPage'
 import { ContentTopicPage } from '@/features/content-map/ContentTopicPage'
 import { RecallPage } from '@/features/recall/RecallPage'
 import { MnemonicsPage } from '@/features/mnemonics/MnemonicsPage'
+import { CheckPage } from '@/features/learn/CheckPage'
 import { ConceptPage } from '@/features/learn/ConceptPage'
 import { LearnPage } from '@/features/learn/LearnPage'
 import { LessonPage } from '@/features/learn/LessonPage'
@@ -168,6 +169,7 @@ export function AppRoutes() {
           <Route path="content-map/:code" element={<ContentTopicPage />} />
           <Route path="recall/:code" element={<RecallPage />} />
           <Route path="learn/concept/:n" element={<ConceptPage />} />
+          <Route path="learn/concept/:n/check" element={<CheckPage />} />
           <Route path="learn/lesson/:lessonId" element={<LessonPage />} />
           <Route path="learn/:code" element={<SubtopicPage />} />
           <Route path="learn/:code/level/:level" element={<LevelPage />} />

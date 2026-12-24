@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn'
 import type { Question } from './types'
 
 const OPTION_TINTS = [1, 2, 5, 4]
-const SURE: { id: Confidence; label: string }[] = [
+export const SURE: { id: Confidence; label: string }[] = [
   { id: 'certain', label: '💪 Sure' },
   { id: 'between_two', label: '🤔 Between two' },
   { id: 'guessed', label: '🎲 Guessing' },

@@ -5,6 +5,8 @@ import { CONTENT_CATEGORIES, FOUNDATIONAL_CONCEPTS } from '@/data/curriculum'
 import { MAP_ENTRIES } from '@/features/content-map/contentMap'
 import { tint } from '@/features/lab/tints'
 import { cn } from '@/lib/cn'
+import { checkPassed } from './check'
+import { BackList } from './CheckPage'
 import { learnSubtopic } from './content'
 import { LookSwitch } from './LookSwitch'
 import { crowns } from './progress'
@@ -27,6 +29,8 @@ export function ConceptPage() {
     )
   const world = worldOf(concept.number)
   const T = tint(world.tint)
+  const check = rec.checks?.[concept.number]
+  const latest = check?.results.at(-1)
   return (
     <div className="space-y-6">
       <Link to="/learn" className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink"><ArrowLeft className="size-4" /> Learning map</Link>
@@ -64,6 +68,19 @@ export function ConceptPage() {
           </div>
         </section>
       ))}
+      {learn.ready && (
+        <section aria-labelledby="checkpoint" className="space-y-3">
+          <Link to={`/learn/concept/${concept.number}/check`} className={cn('flex items-center gap-4 rounded-3xl p-5 transition hover:-translate-y-0.5 hover:shadow-md', T.soft)}>
+            <span className="text-4xl" aria-hidden>{checkPassed(check) ? '🏅' : '🏁'}</span>
+            <span className="min-w-0 flex-1">
+              <span id="checkpoint" className="block font-serif text-xl font-semibold text-ink">{check?.run ? 'Go on with your checkpoint' : 'Checkpoint'}</span>
+              <span className="block text-sm text-muted">{latest ? `Last time ${latest.right} of ${latest.total} right.` : 'A short mixed test over this foundation, with MCAT-style passages.'} It sends you back only to the lessons you missed.</span>
+            </span>
+            <ArrowRight className="size-5 shrink-0 text-muted" />
+          </Link>
+          {!!check?.back.length && <><p className="text-sm font-semibold text-ink">Lessons to do again after your checkpoint</p><BackList ids={check.back} /></>}
+        </section>
+      )}
       {learn.ready && <ResetBox learn={learn} subs={MAP_ENTRIES.filter((e) => e.concept === concept.number).flatMap((e) => learnSubtopic(e.code) ?? [])} what={`Concept ${concept.number}`} />}
     </div>
   )
