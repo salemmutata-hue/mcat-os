@@ -13,7 +13,9 @@ export const TABLES: Record<string, SheetTable[]> = {
       ['3 + 0', 'trigonal planar', '120°', 'sp²', 'BF₃'],
       ['4 + 0', 'tetrahedral', '109.5°', 'sp³', 'CH₄'],
       ['3 + 1', 'trigonal pyramidal', 'about 107°', 'sp³', 'NH₃'],
-      ['2 + 2', 'bent', 'about 104.5°', 'sp³', 'H₂O']),
+      ['2 + 2', 'bent', 'about 104.5°', 'sp³', 'H₂O'],
+      ['5 + 0', 'trigonal bipyramidal', '90° and 120°', 'beyond the octet', 'PCl₅'],
+      ['6 + 0', 'octahedral', '90°', 'beyond the octet', 'SF₆']),
     t('👯', 'The isomer family', ['Kind', 'What differs', 'Properties'],
       ['Constitutional', 'which atoms are connected', 'different'],
       ['Conformers', 'only a turned single bond', 'same molecule'],
@@ -85,7 +87,7 @@ export const TABLES: Record<string, SheetTable[]> = {
     t('🍋', 'What a carboxylic acid becomes', ['Add', 'Get'], ['Alcohol + acid', 'ester'], ['Amine + heat or activation', 'amide'], ['A second acid', 'anhydride'], ['SOCl₂', 'acid chloride'], ['LiAlH₄', 'primary alcohol'], ['Br₂ + PBr₃', 'Br at the α-carbon'], ['Heat, with a β C=O', 'loses CO₂']),
   ],
   '5D.10': [
-    t('🎿', 'Reactivity, highest first', ['Derivative', 'Leaving group', 'Temper'], ['Acid chloride', 'Cl⁻', 'violent with water'], ['Anhydride', 'carboxylate', 'fast'], ['Ester', 'alkoxide', 'needs acid or base'], ['Amide', 'amide ion or amine', 'boil for hours or use an enzyme'], ['Carboxylate', 'none', 'hardly reacts']),
+    t('🎿', 'Reactivity, highest first', ['Derivative', 'Leaving group', 'Temper'], ['Acid chloride', 'Cl⁻', 'violent with water'], ['Anhydride', 'carboxylate', 'fast'], ['Thioester', 'thiolate', 'the cell’s choice (acetyl-CoA)'], ['Ester', 'alkoxide', 'needs acid or base'], ['Amide', 'amide ion or amine', 'boil for hours or use an enzyme'], ['Carboxylate', 'none', 'hardly reacts']),
   ],
   '5D.11': [
     t('🚕', 'The quinone taxi', ['Form', 'Electrons', 'In the cell'], ['Quinone', 'empty', 'ubiquinone, Q'], ['Semiquinone', 'one', 'radical, halfway'], ['Hydroquinone', 'two (and 2 H⁺)', 'ubiquinol, QH₂']),
@@ -95,7 +97,7 @@ export const TABLES: Record<string, SheetTable[]> = {
     t('💍', 'Where is nitrogen’s lone pair?', ['Ring', 'Lone pair', 'Basic?', 'Seen in'], ['Pyridine', 'outside the ring', 'yes', 'niacin (vitamin B₃)'], ['Pyrrole', 'part of the ring', 'no', 'heme'], ['Imidazole', 'one of each', 'yes, at one N', 'histidine'], ['Indole', 'part of the ring', 'no', 'tryptophan']),
   ],
   '1A.1': [
-    t('✂️', 'Cutting tools', ['Tool', 'Cuts'], ['Trypsin', 'after Lys and Arg'], ['Chymotrypsin', 'after Phe, Trp and Tyr'], ['DTT', 'disulfide bonds'], ['Hot 6 M HCl', 'every peptide bond']),
+    t('✂️', 'Cutting tools', ['Tool', 'Cuts'], ['Trypsin', 'after Lys and Arg, but not before Pro'], ['Chymotrypsin', 'after Phe, Trp and Tyr'], ['DTT', 'disulfide bonds'], ['Hot 6 M HCl', 'every peptide bond']),
     t('⚡', 'Which pKa values give the pI?', ['Amino acid', 'Average', 'pI'], ['Neutral', 'COOH and NH₃⁺', 'about 6'], ['Acidic (D, E)', 'the two lowest', 'about 3'], ['Basic (K, R, H)', 'the two highest', 'about 7.8 (H) to 10.8 (R)']),
   ],
   '1A.2': [
@@ -107,10 +109,10 @@ export const TABLES: Record<string, SheetTable[]> = {
   ],
   '1A.4': [
     t('🗂️', 'Seven enzyme classes', ['Class', 'Does'], ['Oxidoreductase', 'moves electrons'], ['Transferase', 'moves a group'], ['Hydrolase', 'cuts with water'], ['Lyase', 'cuts without water, often makes a double bond'], ['Isomerase', 'rearranges'], ['Ligase', 'joins, pays with ATP'], ['Translocase', 'moves things across a membrane']),
-    t('💊', 'B vitamins and their coenzymes', ['Vitamin', 'Coenzyme', 'Carries'], ['B₁ thiamine', 'TPP', 'two-carbon units'], ['B₂ riboflavin', 'FAD', 'electrons'], ['B₃ niacin', 'NAD⁺', 'electrons'], ['B₅ pantothenate', 'coenzyme A', 'acyl groups'], ['B₆ pyridoxine', 'PLP', 'amino groups']),
+    t('💊', 'B vitamins and their coenzymes', ['Vitamin', 'Coenzyme', 'Carries'], ['B₁ thiamine', 'TPP', 'two-carbon units'], ['B₂ riboflavin', 'FAD', 'electrons'], ['B₃ niacin', 'NAD⁺', 'electrons'], ['B₅ pantothenate', 'coenzyme A', 'acyl groups'], ['B₆ pyridoxine', 'PLP', 'amino groups'], ['B₇ biotin', 'biotin', 'carboxyl groups (CO₂)'], ['B₉ folate', 'THF', 'one-carbon units'], ['B₁₂ cobalamin', 'methylcobalamin and others', 'methyl groups']),
   ],
   '1A.5': [
-    t('🚧', 'Inhibitors', ['Type', 'Binds', 'KM', 'Vmax', 'Lineweaver-Burk'], ['Competitive', 'free enzyme, same seat', 'up', 'same', 'lines cross on the y-axis'], ['Uncompetitive', 'enzyme with substrate', 'down', 'down', 'parallel lines'], ['Noncompetitive', 'both equally', 'same', 'down', 'lines cross on the x-axis'], ['Mixed', 'both, one better', 'up or down', 'down', 'cross in between'], ['Irreversible', 'for good', 'same', 'down', 'like less enzyme']),
+    t('🚧', 'Inhibitors', ['Type', 'Binds', 'KM', 'Vmax', 'Lineweaver-Burk'], ['Competitive', 'free enzyme, same seat', 'up', 'same', 'lines cross on the y-axis'], ['Uncompetitive', 'enzyme with substrate', 'down', 'down', 'parallel lines'], ['Noncompetitive', 'both equally', 'same', 'down', 'lines cross on the x-axis'], ['Mixed', 'both, one better', 'up or down', 'down', 'cross left of the y-axis: above the x-axis if KM is up, below if down'], ['Irreversible', 'for good', 'same', 'down', 'like less enzyme']),
     t('🎛️', 'How the cell controls enzymes', ['Tool', 'Speed', 'Reversible?'], ['Allosteric', 'at once', 'yes'], ['Phosphate', 'seconds to minutes', 'yes, by a phosphatase'], ['Zymogen cutting', 'fast', 'no']),
   ],
   '4C.1': [
@@ -121,7 +123,7 @@ export const TABLES: Record<string, SheetTable[]> = {
     t('📟', 'Meters', ['Meter', 'Connect it', 'Its resistance'], ['Ammeter', 'in series', 'near zero'], ['Voltmeter', 'in parallel', 'huge']),
   ],
   '4C.3': [
-    t('🧭', 'Electric against magnetic', ['Feature', 'Electric field', 'Magnetic field'], ['Made by', 'any charge', 'moving charges'], ['Acts on', 'any charge', 'moving charges only'], ['Direction of force', 'along the field', 'sideways to field and motion'], ['Work', 'can change the speed', 'none']),
+    t('🧭', 'Electric against magnetic', ['Feature', 'Electric field', 'Magnetic field'], ['Made by', 'any charge', 'moving charges'], ['Acts on', 'any charge', 'moving charges only'], ['Direction of force', '+ along the field, − against it', 'sideways to field and motion'], ['Work', 'can change the speed', 'none']),
   ],
   '4C.4': [
     t('🔋', 'Galvanic and electrolytic', ['Feature', 'Galvanic', 'Electrolytic'], ['ΔG', 'negative', 'positive'], ['Cell voltage', 'positive', 'negative'], ['Anode', 'oxidation, sign −', 'oxidation, sign +'], ['Cathode', 'reduction, sign +', 'reduction, sign −'], ['Electrons run', 'anode to cathode', 'anode to cathode']),
@@ -166,7 +168,7 @@ export const TABLES: Record<string, SheetTable[]> = {
   ],
   '4A.6': [
     t('🕰️', 'What sets the period?', ['System', 'Period', 'Does not matter'], ['Pendulum', '2π√(L/g)', 'mass, small swings'], ['Spring', '2π√(m/k)', 'g, amplitude']),
-    t('🎢', 'In one swing', ['Place', 'Speed', 'Force and acceleration'], ['Middle', 'greatest', 'zero'], ['Ends', 'zero', 'greatest']),
+    t('🎢', 'In one swing', ['Place', 'Speed', 'Restoring force'], ['Middle', 'greatest', 'zero (a pendulum’s string still pulls inward, hardest here)'], ['Ends', 'zero', 'greatest']),
   ],
   '3A.1': [
     t('🚦', 'Gas and brake', ['Organ', 'Sympathetic', 'Parasympathetic'], ['Heart', 'faster', 'slower'], ['Pupil', 'wider', 'narrower'], ['Airways', 'wider', 'narrower'], ['Digestion', 'slower', 'faster'], ['Last transmitter', 'norepinephrine (mostly)', 'acetylcholine']),
@@ -195,7 +197,13 @@ export const TABLES: Record<string, SheetTable[]> = {
       ['Adrenal cortex', 'aldosterone, cortisol, androgens', 'salt, sugar, sex'],
       ['Adrenal medulla', 'epinephrine, norepinephrine', 'fight or flight'],
       ['Pancreas, β cells', 'insulin', 'blood glucose down'],
-      ['Pancreas, α cells', 'glucagon', 'blood glucose up']),
+      ['Pancreas, α cells', 'glucagon', 'blood glucose up'],
+      ['Hypothalamus', 'releasing hormones (GnRH, CRH, TRH, GHRH)', 'steers the anterior pituitary'],
+      ['Ovaries', 'estrogen, progesterone', 'cycle, pregnancy'],
+      ['Testes', 'testosterone', 'sperm, muscle, voice'],
+      ['Pineal gland', 'melatonin', 'night and sleep'],
+      ['Kidney', 'EPO', 'more red blood cells'],
+      ['Heart', 'ANP', 'salt and water out, pressure down']),
   ],
   '3A.7': [
     t('🔑', 'Doorbell or key', ['Feature', 'Peptide', 'Steroid', 'Thyroid hormone'], ['Made from', 'amino acids', 'cholesterol', 'tyrosine'], ['Stored', 'yes, in vesicles', 'no', 'yes, in the gland'], ['In blood', 'mostly free', 'on a carrier', 'on a carrier'], ['Receptor', 'cell surface', 'inside', 'inside'], ['Effect', 'fast, short', 'slow, long', 'slow, long']),
@@ -204,12 +212,13 @@ export const TABLES: Record<string, SheetTable[]> = {
   '5A.1': [
     t('🍋', 'Which salt does what', ['Parents', 'Example', 'Solution'], ['Strong acid + strong base', 'NaCl', 'neutral'], ['Strong acid + weak base', 'NH₄Cl', 'acidic'], ['Weak acid + strong base', 'NaHCO₃, NaCH₃COO', 'basic']),
     t('💪', 'Strong acids to know', ['Acid', 'Name'], ['HCl', 'hydrochloric'], ['HBr', 'hydrobromic'], ['HI', 'hydroiodic'], ['HNO₃', 'nitric'], ['H₂SO₄', 'sulfuric (first H⁺)'], ['HClO₄', 'perchloric']),
+    t('🧼', 'Strong bases to know', ['Group', 'Hydroxides'], ['Group 1', 'LiOH, NaOH, KOH'], ['Group 2, the lower ones', 'Ca(OH)₂, Sr(OH)₂, Ba(OH)₂']),
   ],
   '5A.2': [
-    t('🏷️', 'Ions to know', ['Ion', 'Name'], ['NH₄⁺', 'ammonium'], ['NO₃⁻', 'nitrate'], ['NO₂⁻', 'nitrite'], ['SO₄²⁻', 'sulfate'], ['SO₃²⁻', 'sulfite'], ['CO₃²⁻', 'carbonate'], ['HCO₃⁻', 'bicarbonate'], ['PO₄³⁻', 'phosphate'], ['MnO₄⁻', 'permanganate'], ['OH⁻', 'hydroxide']),
+    t('🏷️', 'Ions to know', ['Ion', 'Name'], ['NH₄⁺', 'ammonium'], ['NO₃⁻', 'nitrate'], ['NO₂⁻', 'nitrite'], ['SO₄²⁻', 'sulfate'], ['SO₃²⁻', 'sulfite'], ['CO₃²⁻', 'carbonate'], ['HCO₃⁻', 'bicarbonate'], ['PO₄³⁻', 'phosphate'], ['MnO₄⁻', 'permanganate'], ['OH⁻', 'hydroxide'], ['CH₃COO⁻', 'acetate'], ['CN⁻', 'cyanide'], ['H₂PO₄⁻', 'dihydrogen phosphate'], ['Cr₂O₇²⁻', 'dichromate']),
   ],
   '5A.3': [
-    t('🧂', 'Will it dissolve?', ['Ion', 'Rule'], ['Na⁺, K⁺, NH₄⁺', 'always soluble'], ['NO₃⁻', 'always soluble'], ['Cl⁻, Br⁻, I⁻', 'soluble, except with Ag⁺, Pb²⁺, Hg₂²⁺'], ['SO₄²⁻', 'soluble, except with Ba²⁺, Sr²⁺, Pb²⁺']),
+    t('🧂', 'Will it dissolve?', ['Ion', 'Rule'], ['Na⁺, K⁺, NH₄⁺', 'always soluble'], ['NO₃⁻', 'always soluble'], ['Cl⁻, Br⁻, I⁻', 'soluble, except with Ag⁺, Pb²⁺, Hg₂²⁺'], ['SO₄²⁻', 'soluble, except with Ba²⁺, Sr²⁺, Pb²⁺; Ca²⁺ only slightly'], ['CO₃²⁻, PO₄³⁻, S²⁻', 'mostly insoluble, except with group 1 and NH₄⁺'], ['OH⁻', 'mostly insoluble, except with group 1 and Ba²⁺']),
     t('🏁', 'Q against Ksp', ['Compare', 'Means'], ['Q < Ksp', 'more can dissolve'], ['Q = Ksp', 'just saturated'], ['Q > Ksp', 'a solid falls out']),
     t('📏', 'Units of concentration', ['Unit', 'Meaning'], ['Molarity, M', 'moles per liter of solution'], ['Molality, m', 'moles per kilogram of solvent'], ['Mole fraction, X', 'moles over all moles'], ['ppm', 'mg per kg']),
   ],
@@ -219,10 +228,10 @@ export const TABLES: Record<string, SheetTable[]> = {
   '7A.1': [
     t('🧠', 'Parts of the brain', ['Part', 'Job'], ['Medulla', 'breathing, heartbeat'], ['Cerebellum', 'balance, smooth movement'], ['Thalamus', 'relay for all senses but smell'], ['Hypothalamus', 'hunger, thirst, hormones'], ['Amygdala', 'fear, emotion'], ['Hippocampus', 'new memories']),
     t('🗺️', 'Four lobes', ['Lobe', 'Job'], ['Frontal', 'planning, movement, Broca'], ['Parietal', 'touch, space'], ['Temporal', 'hearing, Wernicke, memory'], ['Occipital', 'seeing']),
-    t('💬', 'Transmitters', ['Transmitter', 'Known for'], ['Glutamate', 'main exciter'], ['GABA', 'main brake in the brain'], ['Dopamine', 'reward, movement'], ['Serotonin', 'mood, sleep'], ['Acetylcholine', 'muscles, memory']),
+    t('💬', 'Transmitters', ['Transmitter', 'Known for'], ['Glutamate', 'main exciter'], ['GABA', 'main brake in the brain'], ['Dopamine', 'reward, movement'], ['Serotonin', 'mood, sleep'], ['Acetylcholine', 'muscles, memory'], ['Norepinephrine', 'alertness'], ['Endorphins', 'pain relief'], ['Glycine', 'brake in the spinal cord']),
   ],
   '7A.2': [
-    t('🎭', 'Seven schools', ['School', 'Personality comes from', 'Names'], ['Psychoanalytic', 'unconscious conflict', 'Freud, Jung, Adler, Horney'], ['Humanistic', 'growth and free will', 'Rogers, Maslow'], ['Trait', 'stable dimensions', 'Allport, Cattell, Eysenck'], ['Biological', 'genes and brain', 'Eysenck'], ['Behaviorist', 'reinforcement', 'Skinner'], ['Social cognitive', 'person, behavior and environment together', 'Bandura'], ['Situational', 'the moment', 'no one school']),
+    t('🎭', 'Seven schools', ['School', 'Personality comes from', 'Names'], ['Psychoanalytic', 'unconscious conflict', 'Freud, Jung, Adler, Horney'], ['Humanistic', 'growth and free will', 'Rogers, Maslow'], ['Trait', 'stable dimensions', 'Allport, Cattell, Eysenck, McCrae and Costa (Big Five)'], ['Biological', 'genes and brain', 'Eysenck'], ['Behaviorist', 'reinforcement', 'Skinner'], ['Social cognitive', 'person, behavior and environment together', 'Bandura'], ['Situational', 'the moment', 'no one school']),
   ],
   '7A.3': [
     t('🩺', 'Tell them apart', ['Disorder', 'Key sign', 'Time'], ['Generalized anxiety', 'worry about many things', '6 months'], ['Major depression', 'five signs, one is mood or loss of interest', '2 weeks'], ['Bipolar I', 'a full mania', '1 week'], ['Bipolar II', 'hypomania and major depression', 'hypomania 4 days'], ['PTSD', 'reliving, avoiding, numb, on guard', 'over 1 month'], ['Schizophrenia', 'delusions, hallucinations, disorganized', '6 months']),
@@ -251,7 +260,7 @@ export const TABLES: Record<string, SheetTable[]> = {
     t('🚦', 'Codons to know', ['Codon', 'Means'], ['AUG', 'start, methionine'], ['UAA, UAG, UGA', 'stop']),
   ],
   '1B.5': [
-    t('🏭', 'Three RNA polymerases (eukaryotes)', ['Polymerase', 'Makes'], ['I', 'rRNA (most)'], ['II', 'mRNA'], ['III', 'tRNA']),
+    t('🏭', 'Three RNA polymerases (eukaryotes)', ['Polymerase', 'Makes'], ['I', 'rRNA (most)'], ['II', 'mRNA'], ['III', 'tRNA, 5S rRNA']),
     t('🎩', 'Finishing an mRNA', ['Step', 'What it is for'], ['5′ cap', 'ribosome binds, protects'], ['Poly-A tail', 'longer life'], ['Splicing', 'takes out introns, joins exons']),
   ],
   '1B.6': [
@@ -304,9 +313,9 @@ export const TABLES: Record<string, SheetTable[]> = {
     t('🧫', 'The evidence, in order', ['Who', 'Did', 'Showed'], ['Griffith', 'dead smooth + living rough bacteria', 'something is passed on'], ['Avery', 'destroyed one substance at a time', 'without DNA it stops'], ['Hershey and Chase', 'labelled S (protein) and P (DNA)', 'DNA goes in, protein stays out'], ['Watson and Crick', 'the double helix', 'the shape explains copying']),
   ],
   '1C.2': [
-    t('🎲', 'Ratios to recognize', ['Cross', 'Ratio'], ['Aa × Aa, genotypes', '1 : 2 : 1'], ['Aa × Aa, phenotypes', '3 : 1'], ['Aa × aa', '1 : 1'], ['AaBb × AaBb', '9 : 3 : 3 : 1']),
+    t('🎲', 'Ratios to recognize', ['Cross', 'Ratio'], ['Aa × Aa, genotypes', '1 : 2 : 1'], ['Aa × Aa, phenotypes', '3 : 1'], ['Aa × aa', '1 : 1'], ['AaBb × AaBb, unlinked genes', '9 : 3 : 3 : 1']),
     t('🌸', 'What the heterozygote shows', ['Dominance', 'Heterozygote', 'Example'], ['Complete', 'the dominant trait', 'tall peas'], ['Incomplete', 'a blend', 'pink flowers'], ['Codominance', 'both', 'blood type AB']),
-    t('👪', 'Reading a pedigree', ['Pattern', 'Clue'], ['Recessive', 'skips generations'], ['Dominant', 'every affected child has an affected parent'], ['X-linked recessive', 'mostly males, no father to son'], ['Mitochondrial', 'all children of an affected mother']),
+    t('👪', 'Reading a pedigree', ['Pattern', 'Clue'], ['Recessive', 'skips generations'], ['Dominant', 'every affected child has an affected parent'], ['X-linked recessive', 'mostly males, no father to son'], ['X-linked dominant', 'an affected father: all daughters, no sons'], ['Mitochondrial', 'all children of an affected mother']),
   ],
   '1C.3': [
     t('🔀', 'Mitosis and meiosis', ['Feature', 'Mitosis', 'Meiosis'], ['Divisions', 'one', 'two'], ['Cells made', '2, diploid', '4, haploid'], ['Homologues pair', 'no', 'yes, in prophase I'], ['Crossing over', 'normally no', 'yes'], ['Result', 'identical', 'all different']),
@@ -329,7 +338,7 @@ export const TABLES: Record<string, SheetTable[]> = {
   ],
   '5E.3': [
     t('🔥', 'When does it run by itself?', ['ΔH', 'ΔS', 'Spontaneous'], ['negative', 'positive', 'always'], ['positive', 'negative', 'never'], ['positive', 'positive', 'when hot'], ['negative', 'negative', 'when cold']),
-    t('📒', 'Four special changes', ['Process', 'What is zero', 'So'], ['Adiabatic', 'q', 'ΔU = w'], ['Isochoric', 'w', 'ΔU = q'], ['Isothermal (ideal gas)', 'ΔU', 'q = −w'], ['Isobaric', 'ΔP', 'q = ΔH']),
+    t('📒', 'Four special changes (w = work done ON the gas)', ['Process', 'What is zero', 'So'], ['Adiabatic', 'q', 'ΔU = w'], ['Isochoric', 'w', 'ΔU = q'], ['Isothermal (ideal gas)', 'ΔU', 'q = −w'], ['Isobaric', 'ΔP', 'q = ΔH']),
   ],
   '5E.4': [
     t('⏱️', 'Reaction order', ['Order', 'Straight line', 'Half-life'], ['0', '[A] against t', 'shorter as [A] falls'], ['1', 'ln[A] against t', 'always the same'], ['2', '1/[A] against t', 'longer as [A] falls']),
@@ -353,7 +362,7 @@ export const TABLES: Record<string, SheetTable[]> = {
     t('🩹', 'Two pain fibers', ['Fiber', 'Myelin', 'Pain'], ['A-delta', 'thin', 'fast, sharp'], ['C', 'none', 'slow, dull']),
   ],
   '6A.5': [
-    t('🧩', 'Gestalt principles', ['Principle', 'You group things that'], ['Similarity', 'look alike'], ['Proximity', 'are close'], ['Continuity', 'follow a smooth line'], ['Closure', 'nearly make a whole']),
+    t('🧩', 'Gestalt principles', ['Principle', 'You group things that'], ['Similarity', 'look alike'], ['Proximity', 'are close'], ['Continuity', 'follow a smooth line'], ['Closure', 'nearly make a whole'], ['Common fate', 'move together']),
     t('🏞️', 'Depth cues', ['Cue', 'Eyes', 'Idea'], ['Retinal disparity', 'two', 'the two pictures differ'], ['Convergence', 'two', 'eyes turn inward'], ['Interposition', 'one', 'the near thing covers the far one'], ['Linear perspective', 'one', 'parallel lines meet'], ['Motion parallax', 'one', 'near things rush past']),
   ],
   '1D.1': [
