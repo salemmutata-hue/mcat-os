@@ -30,6 +30,10 @@ versions follow [SemVer](https://semver.org/).
   stay on the learning map until you do them again. New questions come first each
   time, you can stop and go on later, and it can cover only finished subtopics.
   Answers feed the Brain Model. No AI, no migration, no new package.
+- 🔄 An open tab now moves to the newest version by itself. It looks when you
+  come back to the tab, change pages, and every ten minutes. It reloads only
+  when nothing is lost (page not used yet, nothing saving, nothing playing, no
+  test running); otherwise a small "Update now" note appears.
 - ⚡ Quick Recall (/quick-recall): a fast tapping game, like an amino acid quiz,
   with the basic facts of all 150 AAMC subtopics. Pick subtopics on colored
   tiles, answer from up to six look-alike choices, asked in both directions.
