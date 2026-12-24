@@ -4,6 +4,15 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Added (listen mode)
+- 🎧 Listen to any Learn lesson, for walks and drives. It reads the lesson out loud
+  with your device's own free voice, asks the questions, waits while you answer
+  out loud, then gives the answer. It carries on into the next lesson by itself.
+  - Formulas and symbols are read as words ("Ca²⁺" is "calcium", "m/s²" is
+    "meters per second squared").
+  - You choose the speed, the voice and how long you get to answer.
+  - The screen stays on while it plays, and the moon button turns it black.
+  - Listening doesn't count as progress. Hands-on slides stay on screen only.
 ### Changed (combined pages)
 - Overlapping pages are now tabs of one page, so the menu has seven fewer entries.
   No page was deleted, and old links, pins and search still work.

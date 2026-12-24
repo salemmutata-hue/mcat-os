@@ -128,7 +128,7 @@ const PAGE_LIST: { label: string; items: NavItem[] }[] = [
         icon: Rocket,
         status: 'ready',
         summary: 'The storybook course: lessons with animations, games, mnemonics and mind maps for each AAMC subtopic, then questions that climb to MCAT style.',
-        keywords: ['course', 'lessons', 'learning dashboard', 'teach', 'textbook', 'xp', 'worlds'],
+        keywords: ['course', 'lessons', 'learning dashboard', 'teach', 'textbook', 'xp', 'worlds', 'listen', 'audio', 'read aloud'],
       },
       {
         path: '/content-map',
