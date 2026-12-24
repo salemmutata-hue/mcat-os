@@ -359,8 +359,8 @@ export class LocalRepository implements Repository {
     this.write(db)
   }
 
-  async listAttempts() {
-    return [...this.read().attempts].sort((a, b) => b.attempted_at.localeCompare(a.attempted_at))
+  async listAttempts(since?: string) {
+    return this.read().attempts.filter((a) => !since || Date.parse(a.attempted_at) >= Date.parse(since)).sort((a, b) => b.attempted_at.localeCompare(a.attempted_at))
   }
 
   async createAttempt(attempt: Parameters<Repository['createAttempt']>[0]) {

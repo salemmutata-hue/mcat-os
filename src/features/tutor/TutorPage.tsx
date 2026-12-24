@@ -98,7 +98,7 @@ export function TutorPage({ sleep }: { sleep?: (ms: number) => Promise<void> }) 
       </div>
 
       {tab === 'recall' ? (
-        <ExplainBack notebook={data.notebook} ranges={ranges} readable={books > 0} onCite={setCite} sleep={sleep} />
+        <ExplainBack initialTopic={params.get('topic')?.slice(0, 200) ?? undefined} notebook={data.notebook} ranges={ranges} readable={books > 0} onCite={setCite} sleep={sleep} />
       ) : tab === 'teach' ? (
         <TeachMe notebook={data.notebook} ranges={ranges} readable={books > 0} onCite={setCite} sleep={sleep} />
       ) : (

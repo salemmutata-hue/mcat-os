@@ -4,6 +4,17 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Added (Start my day)
+- ☀️ One button at the top of Home that takes you through the day one step at a
+  time: a Learn lesson, Explain it back, due flashcards, 10 practice questions and
+  one CARS passage. A thin guide stays above the other pages with the step you are on,
+  and a "Next" button when it is done.
+  - Steps tick from what you really did. You can skip a step, tap any step to do it
+    in another order, or hide the guide.
+  - After a lesson, Explain it back opens with its subtopic filled in. When you
+    have finished a subtopic's lessons, practice opens its questions.
+  - It takes the place of the "Do this next" card's old steps. Today's Loop is
+    unchanged, right below.
 ### Added (Label from Memory)
 - 🏷️ New page with 15 blank diagrams: heart, nephron, digestive system,
   sarcomere, neuron and synapse, brain, eye, ear, animal cell, replication fork,

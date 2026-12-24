@@ -522,8 +522,8 @@ export const HOME_ITEM: NavItem = {
   label: 'Home',
   icon: LayoutDashboard,
   status: 'ready',
-  summary: 'Do this next: your one next step, your pinned pages and your dashboard.',
-  keywords: ['dashboard', 'today', 'start'],
+  summary: 'Start my day: your routine one step at a time, your pinned pages and your dashboard.',
+  keywords: ['dashboard', 'today', 'start my day', 'routine'],
 }
 
 const PAGES = new Map(PAGE_LIST.flatMap((g) => g.items).map((i) => [i.path, i]))

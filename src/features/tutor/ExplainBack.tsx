@@ -13,7 +13,8 @@ const STARS = ['Not yet', 'A few pieces', 'About half', 'Mostly there', 'Complet
  * the AI checks it against your read pages: what you got right, what you left
  * out, what to fix, with page numbers.
  */
-export function ExplainBack({ notebook, ranges, readable, onCite, sleep }: {
+export function ExplainBack({ initialTopic = '', notebook, ranges, readable, onCite, sleep }: {
+  initialTopic?: string
   notebook: Notebook | null
   ranges: SourceRange[]
   readable: boolean
@@ -21,7 +22,7 @@ export function ExplainBack({ notebook, ranges, readable, onCite, sleep }: {
   sleep?: (ms: number) => Promise<void>
 }) {
   const { repo, invalidate } = useData()
-  const [topic, setTopic] = useState('')
+  const [topic, setTopic] = useState(initialTopic)
   const [text, setText] = useState('')
   const [step, setStep] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)

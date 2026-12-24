@@ -114,7 +114,8 @@ export interface Repository {
   updateNote(id: string, update: NoteUpdate): Promise<Note>
   deleteNote(id: string): Promise<void>
 
-  listAttempts(): Promise<QuestionAttempt[]>
+  /** Newest first; with `since` (an ISO time), only answers from then on. */
+  listAttempts(since?: string): Promise<QuestionAttempt[]>
   createAttempt(attempt: NewQuestionAttempt): Promise<QuestionAttempt>
   updateAttempt(id: string, update: QuestionAttemptUpdate): Promise<QuestionAttempt>
   deleteAttempt(id: string): Promise<void>
