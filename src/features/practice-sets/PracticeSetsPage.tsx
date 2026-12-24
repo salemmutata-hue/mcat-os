@@ -133,7 +133,7 @@ export function PracticeSetsPage({ deps }: { deps?: Partial<BuildDeps> }) {
 function SetRow({ set, confirming, onConfirm, onDelete }: { set: PracticeSet; confirming: boolean; onConfirm(id: string | null): void; onDelete(id: string): void }) {
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-56">
         <Link to={`/practice/${set.id}`} className="font-medium text-ink hover:text-primary hover:underline">{set.title}</Link>
         <p className="text-xs text-muted">
           {new Date(set.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} · {set.category_codes.join(', ')}

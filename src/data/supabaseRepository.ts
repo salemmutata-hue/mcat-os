@@ -11,6 +11,8 @@ import { flashcardDefaults, compareNotebooks, notebookDefaults, validateBankQues
 import type { SetupSnapshot, CarsDrillResult, MutateRequest, MutateResult, PipelineRequest, PipelineResult, NewTrainingEntry, TrainingEntry, TrainingKind, Mnemonic, BuddyLink, BuddyMessage, BuddyProgress, PhotoCardResult, Video, VideoNotes, PushDevice, BookMark, DebriefItem, ScoreLog, Reflection, Milestone, Exam, CardResult, Flashcard, FlashcardDeck, FlashcardDeckOptions, FlashcardReview, FlashcardSchedule, AiUsage, BankQuestion, BankQuestionSummary, ExtractResult, GenerateResult, ExperimentResult, PaperAbstract, SocraticTurn, StudentTurn, PracticeQuestion, PracticeSet, Mistake, NewResource, Note, Resource, ResourceSection, TagResult, Profile, QuestionAttempt, StudySession, StudyTask, Topic, Notebook, NotebookItem, NotebookSource, TeachResult, PageHit, CanvasNote, CanvasNoteSummary, NoteResource, SpokenAudio } from './types'
 import { validateTraining, validateMnemonic, validateBuddyLabel, validateVideo, validateBookMark, validateDebriefItem, validateScoreLog, validateReflection, validateMilestone, validateDeck, validateExam, validateFlashcard, validateCanvasNote, validateNoteResource, validateNotebook, validateNotebookItem, validateNotebookSource, validateAttempt, validateMistake, validateNote, validateProfile, validateNewResource, validateResource, validateSession, validateTask, validateTopic } from './validation'
 
+const PAGE_ROWS = 1000
+
 /**
  * Supabase-backed storage. Every table has Row Level Security so a user can
  * only ever read or write their own rows; user_id is filled from auth.uid()
@@ -23,6 +25,21 @@ export class SupabaseRepository implements Repository {
   constructor(sb: SupabaseClient, userId: string) {
     this.sb = sb
     this.userId = userId
+  }
+
+  /**
+   * Every row of a query. The API returns at most 1,000 rows at a time and says
+   * nothing about the rest, so long lists are read page by page. `query` must
+   * end in a unique order (id), or rows could repeat or go missing.
+   */
+  private async everyRow<T>(action: string, query: (from: number, to: number) => PromiseLike<{ data: unknown; error: PostgrestError | null }>): Promise<T[]> {
+    const out: T[] = []
+    for (let from = 0; ; from += PAGE_ROWS) {
+      const { data, error } = await query(from, from + PAGE_ROWS - 1)
+      if (error) throw wrap(error, action)
+      out.push(...(data as T[]))
+      if ((data as T[]).length < PAGE_ROWS) return out
+    }
   }
 
   async getProfile(): Promise<Profile> {
@@ -48,12 +65,13 @@ export class SupabaseRepository implements Repository {
   }
 
   async listTasks(filter?: { from?: string; to?: string }) {
-    let q = this.sb.from('study_tasks').select('*')
-    if (filter?.from) q = q.gte('scheduled_date', filter.from)
-    if (filter?.to) q = q.lte('scheduled_date', filter.to)
-    const { data, error } = await q.order('scheduled_date', { ascending: true, nullsFirst: false }).limit(1000)
-    if (error) throw wrap(error, 'load tasks')
-    return (data as StudyTask[]).sort(compareTasks)
+    const rows = await this.everyRow<StudyTask>('load tasks', (from, to) => {
+      let q = this.sb.from('study_tasks').select('*')
+      if (filter?.from) q = q.gte('scheduled_date', filter.from)
+      if (filter?.to) q = q.lte('scheduled_date', filter.to)
+      return q.order('scheduled_date', { ascending: true, nullsFirst: false }).order('id').range(from, to)
+    })
+    return rows.sort(compareTasks)
   }
 
   async createTask(task: Parameters<Repository['createTask']>[0]) {
@@ -82,11 +100,11 @@ export class SupabaseRepository implements Repository {
   }
 
   async listSessions(filter?: { since?: string }) {
-    let q = this.sb.from('study_sessions').select('*')
-    if (filter?.since) q = q.gte('started_at', filter.since)
-    const { data, error } = await q.order('started_at', { ascending: false }).limit(2000)
-    if (error) throw wrap(error, 'load study sessions')
-    return data as StudySession[]
+    return this.everyRow<StudySession>('load study sessions', (from, to) => {
+      let q = this.sb.from('study_sessions').select('*')
+      if (filter?.since) q = q.gte('started_at', filter.since)
+      return q.order('started_at', { ascending: false }).order('id').range(from, to)
+    })
   }
 
   async createSession(session: Parameters<Repository['createSession']>[0]) {
@@ -113,9 +131,8 @@ export class SupabaseRepository implements Repository {
   }
 
   async listTopics() {
-    const { data, error } = await this.sb.from('topics').select(TOPIC_SELECT).limit(5000)
-    if (error) throw wrap(error, 'load topics')
-    return (data as TopicRow[]).map(toTopic).sort(compareTopics)
+    const rows = await this.everyRow<TopicRow>('load topics', (from, to) => this.sb.from('topics').select(TOPIC_SELECT).order('id').range(from, to))
+    return rows.map(toTopic).sort(compareTopics)
   }
 
   private async getTopic(id: string): Promise<Topic> {
@@ -214,9 +231,7 @@ export class SupabaseRepository implements Repository {
   }
 
   async listAttempts() {
-    const { data, error } = await this.sb.from('question_attempts').select('*').order('attempted_at', { ascending: false }).limit(5000)
-    if (error) throw wrap(error, 'load question attempts')
-    return data as QuestionAttempt[]
+    return this.everyRow<QuestionAttempt>('load question attempts', (from, to) => this.sb.from('question_attempts').select('*').order('attempted_at', { ascending: false }).order('id').range(from, to))
   }
 
   async createAttempt(attempt: Parameters<Repository['createAttempt']>[0]) {
@@ -239,9 +254,7 @@ export class SupabaseRepository implements Repository {
   }
 
   async listMistakes() {
-    const { data, error } = await this.sb.from('mistakes').select('*').order('created_at', { ascending: false }).limit(5000)
-    if (error) throw wrap(error, 'load mistakes')
-    return data as Mistake[]
+    return this.everyRow<Mistake>('load mistakes', (from, to) => this.sb.from('mistakes').select('*').order('created_at', { ascending: false }).order('id').range(from, to))
   }
 
   async createMistake(mistake: Parameters<Repository['createMistake']>[0]) {
@@ -267,11 +280,11 @@ export class SupabaseRepository implements Repository {
   }
 
   async listResources(filter?: { topicId?: string }) {
-    let q = this.sb.from('resources').select('*')
-    if (filter?.topicId) q = q.eq('topic_id', filter.topicId)
-    const { data, error } = await q.order('favorite', { ascending: false }).order('created_at', { ascending: false }).limit(5000)
-    if (error) throw wrap(error, 'load resources')
-    return data as Resource[]
+    return this.everyRow<Resource>('load resources', (from, to) => {
+      let q = this.sb.from('resources').select('*')
+      if (filter?.topicId) q = q.eq('topic_id', filter.topicId)
+      return q.order('favorite', { ascending: false }).order('created_at', { ascending: false }).order('id').range(from, to)
+    })
   }
 
   async createResource(resource: Parameters<Repository['createResource']>[0]) {
@@ -295,9 +308,8 @@ export class SupabaseRepository implements Repository {
       const err = validateNewResource(r)
       if (err) throw new RepositoryError(`${r.title}: ${err}`)
     }
-    const { data: existing, error: loadError } = await this.sb.from('resources').select('*').not('external_id', 'is', null).limit(10000)
-    if (loadError) throw wrap(loadError, 'check existing resources')
-    const byKey = new Map((existing as Resource[]).map((r) => [`${r.source}:${r.external_id}`, r]))
+    const existing = await this.everyRow<Resource>('check existing resources', (from, to) => this.sb.from('resources').select('*').not('external_id', 'is', null).order('id').range(from, to))
+    const byKey = new Map(existing.map((r) => [`${r.source}:${r.external_id}`, r]))
     const fresh: typeof items = []
     const patches: { id: string; patch: Partial<Resource> }[] = []
     for (const r of items) {

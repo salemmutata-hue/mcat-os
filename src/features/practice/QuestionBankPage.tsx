@@ -1,7 +1,7 @@
 import { FileQuestion, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Select, Spinner, Stat } from '@/components/ui'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Select, Spinner, Stat , useShowMore } from '@/components/ui'
 import { CONFIDENCE_LEVELS, EXAM_SECTIONS, isConfident, labelOf, QUESTION_TYPES, SUBJECTS } from '@/data/catalog'
 import { useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { NewMistake, NewQuestionAttempt, QuestionAttempt } from '@/data/types'
@@ -26,6 +26,7 @@ export function QuestionBankPage() {
   const topics = topicsQ.data ?? []
   const all = attemptsQ.data ?? []
   const attempts = section ? all.filter((a) => a.section_id === section) : all
+  const list = useShowMore(attempts)
   const s = attemptSummary(attempts)
   const mistakeAttemptIds = new Set((mistakesQ.data ?? []).map((m) => m.attempt_id))
 
@@ -120,7 +121,7 @@ export function QuestionBankPage() {
             </EmptyState>
           ) : (
             <ul className="divide-y divide-line">
-              {attempts.map((a) => {
+              {list.shown.map((a) => {
                 const topic = topics.find((t) => t.id === a.topic_id)
                 return (
                   <li key={a.id} className="group flex items-start gap-3 py-3">
@@ -156,6 +157,7 @@ export function QuestionBankPage() {
                   </li>
                 )
               })}
+              {list.more && <li>{list.more}</li>}
             </ul>
           )}
         </CardBody>

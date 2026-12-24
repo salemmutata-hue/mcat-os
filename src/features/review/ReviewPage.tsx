@@ -1,7 +1,7 @@
 import { CheckCircle2, ChevronDown, ChevronRight, RotateCcw, XCircle } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Select, Spinner, Stat } from '@/components/ui'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Select, Spinner, Stat, useShowMore } from '@/components/ui'
 import { CONFIDENCE_LEVELS, EXAM_SECTIONS, labelOf } from '@/data/catalog'
 import { categoryTitle } from '@/data/curriculum'
 import { useData, useRepoQuery } from '@/data/DataProvider'
@@ -147,11 +147,9 @@ export function ReviewPage() {
             {shown.length === 0 ? (
               <p className="py-4 text-sm text-muted">No questions match. Try another filter.</p>
             ) : (
-              <ul className="divide-y divide-line rounded-lg border border-line">
-                {shown.map((item) => (
-                  <ReviewRow key={item.latest.id} item={item} set={setOf.get(item.latest.set_id)} open={open === item.latest.id} onToggle={() => setOpen(open === item.latest.id ? null : item.latest.id)} />
-                ))}
-              </ul>
+              <LongList items={shown} row={(item) => (
+                <ReviewRow key={item.latest.id} item={item} set={setOf.get(item.latest.set_id)} open={open === item.latest.id} onToggle={() => setOpen(open === item.latest.id ? null : item.latest.id)} />
+              )} />
             )}
           </CardBody>
         </Card>
@@ -243,6 +241,17 @@ function WeakTopics({ topics, busy, onPractise }: { topics: TopicQueue; busy: bo
         {topics.strengthened.length > 0 && <p className="text-xs text-muted">💪 = was weak overall, now mostly right in your last 10.</p>}
       </CardBody>
     </Card>
+  )
+}
+
+/** The first rows of a list that can hold thousands, with a button for more. */
+function LongList<T>({ items, row }: { items: T[]; row: (item: T) => ReactNode }) {
+  const { shown, more } = useShowMore(items)
+  return (
+    <ul className="divide-y divide-line rounded-lg border border-line">
+      {shown.map(row)}
+      {more && <li className="px-3 pb-3">{more}</li>}
+    </ul>
   )
 }
 

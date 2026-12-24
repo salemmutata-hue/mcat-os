@@ -1,7 +1,7 @@
 import { Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Select, Spinner } from '@/components/ui'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Select, Spinner , useShowMore } from '@/components/ui'
 import { labelOf, MISTAKE_STATUSES, MISTAKE_TYPES } from '@/data/catalog'
 import { useMutation, useRepoQuery } from '@/data/DataProvider'
 import type { MistakeUpdate, NewMistake } from '@/data/types'
@@ -27,6 +27,7 @@ export function MistakeNotebookPage() {
   const due = mistakesDue(all, today)
   const patterns = mistakePatterns(all)
   const list = all.filter((m) => (!typeFilter || m.mistake_type === typeFilter) && (!statusFilter || m.status === statusFilter))
+  const { shown, more } = useShowMore(list)
 
   return (
     <>
@@ -103,7 +104,7 @@ export function MistakeNotebookPage() {
             </EmptyState>
           ) : (
             <ul className="divide-y divide-line">
-              {list.map((m) => {
+              {shown.map((m) => {
                 const topic = topics.find((t) => t.id === m.topic_id)
                 return (
                   <li key={m.id} className="group py-3">
@@ -135,6 +136,7 @@ export function MistakeNotebookPage() {
                   </li>
                 )
               })}
+              {more && <li>{more}</li>}
             </ul>
           )}
         </CardBody>
