@@ -34,6 +34,28 @@ const ANSWERS: Record<string, string[]> = {
   'grams-to-grams': ['68 g', '66 g', '32 g', '72 g', '9.6 g', '11 g'],
   'limiting-yield': ['50%', '75%', '80%', '90.1%', '80%'],
   'oxidation-number': ['+7', '+6', '+6', '+5', '+3', '−3'],
+  'coulomb-force': ['0.6 N', '0.5 N', '1.8 N', '0.9 N', '10.8 N'],
+  'plate-force': ['4 × 10⁻⁴ N', '1.5 × 10⁻⁴ N', '3.2 × 10⁻¹⁵ N', '0.12 N', '1.6 × 10⁻¹² N'],
+  'volts-to-speed': ['2 × 10⁵ m/s', '1 × 10⁶ m/s', '3 × 10⁵ m/s', '10 m/s', '2 m/s'],
+  'current-heat': ['240 J', '72,000 J', '90 J', '86,400 J', '720 J'],
+  'mixed-circuit': ['2 A', '3 A', '10 V', '0.5 A', '3 V'],
+  'capacitor-energy': ['400 J', '2 J', '0.03 J', '90 J', '0.1 J'],
+  'magnet-circle': ['0.04 m', '0.02 m', '0.2 m', '0.018 m', '0.01 m'],
+  'battery-energy': ['−212 kJ/mol', '−88.8 kJ/mol', '−301 kJ/mol', '−151 kJ/mol', '−1,160 kJ/mol'],
+  'nernst-battery': ['1.04 V', '1.16 V', '0.20 V', '1.70 V', '0.72 V'],
+  electroplating: ['3.2 g', '5.2 g', '10.8 g', '2.7 g', '1.3 g'],
+  'membrane-voltage': ['−60 mV', '60 mV', '−60 mV', '120 mV', '−78 mV'],
+  'speed-distance': ['40 m', '75 m', '600 m', '30 m', '16 m'],
+  'thrown-sideways': ['16 m', '36 m', '2 m', '100 m', '18 m'],
+  'thrown-angle': ['60 m', '240 m', '34.8 m', '2.4 m', '9.6 m'],
+  'pull-friction': ['3 m/s²', '2.5 m/s²', '2 m/s²', '1 m/s²', '2.5 m/s²'],
+  'ramp-slide': ['4 m/s²', '5 m/s²', '2 m/s²', '5.2 m/s²', '3.26 m/s²'],
+  seesaw: ['1.5 m', '1.2 m', '1.8 m', '0.8 m', '0.3 m'],
+  biceps: ['450 N', '320 N', '800 N', '280 N', '145 N'],
+  'stopping-force': ['5,000 N', '13,500 N', '600 N', '50 N', '8,000 N'],
+  'hill-speed': ['10 m/s', '12 m/s', '8 m/s', '15 m/s', '10 m/s'],
+  'climb-power': ['1,200 W', '1,000 W', '1,800 W', '625 W', '2,400 W'],
+  'wave-speed': ['1.5 m/s', '1.2 m/s', '2 m/s', '1 m/s', '0.5 m/s'],
 }
 
 describe('guided problems: content', () => {
@@ -204,6 +226,9 @@ describe('guided problems: pages', () => {
   it('is on the menu page, and on the subtopics that have problems', async () => {
     open(new LocalRepository(), '/problems')
     expect(await screen.findByRole('link', { name: /Start here/ }, { timeout: 5000 })).toHaveAttribute('href', `/problems/${SKILLS[0].id}`)
+    expect(screen.queryByText('Balance a seesaw')).toBeNull()
+    await click(/^4A/)
+    expect(screen.getByText('Balance a seesaw')).toBeInTheDocument()
     cleanup()
     open(new LocalRepository(), '/learn/4E.5')
     const box = (await screen.findByRole('heading', { name: 'Work a problem' }, { timeout: 5000 })).closest('section')!

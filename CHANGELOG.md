@@ -43,6 +43,10 @@ versions follow [SemVer](https://semver.org/).
 - Practice questions say what is missing when "Submit answer" is grey.
 - MCAT Wrapped rounds its changes; small phone layout fixes.
 
+### Added (guided problems: electricity and motion)
+- 🧗 Guided Problems now covers 4C (11 kinds, such as charges, mixed circuits,
+  batteries and nerve cells) and 4A (11 kinds, such as throws, ramps, the biceps
+  and stopping forces). Buttons at the top switch between areas.
 ### Added
 - 🧗 Guided Problems (/problems, under Practice & review → Skill drills): 15 kinds
   of 4E calculation, from half-life and photon energy to limiting reactants. For
