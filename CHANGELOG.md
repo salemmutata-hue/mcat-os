@@ -4,6 +4,27 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Changed (whole-app cleanup)
+- ⚡ The app opens much faster: it downloads about 0.55 MB to start instead of
+  2.7 MB. Each page and each Learn lesson is downloaded when you open it.
+- Pages that need the same data ask for it once instead of several times (Home
+  asked 67 times for 24 different things).
+- Long lists (Question Bank, Mistake Notebook, flashcard Review) show 50 at a
+  time with a "Show more" button.
+- Study Next suggests the same first new topic as Learn, the Knowledge Map and
+  the coach (4E.1 to begin with), with the other sections as alternatives.
+- On phones the scratch-pad and music tabs are slimmer and cover less text.
+### Fixed (whole-app cleanup)
+- Tasks, study sessions, topics, answers, mistakes and library files are now
+  read in full past 1,000 rows. Before, older ones were left out of the numbers.
+- The coverage links in the Question Pipeline led to an error page; they now
+  open the Content Map on that category.
+- New pages open at the top, Back returns to where you were, and links to a
+  part of a page go there. Browser tabs carry the page's name.
+- A page that breaks shows a message with a Reload button instead of a blank app.
+- Practice questions say what is missing when "Submit answer" is grey.
+- MCAT Wrapped rounds its changes; small phone layout fixes.
+
 ### Added
 - 📆 One review schedule: every fact you play in Quick Recall now comes back just
   before you'd forget it, timed by the same scheduler as your flashcards. The

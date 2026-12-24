@@ -45,7 +45,8 @@ function useScroll() {
   useEffect(() => {
     if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual'
   }, [])
-  useEffect(() => {
+  // A layout effect, so the old page's listener is gone before the shorter new page makes the browser scroll up.
+  useLayoutEffect(() => {
     const map = spots.current
     const note = () => map.set(key, window.scrollY)
     window.addEventListener('scroll', note, { passive: true })

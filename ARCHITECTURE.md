@@ -103,6 +103,16 @@ scripts/test-db.sh        applies migrations to a temp DB and runs RLS tests
    on the other side). Outside a split, `openBeside(url)` fires a window event
    that starts one. Each side has its own data cache, so a change in one side
    shows in the other after it reloads that page.
+10. **Load on demand.** Every page except Home and Login is a separate file
+   (`page()` in `App.tsx`), and so is every Learn subtopic. Lists and maps read
+   `features/learn/content/outline.json`, a generated summary of the lessons
+   (`npm run outline`); only a page that shows a lesson loads it, through
+   `useLessons(codes)`. App code must not import `content/index.ts` (it pulls in
+   every lesson; tests may). `PageFrame` shows the spinner and any error, and
+   `reloadOnce.ts` reloads once if a file from an older version is gone.
+11. **Reads.** `shareReads` wraps the Supabase repository: the same read made
+   twice at once goes out once, and any write clears it. Lists that can grow
+   past 1,000 rows must use `everyRow`, because Supabase cuts responses there.
 
 ## Auth flow
 - Email + password via Supabase Auth; sign-up may require email confirmation.
