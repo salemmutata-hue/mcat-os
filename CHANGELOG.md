@@ -5,12 +5,10 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
-- 🏁 Foundation checkpoints in Learn (/learn/concept/1/check to /10/check): two
-  research passages plus eight single questions from other subtopics, about 16 in
-  all. Answers come at the end, then only the lessons you missed are listed; they
-  stay on the learning map until you do them again. New questions come first each
-  time, you can stop and go on later, and it can cover only finished subtopics.
-  Answers feed the Brain Model. No AI, no migration, no new package.
+- 🧠 Five Psych/Soc themes in Quick Recall: Who said it? (thinkers, studies,
+  theories), Ages and stages, Look-alike terms (the look-alike is always among
+  the choices), Brain and disorders, and Sociology. After a miss, the card now
+  also shows what your wrong pick would have been right for.
 - 🎯 Weak spots on Summary Sheets: facts you got wrong the last time you played
   them in Quick Recall are listed on top of the sheet and marked where the sheet
   says them. "Drill just these" plays only those facts without leaving the
@@ -22,6 +20,12 @@ versions follow [SemVer](https://semver.org/).
   structure, structure → IUPAC, reactants → product and product → reactants.
   Structures and lens drawings are drawn by the app itself. Progress per mode;
   answers count as Recall in the Brain Model. No AI, no migration, no new package.
+- 🏁 Foundation checkpoints in Learn (/learn/concept/1/check to /10/check): two
+  research passages plus eight single questions from other subtopics, about 16 in
+  all. Answers come at the end, then only the lessons you missed are listed; they
+  stay on the learning map until you do them again. New questions come first each
+  time, you can stop and go on later, and it can cover only finished subtopics.
+  Answers feed the Brain Model. No AI, no migration, no new package.
 - ⚡ Quick Recall (/quick-recall): a fast tapping game, like an amino acid quiz,
   with the basic facts of all 150 AAMC subtopics. Pick subtopics on colored
   tiles, answer from up to six look-alike choices, asked in both directions.
@@ -37,8 +41,7 @@ versions follow [SemVer](https://semver.org/).
   formula lists and common traps. Cover the answers and tap to check, short or
   full version, search across sheets, print or save as PDF (always in light
   colours). Linked from the lesson pages. New lessons get a sheet on their own.
-- 📄 Summary Sheets: comparison tables for every subtopic after 4E that has
-  lessons, and on each topic sheet. Table columns no longer cut words in half,
+- 📄 Summary Sheets: comparison tables for every subtopic, and on each topic sheet. Table columns no longer cut words in half,
   and words between single asterisks show in italics in lessons and sheets.
   No AI, no migration.
 - 📖 Learn step by step (/learn): a storybook course inside MCAT OS. Ten

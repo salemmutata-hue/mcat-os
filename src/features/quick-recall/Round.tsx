@@ -35,6 +35,14 @@ function Line({ fact }: { fact: Fact }) {
   )
 }
 
+/** What the wrong pick would have been right for, so that you see the difference. Text cards only. */
+function cardOf(q: RecallQuestion, pick: string): string | null {
+  const flipped = q.answer !== q.fact.back
+  const other = q.fact.set.facts.find((f) => (flipped ? f.front : f.back) === pick)
+  if (!other || isDrawn(other.front) || isDrawn(other.back)) return null
+  return flipped ? other.back : other.front
+}
+
 export function Round({ questions, onAnswer, onDone, onQuit, onAgain, onMissed, quitLabel = 'Pick subtopics' }: Props) {
   const [queue, setQueue] = useState(questions)
   const [at, setAt] = useState(0)
@@ -48,6 +56,7 @@ export function Round({ questions, onAnswer, onDone, onQuit, onAgain, onMissed, 
   const wrong = Object.values(first).length - right
   const correct = pick !== null && pick === q?.answer
   const missed = pick !== null && !correct
+  const mixUp = missed && q ? cardOf(q, pick) : null
 
   useEffect(() => {
     if (done) return
@@ -187,7 +196,9 @@ export function Round({ questions, onAnswer, onDone, onQuit, onAgain, onMissed, 
       <div aria-live="polite" className="min-h-16">
         {missed && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-danger-soft p-3">
-            <div className="min-w-0 flex-1 text-sm text-ink"><Line fact={q.fact} />{isDrawn(q.fact.front) || isDrawn(q.fact.back) ? ' ' : '. '}It comes back in a moment.</div>
+            <div className="min-w-0 flex-1 text-sm text-ink"><Line fact={q.fact} />{isDrawn(q.fact.front) || isDrawn(q.fact.back) ? ' ' : '. '}It comes back in a moment.
+              {mixUp && <span className="mt-1 block text-muted">You picked {pick}. That fits: {mixUp}.</span>}
+            </div>
             <Button ref={nextButton} onClick={next}>Next <ArrowRight className="size-4" /></Button>
           </div>
         )}
