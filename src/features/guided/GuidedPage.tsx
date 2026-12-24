@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, PageHeader, Spinner } from '@/components/ui'
 import { entryByCode } from '@/features/content-map/contentMap'
@@ -7,6 +8,7 @@ import { LookSwitch } from '@/features/learn/LookSwitch'
 import { useLearnRecord } from '@/features/learn/useLearnRecord'
 import { worldOf } from '@/features/learn/worlds'
 import { cn } from '@/lib/cn'
+import { stopTint } from './format'
 import { canDo, nextSkill, skillOf, stageOf, started, type GuidedRecord } from './progress'
 import { SKILLS } from './skills'
 import type { Skill } from './types'
@@ -17,6 +19,10 @@ const HOW = [
   { emoji: '✍️', name: 'Fill in', text: 'A new one with steps missing. You start with the first move.' },
   { emoji: '🧗', name: 'On your own', text: 'Fresh problems. Two in a row with no help, and it’s yours.' },
 ]
+
+/** Short names for the area buttons. The subtopics below them have their full AAMC names. */
+const AREA_NAMES: Record<string, string> = { '4E': 'Atoms and moles', '4C': 'Electricity', '4A': 'Motion and energy' }
+const areaOf = (code: string) => code.slice(0, 2)
 
 /** How far you are, as three dots and words. */
 export function SkillState({ rec, skill }: { rec: GuidedRecord; skill: Skill }) {
@@ -49,9 +55,12 @@ export function GuidedPage() {
   const learn = useLearnRecord()
   const looking = !!learn.rec.look
   const g = useGuided(looking)
+  const [picked, setPicked] = useState<string | null>(null)
   if ((!learn.ready && !learn.error) || (!g.ready && !g.error)) return <Spinner label="Opening the problems" />
   const next = nextSkill(g.rec, SKILLS)
-  const codes = [...new Set(SKILLS.map((s) => s.code))]
+  const areas = [...new Set(SKILLS.map((s) => areaOf(s.code)))]
+  const area = picked ?? (next ? areaOf(next.code) : areas[0])
+  const codes = [...new Set(SKILLS.filter((s) => areaOf(s.code) === area).map((s) => s.code))]
   const able = SKILLS.filter((s) => canDo(skillOf(g.rec, s.id))).length
   return (
     <div className="space-y-6">
@@ -79,6 +88,16 @@ export function GuidedPage() {
         <p className="rounded-3xl bg-tint-5-soft p-4 font-medium text-ink">🎉 You can do every kind of problem here on your own. Open any of them to stay sharp.</p>
       )}
       <p className="text-sm text-muted">{able} of {SKILLS.length} kinds solved on your own, twice in a row.</p>
+      <div role="group" aria-label="Choose an area" className="flex flex-wrap gap-2">
+        {areas.map((a, i) => {
+          const list = SKILLS.filter((s) => areaOf(s.code) === a)
+          return (
+            <button key={a} type="button" aria-pressed={a === area} onClick={() => setPicked(a)} className={cn('min-h-11 rounded-2xl border-2 px-4 py-2 text-left text-sm font-semibold transition', a === area ? cn(stopTint(i).soft, 'border-transparent text-ink') : 'border-line bg-surface text-muted hover:text-ink')}>
+              {a} {AREA_NAMES[a]} <span className="font-normal">{list.filter((s) => canDo(skillOf(g.rec, s.id))).length}/{list.length}</span>
+            </button>
+          )
+        })}
+      </div>
       {codes.map((code) => (
         <section key={code} aria-labelledby={`g-${code}`}>
           <h2 id={`g-${code}`} className="mb-3 font-serif text-xl font-semibold text-ink"><Link to={`/learn/${code}`} className="hover:underline">{code} {entryByCode(code)?.name}</Link></h2>

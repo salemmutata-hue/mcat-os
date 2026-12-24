@@ -1,5 +1,5 @@
 import { ArrowLeft, Moon, Pause, Play, RotateCcw, SkipBack, SkipForward } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Alert, Button, EmptyState, Select, Spinner } from '@/components/ui'
 import { entryByCode } from '@/features/content-map/contentMap'
@@ -87,7 +87,8 @@ function Listen({ first }: { first: Lesson }) {
     live.current = { how, lesson, ended: () => void ended() }
   })
 
-  useEffect(() => {
+  // Before paint, so that a tap on Play never comes too early for it.
+  useLayoutEffect(() => {
     const s = new Speaker(
       () => ({
         rate: live.current.how.rate,
