@@ -48,6 +48,7 @@ import {
   PenLine,
   Settings,
   Sigma,
+  Tags,
   Timer,
   TriangleAlert,
   Trophy,
@@ -211,6 +212,14 @@ const PAGE_LIST: { label: string; items: NavItem[] }[] = [
         status: 'ready',
         summary: 'A fast quiz game of basic facts for every AAMC subtopic: pick the subtopics, tap the answer, see what you still miss.',
         keywords: ['game', 'quiz', 'amino acid', 'facts', 'terms', 'symbols', 'units', 'memorize'],
+      },
+      {
+        path: '/label',
+        label: 'Label from Memory',
+        icon: Tags,
+        status: 'ready',
+        summary: 'Blank diagrams (heart, nephron, neuron, glycolysis and more): drag or type the labels in. Parts you miss come back in your daily review.',
+        keywords: ['diagram', 'drawing', 'anatomy', 'blank', 'drag', 'heart', 'nephron', 'brain', 'cell', 'glycolysis', 'krebs', 'eye', 'ear', 'picture'],
       },
       {
         path: '/spot',
@@ -540,7 +549,7 @@ const GROUP_SPECS: GroupSpec[] = [
     sections: [
       ['Study path', ['/learn', '/content-map', '/knowledge-map']],
       ['Read, watch, ask', ['/notebooks', '/library', '/videos', '/tutor', '/notes']],
-      ['Remember', ['/quick-recall', '/sheets', '/flashcards', '/mnemonics', '/recall']],
+      ['Remember', ['/quick-recall', '/label', '/sheets', '/flashcards', '/mnemonics', '/recall']],
       ['See it', ['/lab', '/confusions', '/spot']],
     ],
   },
